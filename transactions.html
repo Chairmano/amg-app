@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050318">
+  <title>Transactions | AMG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{min-height:100vh;font-family:"Inter",sans-serif;color:#f8f7ff;background:radial-gradient(circle at 10% 0%,rgba(91,44,255,.16),transparent 28%),radial-gradient(circle at 100% 30%,rgba(0,180,255,.08),transparent 30%),linear-gradient(145deg,#050318,#08052a,#050318);overflow-x:hidden}
+    button,input,select{font-family:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+    .app{min-height:100vh;display:flex}
+    .sidebar{width:250px;min-height:100vh;position:fixed;left:0;top:0;bottom:0;padding:25px 16px;display:flex;flex-direction:column;background:rgba(7,5,29,.94);border-right:1px solid rgba(255,255,255,.08);z-index:100}
+    .sidebar-brand{display:flex;align-items:center;gap:12px;padding:0 10px 25px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .brand-orb{width:45px;height:45px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:radial-gradient(circle,#21165f,#07051f);border:1px solid rgba(125,75,255,.7)}
+    .brand-info h2{font-size:13px}.brand-info p{margin-top:3px;font-size:8px;letter-spacing:2px;color:#9d98b8}
+    .sidebar-nav{padding-top:25px;flex:1}.nav-label{font-size:9px;color:#66617f;text-transform:uppercase;letter-spacing:1.5px;padding:0 12px 10px}
+    .nav-link{width:100%;display:flex;align-items:center;gap:13px;padding:12px;margin-bottom:5px;border:none;border-radius:12px;background:transparent;color:#9d98b8;font-size:11px;text-align:left}
+    .nav-link i{width:20px}.nav-link:hover{color:#fff;background:rgba(124,60,255,.1)}.nav-link.active{color:#fff;background:linear-gradient(100deg,rgba(108,48,245,.8),rgba(52,103,255,.7))}
+    .sidebar-bottom{border-top:1px solid rgba(255,255,255,.08);padding-top:15px}.logout-btn{color:#ff5577}
+    .main-content{width:100%;margin-left:250px;padding:25px 35px 70px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
+    .page-title h1{font-size:24px;margin-bottom:6px}.page-title p{color:#9d98b8;font-size:11px}
+    .topbar-actions{display:flex;align-items:center;gap:10px}.icon-button{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.035);color:#9d98b8}
+    .profile-mini{width:42px;height:42px;border:none;border-radius:50%;background:linear-gradient(135deg,#773cff,#287eff);color:#fff;font-size:12px;font-weight:700}
+    .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:20px}
+    .summary-card{padding:20px;border:1px solid rgba(255,255,255,.08);border-radius:18px;background:rgba(17,13,53,.72)}
+    .summary-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+    .summary-icon{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:11px}
+    .summary-icon.green{color:#20e89b;background:rgba(32,232,155,.1)}.summary-icon.purple{color:#a36bff;background:rgba(163,107,255,.1)}.summary-icon.blue{color:#16d9ff;background:rgba(22,217,255,.1)}
+    .summary-label{color:#9d98b8;font-size:9px;margin-bottom:7px}.summary-card h3{font-size:19px}
+    .transactions-card{border:1px solid rgba(255,255,255,.08);border-radius:20px;background:rgba(17,13,53,.72);overflow:hidden}
+    .transactions-header{padding:22px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .transactions-title{margin-bottom:20px}.transactions-title h2{font-size:15px}.transactions-title p{margin-top:4px;color:#9d98b8;font-size:9px}
+    .filters{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:10px}
+    .search-box{position:relative}.search-box i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#9d98b8;font-size:11px}
+    .search-box input,.filter-select{width:100%;height:42px;padding:0 13px;border:1px solid rgba(255,255,255,.08);border-radius:10px;outline:none;background:rgba(0,0,0,.18);color:#fff;font-size:9px}
+    .search-box input{padding-left:36px}.filter-select option{background:#0b082d}
+    .table-wrapper{overflow-x:auto}.transaction-table{width:100%;min-width:750px;border-collapse:collapse}
+    .transaction-table th{padding:15px 22px;text-align:left;color:#77718f;font-size:8px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;background:rgba(0,0,0,.1)}
+    .transaction-table td{padding:16px 22px;border-top:1px solid rgba(255,255,255,.045);font-size:9px}
+    .transaction-row:hover{background:rgba(124,60,255,.04)}
+    .service-cell{display:flex;align-items:center;gap:10px}.service-icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:10px}
+    .service-icon.data{color:#a36bff;background:rgba(163,107,255,.1)}.service-icon.airtime{color:#16d9ff;background:rgba(22,217,255,.1)}.service-icon.electricity{color:#ffd45c;background:rgba(255,212,92,.1)}.service-icon.deposit{color:#20e89b;background:rgba(32,232,155,.1)}.service-icon.results{color:#ff8ca5;background:rgba(255,85,119,.1)}
+    .service-name strong{display:block;margin-bottom:4px;font-size:9px}.service-name span{color:#9d98b8;font-size:7px}
+    .reference{color:#aaa5bd;font-size:8px}.amount{font-weight:700}.amount.positive{color:#20e89b}.amount.negative{color:#ff7592}
+    .status{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:20px;font-size:7px}
+    .status.success{color:#20e89b;background:rgba(32,232,155,.08)}.status.pending{color:#ffd45c;background:rgba(255,212,92,.08)}.status.failed{color:#ff5577;background:rgba(255,85,119,.08)}
+    .details-button{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:transparent;color:#9d98b8}
+    .pagination{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-top:1px solid rgba(255,255,255,.08)}
+    .pagination-info{color:#9d98b8;font-size:8px}.pagination-buttons{display:flex;gap:5px}.page-button{width:30px;height:30px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:transparent;color:#9d98b8;font-size:9px}.page-button.active{color:#fff;background:rgba(124,60,255,.25);border-color:#7c3cff}
+    .modal-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.7);z-index:1000}.modal-overlay.show{display:flex}
+    .modal{width:100%;max-width:440px;padding:25px;border:1px solid rgba(255,255,255,.08);border-radius:22px;background:linear-gradient(145deg,#110d35,#080522)}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.08)}.modal-header h2{font-size:15px}
+    .close-modal{width:34px;height:34px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:transparent;color:#9d98b8}
+    .detail-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+    .detail-row span{color:#9d98b8;font-size:9px}.detail-row strong{text-align:right;font-size:9px}
+    .modal-footer{margin-top:20px}.receipt-button{width:100%;padding:13px;border:none;border-radius:10px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-size:9px;font-weight:700}
+    .whatsapp-button{position:fixed;right:22px;bottom:25px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25D366;color:#fff;font-size:26px;z-index:500}
+    .mobile-nav{display:none}
+    @media(max-width:900px){.filters{grid-template-columns:1fr 1fr}}
+    @media(max-width:700px){
+      .sidebar{display:none}.main-content{margin-left:0;padding:18px 15px 100px}
+      .summary-grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr}.pagination{flex-direction:column;gap:15px;align-items:flex-start}
+      .whatsapp-button{width:48px;height:48px;right:17px;bottom:88px;font-size:22px}
+      .mobile-nav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;height:68px;padding:7px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(9,6,39,.94);z-index:400}
+      .mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:none;background:none;color:#77718f;font-size:8px}
+      .mobile-nav-item i{font-size:16px}.mobile-nav-item.active{color:#a875ff}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><div class="brand-orb">AMG</div><div class="brand-info"><h2>AMG Multi-Digital</h2><p>SERVICES</p></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Main Menu</div>
+      <button class="nav-link" onclick="goTo('dashboard.html')"><i class="fa-solid fa-house"></i> Dashboard</button>
+      <button class="nav-link" onclick="goTo('services.html')"><i class="fa-solid fa-grid-2"></i> All Services</button>
+      <button class="nav-link" onclick="goTo('wallet.html')"><i class="fa-solid fa-wallet"></i> Wallet</button>
+      <button class="nav-link active"><i class="fa-solid fa-clock-rotate-left"></i> Transactions</button>
+      <div class="nav-label" style="margin-top:25px;">Account</div>
+      <button class="nav-link" onclick="goTo('profile.html')"><i class="fa-solid fa-user"></i> My Profile</button>
+      <button class="nav-link" onclick="showNotification()"><i class="fa-solid fa-bell"></i> Notifications</button>
+      <button class="nav-link" onclick="openWhatsApp()"><i class="fa-solid fa-headset"></i> Support Center</button>
+    </nav>
+    <div class="sidebar-bottom"><button class="nav-link logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button></div>
+  </aside>
+  <main class="main-content">
+    <header class="topbar"><div class="page-title"><h1>Transactions</h1><p>View and manage all your AMG account activities.</p></div><div class="topbar-actions"><button class="icon-button" onclick="showNotification()"><i class="fa-regular fa-bell"></i></button><button class="profile-mini" onclick="goTo('profile.html')">KM</button></div></header>
+    <section class="summary-grid">
+      <div class="summary-card"><div class="summary-top"><div class="summary-icon green"><i class="fa-solid fa-arrow-down"></i></div></div><div class="summary-label">Total Money In</div><h3 id="summaryIn">GH₵ 1,850.00</h3></div>
+      <div class="summary-card"><div class="summary-top"><div class="summary-icon purple"><i class="fa-solid fa-arrow-up"></i></div></div><div class="summary-label">Total Money Out</div><h3 id="summaryOut">GH₵ 1,600.00</h3></div>
+      <div class="summary-card"><div class="summary-top"><div class="summary-icon blue"><i class="fa-solid fa-receipt"></i></div></div><div class="summary-label">Total Transactions</div><h3 id="summaryCount">48</h3></div>
+    </section>
+    <section class="transactions-card">
+      <div class="transactions-header">
+        <div class="transactions-title"><div><h2>Transaction History</h2><p>Search, filter and view your transaction details.</p></div></div>
+        <div class="filters">
+          <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search by service or reference..." oninput="filterTransactions()"></div>
+          <select class="filter-select" id="typeFilter" onchange="filterTransactions()"><option value="all">All Types</option><option value="deposit">Wallet Funding</option><option value="data">Data</option><option value="airtime">Airtime</option><option value="electricity">Electricity</option><option value="results">Results Checker</option></select>
+          <select class="filter-select" id="statusFilter" onchange="filterTransactions()"><option value="all">All Status</option><option value="success">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option></select>
+          <select class="filter-select" id="dateFilter" onchange="filterTransactions()"><option value="all">All Dates</option><option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option></select>
+        </div>
+      </div>
+      <div class="table-wrapper"><table class="transaction-table"><thead><tr><th>Service</th><th>Reference</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="transactionBody">
+          <tr class="transaction-row" data-type="deposit" data-status="success" data-date="today"><td><div class="service-cell"><div class="service-icon deposit"><i class="fa-solid fa-arrow-down"></i></div><div class="service-name"><strong>Wallet Funding</strong><span>Mobile Money Deposit</span></div></div></td><td><span class="reference">AMG-WAL-928374</span></td><td>26 Jul 2026<br><span style="color:#77718f;font-size:7px;">10:42 AM</span></td><td><span class="amount positive">+GH₵ 100.00</span></td><td><span class="status success">Successful</span></td><td><button class="details-button" onclick="openDetails('Wallet Funding','Mobile Money Deposit','AMG-WAL-928374','26 Jul 2026, 10:42 AM','+GH₵ 100.00','Successful')"><i class="fa-solid fa-eye"></i></button></td></tr>
+          <tr class="transaction-row" data-type="data" data-status="success" data-date="today"><td><div class="service-cell"><div class="service-icon data"><i class="fa-solid fa-database"></i></div><div class="service-name"><strong>Data Bundle</strong><span>MTN • 5GB</span></div></div></td><td><span class="reference">AMG-DAT-827361</span></td><td>26 Jul 2026<br><span style="color:#77718f;font-size:7px;">09:15 AM</span></td><td><span class="amount negative">-GH₵ 20.00</span></td><td><span class="status success">Successful</span></td><td><button class="details-button" onclick="openDetails('Data Bundle','MTN • 5GB','AMG-DAT-827361','26 Jul 2026, 09:15 AM','-GH₵ 20.00','Successful')"><i class="fa-solid fa-eye"></i></button></td></tr>
+          <tr class="transaction-row" data-type="electricity" data-status="success" data-date="week"><td><div class="service-cell"><div class="service-icon electricity"><i class="fa-solid fa-bolt"></i></div><div class="service-name"><strong>Electricity Bill</strong><span>ECG • Prepaid</span></div></div></td><td><span class="reference">AMG-ECG-738291</span></td><td>25 Jul 2026<br><span style="color:#77718f;font-size:7px;">06:30 PM</span></td><td><span class="amount negative">-GH₵ 50.00</span></td><td><span class="status success">Successful</span></td><td><button class="details-button" onclick="openDetails('Electricity Bill','ECG • Prepaid','AMG-ECG-738291','25 Jul 2026, 06:30 PM','-GH₵ 50.00','Successful')"><i class="fa-solid fa-eye"></i></button></td></tr>
+          <tr class="transaction-row" data-type="airtime" data-status="pending" data-date="week"><td><div class="service-cell"><div class="service-icon airtime"><i class="fa-solid fa-phone"></i></div><div class="service-name"><strong>Airtime Purchase</strong><span>Telecel • GH₵ 10</span></div></div></td><td><span class="reference">AMG-AIR-627381</span></td><td>24 Jul 2026<br><span style="color:#77718f;font-size:7px;">02:18 PM</span></td><td><span class="amount negative">-GH₵ 10.00</span></td><td><span class="status pending">Pending</span></td><td><button class="details-button" onclick="openDetails('Airtime Purchase','Telecel • GH₵ 10','AMG-AIR-627381','24 Jul 2026, 02:18 PM','-GH₵ 10.00','Pending')"><i class="fa-solid fa-eye"></i></button></td></tr>
+          <tr class="transaction-row" data-type="results" data-status="success" data-date="week"><td><div class="service-cell"><div class="service-icon results"><i class="fa-solid fa-graduation-cap"></i></div><div class="service-name"><strong>Results Checker</strong><span>WAEC • PIN</span></div></div></td><td><span class="reference">AMG-RES-518293</span></td><td>23 Jul 2026<br><span style="color:#77718f;font-size:7px;">11:45 AM</span></td><td><span class="amount negative">-GH₵ 25.00</span></td><td><span class="status success">Successful</span></td><td><button class="details-button" onclick="openDetails('Results Checker','WAEC • PIN','AMG-RES-518293','23 Jul 2026, 11:45 AM','-GH₵ 25.00','Successful')"><i class="fa-solid fa-eye"></i></button></td></tr>
+        </tbody></table></div>
+      <div class="pagination"><div class="pagination-info" id="resultCount">Showing 5 transactions</div><div class="pagination-buttons"><button class="page-button">‹</button><button class="page-button active">1</button><button class="page-button">2</button><button class="page-button">3</button><button class="page-button">›</button></div></div>
+    </section>
+  </main>
+</div>
+<div class="modal-overlay" id="transactionModal"><div class="modal"><div class="modal-header"><h2>Transaction Details</h2><button class="close-modal" onclick="closeDetails()"><i class="fa-solid fa-xmark"></i></button></div><div><div class="detail-row"><span>Service</span><strong id="detailService">-</strong></div><div class="detail-row"><span>Description</span><strong id="detailDescription">-</strong></div><div class="detail-row"><span>Reference</span><strong id="detailReference">-</strong></div><div class="detail-row"><span>Date</span><strong id="detailDate">-</strong></div><div class="detail-row"><span>Amount</span><strong id="detailAmount">-</strong></div><div class="detail-row"><span>Status</span><strong id="detailStatus">-</strong></div></div><div class="modal-footer"><button class="receipt-button" onclick="downloadReceipt()">Download Receipt</button></div></div></div>
+<nav class="mobile-nav">
+  <button class="mobile-nav-item" onclick="goTo('dashboard.html')"><i class="fa-solid fa-house"></i> Home</button>
+  <button class="mobile-nav-item" onclick="goTo('services.html')"><i class="fa-solid fa-grid-2"></i> Services</button>
+  <button class="mobile-nav-item active"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
+  <button class="mobile-nav-item" onclick="goTo('wallet.html')"><i class="fa-solid fa-wallet"></i> Wallet</button>
+  <button class="mobile-nav-item" onclick="goTo('profile.html')"><i class="fa-solid fa-user"></i> Profile</button>
+</nav>
+<a href="https://wa.me/2330000000000" target="_blank" class="whatsapp-button"><i class="fa-brands fa-whatsapp"></i></a>
+<script>
+  const API_BASE = 'http://localhost:5000/api';
+  document.addEventListener('DOMContentLoaded', loadTransactions);
+  async function loadTransactions(){
+    try{
+      const res = await fetch(`${API_BASE}/transactions/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+      const data = await res.json();
+      if(data.summary){
+        document.getElementById('summaryIn').textContent = `GH₵ ${Number(data.summary.totalIn).toFixed(2)}`;
+        document.getElementById('summaryOut').textContent = `GH₵ ${Number(data.summary.totalOut).toFixed(2)}`;
+        document.getElementById('summaryCount').textContent = data.summary.count;
+      }
+      if(data.transactions?.length) renderTransactions(data.transactions);
+    }catch(e){}
+  }
+  function renderTransactions(list){
+    const tbody = document.getElementById('transactionBody');
+    const map = { deposit:['arrow-down','deposit'], data:['database','data'], airtime:['phone','airtime'], electricity:['bolt','electricity'], results:['graduation-cap','results'], checker:['graduation-cap','results'] };
+    tbody.innerHTML = list.map(t=>{
+      const [icon, cls] = map[t.type] || ['database','data'];
+      const pos = t.amount > 0;
+      const label = t.status === 'success' ? 'Successful' : t.status;
+      return `<tr class="transaction-row" data-type="${t.type}" data-status="${t.status}" data-date="month"><td><div class="service-cell"><div class="service-icon ${cls}"><i class="fa-solid fa-${icon}"></i></div><div class="service-name"><strong>${t.title}</strong><span>${t.subtitle||''}</span></div></div></td><td><span class="reference">${t.reference}</span></td><td>${t.date}<br><span style="color:#77718f;font-size:7px;">${t.time||''}</span></td><td><span class="amount ${pos?'positive':'negative'}">${pos?'+':'-'}GH₵ ${Math.abs(t.amount).toFixed(2)}</span></td><td><span class="status ${t.status}">${label}</span></td><td><button class="details-button" onclick="openDetails('${t.title}','${t.subtitle||''}','${t.reference}','${t.date} ${t.time||''}','${pos?'+':'-'}GH₵ ${Math.abs(t.amount).toFixed(2)}','${label}')"><i class="fa-solid fa-eye"></i></button></td></tr>`;
+    }).join('');
+    updateCount(list.length);
+  }
+  function updateCount(n){ const el=document.getElementById('resultCount'); if(el) el.textContent=`Showing ${n} transaction${n!==1?'s':''}`; }
+  function goTo(p){ window.location.href = p; }
+  function filterTransactions(){
+    const search=document.getElementById("searchInput").value.toLowerCase();
+    const type=document.getElementById("typeFilter").value;
+    const status=document.getElementById("statusFilter").value;
+    const date=document.getElementById("dateFilter").value;
+    let n=0; document.querySelectorAll(".transaction-row").forEach(row=>{
+      const visible = row.innerText.toLowerCase().includes(search) && (type==="all"||row.dataset.type===type) && (status==="all"||row.dataset.status===status) && (date==="all"||row.dataset.date===date);
+      row.style.display = visible ? "" : "none"; if(visible) n++;
+    }); updateCount(n);
+  }
+  function openDetails(service, description, reference, date, amount, status){
+    document.getElementById("detailService").textContent=service; document.getElementById("detailDescription").textContent=description;
+    document.getElementById("detailReference").textContent=reference; document.getElementById("detailDate").textContent=date;
+    document.getElementById("detailAmount").textContent=amount; document.getElementById("detailStatus").textContent=status;
+    document.getElementById("transactionModal").classList.add("show");
+    window._currentReceipt={service,description,reference,date,amount,status};
+  }
+  function closeDetails(){ document.getElementById("transactionModal").classList.remove("show"); }
+  document.getElementById("transactionModal")?.addEventListener("click", function(e){ if(e.target===this) closeDetails(); });
+  function downloadReceipt(){
+    const r=window._currentReceipt; if(!r) return;
+    const text=`AMG MULTI-DIGITAL SERVICES\nRECEIPT\n------------------------\nService: ${r.service}\nDescription: ${r.description}\nReference: ${r.reference}\nDate: ${r.date}\nAmount: ${r.amount}\nStatus: ${r.status}\n------------------------\nThank you for using AMG!`;
+    const blob=new Blob([text],{type:'text/plain'}); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download=`AMG-Receipt-${r.reference}.txt`; a.click(); URL.revokeObjectURL(url);
+  }
+  function showNotification(){ alert("You have 1 new AMG notification."); }
+  function openWhatsApp(){ window.open("https://wa.me/2330000000000","_blank"); }
+  function logout(){ if(confirm("Are you sure you want to logout?")){ localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user'); window.location.href="index.html"; } }
+</script>
+</body>
+</html>
