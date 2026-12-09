@@ -64,8 +64,7 @@ export async function initDB() {
 }
 await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'user';`);
 await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked BOOLEAN DEFAULT false;`);
-export function query(text, params) {
-  return pool.query(text, params);
+await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'gratefulmansoor@gmail.com';`);
 }
 
 export default pool;
