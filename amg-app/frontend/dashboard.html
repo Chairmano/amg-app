@@ -227,6 +227,10 @@
       window.location.href = "index.html";
     }
   }
+  // REAL AUTH GUARD - no demo user anymore
+if (!localStorage.getItem('amg_token')) {
+  window.location.href = 'login.html';
+}
 </script>
 </body>
 </html>
