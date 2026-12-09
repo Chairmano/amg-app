@@ -11,7 +11,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>
-    // Deletes ONLY the old demo account - never deletes a real user by name.
     (function(){
       try{
         var raw = localStorage.getItem('amg_user');
@@ -52,9 +51,9 @@
     .notification-dot{position:absolute;width:7px;height:7px;border-radius:50%;top:8px;right:9px;background:#ff4e75;border:2px solid #08052a}
     .profile-mini{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#773cff,#287eff);font-size:13px;font-weight:700;border:none;color:#fff}
     .wallet-card{position:relative;overflow:hidden;padding:25px;min-height:190px;border-radius:24px;background:linear-gradient(120deg,#241064,#3c16a0 45%,#1656b9)}
-    .wallet-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center}.wallet-label{font-size:11px;opacity:.75}
-    .wallet-eye{border:none;background:none;color:#fff;opacity:.7}.wallet-balance{position:relative;z-index:2;margin-top:15px;font-size:32px;font-weight:800}
-    .wallet-account{position:relative;z-index:2;margin-top:6px;font-size:10px;opacity:.7}.wallet-actions{position:relative;z-index:2;display:flex;gap:10px;margin-top:20px}
+    .wallet-top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center}.wallet-label{font-size:11px;opacity:.75}
+    .wallet-eye{border:none;background:none;color:#fff;opacity:.9;position:relative;z-index:3;text-shadow:0 1px 6px rgba(0,0,0,.4)}.wallet-balance{position:relative;z-index:3;margin-top:15px;font-size:32px;font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+    .wallet-account{position:relative;z-index:3;margin-top:6px;font-size:10px;opacity:.85;text-shadow:0 1px 6px rgba(0,0,0,.35)}.wallet-actions{position:relative;z-index:3;display:flex;gap:10px;margin-top:20px}
     .wallet-btn{padding:10px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.1);color:#fff;font-size:10px;font-weight:600}
     .wallet-btn.primary{background:rgba(255,255,255,.92);color:#311075}
     .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:18px}
@@ -84,7 +83,6 @@
     #serviceView{display:none}
     .service-back{padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font-weight:600;margin-bottom:14px}
     .service-frame{width:100%;min-height:70vh;border:none;border-radius:20px;background:transparent}
-    /* LIGHT MODE - FULL */
     body.light{background:linear-gradient(145deg,#f1f0ff,#e8e6ff,#f1f0ff);color:#1a1633}
     body.light .sidebar{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
     body.light .brand-info h2{color:#1a1633}
@@ -105,17 +103,18 @@
     body.light .mobile-nav-item.active{color:#7c3cff}
     body.light .service-back{background:#fff;color:#1a1633;border-color:rgba(0,0,0,.08)}
     body.light .view-all{color:#7c3cff}
-    /* WAVY GHANA FLAG - RIGHT SIDE OF WALLET CARD */
-    .gh-flag{position:absolute;right:-8px;top:0;bottom:0;width:160px;z-index:1;opacity:.98;pointer-events:none;overflow:hidden}
-    .gh-flag svg{width:100%;height:100%;display:block;animation:ghWave 3s ease-in-out infinite alternate}
-    @keyframes ghWave{from{transform:skewY(0deg) scale(1)}to{transform:skewY(2deg) scale(1.03)}}
-    .wallet-card > *{position:relative;z-index:2}
+    /* WAVY GHANA FLAG - COVERS MARKED RIGHT DIAGONAL AREA, BEHIND TEXT */
+    .gh-flag{position:absolute;top:0;right:0;bottom:0;width:64%;z-index:1;pointer-events:none;overflow:hidden}
+    .gh-flag svg{width:100%;height:100%;display:block;animation:ghWave 3.2s ease-in-out infinite alternate;transform-origin:right center}
+    @keyframes ghWave{from{transform:scale(1) skewY(0deg)}to{transform:scale(1.03) skewY(1.2deg)}}
+    /* Dark fade on left edge of flag so text stays readable, flag never blocks */
+    .gh-flag::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg, rgba(22,10,80,.85) 0%, rgba(22,10,80,.25) 18%, transparent 38%)}
     @media(max-width:900px){.services-grid{grid-template-columns:repeat(3,1fr)}.bottom-grid{grid-template-columns:1fr}}
     @media(max-width:700px){
       .sidebar{display:none}.main-content{margin-left:0;padding:18px 15px 100px}
       .topbar{margin-bottom:20px}.welcome-area h1{font-size:18px}.welcome-area p{font-size:9px}
       .wallet-card{min-height:190px;padding:20px}.wallet-balance{font-size:28px}
-      .gh-flag{width:115px;opacity:.9}
+      .gh-flag{width:68%}
       .stats-grid{grid-template-columns:repeat(3,1fr);gap:8px}.stat-card{padding:12px}.stat-card h4{font-size:13px}.stat-card p{font-size:7px}
       .services-grid{grid-template-columns:repeat(3,1fr);gap:8px}.service-card{min-height:100px;padding:12px}.service-card h3{font-size:9px}.service-card p{font-size:7px}
       .bottom-grid{display:block}.announcement-card{margin-top:18px}
@@ -165,18 +164,21 @@
 
     <div id="mainDashboard">
     <section class="wallet-card">
-      <div class="gh-flag">
-        <svg viewBox="0 0 200 160" preserveAspectRatio="none">
+      <!-- WAVY GHANA FLAG - COVERS RIGHT DIAGONAL, BEHIND EVERYTHING -->
+      <div class="gh-flag" aria-hidden="true">
+        <svg viewBox="0 0 400 200" preserveAspectRatio="none">
           <defs>
-            <clipPath id="flagClip"><path d="M0,10 Q50,-10 100,10 T200,10 L200,150 Q150,170 100,150 T0,150 Z"/></clipPath>
+            <clipPath id="flagClip">
+              <path d="M40,0 Q80,12 130,6 Q190,0 250,8 Q320,16 400,4 L400,200 L0,200 L0,90 Q10,40 40,0 Z"/>
+            </clipPath>
           </defs>
           <g clip-path="url(#flagClip)">
-            <rect x="0" y="0" width="200" height="53" fill="#CE1126"/>
-            <rect x="0" y="53" width="200" height="54" fill="#FCD116"/>
-            <rect x="0" y="107" width="200" height="53" fill="#006B3F"/>
-            <path d="M100,65 L105,78 L119,78 L108,87 L112,101 L100,93 L88,101 L92,87 L81,78 L95,78 Z" fill="#000"/>
-            <path d="M0,20 Q50,0 100,20 T200,20 L200,40 Q150,20 100,40 T0,40 Z" fill="#fff" opacity="0.12"/>
-            <path d="M0,100 Q50,80 100,100 T200,100 L200,120 Q150,100 100,120 T0,120 Z" fill="#000" opacity="0.10"/>
+            <rect x="0" y="0" width="400" height="67" fill="#CE1126"/>
+            <rect x="0" y="67" width="400" height="66" fill="#FCD116"/>
+            <rect x="0" y="133" width="400" height="67" fill="#006B3F"/>
+            <path d="M230,68 L238,90 L262,90 L243,104 L250,128 L230,114 L210,128 L217,104 L198,90 L222,90 Z" fill="#000"/>
+            <path d="M0,20 Q100,0 200,20 T400,20 L400,42 Q300,22 200,42 T0,42 Z" fill="#ffffff" opacity="0.14"/>
+            <path d="M0,130 Q100,110 200,130 T400,130 L400,152 Q300,132 200,152 T0,152 Z" fill="#000000" opacity="0.12"/>
           </g>
         </svg>
       </div>
@@ -251,7 +253,6 @@
   const API_BASE = 'https://amg-app-1.onrender.com/api';
   let balanceVisible = true;
   let realBalance = 0;
-
   function isDemoUser(u){
     if(!u) return true;
     const email = String(u.email || '').toLowerCase().trim();
@@ -259,7 +260,6 @@
     if(u.id === 'demo-user') return true;
     return false;
   }
-
   function renderUser(user){
     if(!user || isDemoUser(user)) return;
     const name = String(user.fullName || user.full_name || user.name || '').trim();
@@ -272,7 +272,6 @@
     const acct = document.getElementById('walletAccount');
     if(acct) acct.textContent = `AMG Wallet • ${user.amgId || user.id || ''}`;
   }
-
   async function loadUser(){
     let cached = null;
     try{ cached = JSON.parse(localStorage.getItem('amg_user') || 'null'); }catch(e){}
@@ -296,7 +295,6 @@
       }
     }catch(e){}
   }
-
   async function loadWallet(){
     try{
       const res = await fetch(`${API_BASE}/wallet/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
@@ -313,7 +311,6 @@
       document.getElementById('walletBalance').textContent = `GH₵ 0.00`;
     }
   }
-
   async function loadTransactions(){
     try{
       const res = await fetch(`${API_BASE}/transactions/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
@@ -333,17 +330,13 @@
       }
     }catch(e){}
   }
-
   document.addEventListener('DOMContentLoaded', async () => { applyTheme(); await loadUser(); await loadWallet(); await loadTransactions(); });
-
   function toggleBalance(){
     const balance = document.getElementById("walletBalance");
     const icon = document.getElementById("balanceEye");
     if(balanceVisible){ balance.textContent = "GH₵ ••••••"; icon.className = "fa-solid fa-eye-slash"; balanceVisible = false; }
     else { balance.textContent = `GH₵ ${realBalance.toFixed(2)}`; icon.className = "fa-solid fa-eye"; balanceVisible = true; }
   }
-
-  // DARK / LIGHT MODE - saved, works on refresh
   function applyTheme(){
     const t = localStorage.getItem('amg_theme') || 'dark';
     document.body.classList.toggle('light', t === 'light');
@@ -355,10 +348,8 @@
     localStorage.setItem('amg_theme', isLight ? 'dark' : 'light');
     applyTheme();
   }
-
   function addMoney(){ window.location.href = 'wallet.html'; }
   function withdrawMoney(){ window.location.href = 'wallet.html'; }
-
   function openService(service){
     const map = { data:'data', airtime:'airtime', electricity:'electricity', checker:'checker', tv:'tv', mashup:'mashup' };
     const titles = { data:'📶 Buy Data', airtime:'📞 Airtime', electricity:'⚡ Electricity', checker:'🎓 Exam Results', tv:'📺 TV', mashup:'📶 MashUp' };
@@ -377,7 +368,6 @@
     loadWallet(); loadTransactions();
   }
   window.addEventListener('popstate', function(){ if(document.getElementById('serviceView').style.display==='block'){ closeService(); } });
-
   function navigateTo(page){
     const pages = { dashboard:'dashboard.html', services:'services.html', wallet:'wallet.html', transactions:'transactions.html', profile:'profile.html', support:'https://wa.me/2330000000000' };
     if(page === 'dashboard'){ closeService(); window.scrollTo({top:0, behavior:'smooth'}); return; }
