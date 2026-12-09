@@ -60,16 +60,23 @@ function fmt(n){ return `GH₵ ${Number(n||0).toFixed(2)}`; }
 async function checkAdmin(){
   if(!token()){ location.href='index.html'; return false; }
   try{
-    const res = await fetch(`${API_BASE}/profile/me`, { headers: { 'Authorization': 'Bearer ' + token() } });
-    if(!res.ok) throw new Error('no');
-    const d = await res.json();
-    const u = d.user || d;
-    document.getElementById('adminEmail').textContent = u.email + ' • ' + (u.role || 'user');
-    if(u.role !== 'admin'){
-      alert('Admin only. You are not admin.');
+    // Real admin test: can we call admin API?
+    const res = await fetch(`${API_BASE}/admin/stats`, { headers: { 'Authorization': 'Bearer ' + token() } });
+    if(res.status === 403){
+      alert('Admin only. Your account is not admin yet.');
       location.href='dashboard.html';
       return false;
     }
+    if(!res.ok) throw new Error('no');
+    // Get email for header
+    try{
+      const r2 = await fetch(`${API_BASE}/profile/me`, { headers: { 'Authorization': 'Bearer ' + token() } });
+      if(r2.ok){
+        const d2 = await r2.json();
+        const u = d2.user || d2;
+        document.getElementById('adminEmail').textContent = (u.email || '') + ' • admin';
+      }
+    }catch(e){}
     return true;
   }catch(e){ location.href='index.html'; return false; }
 }
