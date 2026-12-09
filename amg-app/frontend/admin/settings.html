@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Settings | AMG Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Inter",sans-serif;background:linear-gradient(145deg,#050318,#08052a,#050318);color:#f8f7ff;padding:18px;min-height:100vh}
+.top{display:flex;justify-content:space-between;align-items:center}.back{padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
+.card{background:rgba(17,13,53,.72);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:20px;margin-top:16px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.06)}.row:last-child{border-bottom:none}.row b{font-size:14px}.row p{font-size:11px;color:#9d98b8}
+.toggle{width:48px;height:26px;border-radius:20px;background:#2a2560;position:relative;cursor:pointer;border:none}.toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}.toggle.on{background:#5b2bd6}.toggle.on::after{left:25px}
+</style></head>
+<body>
+<div class="top"><h2>⚙️ Settings</h2><button class="back" onclick="location.href='index.html'">← Back</button></div>
+<div class="card"><div class="row"><div><b>Dark Mode</b><p>Admin dark interface</p></div><button class="toggle on" id="darkT" onclick="toggleDark()"></button></div>
+<div class="row"><div><b>Notifications</b><p>Push notifications</p></div><button class="toggle on" onclick="this.classList.toggle('on');localStorage.setItem('amg_admin_notif',this.classList.contains('on'))"></button></div>
+<div class="row"><div><b>Sound Alerts</b><p>New order sound</p></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div></div>
+<div class="card"><div class="row"><div><b>Currency</b><p>Default display</p></div><b>GHS (GH₵)</b></div><div class="row"><div><b>Language</b><p>App language</p></div><b>English</b></div></div>
+<script>
+function toggleDark(){const b=document.getElementById('darkT'); b.classList.toggle('on'); localStorage.setItem('amg_admin_theme', b.classList.contains('on')?'dark':'light');}
+if(localStorage.getItem('amg_admin_theme')==='light') document.getElementById('darkT').classList.remove('on');
+</script></body></html>
