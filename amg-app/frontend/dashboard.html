@@ -11,17 +11,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>
-    // KOFI-KILLER: runs BEFORE page shows. Deletes old demo user from phone.
+    // Deletes ONLY the old demo account - never deletes a real user by name.
+    // A real user named Kofi or Kwame is NOT demo. We keep them.
     (function(){
       try{
         var raw = localStorage.getItem('amg_user');
         if(raw){
           var u = JSON.parse(raw);
-          var name = (u.fullName || u.full_name || u.name || '').toLowerCase();
           var email = (u.email || '').toLowerCase();
-          if(name.includes('kofi') || name.includes('kwame') || email === 'demo@amg.com' || u.id === 'demo-user'){
+          if(email === 'demo@amg.com' || u.id === 'demo-user'){
             localStorage.removeItem('amg_user');
-            // keep token, just delete bad user - real user will be re-fetched
           }
         }
       }catch(e){}
@@ -200,17 +199,19 @@
   let balanceVisible = true;
   let realBalance = 0;
 
-  function isBadUser(u){
+  // ONLY demo account is bad. NEVER check name.
+  // Kofi = real user if his email is real. Kwame = real user if his email is real.
+  function isDemoUser(u){
     if(!u) return true;
-    const name = String(u.fullName || u.full_name || u.name || '').toLowerCase();
-    const email = String(u.email || '').toLowerCase();
-    if(name.includes('kofi') || name.includes('kwame')) return true;
-    if(email === 'demo@amg.com' || u.id === 'demo-user') return true;
+    const email = String(u.email || '').toLowerCase().trim();
+    if(email === 'demo@amg.com') return true;
+    if(u.id === 'demo-user') return true;
     return false;
   }
 
   function renderUser(user){
-    if(!user || isBadUser(user)) return;
+    if(!user || isDemoUser(user)) return;
+    // Use whatever name the user registered with - Kofi, Kwame, John, anyone
     const name = String(user.fullName || user.full_name || user.name || '').trim();
     if(!name) return;
     const firstName = name.split(' ')[0];
@@ -223,16 +224,14 @@
   }
 
   async function loadUser(){
-    // 1. Show cached REAL user instantly (never Kofi)
     let cached = null;
     try{ cached = JSON.parse(localStorage.getItem('amg_user') || 'null'); }catch(e){}
-    if(cached && !isBadUser(cached)) renderUser(cached);
-    // 2. Always refresh from Postgres - this is the truth
+    if(cached && !isDemoUser(cached)) renderUser(cached);
     try{
       const res = await fetch(`${API_BASE}/auth/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
       if(res.ok){
         const data = await res.json();
-        if(data.user && !isBadUser(data.user)){
+        if(data.user && !isDemoUser(data.user)){
           localStorage.setItem('amg_user', JSON.stringify(data.user));
           renderUser(data.user);
         }
