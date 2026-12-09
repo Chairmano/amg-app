@@ -4,159 +4,253 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Quick Purchase | AMG</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:"Inter",sans-serif;background:linear-gradient(180deg,#07042a,#050318);color:#fff;min-height:100dvh}
+    body{font-family:"Inter",sans-serif;background:#f1f0ff;color:#111;min-height:100dvh}
     button,input,select{font-family:inherit} button{cursor:pointer} a{color:inherit;text-decoration:none}
-    .wrap{max-width:480px;margin:0 auto;padding:18px 24px 30px}
-    .header{display:flex;align-items:center;gap:12px;padding:8px 0 16px}
-    .back{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#fff;display:flex;align-items:center;justify-content:center}
-    .brand{display:flex;align-items:center;gap:10px;flex:1}.brand-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:radial-gradient(circle,#28177e,#09052c);border:1px solid rgba(127,72,255,.7)}
+    .wrap{max-width:520px;margin:0 auto;padding:0 0 30px;background:#f1f0ff;min-height:100dvh}
+    .header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#fff;position:sticky;top:0;z-index:20}
+    .back{width:40px;height:40px;border-radius:50%;border:1px solid rgba(0,0,0,.08);background:#fff;color:#111;display:flex;align-items:center;justify-content:center}
+    .brand{display:flex;align-items:center;gap:10px;flex:1}.brand-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:radial-gradient(circle,#28177e,#09052c);color:#fff;border:1px solid rgba(127,72,255,.7)}
     .brand h1{font-size:13px}.brand p{font-size:8px;letter-spacing:2px;color:#9d98b8}
-    .hero{text-align:center;margin-bottom:14px}.hero h2{font-size:22px}.hero p{color:#9d98b8;font-size:12px;margin-top:4px}
-    .card{background:linear-gradient(180deg,rgba(28,22,68,.95),rgba(10,8,32,.95));border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:18px 16px}
-    .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}.tabs::-webkit-scrollbar{display:none}
-    .tabs button{flex:1;flex-shrink:0;padding:10px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#9d98b8;font-size:11px;font-weight:600;white-space:nowrap}
-    .tabs button.active{background:linear-gradient(100deg,#6932f5,#386fff);color:#fff;border-color:transparent}
-    .label{display:block;font-size:11px;color:#d8d3ec;margin:12px 0 6px}
-    .input{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:0 12px;min-height:46px}
-    .input i{color:#8a84a8;font-size:14px}.input input,.input select{flex:1;background:none;border:none;outline:none;color:#fff;font-size:13px;padding:12px 0}
-    .input select option{background:#0b082d}
-    .hint{font-size:10px;color:#9d98b8;margin-top:5px}
-    .checker-toggle{display:flex;gap:6px;background:rgba(0,0,0,.2);padding:5px;border-radius:12px}
-    .checker-toggle button{flex:1;padding:10px;border-radius:9px;border:none;background:transparent;color:#9d98b8;font-weight:700}
-    .checker-toggle button.active{background:linear-gradient(100deg,#6932f5,#386fff);color:#fff}
-    .bundle{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);border-radius:12px;margin-bottom:8px;cursor:pointer}
-    .bundle.selected{border-color:#7c3cff;background:rgba(124,60,255,.12)}
-    .bundle b{font-size:12px}.bundle span{font-size:10px;color:#9d98b8}.bundle .price{font-size:13px;font-weight:800}
-    .total{display:flex;justify-content:space-between;padding:14px 2px;border-top:1px solid rgba(255,255,255,.08);margin-top:6px;font-size:13px}.total b{font-size:18px}
-    .pay{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(100deg,#6d32f4,#327eff);color:#fff;font-size:14px;font-weight:700;margin-top:8px}
-    .pay:disabled{opacity:.5}.status{font-size:12px;color:#FFD166;min-height:18px;margin-top:8px;text-align:center}
-    .secure{text-align:center;font-size:10px;color:#9d98b8;margin-top:10px}
+    /* NETWORK HEADER - DATAMART STYLE */
+    .net-header{padding:18px 16px;color:#111;position:relative;overflow:hidden}
+    .net-header.mtn{background:#FFCC00}.net-header.telecel{background:#E60000;color:#fff}.net-header.at{background:#fff;border-bottom:3px solid #E60000}.net-header.checker{background:linear-gradient(135deg,#7135f5,#337eff);color:#fff}
+    .net-header h2{font-size:21px;font-weight:900;line-height:1.1}.net-header p{font-size:11px;margin-top:4px;opacity:.85}
+    .net-meta{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.net-meta span{padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.08);font-size:10px;font-weight:700}.net-header.telecel .net-meta span,.net-header.checker .net-meta span{background:rgba(255,255,255,.18)}
+    .net-meta b{color:#0a7a2a}.net-header.telecel .net-meta b{color:#fff}
+    .stock-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:11px;font-weight:700}
+    .stock-row a{color:#2563ff;text-decoration:underline}
+    .info-box{margin:12px 16px;padding:12px;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.06);font-size:11px;line-height:1.6;color:#333}
+    .info-box b{color:#111}
+    .info-box .fast{color:#0a7a2a;font-weight:800}
+    /* TABS - DATAMART STYLE */
+    .tabs{display:flex;gap:8px;padding:12px 16px 0;overflow-x:auto}.tabs::-webkit-scrollbar{display:none}
+    .tabs button{flex-shrink:0;padding:10px 16px;border-radius:999px;border:1px solid rgba(0,0,0,.1);background:#fff;color:#555;font-size:12px;font-weight:700;white-space:nowrap}
+    .tabs button.active{background:#111;color:#fff;border-color:#111}
+    /* NETWORK PILLS */
+    .net-pills{display:flex;gap:8px;padding:12px 16px 0;overflow-x:auto}.net-pills::-webkit-scrollbar{display:none}
+    .net-pills button{flex:1;flex-shrink:0;padding:11px;border-radius:12px;border:1px solid rgba(0,0,0,.1);background:#fff;font-weight:800;font-size:12px}
+    .net-pills button.active.mtn{background:#FFCC00;border-color:#FFCC00;color:#000}.net-pills button.active.telecel{background:#E60000;border-color:#E60000;color:#fff}.net-pills button.active.at{background:#111;border-color:#111;color:#fff}
+    /* BUNDLE CARDS - BIG DATAMART CARDS */
+    .list{padding:12px 16px;display:flex;flex-direction:column;gap:12px}
+    .bcard{border-radius:16px;padding:16px;cursor:pointer;position:relative;transition:.15s;border:1px solid rgba(0,0,0,.06)}
+    .bcard.mtn{background:#FFCC00;color:#000}.bcard.telecel{background:#E60000;color:#fff}.bcard.at{background:#fff;color:#111;border:1px solid rgba(0,0,0,.08)}.bcard.checker{background:#fff;color:#111}
+    .bcard.selected{outline:3px solid #111;outline-offset:1px}
+    .bcard-top{display:flex;justify-content:space-between;align-items:flex-start}
+    .bcard-top b{font-size:26px;font-weight:900;letter-spacing:-.5px}.bcard-top .chev{font-size:14px;opacity:.6}
+    .bcard-top small{display:block;font-size:10px;font-weight:700;opacity:.7;margin-top:2px}
+    .bcard-price{text-align:right}.bcard-price .old{text-decoration:line-through;opacity:.55;font-size:12px;font-weight:600}.bcard-price .new{font-size:20px;font-weight:900;display:block}
+    .bcard-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(0,0,0,.08)}
+    .bcard-meta div small{display:block;font-size:9px;opacity:.6;font-weight:700}.bcard-meta div b{font-size:12px}
+    /* MASHUP GRID */
+    .mash-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+    .mash-grid div{background:rgba(0,0,0,.04);border-radius:10px;padding:10px;text-align:center}.mash-grid div small{display:block;font-size:9px;opacity:.6;font-weight:700}.mash-grid div b{font-size:13px}
+    .choose{width:100%;padding:11px;border:none;border-radius:10px;background:#111;color:#fff;font-weight:800;margin-top:12px}.bcard.telecel .choose{background:#fff;color:#E60000}
+    /* EXPAND - PHONE + PAY */
+    .expand{display:none;margin-top:14px;padding-top:14px;border-top:1px solid rgba(0,0,0,.1)}
+    .bcard.open .expand{display:block}
+    .expand label{display:block;font-size:11px;font-weight:700;margin-bottom:6px}
+    .input{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.06);border-radius:12px;padding:0 12px;min-height:48px}
+    .bcard.telecel .input{background:rgba(255,255,255,.18)}
+    .input i{opacity:.6}.input input{flex:1;background:none;border:none;outline:none;font-size:14px;font-weight:700;padding:12px 0;color:inherit}
+    .total{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;font-weight:700}.total b{font-size:20px}
+    .pay{width:100%;padding:14px;border:none;border-radius:12px;background:#111;color:#fff;font-size:14px;font-weight:800;margin-top:10px}.bcard.telecel .pay{background:#fff;color:#E60000}
+    .status{font-size:12px;color:#b45309;min-height:18px;margin-top:8px;text-align:center;font-weight:700}
+    .secure{text-align:center;font-size:10px;color:#888;margin:12px 16px}
+    .soldout{position:absolute;top:12px;right:12px;padding:5px 10px;border-radius:999px;background:#111;color:#fff;font-size:10px;font-weight:800}
   </style>
 </head>
 <body>
   <main class="wrap">
     <header class="header">
-      <!-- FIXED: Back never goes to index.html / login -->
       <button class="back" onclick="goBack()"><i class="fa-solid fa-arrow-left"></i></button>
       <div class="brand"><div class="brand-icon">AMG</div><div><h1>AMG Multi-Digital</h1><p>SERVICES</p></div></div>
       <a id="topLink" href="index.html" style="color:#2563ff;font-size:12px;font-weight:700;">Login</a>
     </header>
-    <section class="hero"><h2 id="qpTitle">Quick Purchase</h2><p id="qpSubtitle">No account needed. Pay & get it instantly.</p></section>
-    <section class="card">
-      <div class="tabs" id="serviceTabs">
-        <button data-service="data" class="active">Data</button>
-        <button data-service="mashup">MashUp</button>
-        <button data-service="checker">Exam Pins</button>
-        <button data-service="airtime">Airtime</button>
-      </div>
-      <label>Phone Number</label>
-      <div class="input"><i class="fa-solid fa-phone"></i><input type="tel" id="phone" placeholder="0551234567" maxlength="10"></div>
-      <p class="hint" id="phoneHint">Enter the number to receive the bundle.</p>
-      <div id="networkGroup"><label>Network</label><div class="input"><select id="network"><option value="YELLO">MTN (YELLO)</option><option value="TELECEL">Telecel</option><option value="AT_PREMIUM">AirtelTigo</option></select></div></div>
-      <div id="checkerGroup" style="display:none;"><label>Exam Type</label><div class="checker-toggle"><button type="button" data-checker="WAEC" class="active">WAEC</button><button type="button" data-checker="BECE">BECE</button></div></div>
-      <label id="bundleLabel">Select Bundle</label>
-      <div id="bundleList"></div>
-      <div class="total"><span>Total to Pay</span><b id="totalPrice">GH₵ 0.00</b></div>
-      <button id="payBtn" class="pay">Pay with MoMo via Paystack →</button>
-      <p id="statusMsg" class="status"></p>
-      <p class="secure">🔒 Secure payment via Paystack. Instant delivery.</p>
+
+    <!-- NETWORK HEADER -->
+    <section class="net-header mtn" id="netHeader">
+      <h2 id="netTitle">MTN Data Bundles</h2>
+      <p id="netSub">Non-Expiry • Auto Delivery</p>
+      <div class="net-meta"><span>GH₵ 1.16</span><span><b>● In Stock</b></span><span>How to buy?</span></div>
+      <div class="stock-row"><span id="deliveryText">MTN delivering fast right now</span><span>Fast lane 19 min • Standard 1h 1m</span></div>
     </section>
+
+    <div class="info-box" id="infoBox"><b>⚠️ No refunds for wrong numbers.</b><br>Check the number before you pay. Delivery is automatic.</div>
+
+    <!-- NETWORK PILLS -->
+    <div class="net-pills" id="netPills">
+      <button data-net="YELLO" class="active mtn">MTN</button>
+      <button data-net="TELECEL">Telecel</button>
+      <button data-net="AT_PREMIUM">ATigo</button>
+      <button data-net="CHECKER">Checkers</button>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs" id="serviceTabs">
+      <button data-service="data" class="active">Data Bundles</button>
+      <button data-service="mashup">MTN MashUp</button>
+      <button data-service="pack890">890MB Pack</button>
+      <button data-service="checker">Checkers</button>
+      <button data-service="airtime">Airtime</button>
+    </div>
+
+    <div class="list" id="bundleList"></div>
+    <p class="secure">🔒 Secure payment via Paystack. Instant delivery.</p>
+    <p id="statusMsg" class="status"></p>
   </main>
   <script>
     const API_BASE = 'https://amg-app-1.onrender.com/api';
+    // AMG PRICES - NOT DATAMART. You will upload AMG prices, we replace here.
     const PRICES = {
       data: { YELLO: { "1":5.50,"2":10.50,"5":26.00,"10":49.00 }, TELECEL: { "1":5.50,"2":10.50,"5":26.00,"10":49.00 }, AT_PREMIUM: { "1":5.00,"2":9.50,"5":24.00,"10":46.00 } },
       airtime: { YELLO: { "5":5.25,"10":10.50,"20":21.00,"50":52.50,"100":105.00 }, TELECEL: { "5":5.25,"10":10.50,"20":21.00,"50":52.50 }, AT_PREMIUM: { "5":5.25,"10":10.50,"20":21.00,"50":52.50 } },
       checker: { WAEC:20, BECE:20 },
-      mashup: [ {comboCost:10,price:16,title:'MashUp ₵10',detail:'0.5GB • 176 MTN mins • 22 Off-net • 45 SMS'}, {comboCost:20,price:26,title:'MashUp ₵20',detail:'1.1GB • 300 MTN mins • 40 Off-net • 80 SMS'}, {comboCost:40,price:48,title:'MashUp ₵40',detail:'1.8GB • 600 MTN mins • 80 Off-net • 150 SMS'}, {comboCost:50,price:58,title:'MashUp ₵50',detail:'1.2GB • 900 MTN mins • 120 Off-net • 200 SMS'}, {comboCost:100,price:112,title:'MashUp ₵100',detail:'7.9GB • 1500 MTN mins • 200 Off-net • 300 SMS'} ]
+      mashup: [ {comboCost:10,price:16,title:'MashUp ₵10',data:'0.5GB',mtn:'176 mins',other:'22 mins',sms:'45 SMS'}, {comboCost:20,price:26,title:'MashUp ₵20',data:'1.1GB',mtn:'300 mins',other:'40 mins',sms:'80 SMS'}, {comboCost:40,price:48,title:'MashUp ₵40',data:'1.8GB',mtn:'600 mins',other:'80 mins',sms:'150 SMS'}, {comboCost:50,price:58,title:'MashUp ₵50',data:'1.2GB',mtn:'900 mins',other:'120 mins',sms:'200 SMS'}, {comboCost:100,price:112,title:'MashUp ₵100',data:'7.9GB',mtn:'1500 mins',other:'200 mins',sms:'300 SMS'} ],
+      pack890: [ {price:6.00, data:'890 MB', valid:'3 days'} ]
     };
-    let selectedService='data', selectedBundle=null, selectedChecker='WAEC';
-    const bundleList=document.getElementById('bundleList'), totalPriceEl=document.getElementById('totalPrice'), statusMsg=document.getElementById('statusMsg');
-    // FIXED BACK: embed = inside Dashboard, standalone = Dashboard if logged in else Home
     const params = new URLSearchParams(location.search);
     const isEmbed = params.get('embed') === '1';
+    let currentNet = params.get('network') || 'YELLO';
+    let selectedService = params.get('service') || 'data';
+    if(selectedService==='checker') currentNet='CHECKER';
+    let selectedBundle = null;
+    const bundleList = document.getElementById('bundleList');
+    const statusMsg = document.getElementById('statusMsg');
     function goBack(){
-      // 1. Inside Dashboard iframe -> tell parent to close, never navigate
-      try{
-        if(isEmbed && window.parent && window.parent.closeService){
-          window.parent.closeService();
-          return;
-        }
-      }catch(e){}
-      // 2. Standalone: if logged in -> Dashboard, else Home. NEVER login.html
-      if(localStorage.getItem('amg_token')){ location.href='dashboard.html'; }
-      else { location.href='index.html'; }
+      try{ if(isEmbed && window.parent && window.parent.closeService){ window.parent.closeService(); return; } }catch(e){}
+      if(localStorage.getItem('amg_token')){ location.href='dashboard.html'; } else { location.href='index.html'; }
     }
-    // FIXED TOP LINK: if logged in, show Dashboard not Login (Login link caused logout flash)
     (function(){
       const link = document.getElementById('topLink');
       if(localStorage.getItem('amg_token')){ link.textContent='Dashboard'; link.href='dashboard.html'; }
     })();
+    function netClass(net){ return net==='YELLO'?'mtn':net==='TELECEL'?'telecel':net==='AT_PREMIUM'?'at':'checker'; }
+    function updateHeader(){
+      const h = document.getElementById('netHeader');
+      h.className = 'net-header ' + netClass(currentNet);
+      const titles = { YELLO:['MTN Data Bundles','Non-Expiry • Auto Delivery'], TELECEL:['Telecel Data Bundles','Non-Expiry • Auto Delivery'], AT_PREMIUM:['AT iShare Bundles','Non-Expiry • Instant Delivery'], CHECKER:['Result Checkers','WAEC & BECE checker cards'] };
+      const t = titles[currentNet] || titles.YELLO;
+      document.getElementById('netTitle').textContent = t[0];
+      document.getElementById('netSub').textContent = t[1];
+      document.getElementById('deliveryText').textContent = currentNet==='AT_PREMIUM' ? 'AT delivering instantly right now' : currentNet==='CHECKER' ? 'Serial + PIN delivered by SMS' : currentNet+' delivering fast right now';
+      document.getElementById('infoBox').innerHTML = currentNet==='AT_PREMIUM' ? '<b>⚡ Instant Delivery.</b><br>Always check client balance before placing. SMS may not be received after delivery.' : currentNet==='CHECKER' ? '<b>🎓 Serial + PIN delivered by SMS.</b><br>Check WAEC / BECE results online instantly.' : '<b>⚠️ No refunds for wrong numbers.</b><br>Check the number before you pay. Delivery is automatic.';
+      document.querySelectorAll('#netPills button').forEach(b=>{ b.classList.toggle('active', b.dataset.net===currentNet); });
+    }
     function setService(s){
-      selectedService=s; selectedBundle=null; totalPriceEl.textContent='GH₵ 0.00';
+      selectedService=s; selectedBundle=null;
       document.querySelectorAll('#serviceTabs button').forEach(b=>b.classList.toggle('active',b.dataset.service===s));
-      const isChecker=s==='checker';
-      document.getElementById('checkerGroup').style.display=isChecker?'block':'none';
-      document.getElementById('networkGroup').style.display=isChecker?'none':'block';
-      const t={data:['Quick Purchase','No account needed. Pay & get it instantly.'],mashup:['MTN MashUp','Data + Minutes + SMS, valid 30 days.'],checker:['Exam Checker','WAEC / BECE checker - Serial + PIN instantly.'],airtime:['Buy Airtime','Instant top-up to any network.']}[s];
-      document.getElementById('qpTitle').textContent=t[0]; document.getElementById('qpSubtitle').textContent=t[1];
-      document.getElementById('bundleLabel').textContent=s==='checker'?'Select Exam Type':s==='mashup'?'Select MashUp Package':'Select Bundle';
-      document.getElementById('phoneHint').textContent=s==='checker'?'Serial + PIN will be shown here + sent to this number.':'Enter the number to receive the bundle.';
-      renderBundles();
+      if(s==='checker') currentNet='CHECKER';
+      if(s!=='checker' && currentNet==='CHECKER') currentNet='YELLO';
+      updateHeader(); renderBundles();
+    }
+    function setNet(net){
+      currentNet=net; selectedBundle=null;
+      if(net==='CHECKER') selectedService='checker';
+      else if(selectedService==='checker') selectedService='data';
+      document.querySelectorAll('#serviceTabs button').forEach(b=>b.classList.toggle('active',b.dataset.service===selectedService));
+      updateHeader(); renderBundles();
+    }
+    function cardHTML(inner, cls, extra=''){
+      return `<div class="bcard ${cls}" ${extra}>${inner}</div>`;
+    }
+    function expandHTML(price){
+      return `<div class="expand">
+        <label>Phone Number</label>
+        <div class="input"><i class="fa-solid fa-phone"></i><input type="tel" class="phoneInput" placeholder="0551234567" maxlength="10"></div>
+        <div class="total"><span>Total to Pay</span><b>GH₵ ${Number(price).toFixed(2)}</b></div>
+        <button class="pay" onclick="payNow(this, ${price})">Buy Now →</button>
+      </div>`;
     }
     function renderBundles(){
       bundleList.innerHTML='';
-      const network=document.getElementById('network').value;
+      const cls = netClass(currentNet);
       if(selectedService==='checker'){
-        ['WAEC','BECE'].forEach(type=>{
-          const d=document.createElement('div'); d.className='bundle'+(type===selectedChecker?' selected':'');
-          d.innerHTML=`<div><b>${type} Result Checker</b><br><span>Serial + PIN • Instant</span></div><span class="price">GH₵ ${PRICES.checker[type].toFixed(2)}</span>`;
-          d.onclick=()=>{selectedChecker=type; selectedBundle={type,price:PRICES.checker[type]}; selectUI(d);};
+        [['WAEC', PRICES.checker.WAEC, 'West African Examinations Council', 'In stock'], ['BECE', PRICES.checker.BECE, 'Basic Education Certificate', 'In stock']].forEach(([type, price, desc, stock])=>{
+          const d = document.createElement('div');
+          d.className = 'bcard checker';
+          d.innerHTML = `<div class="bcard-top"><div><b>${type}</b><small>${desc}</small></div><div class="bcard-price"><span class="new">GH₵ ${price.toFixed(2)}</span></div></div><div class="bcard-meta"><div><small>PRICE</small><b>GH₵ ${price.toFixed(2)}</b></div><div><small>DELIVERY</small><b>SMS Instant</b></div><div><small>STOCK</small><b>${stock}</b></div></div><button class="choose" onclick="event.stopPropagation(); selectCard(this.parentElement, '${type}', ${price})">Buy now</button>${expandHTML(price)}`;
+          d.onclick = ()=> selectCard(d, type, price);
           bundleList.appendChild(d);
         });
-        if(!selectedBundle){selectedBundle={type:selectedChecker,price:PRICES.checker[selectedChecker]}; totalPriceEl.textContent=`GH₵ ${selectedBundle.price.toFixed(2)}`;}
         return;
       }
       if(selectedService==='mashup'){
         PRICES.mashup.forEach(p=>{
-          const d=document.createElement('div'); d.className='bundle';
-          d.innerHTML=`<div><b>${p.title}</b><br><span>${p.detail} • 30 days</span></div><span class="price">GH₵ ${p.price.toFixed(2)}</span>`;
-          d.onclick=()=>{selectedBundle={comboCost:p.comboCost,price:p.price,title:p.title}; selectUI(d);};
+          const d = document.createElement('div');
+          d.className = 'bcard mtn';
+          d.innerHTML = `<div class="bcard-top"><div><b>${p.title}</b><small>MTN MashUp • 30 days</small></div><div class="bcard-price"><span class="new">GH₵ ${p.price.toFixed(2)}</span></div></div><div class="mash-grid"><div><small>DATA</small><b>${p.data}</b></div><div><small>MTN TO MTN</small><b>${p.mtn}</b></div><div><small>TO OTHER</small><b>${p.other}</b></div><div><small>SMS</small><b>${p.sms}</b></div></div><button class="choose" onclick="event.stopPropagation(); selectCard(this.parentElement, '${p.title}', ${p.price})">Choose</button>${expandHTML(p.price)}`;
+          d.onclick = ()=> selectCard(d, p.title, p.price);
           bundleList.appendChild(d);
-        }); return;
+        });
+        return;
       }
-      const prices=PRICES[selectedService]?.[network]||{};
-      Object.entries(prices).forEach(([val,price])=>{
-        const d=document.createElement('div'); d.className='bundle';
-        const name=selectedService==='airtime'?`GH₵ ${val} Airtime`:`${val}GB - ${network}`;
-        d.innerHTML=`<div><b>${name}</b><br><span>${network} • Instant</span></div><span class="price">GH₵ ${price.toFixed(2)}</span>`;
-        d.onclick=()=>{selectedBundle=selectedService==='airtime'?{airtimeAmount:val,price}:{capacity:val,price}; selectUI(d);};
+      if(selectedService==='pack890'){
+        PRICES.pack890.forEach(p=>{
+          const d = document.createElement('div');
+          d.className = 'bcard mtn';
+          d.innerHTML = `<div class="bcard-top"><div><b>890MB PACK</b><small>MTN • 3 days</small></div><div class="bcard-price"><span class="new">GH₵ ${p.price.toFixed(2)}</span></div></div><div class="bcard-meta"><div><small>DATA</small><b>${p.data}</b></div><div><small>VALID</small><b>${p.valid}</b></div><div><small>PRICE</small><b>GH₵ ${p.price.toFixed(2)}</b></div></div><button class="choose" onclick="event.stopPropagation(); selectCard(this.parentElement, '890MB Pack', ${p.price})">Buy</button>${expandHTML(p.price)}`;
+          d.onclick = ()=> selectCard(d, '890MB Pack', p.price);
+          bundleList.appendChild(d);
+        });
+        return;
+      }
+      // Data / Airtime
+      const net = currentNet==='CHECKER' ? 'YELLO' : currentNet;
+      const prices = PRICES[selectedService]?.[net] || {};
+      const netLabel = net==='YELLO'?'MTN':net==='TELECEL'?'Telecel':'ATigo';
+      Object.entries(prices).forEach(([val, price])=>{
+        const old = (price*1.08).toFixed(2);
+        const isTelecel = net==='TELECEL';
+        const d = document.createElement('div');
+        d.className = 'bcard ' + cls;
+        if(isTelecel){
+          d.innerHTML = `<div class="bcard-top"><div><b>${val} GB</b><small>${netLabel} Bundle • 60 Days</small></div><div class="bcard-price"><span class="new">GH₵ ${price.toFixed(2)}</span></div></div><div class="bcard-meta"><div><small>PRICE</small><b>GH₵ ${price.toFixed(2)}</b></div><div><small>ROLLOVER</small><b>Yes</b></div><div><small>DURATION</small><b>60 Days</b></div></div><button class="choose" onclick="event.stopPropagation(); selectCard(this.parentElement, '${val}GB', ${price})">Choose</button>${expandHTML(price)}`;
+        } else if(selectedService==='airtime'){
+          d.innerHTML = `<div class="bcard-top"><div><b>GH₵ ${val} Airtime</b><small>${netLabel} • Instant</small></div><div class="bcard-price"><span class="new">GH₵ ${price.toFixed(2)}</span></div></div><div class="bcard-meta"><div><small>AMOUNT</small><b>GH₵ ${val}</b></div><div><small>NETWORK</small><b>${netLabel}</b></div><div><small>DELIVERY</small><b>Instant</b></div></div><button class="choose" onclick="event.stopPropagation(); selectCard(this.parentElement, 'Airtime ${val}', ${price})">Choose</button>${expandHTML(price)}`;
+        } else {
+          d.innerHTML = `<div class="bcard-top"><div><b>${val} GB</b><small>${netLabel} Bundle • No Expiry</small></div><div class="bcard-price"><span class="old">GH₵ ${old}</span><span class="new">GH₵ ${price.toFixed(2)}</span></div><span class="chev">⌄</span></div><div class="bcard-meta"><div><small>PRICE</small><b>GH₵ ${price.toFixed(2)}</b></div><div><small>EXPIRY</small><b>No Expiry</b></div><div><small>DELIVERY</small><b>Auto</b></div></div><button class="choose" onclick="event.stopPropagation(); selectCard(this.parentElement, '${val}GB', ${price})">Choose</button>${expandHTML(price)}`;
+        }
+        d.onclick = ()=> selectCard(d, val+'GB', price);
         bundleList.appendChild(d);
       });
     }
-    function selectUI(el){ document.querySelectorAll('.bundle').forEach(i=>i.classList.remove('selected')); el.classList.add('selected'); if(selectedBundle) totalPriceEl.textContent=`GH₵ ${selectedBundle.price.toFixed(2)}`; }
-    document.querySelectorAll('#serviceTabs button').forEach(b=>b.onclick=()=>setService(b.dataset.service));
-    document.querySelectorAll('.checker-toggle button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.checker-toggle button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); selectedChecker=b.dataset.checker; selectedBundle={type:selectedChecker,price:PRICES.checker[selectedChecker]}; renderBundles(); });
-    document.getElementById('network')?.addEventListener('change',renderBundles);
-    const urlService=params.get('service');
-    setService(['data','mashup','checker','airtime'].includes(urlService)?urlService:'data');
-    document.getElementById('payBtn')?.addEventListener('click', async ()=>{
-      const phone=document.getElementById('phone').value.trim();
-      if(!phone||phone.length!==10||!phone.startsWith('0')){ statusMsg.textContent='Enter valid 10-digit number starting with 0'; return; }
+    function selectCard(el, label, price){
+      document.querySelectorAll('.bcard').forEach(c=>c.classList.remove('open','selected'));
+      el.classList.add('open','selected');
+      selectedBundle = { label, price };
+      const input = el.querySelector('.phoneInput');
+      if(input) setTimeout(()=>input.focus(), 100);
+      el.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+    async function payNow(btn, price){
+      const card = btn.closest('.bcard');
+      const phone = card.querySelector('.phoneInput').value.trim();
+      if(!phone || phone.length!==10 || !phone.startsWith('0')){ statusMsg.textContent='Enter valid 10-digit number starting with 0'; return; }
       if(!selectedBundle){ statusMsg.textContent='Select a bundle first'; return; }
-      statusMsg.textContent='Opening Paystack...'; const btn=document.getElementById('payBtn'); btn.disabled=true;
+      statusMsg.textContent='Opening Paystack...'; btn.disabled=true;
       try{
-        const res=await fetch(`${API_BASE}/paystack/initialize`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,bundle:selectedBundle,service:selectedService,network:document.getElementById('network').value})});
-        const data=await res.json();
+        let bundleObj = { price };
+        if(selectedService==='checker') bundleObj = { type: selectedBundle.label, price };
+        else if(selectedService==='mashup') bundleObj = { title: selectedBundle.label, price };
+        else if(selectedService==='airtime') bundleObj = { airtimeAmount: selectedBundle.label.replace('Airtime ','').replace('GB',''), price };
+        else bundleObj = { capacity: selectedBundle.label.replace('GB',''), price };
+        const res = await fetch(`${API_BASE}/paystack/initialize`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,bundle:bundleObj,service:selectedService,network:currentNet})});
+        const data = await res.json();
         if(data.authorization_url){ window.location.href=data.authorization_url; return; }
         statusMsg.textContent=data.error||'Could not start payment.';
       }catch(e){ statusMsg.textContent='Could not reach backend. Is backend running?'; }
       finally{ btn.disabled=false; }
-    });
+    }
+    document.querySelectorAll('#serviceTabs button').forEach(b=>b.onclick=()=>setService(b.dataset.service));
+    document.querySelectorAll('#netPills button').forEach(b=>b.onclick=()=>setNet(b.dataset.net));
+    // Init from URL: dashboard sends ?service=data / checker / mashup etc
+    if(!['data','mashup','pack890','checker','airtime'].includes(selectedService)) selectedService='data';
+    document.querySelectorAll('#serviceTabs button').forEach(b=>b.classList.toggle('active',b.dataset.service===selectedService));
+    updateHeader(); renderBundles();
   </script>
 </body>
 </html>
