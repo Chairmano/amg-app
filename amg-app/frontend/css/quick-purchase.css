@@ -1,0 +1,67 @@
+/* frontend/css/quick-purchase.css - AMG Quick Purchase - same system as style.css */
+:root {
+  --bg-main: #050318; --purple: #7c3cff; --purple-light: #9f6cff;
+  --blue: #286cff; --text-main: #f7f5ff; --text-muted: #aaa6c4;
+  --border: rgba(255,255,255,0.09); --success: #20e89b;
+  --radius-large: 26px; --radius-small: 12px; --transition: all 0.3s ease;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: "Inter", sans-serif;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(83,45,255,0.22), transparent 30%),
+    radial-gradient(circle at 85% 30%, rgba(0,172,255,0.12), transparent 30%),
+    linear-gradient(145deg, #050318, #08052b 50%, #050318);
+  color: var(--text-main); min-height: 100vh; overflow-x: hidden;
+}
+button, input, select { font-family: inherit; } button { cursor: pointer; }
+a { text-decoration: none; color: inherit; }
+.app-container { width: 100%; max-width: 560px; margin: 0 auto; padding: 20px 18px 50px; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 20px; }
+.back-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: white; display: flex; align-items: center; justify-content: center; }
+.brand { display: flex; align-items: center; gap: 12px; flex: 1; }
+.brand-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; background: radial-gradient(circle at 30% 30%, #28177e, #09052c); border: 1px solid rgba(127,72,255,0.7); box-shadow: 0 0 20px rgba(111,58,255,0.55); }
+.brand-text h1 { font-size: 14px; font-weight: 800; } .brand-text p { font-size: 9px; letter-spacing: 2px; color: var(--text-muted); margin-top: 2px; }
+.login-link { color: #9b6cff; font-size: 12px; font-weight: 600; }
+.qp-hero { text-align: center; margin-bottom: 18px; }
+.qp-hero h2 { font-size: 24px; } .qp-hero p { color: var(--text-muted); font-size: 12px; margin-top: 6px; }
+.qp-card { background: linear-gradient(145deg, rgba(20,16,58,0.88), rgba(8,5,29,0.9)); border: 1px solid var(--border); border-radius: var(--radius-large); padding: 20px; box-shadow: 0 20px 70px rgba(0,0,0,0.3); margin-bottom: 16px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 18px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: 1; flex-shrink: 0; padding: 10px 8px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--text-muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.tabs button.active { background: linear-gradient(100deg, #6932f5, #386fff); color: white; border-color: transparent; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 11px; color: #d8d3ec; margin-bottom: 7px; }
+.input-wrapper { position: relative; }
+.input-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #7f78a5; font-size: 12px; }
+.form-input { width: 100%; padding: 13px 13px 13px 38px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.07); outline: none; background: rgba(255,255,255,0.04); color: white; font-size: 12px; }
+.form-input:focus { border-color: rgba(120,75,255,0.7); }
+select.form-input { appearance: none; }
+.hint { font-size: 10px; color: var(--text-muted); margin-top: 6px; }
+.checker-toggle { display: flex; gap: 6px; background: rgba(0,0,0,0.2); padding: 5px; border-radius: 14px; }
+.checker-toggle button { flex: 1; padding: 11px; border-radius: 10px; border: none; background: transparent; color: var(--text-muted); font-weight: 700; font-size: 12px; }
+.checker-toggle button.active { background: linear-gradient(100deg, #6932f5, #386fff); color: white; }
+.bundle-list { display: grid; gap: 8px; }
+.bundle-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; cursor: pointer; transition: var(--transition); }
+.bundle-item:hover { border-color: rgba(130,80,255,0.5); }
+.bundle-item.selected { border-color: #7c3cff; background: rgba(124,60,255,0.12); }
+.bundle-item .bundle-main { display: flex; flex-direction: column; gap: 2px; }
+.bundle-item .bundle-main b { font-size: 12px; } .bundle-item .bundle-main span { font-size: 10px; color: var(--text-muted); }
+.bundle-item .bundle-price { font-size: 13px; font-weight: 800; }
+.total-box { display: flex; justify-content: space-between; align-items: center; padding: 14px 2px; border-top: 1px solid rgba(255,255,255,0.08); margin-top: 4px; font-size: 13px; }
+.total-box b { font-size: 18px; }
+.primary-button { width: 100%; padding: 14px; border: none; border-radius: 11px; color: white; font-size: 13px; font-weight: 700; background: linear-gradient(100deg, #6d32f4, #327eff); box-shadow: 0 8px 25px rgba(75,53,255,0.25); margin-top: 8px; }
+.primary-button:disabled { opacity: 0.5; }
+.secondary-button { width: 100%; padding: 12px; border-radius: 11px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: white; font-size: 12px; font-weight: 600; margin-top: 10px; }
+.status { font-size: 12px; color: #FFD166; min-height: 18px; margin-top: 10px; text-align: center; }
+.secure-note { text-align: center; font-size: 10px; color: var(--text-muted); margin-top: 12px; }
+.result-card { text-align: center; }
+.result-icon { font-size: 42px; color: var(--success); margin-bottom: 12px; }
+.result-card h3 { font-size: 18px; margin-bottom: 8px; }
+.result-card p { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+.pin-box { display: flex; justify-content: space-between; padding: 12px; background: rgba(0,0,0,0.2); border-radius: 10px; margin-top: 8px; font-size: 12px; }
+.pin-box b { letter-spacing: 1px; }
+.ref-line { margin-top: 14px; }
+footer { text-align: center; color: #69647f; font-size: 9px; padding: 16px 0; }
+footer strong { color: #9c72ff; }
+.whatsapp-button { position: fixed; right: 18px; bottom: 20px; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #25D366; color: white; font-size: 24px; box-shadow: 0 7px 30px rgba(37,211,102,0.35); z-index: 999; }
