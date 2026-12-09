@@ -40,9 +40,10 @@
 <body>
   <main class="wrap">
     <header class="header">
-      <a href="index.html" class="back"><i class="fa-solid fa-arrow-left"></i></a>
+      <!-- FIXED: Back never goes to index.html / login -->
+      <button class="back" onclick="goBack()"><i class="fa-solid fa-arrow-left"></i></button>
       <div class="brand"><div class="brand-icon">AMG</div><div><h1>AMG Multi-Digital</h1><p>SERVICES</p></div></div>
-      <a href="index.html" style="color:#2563ff;font-size:12px;font-weight:700;">Login</a>
+      <a id="topLink" href="index.html" style="color:#2563ff;font-size:12px;font-weight:700;">Login</a>
     </header>
     <section class="hero"><h2 id="qpTitle">Quick Purchase</h2><p id="qpSubtitle">No account needed. Pay & get it instantly.</p></section>
     <section class="card">
@@ -67,7 +68,6 @@
   </main>
   <script>
     const API_BASE = 'https://amg-app-1.onrender.com/api';
-    // When deployed: const API_BASE = 'https://your-backend.onrender.com/api';
     const PRICES = {
       data: { YELLO: { "1":5.50,"2":10.50,"5":26.00,"10":49.00 }, TELECEL: { "1":5.50,"2":10.50,"5":26.00,"10":49.00 }, AT_PREMIUM: { "1":5.00,"2":9.50,"5":24.00,"10":46.00 } },
       airtime: { YELLO: { "5":5.25,"10":10.50,"20":21.00,"50":52.50,"100":105.00 }, TELECEL: { "5":5.25,"10":10.50,"20":21.00,"50":52.50 }, AT_PREMIUM: { "5":5.25,"10":10.50,"20":21.00,"50":52.50 } },
@@ -76,6 +76,26 @@
     };
     let selectedService='data', selectedBundle=null, selectedChecker='WAEC';
     const bundleList=document.getElementById('bundleList'), totalPriceEl=document.getElementById('totalPrice'), statusMsg=document.getElementById('statusMsg');
+    // FIXED BACK: embed = inside Dashboard, standalone = Dashboard if logged in else Home
+    const params = new URLSearchParams(location.search);
+    const isEmbed = params.get('embed') === '1';
+    function goBack(){
+      // 1. Inside Dashboard iframe -> tell parent to close, never navigate
+      try{
+        if(isEmbed && window.parent && window.parent.closeService){
+          window.parent.closeService();
+          return;
+        }
+      }catch(e){}
+      // 2. Standalone: if logged in -> Dashboard, else Home. NEVER login.html
+      if(localStorage.getItem('amg_token')){ location.href='dashboard.html'; }
+      else { location.href='index.html'; }
+    }
+    // FIXED TOP LINK: if logged in, show Dashboard not Login (Login link caused logout flash)
+    (function(){
+      const link = document.getElementById('topLink');
+      if(localStorage.getItem('amg_token')){ link.textContent='Dashboard'; link.href='dashboard.html'; }
+    })();
     function setService(s){
       selectedService=s; selectedBundle=null; totalPriceEl.textContent='GH₵ 0.00';
       document.querySelectorAll('#serviceTabs button').forEach(b=>b.classList.toggle('active',b.dataset.service===s));
@@ -122,7 +142,7 @@
     document.querySelectorAll('#serviceTabs button').forEach(b=>b.onclick=()=>setService(b.dataset.service));
     document.querySelectorAll('.checker-toggle button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.checker-toggle button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); selectedChecker=b.dataset.checker; selectedBundle={type:selectedChecker,price:PRICES.checker[selectedChecker]}; renderBundles(); });
     document.getElementById('network')?.addEventListener('change',renderBundles);
-    const urlService=new URLSearchParams(location.search).get('service');
+    const urlService=params.get('service');
     setService(['data','mashup','checker','airtime'].includes(urlService)?urlService:'data');
     document.getElementById('payBtn')?.addEventListener('click', async ()=>{
       const phone=document.getElementById('phone').value.trim();
