@@ -284,7 +284,12 @@
         <button data-net="AT_PREMIUM" onclick="setNet('AT_PREMIUM')">ATigo</button>
         <button data-net="CHECKER" onclick="setNet('CHECKER')">Checkers</button>
       </div>
-      <div class="qp-tabs"><button class="active" onclick="setTab('data',this)">Data Bundles</button><button onclick="setTab('mashup',this)">MTN MashUp</button><button onclick="setTab('890',this)">890MB Pack</button></div>
+      <div class="qp-tabs" id="qpTabs">
+        <button data-tab="data" class="active" onclick="setTab('data',this)">Data Bundles</button>
+        <button data-tab="mashup" onclick="setTab('mashup',this)">MTN MashUp</button>
+        <button data-tab="890" onclick="setTab('890',this)">890MB Pack</button>
+        <button data-tab="airtime" onclick="setTab('airtime',this)">Airtime</button>
+      </div>
       <div class="qp-form" id="buyForm"><h3 id="buyTitle">Buy 1GB</h3><div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Wallet: <b id="walletBal2" style="color:var(--text-main)">GH₵ 0.00</b> • <span id="buyPrice">GH₵ 0.00</span> • Agent Price</div><input id="phoneInput" placeholder="Recipient Number e.g. 0241234567" inputmode="numeric"><button class="qp-buy" id="buyBtn" onclick="doBuy()">Pay & Deliver</button><p id="buyMsg" style="font-size:12px;margin-top:10px;color:var(--text-muted)"></p></div>
       <div class="qp-list" id="bundleList"></div>
     </div>
@@ -306,6 +311,7 @@
   let balanceVisible = true;
   let realBalance = 0;
   let currentNet = 'YELLO';
+  let currentTab = 'data';
   let selected = null;
   const AGENT = {
     YELLO:[{gb:'1GB',price:'4.80'},{gb:'2GB',price:'9.50'},{gb:'3GB',price:'13.80'},{gb:'4GB',price:'18.50'},{gb:'5GB',price:'22.50'},{gb:'6GB',price:'26.50'},{gb:'8GB',price:'35.50'},{gb:'10GB',price:'43.50'},{gb:'15GB',price:'64.00'},{gb:'20GB',price:'85.00'},{gb:'25GB',price:'102.00'},{gb:'30GB',price:'125.00'},{gb:'40GB',price:'168.00'},{gb:'50GB',price:'210.00'}],
@@ -313,6 +319,13 @@
     AT_PREMIUM:[{gb:'1GB',price:'4.50'},{gb:'2GB',price:'9.30'},{gb:'3GB',price:'14.50'},{gb:'4GB',price:'18.00'},{gb:'5GB',price:'21.50'},{gb:'6GB',price:'25.50'},{gb:'8GB',price:'33.50'},{gb:'10GB',price:'42.00'},{gb:'12GB',price:'49.50'},{gb:'15GB',price:'62.00'},{gb:'25GB',price:'101.00'},{gb:'30GB',price:'122.00'},{gb:'40GB',price:'160.00'},{gb:'50GB',price:'200.00'}],
     CHECKER:[{gb:'WASSCE',price:'23.00'},{gb:'BECE',price:'23.00'}]
   };
+  const AIRTIME_AGENT = {
+    YELLO:[{gb:'GH₵ 5 Airtime',price:'5.00'},{gb:'GH₵ 10 Airtime',price:'10.00'},{gb:'GH₵ 20 Airtime',price:'20.00'},{gb:'GH₵ 50 Airtime',price:'50.00'},{gb:'GH₵ 100 Airtime',price:'100.00'}],
+    TELECEL:[{gb:'GH₵ 5 Airtime',price:'5.00'},{gb:'GH₵ 10 Airtime',price:'10.00'},{gb:'GH₵ 20 Airtime',price:'20.00'},{gb:'GH₵ 50 Airtime',price:'50.00'}],
+    AT_PREMIUM:[{gb:'GH₵ 5 Airtime',price:'5.00'},{gb:'GH₵ 10 Airtime',price:'10.00'},{gb:'GH₵ 20 Airtime',price:'20.00'},{gb:'GH₵ 50 Airtime',price:'50.00'}]
+  };
+  const MASHUP_AGENT = [{gb:'MashUp ₵10',price:'15.00',desc:'0.5GB • 90 mins MTN • 22 mins Other • 45 SMS'},{gb:'MashUp ₵20',price:'24.00',desc:'1.1GB • 180 mins MTN • 40 mins Other • 80 SMS'},{gb:'MashUp ₵40',price:'44.00',desc:'1.8GB • 400 mins MTN • 80 mins Other • 150 SMS'},{gb:'MashUp ₵50',price:'54.00',desc:'1.2GB • 500 mins MTN • 120 mins Other • 200 SMS'},{gb:'MashUp ₵100',price:'105.00',desc:'7.9GB • 900 mins MTN • 200 mins Other • 300 SMS'}];
+  const PACK890_AGENT = [{gb:'890MB Pack',price:'5.50',desc:'MTN • 3 Days'}];
   const META = {
     YELLO:{cls:'yello',title:'MTN Data Bundles',sub:'Non-Expiry • Instant Delivery • Agent Price',label:'MTN Bundle • No Expiry',btn:'',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'No Expiry'},
     TELECEL:{cls:'telecel',title:'Telecel Data Bundles',sub:'Non-Expiry • Auto Delivery • Agent Price',label:'Telecel Bundle • No Expiry',btn:'telecel',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'60 Days'},
@@ -434,9 +447,15 @@
   }
   function addMoney(){ window.location.href = 'wallet.html'; }
   function withdrawMoney(){ window.location.href = 'wallet.html'; }
-  function setNet(net){ currentNet = net; renderBundles(); }
+  function setNet(net){
+    currentNet = net;
+    currentTab = 'data';
+    document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab === 'data'));
+    renderBundles();
+  }
   function setTab(tab, el){
-    document.querySelectorAll('.qp-tabs button').forEach(b=>b.classList.remove('active'));
+    currentTab = tab;
+    document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.remove('active'));
     if(el) el.classList.add('active');
     renderBundles();
   }
@@ -447,16 +466,24 @@
     document.getElementById('qpTitle').textContent = m.title;
     document.getElementById('qpSub').textContent = m.sub;
     document.querySelectorAll('#qpPills button').forEach(b=>b.classList.toggle('active', b.dataset.net === currentNet));
-    const items = AGENT[currentNet] || [];
+    let items = [];
+    if(currentNet === 'CHECKER'){ items = AGENT.CHECKER; }
+    else if(currentTab === 'mashup'){ items = MASHUP_AGENT; }
+    else if(currentTab === '890'){ items = PACK890_AGENT; }
+    else if(currentTab === 'airtime'){ items = AIRTIME_AGENT[currentNet] || AIRTIME_AGENT.YELLO; }
+    else { items = AGENT[currentNet] || []; }
     if(items.length) document.getElementById('qpPricePill').textContent = 'GH₵ ' + items[0].price;
-    document.getElementById('bundleList').innerHTML = items.map((b,i)=>`
-      <div class="qp-card"><div class="qp-card-top"><div><h2>${b.gb}</h2><p>${m.label}</p></div><div class="qp-price"><b>GH₵ ${b.price}</b></div></div>
+    document.getElementById('bundleList').innerHTML = items.map(b=>`
+      <div class="qp-card"><div class="qp-card-top"><div><h2>${b.gb}</h2><p>${b.desc || m.label}</p></div><div class="qp-price"><b>GH₵ ${b.price}</b></div></div>
       <div class="qp-meta"><div><small>PRICE</small><b>GH₵ ${b.price}</b></div><div><small>${m.m1}</small><b>${m.m1v}</b></div><div><small>${m.m2}</small><b>${m.m2v}</b></div></div>
-      <button class="qp-choose ${m.btn}" onclick="chooseBundle(${i})">Choose</button></div>
+      <button class="qp-choose ${m.btn}" onclick="chooseBundleByPrice('${b.gb}','${b.price}')">Choose</button></div>
     `).join('');
+    document.getElementById('buyForm').classList.remove('show');
   }
   function openService(service, network){
     currentNet = network || 'YELLO';
+    currentTab = 'data';
+    document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab === 'data'));
     document.getElementById('mainDashboard').style.display = 'none';
     document.getElementById('serviceView').style.display = 'block';
     renderBundles();
@@ -470,6 +497,13 @@
   }
   function chooseBundle(i){
     selected = AGENT[currentNet][i];
+    showBuyForm();
+  }
+  function chooseBundleByPrice(gb, price){
+    selected = {gb, price};
+    showBuyForm();
+  }
+  function showBuyForm(){
     document.getElementById('buyForm').classList.add('show');
     document.getElementById('buyTitle').textContent = `Buy ${selected.gb} - GH₵ ${selected.price}`;
     document.getElementById('buyPrice').textContent = `GH₵ ${selected.price}`;
@@ -481,7 +515,7 @@
     if(!phone || phone.length < 10){ document.getElementById('buyMsg').textContent = 'Enter a valid number'; return; }
     const btn = document.getElementById('buyBtn'); btn.disabled = true; btn.textContent = 'Processing...';
     try{
-      const r = await fetch(`${API_BASE}/transactions/buy`, {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('amg_token')}, body:JSON.stringify({service:currentNet, title:selected.gb+' '+META[currentNet].title, phone, amount:Number(selected.price)})});
+      const r = await fetch(`${API_BASE}/transactions/buy`, {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('amg_token')}, body:JSON.stringify({service:currentNet+'-'+currentTab, title:selected.gb+' '+META[currentNet].title, phone, amount:Number(selected.price)})});
       const d = await r.json(); if(!r.ok) throw new Error(d.message || 'Failed');
       document.getElementById('buyMsg').textContent = '✅ Order placed!'; btn.textContent = 'Done';
       setTimeout(()=>{ closeService(); }, 1200);
