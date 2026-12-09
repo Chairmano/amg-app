@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Security | AMG Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Inter",sans-serif;background:linear-gradient(145deg,#050318,#08052a,#050318);color:#f8f7ff;padding:18px;min-height:100vh}
+.top{display:flex;justify-content:space-between;align-items:center}.back{padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
+.card{background:rgba(17,13,53,.72);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:20px;margin-top:16px}
+.card h3{margin-bottom:6px}.card p{color:#9d98b8;font-size:12px;margin-bottom:14px}
+input{width:100%;padding:13px;margin-bottom:10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.35);color:#fff;outline:none}
+.btn{width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-weight:700;cursor:pointer}
+.row{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.06)}.row:last-child{border-bottom:none}.row b{font-size:13px}.row p{font-size:11px;color:#9d98b8}
+</style></head>
+<body>
+<div class="top"><h2>🔒 Security</h2><button class="back" onclick="location.href='index.html'">← Back</button></div>
+<div class="card"><h3>Change Password</h3><p>Your old password stops working immediately after change.</p>
+<input id="curPass" type="password" placeholder="Current password">
+<input id="newPass" type="password" placeholder="New password (min 6 chars)">
+<input id="confirmPass" type="password" placeholder="Confirm new password">
+<button class="btn" onclick="changePass()">Update Password</button></div>
+<div class="card"><h3>Other Security</h3><div class="row"><div><b>Two Factor Authentication</b><p>Extra protection</p></div><b>ON</b></div><div class="row"><div><b>Login Alerts</b><p>Email on new login</p></div><b>ON</b></div></div>
+<script>
+const API='https://amg-app-1.onrender.com/api';
+async function changePass(){
+  const cur=document.getElementById('curPass').value;
+  const nw=document.getElementById('newPass').value;
+  const cf=document.getElementById('confirmPass').value;
+  if(!cur||!nw||!cf){alert('Fill all 3');return;}
+  if(nw.length<6){alert('Min 6 chars');return;}
+  if(nw!==cf){alert('Passwords do not match');return;}
+  const res=await fetch(`${API}/profile/password`,{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('amg_token')},body:JSON.stringify({currentPassword:cur,newPassword:nw})});
+  const d=await res.json();
+  if(!res.ok){alert(d.error||'Failed');return;}
+  alert('Password changed! Login again.');
+  localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user'); location.href='../index.html';
+}
+</script></body></html>
