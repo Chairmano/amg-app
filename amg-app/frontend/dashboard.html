@@ -93,6 +93,28 @@
     .announcement-btn{margin-top:18px;width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-size:10px;font-weight:600}
     .whatsapp-button{position:fixed;right:22px;bottom:25px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#25D366;color:#fff;font-size:26px;z-index:500}
     .mobile-nav{display:none}
+    #serviceView{display:none}
+    .service-back{padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font-weight:600;margin-bottom:14px}
+    .qp-header{padding:16px;border-radius:16px;margin-bottom:12px}
+    .qp-header.yello{background:#FFCC00;color:#000}.qp-header.telecel{background:#E60000;color:#fff}.qp-header.at{background:#fff;color:#111}.qp-header.checker{background:linear-gradient(135deg,#7135f5,#337eff);color:#fff}
+    .qp-header h1{font-size:24px;font-weight:900}.qp-header p{font-size:13px;opacity:.85;margin-top:3px}
+    .qp-pills{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.qp-pills span{padding:6px 12px;border-radius:20px;background:rgba(255,255,255,.85);font-size:12px;font-weight:700;color:#111}
+    .qp-warn{margin:12px 0;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px;font-size:14px;line-height:1.5}
+    .qp-netpills{display:flex;gap:8px;overflow-x:auto;padding:2px 0}.qp-netpills button{flex-shrink:0;padding:10px 20px;border-radius:12px;border:none;background:var(--bg-card);color:var(--text-main);font-size:14px;font-weight:700}
+    .qp-netpills button.active{outline:2px solid #2563eb;background:#fff;color:#2563eb}
+    .qp-tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0}.qp-tabs button{flex-shrink:0;padding:9px 16px;border-radius:20px;border:none;background:var(--bg-card);color:var(--text-main);font-size:13px;font-weight:600}
+    .qp-tabs button.active{background:#111;color:#fff}
+    .qp-list{display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
+    .qp-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:16px}
+    .qp-card-top{display:flex;justify-content:space-between}.qp-card-top h2{font-size:26px;font-weight:900}.qp-card-top p{font-size:11px;color:var(--text-muted)}
+    .qp-price{text-align:right}.qp-price b{font-size:22px;font-weight:900}
+    .qp-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+    .qp-meta small{font-size:9px;letter-spacing:.5px;color:var(--text-muted);display:block}.qp-meta b{font-size:13px}
+    .qp-choose{margin-top:14px;width:100%;padding:13px;border:none;border-radius:10px;font-weight:800;font-size:14px;color:#fff;background:#111}
+    .qp-choose.telecel{background:#E60000}.qp-choose.checker{background:linear-gradient(100deg,#7135f5,#337eff)}
+    .qp-form{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;display:none}
+    .qp-form.show{display:block}.qp-form h3{font-size:15px;margin-bottom:12px}.qp-form input{width:100%;padding:13px;border:1px solid var(--border);border-radius:10px;font-size:14px;margin-bottom:10px;outline:none;background:transparent;color:var(--text-main)}
+    .qp-buy{width:100%;padding:14px;border:none;border-radius:10px;background:#111;color:#fff;font-weight:800;font-size:14px}
     body.light{background:linear-gradient(145deg,#f1f0ff,#e8e6ff,#f1f0ff);color:#1a1633}
     body.light .sidebar{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
     body.light .brand-info h2{color:#1a1633}
@@ -103,7 +125,7 @@
     body.light .welcome-area h1{color:#1a1633}
     body.light .welcome-area p, body.light .stat-card p, body.light .transaction-info p, body.light .announcement-card p, body.light .order-card p{color:#6b6788}
     body.light .icon-button{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
-    body.light .stat-card, body.light .transactions-card, body.light .order-card{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
+    body.light .stat-card, body.light .transactions-card, body.light .order-card, body.light .qp-card, body.light .qp-form, body.light .qp-warn{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
     body.light .stat-card h4, body.light .transaction-info h4, body.light .section-header h2, body.light .order-card h3{color:#1a1633}
     body.light .transaction, body.light .order-row{border-color:rgba(0,0,0,.06)}
     body.light .announcement-card{background:linear-gradient(145deg,#e9e4ff,#fff);border-color:rgba(0,0,0,.08)}
@@ -114,7 +136,11 @@
     body.light .mobile-nav{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
     body.light .mobile-nav-item{color:#8a86a8}
     body.light .mobile-nav-item.active{color:#7c3cff}
+    body.light .service-back{background:#fff;color:#1a1633;border-color:rgba(0,0,0,.08)}
     body.light .view-all{color:#7c3cff}
+    body.light .qp-netpills button{background:#fff;color:#1a1633}.body.light .qp-tabs button{background:#fff;color:#1a1633}
+    body.light .qp-form input{color:#1a1633;border-color:#ddd}
+    body.light .qp-card-top p, body.light .qp-meta small{color:#6b6788}
     .gh-flag{position:absolute;top:0;right:0;bottom:0;width:64%;z-index:1;pointer-events:none;overflow:hidden}
     .gh-flag svg{width:100%;height:100%;display:block;animation:ghWave 3.2s ease-in-out infinite alternate;transform-origin:right center}
     @keyframes ghWave{from{transform:scale(1) skewY(0deg)}to{transform:scale(1.03) skewY(1.2deg)}}
@@ -247,6 +273,21 @@
       </section>
     </div>
     </div>
+
+    <div id="serviceView">
+      <button class="service-back" onclick="closeService()">← Back to Dashboard</button>
+      <div id="qpHeader" class="qp-header yello"><h1 id="qpTitle">MTN Data Bundles</h1><p id="qpSub">Non-Expiry • Instant Delivery • Agent Price</p><div class="qp-pills"><span id="qpPricePill">GH₵ 4.80</span><span>● In Stock</span><span>How to buy?</span></div></div>
+      <div class="qp-warn"><b>⚡ Instant Delivery.</b><br>Always check client balance before placing. SMS may not be received after delivery.</div>
+      <div class="qp-netpills" id="qpPills">
+        <button data-net="YELLO" onclick="setNet('YELLO')">MTN</button>
+        <button data-net="TELECEL" onclick="setNet('TELECEL')">Telecel</button>
+        <button data-net="AT_PREMIUM" onclick="setNet('AT_PREMIUM')">ATigo</button>
+        <button data-net="CHECKER" onclick="setNet('CHECKER')">Checkers</button>
+      </div>
+      <div class="qp-tabs"><button class="active" onclick="setTab('data',this)">Data Bundles</button><button onclick="setTab('mashup',this)">MTN MashUp</button><button onclick="setTab('890',this)">890MB Pack</button><button onclick="setTab('checker',this)">Checkers</button></div>
+      <div class="qp-form" id="buyForm"><h3 id="buyTitle">Buy 1GB</h3><div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Wallet: <b id="walletBal2" style="color:var(--text-main)">GH₵ 0.00</b> • <span id="buyPrice">GH₵ 0.00</span> • Agent Price</div><input id="phoneInput" placeholder="Recipient Number e.g. 0241234567" inputmode="numeric"><button class="qp-buy" id="buyBtn" onclick="doBuy()">Pay & Deliver</button><p id="buyMsg" style="font-size:12px;margin-top:10px;color:var(--text-muted)"></p></div>
+      <div class="qp-list" id="bundleList"></div>
+    </div>
   </main>
 </div>
 
@@ -264,6 +305,20 @@
   const API_BASE = 'https://amg-app-1.onrender.com/api';
   let balanceVisible = true;
   let realBalance = 0;
+  let currentNet = 'YELLO';
+  let selected = null;
+  const AGENT = {
+    YELLO:[{gb:'1GB',price:'4.80'},{gb:'2GB',price:'9.50'},{gb:'3GB',price:'13.80'},{gb:'4GB',price:'18.50'},{gb:'5GB',price:'22.50'},{gb:'6GB',price:'26.50'},{gb:'8GB',price:'35.50'},{gb:'10GB',price:'43.50'},{gb:'15GB',price:'64.00'},{gb:'20GB',price:'85.00'},{gb:'25GB',price:'102.00'},{gb:'30GB',price:'125.00'},{gb:'40GB',price:'168.00'},{gb:'50GB',price:'210.00'}],
+    TELECEL:[{gb:'10GB',price:'42.00'},{gb:'15GB',price:'62.00'},{gb:'20GB',price:'82.00'},{gb:'25GB',price:'102.00'},{gb:'30GB',price:'122.00'},{gb:'35GB',price:'142.00'},{gb:'40GB',price:'162.00'},{gb:'45GB',price:'182.00'},{gb:'50GB',price:'202.00'},{gb:'100GB',price:'400.00'}],
+    AT_PREMIUM:[{gb:'1GB',price:'4.50'},{gb:'2GB',price:'9.30'},{gb:'3GB',price:'14.50'},{gb:'4GB',price:'18.00'},{gb:'5GB',price:'21.50'},{gb:'6GB',price:'25.50'},{gb:'8GB',price:'33.50'},{gb:'10GB',price:'42.00'},{gb:'12GB',price:'49.50'},{gb:'15GB',price:'62.00'},{gb:'25GB',price:'101.00'},{gb:'30GB',price:'122.00'},{gb:'40GB',price:'160.00'},{gb:'50GB',price:'200.00'}],
+    CHECKER:[{gb:'WAEC',price:'35.00'},{gb:'BECE',price:'25.00'}]
+  };
+  const META = {
+    YELLO:{cls:'yello',title:'MTN Data Bundles',sub:'Non-Expiry • Instant Delivery • Agent Price',label:'MTN Bundle • No Expiry',btn:'',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'No Expiry'},
+    TELECEL:{cls:'telecel',title:'Telecel Data Bundles',sub:'Non-Expiry • Auto Delivery • Agent Price',label:'Telecel Bundle • No Expiry',btn:'telecel',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'60 Days'},
+    AT_PREMIUM:{cls:'at',title:'AT iShare Bundles',sub:'Non-Expiry • Instant Delivery • Agent Price',label:'ATigo Bundle • No Expiry',btn:'',m1:'EXPIRY',m1v:'No Expiry',m2:'DELIVERY',m2v:'Auto'},
+    CHECKER:{cls:'checker',title:'Exam Checkers',sub:'WAEC / BECE • Instant • Agent Price',label:'Checker • Instant',btn:'checker',m1:'TYPE',m1v:'WAEC / BECE',m2:'DELIVERY',m2v:'Instant'}
+  };
   function isDemoUser(u){
     if(!u) return true;
     const email = String(u.email || '').toLowerCase().trim();
@@ -379,12 +434,64 @@
   }
   function addMoney(){ window.location.href = 'wallet.html'; }
   function withdrawMoney(){ window.location.href = 'wallet.html'; }
+  function setNet(net){ currentNet = net; renderBundles(); }
+  function setTab(tab, el){
+    document.querySelectorAll('.qp-tabs button').forEach(b=>b.classList.remove('active'));
+    if(el) el.classList.add('active');
+    if(tab === 'checker') currentNet = 'CHECKER';
+    else if(currentNet === 'CHECKER') currentNet = 'YELLO';
+    renderBundles();
+  }
+  function renderBundles(){
+    const m = META[currentNet] || META.YELLO;
+    const hdr = document.getElementById('qpHeader');
+    hdr.className = 'qp-header ' + m.cls;
+    document.getElementById('qpTitle').textContent = m.title;
+    document.getElementById('qpSub').textContent = m.sub;
+    document.querySelectorAll('#qpPills button').forEach(b=>b.classList.toggle('active', b.dataset.net === currentNet));
+    const items = AGENT[currentNet] || [];
+    if(items.length) document.getElementById('qpPricePill').textContent = 'GH₵ ' + items[0].price;
+    document.getElementById('bundleList').innerHTML = items.map((b,i)=>`
+      <div class="qp-card"><div class="qp-card-top"><div><h2>${b.gb}</h2><p>${m.label}</p></div><div class="qp-price"><b>GH₵ ${b.price}</b></div></div>
+      <div class="qp-meta"><div><small>PRICE</small><b>GH₵ ${b.price}</b></div><div><small>${m.m1}</small><b>${m.m1v}</b></div><div><small>${m.m2}</small><b>${m.m2v}</b></div></div>
+      <button class="qp-choose ${m.btn}" onclick="chooseBundle(${i})">Choose</button></div>
+    `).join('');
+  }
   function openService(service, network){
-    window.location.href = `quick-purchase.html?service=${service || 'data'}&network=${network || 'YELLO'}`;
+    currentNet = network || 'YELLO';
+    document.getElementById('mainDashboard').style.display = 'none';
+    document.getElementById('serviceView').style.display = 'block';
+    renderBundles();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  function closeService(){
+    document.getElementById('serviceView').style.display = 'none';
+    document.getElementById('mainDashboard').style.display = 'block';
+    window.scrollTo({top:0, behavior:'smooth'});
+    loadWallet(); loadTransactions();
+  }
+  function chooseBundle(i){
+    selected = AGENT[currentNet][i];
+    document.getElementById('buyForm').classList.add('show');
+    document.getElementById('buyTitle').textContent = `Buy ${selected.gb} - GH₵ ${selected.price}`;
+    document.getElementById('buyPrice').textContent = `GH₵ ${selected.price}`;
+    document.getElementById('walletBal2').textContent = `GH₵ ${realBalance.toFixed(2)}`;
+    document.getElementById('buyForm').scrollIntoView({behavior:'smooth'});
+  }
+  async function doBuy(){
+    const phone = document.getElementById('phoneInput').value.trim();
+    if(!phone || phone.length < 10){ document.getElementById('buyMsg').textContent = 'Enter a valid number'; return; }
+    const btn = document.getElementById('buyBtn'); btn.disabled = true; btn.textContent = 'Processing...';
+    try{
+      const r = await fetch(`${API_BASE}/transactions/buy`, {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('amg_token')}, body:JSON.stringify({service:currentNet, title:selected.gb+' '+META[currentNet].title, phone, amount:Number(selected.price)})});
+      const d = await r.json(); if(!r.ok) throw new Error(d.message || 'Failed');
+      document.getElementById('buyMsg').textContent = '✅ Order placed!'; btn.textContent = 'Done';
+      setTimeout(()=>{ closeService(); }, 1200);
+    }catch(e){ document.getElementById('buyMsg').textContent = '❌ '+e.message; btn.disabled = false; btn.textContent = 'Pay & Deliver'; }
   }
   function navigateTo(page){
     const pages = { dashboard:'dashboard.html', services:'services.html', wallet:'wallet.html', transactions:'transactions.html', profile:'profile.html', support:'https://wa.me/2330000000000' };
-    if(page === 'dashboard'){ window.scrollTo({top:0, behavior:'smooth'}); return; }
+    if(page === 'dashboard'){ closeService(); window.scrollTo({top:0, behavior:'smooth'}); return; }
     if(page === 'notifications'){ alert("You have 1 new AMG notification."); return; }
     if(pages[page]) window.location.href = pages[page];
   }
