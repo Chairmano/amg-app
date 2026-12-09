@@ -13,6 +13,7 @@ import paystackRoute from './routes/paystack.js';
 import buyRoute from './routes/buy.js';
 import transactionsRoute from './routes/transactions.js';
 import profileRoute from './routes/profile.js';
+import adminRoute from './routes/admin.js'; // ← ADDED
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.use('/api/paystack', paystackRoute);
 app.use('/api/buy', buyRoute);
 app.use('/api/transactions', transactionsRoute);
 app.use('/api/profile', profileRoute);
+app.use('/api/admin', adminRoute); // ← ADDED - MUST be before the 404 below
 
 // Unknown API route
 app.use('/api', (req, res) => {
