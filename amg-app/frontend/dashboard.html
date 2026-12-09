@@ -56,6 +56,27 @@
     .wallet-account{position:relative;z-index:3;margin-top:6px;font-size:10px;opacity:.85;text-shadow:0 1px 6px rgba(0,0,0,.35)}.wallet-actions{position:relative;z-index:3;display:flex;gap:10px;margin-top:20px}
     .wallet-btn{padding:10px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.1);color:#fff;font-size:10px;font-weight:600}
     .wallet-btn.primary{background:rgba(255,255,255,.92);color:#311075}
+    /* DATAMART - PLACE NEW ORDER */
+    .order-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+    .order-card{padding:18px 12px;min-height:110px;border-radius:18px;border:1px solid var(--border);background:var(--bg-card);cursor:pointer;text-align:center;transition:var(--transition)}
+    .order-card:hover{transform:translateY(-3px);border-color:rgba(124,60,255,.4)}
+    .order-logo{width:52px;height:52px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff}
+    .order-logo.mtn{background:#FFCC00;color:#000}.order-logo.at{background:linear-gradient(135deg,#e60000,#0057b8);color:#fff}.order-logo.telecel{background:#E60000;color:#fff}.order-logo.checker{background:linear-gradient(135deg,#7135f5,#337eff);color:#fff}
+    .order-card h3{margin-top:10px;font-size:12px}.order-card p{margin-top:3px;font-size:9px;color:var(--text-muted)}
+    /* DATAMART - DAILY SALES CARD - NOT WALLET */
+    .daily-card{margin-top:18px;padding:20px;border-radius:22px;background:linear-gradient(145deg,#0a0a2e,#0d0a35);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden}
+    .daily-top{display:flex;justify-content:space-between;align-items:flex-start}
+    .daily-top small{color:#9d98b8;font-size:11px}.daily-top b{font-size:28px;display:block;margin-top:6px}
+    .daily-top p{font-size:10px;color:#9d98b8;margin-top:4px}
+    .deposit-btn{padding:10px 18px;border-radius:10px;border:none;background:#fff;color:#111;font-weight:700;font-size:11px}
+    .daily-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px;padding-top:18px;border-top:1px solid rgba(255,255,255,.08)}
+    .daily-grid div small{color:#9d98b8;font-size:10px;display:block}.daily-grid div b{font-size:17px;display:block;margin-top:4px}
+    /* DATAMART - RECENT ORDERS */
+    .order-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+    .order-row:last-child{border-bottom:none}
+    .order-row .o-logo{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0}
+    .order-row .o-info{flex:1}.order-row .o-info h4{font-size:11px}.order-row .o-info p{font-size:9px;color:var(--text-muted);margin-top:3px}
+    .order-row .o-amt{text-align:right}.order-row .o-amt b{font-size:11px;display:block}.order-row .o-amt span{font-size:9px;color:#9d98b8}
     .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:18px}
     .stat-card{padding:18px;border-radius:18px;border:1px solid var(--border);background:var(--bg-card)}
     .stat-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(124,60,255,.12);color:var(--purple-light);font-size:13px}
@@ -91,30 +112,33 @@
     body.light .nav-link.active{color:#fff}
     body.light .sidebar-bottom{border-color:rgba(0,0,0,.08)}
     body.light .welcome-area h1{color:#1a1633}
-    body.light .welcome-area p, body.light .stat-card p, body.light .service-card p, body.light .transaction-info p, body.light .announcement-card p{color:#6b6788}
+    body.light .welcome-area p, body.light .stat-card p, body.light .service-card p, body.light .transaction-info p, body.light .announcement-card p, body.light .order-card p{color:#6b6788}
     body.light .icon-button{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
-    body.light .stat-card, body.light .service-card, body.light .transactions-card{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
-    body.light .stat-card h4, body.light .service-card h3, body.light .transaction-info h4, body.light .section-header h2{color:#1a1633}
-    body.light .transaction{border-color:rgba(0,0,0,.06)}
+    body.light .stat-card, body.light .service-card, body.light .transactions-card, body.light .order-card{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
+    body.light .stat-card h4, body.light .service-card h3, body.light .transaction-info h4, body.light .section-header h2, body.light .order-card h3{color:#1a1633}
+    body.light .transaction, body.light .order-row{border-color:rgba(0,0,0,.06)}
     body.light .announcement-card{background:linear-gradient(145deg,#e9e4ff,#fff);border-color:rgba(0,0,0,.08)}
     body.light .announcement-card h3{color:#1a1633}
+    body.light .daily-card{background:linear-gradient(145deg,#fff,#f1f0ff);border-color:rgba(0,0,0,.08);color:#1a1633}
+    body.light .daily-card small, body.light .daily-card p, body.light .daily-grid small{color:#6b6788}
+    body.light .deposit-btn{background:#1a1633;color:#fff}
     body.light .mobile-nav{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
     body.light .mobile-nav-item{color:#8a86a8}
     body.light .mobile-nav-item.active{color:#7c3cff}
     body.light .service-back{background:#fff;color:#1a1633;border-color:rgba(0,0,0,.08)}
     body.light .view-all{color:#7c3cff}
-    /* WAVY GHANA FLAG - COVERS MARKED RIGHT DIAGONAL AREA, BEHIND TEXT */
     .gh-flag{position:absolute;top:0;right:0;bottom:0;width:64%;z-index:1;pointer-events:none;overflow:hidden}
     .gh-flag svg{width:100%;height:100%;display:block;animation:ghWave 3.2s ease-in-out infinite alternate;transform-origin:right center}
     @keyframes ghWave{from{transform:scale(1) skewY(0deg)}to{transform:scale(1.03) skewY(1.2deg)}}
-    /* Dark fade on left edge of flag so text stays readable, flag never blocks */
     .gh-flag::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg, rgba(22,10,80,.85) 0%, rgba(22,10,80,.25) 18%, transparent 38%)}
-    @media(max-width:900px){.services-grid{grid-template-columns:repeat(3,1fr)}.bottom-grid{grid-template-columns:1fr}}
+    @media(max-width:900px){.services-grid{grid-template-columns:repeat(3,1fr)}.bottom-grid{grid-template-columns:1fr}.order-grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:700px){
       .sidebar{display:none}.main-content{margin-left:0;padding:18px 15px 100px}
       .topbar{margin-bottom:20px}.welcome-area h1{font-size:18px}.welcome-area p{font-size:9px}
       .wallet-card{min-height:190px;padding:20px}.wallet-balance{font-size:28px}
       .gh-flag{width:68%}
+      .order-grid{grid-template-columns:repeat(2,1fr);gap:8px}.order-card{min-height:100px;padding:14px 8px}
+      .daily-grid{grid-template-columns:repeat(3,1fr);gap:8px}.daily-grid div b{font-size:14px}
       .stats-grid{grid-template-columns:repeat(3,1fr);gap:8px}.stat-card{padding:12px}.stat-card h4{font-size:13px}.stat-card p{font-size:7px}
       .services-grid{grid-template-columns:repeat(3,1fr);gap:8px}.service-card{min-height:100px;padding:12px}.service-card h3{font-size:9px}.service-card p{font-size:7px}
       .bottom-grid{display:block}.announcement-card{margin-top:18px}
@@ -163,8 +187,8 @@
     </header>
 
     <div id="mainDashboard">
+    <!-- 1. WALLET CARD - KEPT EXACTLY, WITH GHANA FLAG -->
     <section class="wallet-card">
-      <!-- WAVY GHANA FLAG - COVERS RIGHT DIAGONAL, BEHIND EVERYTHING -->
       <div class="gh-flag" aria-hidden="true">
         <svg viewBox="0 0 400 200" preserveAspectRatio="none">
           <defs>
@@ -194,10 +218,38 @@
       </div>
     </section>
 
+    <!-- 2. PLACE NEW ORDER - DATAMART STYLE -->
+    <div class="section-header"><h2>Place New Order</h2><button class="view-all" onclick="navigateTo('services')">View All <i class="fa-solid fa-arrow-right"></i></button></div>
+    <section class="order-grid">
+      <div class="order-card" onclick="openService('data')"><div class="order-logo mtn">MTN</div><h3>MTN</h3><p>Data • Airtime</p></div>
+      <div class="order-card" onclick="openService('airtime')"><div class="order-logo at">AT</div><h3>ATigo</h3><p>Data • Airtime</p></div>
+      <div class="order-card" onclick="openService('data')"><div class="order-logo telecel">T</div><h3>Telecel</h3><p>Data • Airtime</p></div>
+      <div class="order-card" onclick="openService('checker')"><div class="order-logo checker">🎓</div><h3>Checkers</h3><p>WAEC / BECE</p></div>
+    </section>
+
+    <!-- 3. DAILY SALES CARD - MIDDLE, NOT WALLET -->
+    <section class="daily-card">
+      <div class="daily-top">
+        <div><small>Today's Activity</small><b id="dailySpent">GH₵ 0.00</b><p>Spent Today</p></div>
+        <button class="deposit-btn" onclick="addMoney()">+ Deposit</button>
+      </div>
+      <div class="daily-grid">
+        <div><small>Orders Today</small><b id="dailyOrders">0</b></div>
+        <div><small>GB Bought Today</small><b id="dailyGB">0 GB</b></div>
+        <div><small>Total Spent</small><b id="statSpent">GH₵ 0.00</b></div>
+      </div>
+    </section>
+
+    <!-- 4. RECENT ORDERS - DATAMART STYLE -->
+    <div class="section-header"><h2>Recent Orders</h2><button class="view-all" onclick="navigateTo('transactions')">View All</button></div>
+    <section class="transactions-card" id="transactionsList">
+      <div class="order-row"><div class="o-logo" style="background:#FFCC00;color:#000">MTN</div><div class="o-info"><h4>No orders yet</h4><p>Your purchases will show here.</p></div><div class="o-amt"><b>-</b><span>Start now</span></div></div>
+    </section>
+
     <section class="stats-grid">
       <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-arrow-trend-up"></i></div><h4 id="statTxns">0</h4><p>Transactions This Month</p></div>
       <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-check"></i></div><h4>100%</h4><p>Success Rate</p></div>
-      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-coins"></i></div><h4 id="statSpent">GH₵ 0.00</h4><p>Total Spent</p></div>
+      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-coins"></i></div><h4 id="statSpent2">GH₵ 0.00</h4><p>Total Spent</p></div>
     </section>
 
     <div class="section-header"><h2>Quick Services</h2><button class="view-all" onclick="navigateTo('services')">View All <i class="fa-solid fa-arrow-right"></i></button></div>
@@ -213,12 +265,6 @@
     </section>
 
     <div class="bottom-grid">
-      <section>
-        <div class="section-header"><h2>Recent Transactions</h2><button class="view-all" onclick="navigateTo('transactions')">View All</button></div>
-        <div class="transactions-card" id="transactionsList">
-          <div class="transaction"><div class="transaction-icon"><i class="fa-solid fa-clock-rotate-left"></i></div><div class="transaction-info"><h4>No transactions yet</h4><p>Your purchases will show here.</p></div><div class="transaction-amount"><strong>-</strong><span>Start now</span></div></div>
-        </div>
-      </section>
       <section>
         <div class="section-header"><h2>AMG Updates</h2></div>
         <div class="announcement-card">
@@ -306,6 +352,8 @@
       if(data.totalSpent !== undefined){
         const el = document.getElementById('statSpent');
         if(el) el.textContent = `GH₵ ${Number(data.totalSpent).toFixed(2)}`;
+        const el2 = document.getElementById('statSpent2');
+        if(el2) el2.textContent = `GH₵ ${Number(data.totalSpent).toFixed(2)}`;
       }
     }catch(e){
       document.getElementById('walletBalance').textContent = `GH₵ 0.00`;
@@ -318,11 +366,27 @@
       const list = data.transactions || data || [];
       if(Array.isArray(list) && list.length > 0){
         const container = document.getElementById('transactionsList');
-        container.innerHTML = list.slice(0,3).map(t => `
-          <div class="transaction">
-            <div class="transaction-icon"><i class="fa-solid fa-database"></i></div>
-            <div class="transaction-info"><h4>${t.title || t.service || 'Transaction'}</h4><p>${t.date || ''} • ${t.time || ''}</p></div>
-            <div class="transaction-amount"><strong>${Number(t.amount) >= 0 ? '+' : '-'} GH₵ ${Math.abs(Number(t.amount)||0).toFixed(2)}</strong><span>${t.status || 'Successful'}</span></div>
+        const today = new Date().toDateString();
+        let todayCount = 0, todaySpent = 0, todayGB = 0;
+        list.forEach(t=>{
+          const d = new Date(t.created_at || t.date || Date.now());
+          if(d.toDateString() === today){ todayCount++; todaySpent += Math.abs(Number(t.amount)||0); const m = String(t.title||'').match(/([\d.]+)\s*GB/i); if(m) todayGB += Number(m[1]); }
+        });
+        document.getElementById('dailyOrders').textContent = todayCount;
+        document.getElementById('dailySpent').textContent = `GH₵ ${todaySpent.toFixed(2)}`;
+        document.getElementById('dailyGB').textContent = `${todayGB} GB`;
+        const logoFor = (t)=>{
+          const s = String(t.service||t.title||'').toLowerCase();
+          if(s.includes('mtn')||s.includes('yello')) return '<div class="o-logo" style="background:#FFCC00;color:#000">MTN</div>';
+          if(s.includes('telecel')) return '<div class="o-logo" style="background:#E60000">T</div>';
+          if(s.includes('at')||s.includes('airteltigo')) return '<div class="o-logo" style="background:linear-gradient(135deg,#e60000,#0057b8)">AT</div>';
+          return '<div class="o-logo" style="background:linear-gradient(135deg,#7135f5,#337eff)">🎓</div>';
+        };
+        container.innerHTML = list.slice(0,5).map(t => `
+          <div class="order-row">
+            ${logoFor(t)}
+            <div class="o-info"><h4>${t.title || t.service || 'Transaction'}</h4><p>${t.phone || ''} • ${new Date(t.created_at||Date.now()).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</p></div>
+            <div class="o-amt"><b>GH₵ ${Math.abs(Number(t.amount)||0).toFixed(2)}</b><span>${t.status || 'Successful'}</span></div>
           </div>
         `).join('');
         const stat = document.getElementById('statTxns');
