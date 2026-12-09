@@ -3,7 +3,7 @@ import crypto from 'crypto';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'amg-dev-secret-change-in-production-12345';
 
-// ---------- PASSWORDS (no extra dependency needed) ----------
+// ---------- PASSWORDS ----------
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
@@ -13,7 +13,6 @@ export function hashPassword(password) {
 export function checkPassword(password, stored) {
   try {
     if (!stored || !stored.includes(':')) {
-      // Fallback for old plain passwords / demo users
       return String(password) === String(stored);
     }
     const [salt, hash] = stored.split(':');
@@ -33,8 +32,8 @@ export function generateToken(user) {
   );
 }
 
-// Alias - auth.js route uses this name
 export const makeToken = generateToken;
+export const createToken = generateToken;
 
 export function verifyToken(token) {
   try {
@@ -44,14 +43,14 @@ export function verifyToken(token) {
   }
 }
 
-// ---------- SAFE USER (remove password before sending to frontend) ----------
+// ---------- SAFE USER ----------
 export function safeUser(user) {
   if (!user) return null;
   const { password, passwordHash, ...rest } = user;
   return rest;
 }
 
-// ---------- MIDDLEWARE ----------
+// ---------- MIDDLEWARE - ALL NAMES POINT TO SAME FUNCTION ----------
 export function authRequired(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.replace('Bearer ', '').trim();
@@ -71,5 +70,11 @@ export function authRequired(req, res, next) {
   next();
 }
 
+// Aliases - so ANY file name works
 export const auth = authRequired;
+export const authMiddleware = authRequired;
+export const requireAuth = authRequired;
+export const authenticate = authRequired;
+export const protect = authRequired;
+
 export default authRequired;
