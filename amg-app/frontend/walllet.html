@@ -47,6 +47,7 @@
     .amount-input-wrapper{position:relative}.currency-symbol{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#9d98b8;font-size:11px}
     .amount-input{width:100%;padding:14px 14px 14px 42px;border:1px solid rgba(255,255,255,.08);border-radius:11px;outline:none;background:rgba(0,0,0,.2);color:#fff;font-size:12px}
     .continue-button{width:100%;margin-top:15px;padding:14px;border:none;border-radius:11px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-size:10px;font-weight:700}
+    .continue-button:disabled{opacity:.6}
     .payment-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
     .payment-method{padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.025);text-align:center;color:#9d98b8;font-size:9px;cursor:pointer}
     .payment-method i{display:block;font-size:19px;margin-bottom:7px;color:#a36bff}.payment-method.selected{border-color:#7c3cff;background:rgba(124,60,255,.12);color:#fff}
@@ -91,12 +92,12 @@
     <div class="sidebar-bottom"><button class="nav-link logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button></div>
   </aside>
   <main class="main-content">
-    <header class="topbar"><div class="page-title"><h1>AMG Wallet</h1><p>Manage your balance and fund your wallet securely.</p></div><div class="topbar-actions"><button class="icon-button" onclick="showNotification()"><i class="fa-regular fa-bell"></i></button><button class="profile-mini" onclick="goTo('profile.html')">KM</button></div></header>
-    <section class="wallet-hero"><div class="wallet-top"><div><div class="wallet-label">Available Balance</div><div class="wallet-balance" id="walletBalance">GH₵ 250.00</div><div class="wallet-number">AMG Wallet •••• 4829</div></div><div class="wallet-chip"><i class="fa-solid fa-wallet"></i></div></div><div class="wallet-actions"><button class="wallet-action primary" onclick="scrollToFunding()"><i class="fa-solid fa-plus"></i> Fund Wallet</button><button class="wallet-action" onclick="goTo('transactions.html')">View Transactions</button></div></section>
+    <header class="topbar"><div class="page-title"><h1>AMG Wallet</h1><p>Manage your balance and fund your wallet securely.</p></div><div class="topbar-actions"><button class="icon-button" onclick="showNotification()"><i class="fa-regular fa-bell"></i></button><button class="profile-mini" onclick="goTo('profile.html')">--</button></div></header>
+    <section class="wallet-hero"><div class="wallet-top"><div><div class="wallet-label">Available Balance</div><div class="wallet-balance" id="walletBalance">GH₵ 0.00</div><div class="wallet-number" id="walletNumber">AMG Wallet</div></div><div class="wallet-chip"><i class="fa-solid fa-wallet"></i></div></div><div class="wallet-actions"><button class="wallet-action primary" onclick="scrollToFunding()"><i class="fa-solid fa-plus"></i> Fund Wallet</button><button class="wallet-action" onclick="goTo('transactions.html')">View Transactions</button></div></section>
     <section class="wallet-stats">
-      <div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-arrow-down"></i></div><p>Total Deposits</p><h3 id="statDeposits">GH₵ 1,850.00</h3></div>
-      <div class="stat-card"><div class="stat-icon purple"><i class="fa-solid fa-cart-shopping"></i></div><p>Total Spent</p><h3 id="statSpent">GH₵ 1,600.00</h3></div>
-      <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-chart-line"></i></div><p>This Month</p><h3 id="statMonth">GH₵ 420.00</h3></div>
+      <div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-arrow-down"></i></div><p>Total Deposits</p><h3 id="statDeposits">GH₵ 0.00</h3></div>
+      <div class="stat-card"><div class="stat-icon purple"><i class="fa-solid fa-cart-shopping"></i></div><p>Total Spent</p><h3 id="statSpent">GH₵ 0.00</h3></div>
+      <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-chart-line"></i></div><p>This Month</p><h3 id="statMonth">GH₵ 0.00</h3></div>
     </section>
     <div class="wallet-grid">
       <section class="card" id="fundWallet">
@@ -104,27 +105,25 @@
         <div class="funding-tabs"><button class="funding-tab active" onclick="switchFunding('deposit', this)">Deposit</button><button class="funding-tab" onclick="switchFunding('withdraw', this)">Withdraw</button></div>
         <div id="depositArea">
           <label class="input-label">Select Amount</label>
-          <div class="amount-grid"><button class="amount-btn" onclick="selectAmount(10, this)">GH₵ 10</button><button class="amount-btn" onclick="selectAmount(20, this)">GH₵ 20</button><button class="amount-btn" onclick="selectAmount(50, this)">GH₵ 50</button><button class="amount-btn" onclick="selectAmount(100, this)">GH₵ 100</button></div>
+          <div class="amount-grid"><button class="amount-btn" onclick="selectAmount(10, this)">GH₵ 10</button><button class="amount-btn" onclick="selectAmount(20, this)">GH₵ 20</button><button class="amount-btn" onclick="selectAmount(50, this)">GH₵ 50</button><button class="amount-btn" onclick="selectAmount(100, this)">GH₵ 100</button><button class="amount-btn" onclick="selectAmount(200, this)">GH₵ 200</button></div>
           <label class="input-label">Or Enter Amount</label>
           <div class="amount-input-wrapper"><span class="currency-symbol">GH₵</span><input type="number" id="customAmount" class="amount-input" placeholder="0.00" min="1" oninput="customAmountChanged()"></div>
           <div class="payment-methods"><div class="payment-method selected" onclick="selectMethod('momo', this)"><i class="fa-solid fa-mobile-screen-button"></i> Mobile Money</div><div class="payment-method" onclick="selectMethod('card', this)"><i class="fa-solid fa-credit-card"></i> Bank Card</div></div>
-          <button class="continue-button" onclick="fundWallet()">Continue to Payment →</button>
+          <button class="continue-button" id="fundBtn" onclick="fundWallet()">Continue to Payment →</button>
+          <p id="fundMsg" style="font-size:12px;margin-top:10px;color:#ffb3c2;min-height:18px;font-weight:600"></p>
         </div>
         <div id="withdrawArea" style="display:none;">
           <label class="input-label">Amount to Withdraw</label>
           <div class="amount-input-wrapper"><span class="currency-symbol">GH₵</span><input type="number" id="withdrawAmount" class="amount-input" placeholder="0.00" min="1"></div><br>
           <label class="input-label">Mobile Money Number</label>
           <input type="tel" id="withdrawPhone" class="amount-input" style="padding-left:14px;" placeholder="024 XXX XXXX">
-          <button class="continue-button" onclick="withdrawWallet()">Request Withdrawal →</button>
+          <button class="continue-button" id="withdrawBtn" onclick="withdrawWallet()">Request Withdrawal →</button>
+          <p id="withdrawMsg" style="font-size:12px;margin-top:10px;color:#ffb3c2;min-height:18px;font-weight:600"></p>
         </div>
       </section>
       <section class="card">
         <div class="card-header"><div><h2>Recent Transactions</h2><p>Your latest wallet activities.</p></div><button class="view-all" onclick="goTo('transactions.html')">View All</button></div>
-        <div id="transactionList">
-          <div class="transaction"><div class="transaction-left"><div class="transaction-icon deposit"><i class="fa-solid fa-arrow-down"></i></div><div class="transaction-details"><h4>Wallet Funding</h4><p>Today • 10:42 AM</p></div></div><div class="transaction-amount positive"><strong>+GH₵ 100.00</strong><small>Successful</small></div></div>
-          <div class="transaction"><div class="transaction-left"><div class="transaction-icon purchase"><i class="fa-solid fa-database"></i></div><div class="transaction-details"><h4>Data Purchase</h4><p>Today • 09:15 AM</p></div></div><div class="transaction-amount negative"><strong>-GH₵ 20.00</strong><small>Successful</small></div></div>
-          <div class="transaction"><div class="transaction-left"><div class="transaction-icon electricity"><i class="fa-solid fa-bolt"></i></div><div class="transaction-details"><h4>Electricity Bill</h4><p>Yesterday • 06:30 PM</p></div></div><div class="transaction-amount negative"><strong>-GH₵ 50.00</strong><small>Successful</small></div></div>
-        </div>
+        <div id="transactionList"><p style="color:#9d98b8;font-size:12px;padding:14px 0">No transactions yet. Your top-ups and purchases will show here.</p></div>
       </section>
     </div>
     <div class="security-card"><i class="fa-solid fa-shield-halved"></i><div><h4>Your Wallet is Secure</h4><p>AMG uses secure payment processing to protect your wallet transactions.</p></div></div>
@@ -141,17 +140,79 @@
 <script>
   const API_BASE = 'https://amg-app-1.onrender.com/api';
   let selectedMethod = 'momo';
-  document.addEventListener('DOMContentLoaded', loadWalletData);
+  let currentBalance = 0;
+  document.addEventListener('DOMContentLoaded', async () => {
+    await loadWalletData();
+    await loadTransactions();
+    await handlePaystackReturn();
+  });
+  function getUser(){
+    try{ return JSON.parse(localStorage.getItem('amg_user') || 'null'); }catch(e){ return null; }
+  }
   async function loadWalletData(){
     try{
       const res = await fetch(`${API_BASE}/wallet/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
       const data = await res.json();
       if(data.balance !== undefined){
-        document.getElementById('walletBalance').textContent = `GH₵ ${Number(data.balance).toFixed(2)}`;
-        if(data.totalDeposits) document.getElementById('statDeposits').textContent = `GH₵ ${Number(data.totalDeposits).toFixed(2)}`;
-        if(data.totalSpent) document.getElementById('statSpent').textContent = `GH₵ ${Number(data.totalSpent).toFixed(2)}`;
+        currentBalance = Number(data.balance);
+        document.getElementById('walletBalance').textContent = `GH₵ ${currentBalance.toFixed(2)}`;
       }
+      if(data.totalDeposits !== undefined) document.getElementById('statDeposits').textContent = `GH₵ ${Number(data.totalDeposits).toFixed(2)}`;
+      if(data.totalSpent !== undefined) document.getElementById('statSpent').textContent = `GH₵ ${Number(data.totalSpent).toFixed(2)}`;
+      const u = getUser();
+      if(u){
+        const el = document.getElementById('walletNumber');
+        if(el) el.textContent = `AMG Wallet • ${u.amgId || u.id || ''}`;
+        const mini = document.querySelector('.profile-mini');
+        const name = String(u.fullName || u.full_name || u.name || '').trim();
+        if(mini && name) mini.textContent = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+      }
+      // This Month = sum of this month txns, calculated in loadTransactions
     }catch(e){}
+  }
+  async function loadTransactions(){
+    try{
+      const res = await fetch(`${API_BASE}/transactions/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+      const data = await res.json();
+      const list = data.transactions || data || [];
+      if(!Array.isArray(list) || list.length === 0) return;
+      const container = document.getElementById('transactionList');
+      const now = new Date(); let monthTotal = 0;
+      container.innerHTML = list.slice(0,5).map(t => {
+        const amt = Number(t.amount || 0);
+        const d = new Date(t.created_at || t.date || Date.now());
+        if(d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) monthTotal += Math.abs(amt);
+        const isDeposit = amt > 0 || String(t.type||'').toLowerCase().includes('deposit') || String(t.title||'').toLowerCase().includes('fund') || String(t.title||'').toLowerCase().includes('top');
+        const icon = isDeposit ? 'fa-arrow-down deposit' : 'fa-database purchase';
+        return `<div class="transaction"><div class="transaction-left"><div class="transaction-icon ${isDeposit?'deposit':'purchase'}"><i class="fa-solid ${icon}"></i></div><div class="transaction-details"><h4>${t.title || t.service || 'Transaction'}</h4><p>${d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</p></div></div><div class="transaction-amount ${isDeposit?'positive':'negative'}"><strong>${isDeposit?'+':'-'}GH₵ ${Math.abs(amt).toFixed(2)}</strong><small>${t.status || 'Successful'}</small></div></div>`;
+      }).join('');
+      document.getElementById('statMonth').textContent = `GH₵ ${monthTotal.toFixed(2)}`;
+    }catch(e){}
+  }
+  // After Paystack redirects back with ?reference= or ?trxref=, verify it
+  async function handlePaystackReturn(){
+    const params = new URLSearchParams(location.search);
+    const ref = params.get('reference') || params.get('trxref') || params.get('ref');
+    if(!ref) return;
+    const msg = document.getElementById('fundMsg');
+    msg.style.color = '#ffd45c'; msg.textContent = 'Verifying payment ' + ref + '...';
+    try{
+      // Try verify endpoints - backend may use either name
+      let r = await fetch(`${API_BASE}/paystack/verify?reference=${encodeURIComponent(ref)}`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+      let d = {}; try{ d = await r.json(); }catch(e){}
+      if(!r.ok){
+        r = await fetch(`${API_BASE}/paystack/verify`, { method:'POST', headers:{ 'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('amg_token') }, body: JSON.stringify({ reference: ref }) });
+        try{ d = await r.json(); }catch(e){}
+      }
+      if(r.ok && (d.success !== false)){
+        msg.style.color = '#20e89b'; msg.textContent = '✅ Top-up successful! Balance updated.';
+        await loadWalletData(); await loadTransactions();
+      } else {
+        msg.style.color = '#ffb3c2'; msg.textContent = 'Payment not confirmed yet: ' + (d.message || d.error || 'Check transactions in a minute.');
+      }
+    }catch(e){ msg.textContent = 'Could not verify payment. If money left your MoMo, check Transactions in a minute.'; }
+    // Clean URL
+    try{ history.replaceState({}, '', location.pathname); }catch(e){}
   }
   function goTo(p){ window.location.href = p; }
   function scrollToFunding(){ document.getElementById("fundWallet").scrollIntoView({ behavior:"smooth" }); }
@@ -160,32 +221,56 @@
     document.getElementById("depositArea").style.display = type==="deposit" ? "block" : "none";
     document.getElementById("withdrawArea").style.display = type==="withdraw" ? "block" : "none";
   }
-  function selectAmount(a, btn){ document.querySelectorAll(".amount-btn").forEach(b=>b.classList.remove("selected")); btn.classList.add("selected"); document.getElementById("customAmount").value = a; }
+  function selectAmount(a, btn){ document.querySelectorAll(".amount-btn").forEach(b=>b.classList.remove("selected")); if(btn) btn.classList.add("selected"); document.getElementById("customAmount").value = a; }
   function customAmountChanged(){ document.querySelectorAll(".amount-btn").forEach(b=>b.classList.remove("selected")); }
   function selectMethod(m, el){ selectedMethod = m; document.querySelectorAll('.payment-method').forEach(x=>x.classList.remove('selected')); el.classList.add('selected'); }
   async function fundWallet(){
+    const msg = document.getElementById('fundMsg');
+    const btn = document.getElementById('fundBtn');
     const amount = Number(document.getElementById("customAmount").value);
-    if(!amount || amount <= 0) return alert("Please enter a valid amount.");
+    if(!amount || amount < 1){ msg.textContent = 'Enter amount — minimum GH₵ 1.00'; return; }
+    if(!localStorage.getItem('amg_token')){ msg.textContent = 'Login again to top up.'; window.location.href='login.html'; return; }
+    btn.disabled = true; btn.textContent = 'Opening Paystack...'; msg.style.color = '#ffd45c'; msg.textContent = 'Opening secure payment...';
     try{
-      const res = await fetch(`${API_BASE}/paystack/initialize`, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+localStorage.getItem('amg_token') }, body: JSON.stringify({ amount, purpose:'wallet-topup', method:selectedMethod }) });
-      const data = await res.json();
-      if(data.authorization_url){ window.location.href = data.authorization_url; return; }
-      alert(data.error || 'Could not start payment');
-    }catch(e){ alert('Could not reach backend. Is backend running?'); }
+      const user = getUser() || {};
+      // Primary payload - matches quick-purchase /paystack/initialize shape
+      const payloads = [
+        { amount, email: user.email || '', phone: user.phone || '', purpose:'wallet-topup', method:selectedMethod, service:'wallet-topup', network:'WALLET', callback_url: location.origin + location.pathname },
+        { amount: amount * 100, email: user.email || '', purpose:'wallet-topup' }
+      ];
+      let data = null, lastErr = '';
+      for(const p of payloads){
+        try{
+          const res = await fetch(`${API_BASE}/paystack/initialize`, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+localStorage.getItem('amg_token') }, body: JSON.stringify(p) });
+          const txt = await res.text(); try{ data = JSON.parse(txt); }catch(e){ data = {}; }
+          if(res.ok && data.authorization_url){ window.location.href = data.authorization_url; return; }
+          lastErr = data.error || data.message || ('Backend ' + res.status);
+          // If first shape failed because of amount format, try second; otherwise stop
+          if(res.status !== 400) break;
+        }catch(e){ lastErr = e.message; }
+      }
+      msg.style.color = '#ffb3c2'; msg.textContent = '❌ ' + (lastErr || 'Could not start payment. Try again.');
+    }catch(e){ msg.textContent = '❌ Could not reach backend. Is backend running?'; }
+    btn.disabled = false; btn.textContent = 'Continue to Payment →';
   }
   async function withdrawWallet(){
+    const msg = document.getElementById('withdrawMsg');
+    const btn = document.getElementById('withdrawBtn');
     const amount = Number(document.getElementById("withdrawAmount").value);
     const phone = document.getElementById("withdrawPhone").value.trim();
-    if(!amount || amount <= 0) return alert("Enter a valid withdrawal amount.");
-    if(phone.length < 9) return alert("Enter a valid Mobile Money number.");
+    if(!amount || amount < 1){ msg.textContent = 'Enter amount — minimum GH₵ 1.00'; return; }
+    if(amount > currentBalance){ msg.textContent = `❌ Insufficient balance. Wallet: GH₵ ${currentBalance.toFixed(2)}`; return; }
+    if(phone.length < 9){ msg.textContent = 'Enter a valid Mobile Money number e.g. 0241234567'; return; }
     if(!confirm(`Withdraw GH₵ ${amount.toFixed(2)} to ${phone}?`)) return;
+    btn.disabled = true; btn.textContent = 'Sending...'; msg.textContent = 'Sending request...';
     try{
       const res = await fetch(`${API_BASE}/wallet/withdraw`, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+localStorage.getItem('amg_token') }, body: JSON.stringify({ amount, phone }) });
       const data = await res.json();
-      if(!res.ok) return alert(data.error || 'Withdrawal failed');
-      alert('Withdrawal requested! ' + (data.message || ''));
-      loadWalletData();
-    }catch(e){ alert('Withdrawal will be processed by backend.'); }
+      if(!res.ok) throw new Error(data.error || data.message || 'Withdrawal failed');
+      msg.style.color = '#20e89b'; msg.textContent = '✅ ' + (data.message || 'Withdrawal requested!');
+      await loadWalletData(); await loadTransactions();
+    }catch(e){ msg.style.color = '#ffb3c2'; msg.textContent = '❌ ' + e.message; }
+    btn.disabled = false; btn.textContent = 'Request Withdrawal →';
   }
   function showNotification(){ alert("You have 1 new AMG notification."); }
   function openWhatsApp(){ window.open("https://wa.me/2330000000000","_blank"); }
