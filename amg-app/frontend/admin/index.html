@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Control | AMG</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{--bg:linear-gradient(145deg,#050318,#08052a,#050318);--card:rgba(17,13,53,.72);--text:#f8f7ff;--muted:#9d98b8;--border:rgba(255,255,255,.08);--input:rgba(0,0,0,.35)}
+body.light{--bg:linear-gradient(145deg,#f1f0ff,#e8e6ff,#f1f0ff);--card:#ffffff;--text:#1a1633;--muted:#6b6788;--border:rgba(0,0,0,.08);--input:#f1f0ff}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Inter",sans-serif;background:var(--bg);color:var(--text);padding:18px 16px 40px;min-height:100vh;transition:.2s}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.top h1{font-size:22px}.top p{color:var(--muted);font-size:11px}
+.top-right{display:flex;gap:10px;align-items:center}
+.menu-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.logout{padding:10px 16px;border-radius:10px;border:1px solid rgba(255,85,119,.3);background:rgba(255,85,119,.1);color:#ff8ba0;cursor:pointer;font-weight:600}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900}
+.overlay.open{display:block}
+.sidemenu{position:fixed;top:0;right:-320px;width:300px;max-width:85vw;height:100%;background:#0d0a2e;color:#f8f7ff;z-index:1000;transition:right .3s;padding:20px;overflow-y:auto}
+body.light .sidemenu{background:#ffffff;color:#1a1633}
+.sidemenu.open{right:0}
+.sidemenu .close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;font-size:16px}
+body.light .sidemenu .close{background:rgba(0,0,0,.08);color:#1a1633}
+.menu-profile{display:flex;gap:12px;align-items:center;padding:14px 0 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+body.light .menu-profile{border-color:rgba(0,0,0,.08)}
+.menu-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#773cff,#287eff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff}
+.menu-profile b{font-size:15px;display:block}.menu-profile p{font-size:11px;color:#9d98b8;margin-top:2px}
+.menu-item{display:flex;align-items:center;gap:12px;width:100%;padding:14px 10px;border:none;background:none;color:inherit;font-size:14px;cursor:pointer;text-align:left;border-radius:12px}
+.menu-item:hover{background:rgba(255,255,255,.06)}body.light .menu-item:hover{background:rgba(0,0,0,.05)}
+.menu-item i{width:22px;text-align:center;color:#a875ff}
+.menu-item.danger{color:#ff8ba0}.menu-item.danger i{color:#ff8ba0}
+.menu-label{font-size:11px;letter-spacing:1px;color:#9d98b8;margin:16px 0 6px;padding:0 10px}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:14px 10px}
+.toggle{width:48px;height:26px;border-radius:20px;background:#2a2560;position:relative;cursor:pointer;border:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:#5b2bd6}.toggle.on::after{left:25px}
+.greet{background:linear-gradient(100deg,#5b2bd6,#1656b9);border-radius:20px;padding:20px;margin-bottom:14px;color:#fff}
+.greet h2{font-size:22px}.greet p{font-size:12px;opacity:.85;margin-top:4px}.greet b{font-size:28px;display:block;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+.stat small{color:var(--muted);font-size:11px}.stat b{font-size:20px;display:block;margin-top:4px}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:12px 16px;border:none;border-radius:12px;background:rgba(255,255,255,.05);color:#c8c4dd;cursor:pointer;font-weight:600}
+body.light .tab{background:rgba(0,0,0,.05);color:#5a5678}
+.tab.active{background:linear-gradient(100deg,#7135f5,#337eff);color:#fff}
+.search{width:100%;padding:13px;border-radius:12px;border:1px solid var(--border);background:var(--input);color:var(--text);outline:none;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:10px}
+.card b{font-size:14px}.card p{font-size:12px;color:var(--muted);margin-top:3px;word-break:break-all}
+.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;margin-top:6px}
+.badge.admin{background:rgba(255,200,0,.15);color:#ffd700}.badge.blocked,.badge.suspended{background:rgba(255,85,119,.15);color:#ff8ba0}.badge.pending{background:rgba(255,200,0,.15);color:#ffd700}.badge.completed,.badge.success{background:rgba(32,232,155,.15);color:#20e89b}.badge.rejected{background:rgba(255,85,119,.15);color:#ff8ba0}
+.badge.gold{background:rgba(255,200,0,.15);color:#ffd700}.badge.diamond{background:rgba(0,200,255,.15);color:#00d4ff}.badge.bronze{background:rgba(205,127,50,.2);color:#e8a87c}
+.btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{padding:8px 14px;border-radius:20px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font-size:11px;cursor:pointer}
+body.light .btn{background:rgba(0,0,0,.04)}
+.btn.green{background:rgba(32,232,155,.15);color:#20e89b;border-color:rgba(32,232,155,.3)}
+.btn.red{background:rgba(255,85,119,.15);color:#ff8ba0;border-color:rgba(255,85,119,.3)}
+.btn.yellow{background:rgba(255,200,0,.15);color:#ffd700;border-color:rgba(255,200,0,.3)}
+.btn.blue{background:rgba(0,150,255,.15);color:#7cc4ff;border-color:rgba(0,150,255,.3)}
+h3{font-size:15px;margin:14px 0 10px}
+.price-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.price-row input{width:90px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--input);color:var(--text)}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>🛡️ Admin Control</h1><p id="adminEmail">Loading...</p></div>
+<div class="top-right"><button class="menu-btn" onclick="openMenu()">☰</button><button class="logout" onclick="logout()">Logout</button></div></div>
+
+<div class="overlay" id="overlay" onclick="closeMenu()"></div>
+<aside class="sidemenu" id="sidemenu">
+  <button class="close" onclick="closeMenu()">✕</button>
+  <div class="menu-profile"><div class="menu-avatar" id="menuAvatar">A</div><div><b id="menuName">Admin</b><p id="menuEmail">Loading...</p><p>🛡️ Admin Account</p></div></div>
+  <div class="menu-label">NAVIGATION</div>
+  <button class="menu-item" onclick="goTab('dashboard')"><i>🏠</i> Dashboard</button>
+  <button class="menu-item" onclick="goTab('users')"><i>👥</i> Users</button>
+  <button class="menu-item" onclick="goTab('agents')"><i>🥇</i> Agents</button>
+  <button class="menu-item" onclick="goTab('prices')"><i>💲</i> Prices</button>
+  <button class="menu-item" onclick="goTab('withdraw')"><i>💸</i> Withdrawals</button>
+  <button class="menu-item" onclick="goTab('txns')"><i>📜</i> All Transactions</button>
+  <div class="menu-label">ACCOUNT</div>
+  <button class="menu-item" onclick="location.href='profile.html'"><i>👤</i> My Profile</button>
+  <button class="menu-item" onclick="location.href='security.html'"><i>🔒</i> Security / Change Password</button>
+  <button class="menu-item" onclick="location.href='settings.html'"><i>⚙️</i> Settings</button>
+  <div class="menu-label">APPEARANCE</div>
+  <div class="toggle-row"><span>🌙 Dark Mode</span><button class="toggle on" id="darkToggle" onclick="toggleTheme()"></button></div>
+  <div class="toggle-row"><span>🔔 Notifications</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+  <div class="menu-label">OTHER</div>
+  <button class="menu-item" onclick="location.href='help.html'"><i>❓</i> Help & Support</button>
+  <button class="menu-item" onclick="location.href='about.html'"><i>ℹ️</i> About AMG</button>
+  <button class="menu-item danger" onclick="logout()"><i>🚪</i> Logout</button>
+</aside>
+
+<div class="greet"><h2 id="greetText">Good morning 👋</h2><p>Here's what's happening in AMG today.</p><b id="adminBalance">GH₵ 0.00</b><p>Your Admin Balance</p></div>
+<div class="stats"><div class="stat"><small>Total Users</small><b id="sUsers">-</b></div><div class="stat"><small>Total Wallet Balance</small><b id="sBalance">-</b></div><div class="stat"><small>Total Deposits</small><b id="sDeposits">-</b></div><div class="stat"><small>Total Sales</small><b id="sSales">-</b></div><div class="stat"><small>Pending Withdrawals</small><b id="sPending">-</b></div><div class="stat"><small>Suspended Users</small><b id="sBlocked">-</b></div></div>
+<div class="tabs">
+  <button class="tab active" id="tab-dashboard" onclick="showTab('dashboard',this)">Dashboard</button>
+  <button class="tab" id="tab-users" onclick="showTab('users',this)">Users</button>
+  <button class="tab" id="tab-agents" onclick="showTab('agents',this)">Agents</button>
+  <button class="tab" id="tab-prices" onclick="showTab('prices',this)">Prices</button>
+  <button class="tab" id="tab-withdraw" onclick="showTab('withdraw',this)">Withdrawals</button>
+  <button class="tab" id="tab-txns" onclick="showTab('txns',this)">All Txns</button>
+</div>
+<input class="search" id="search" placeholder="Search by name, email, phone, AMG ID..." oninput="onSearch()">
+<div id="list">Loading...</div>
+<script>
+const API_BASE='https://amg-app-1.onrender.com/api';
+function token(){return localStorage.getItem('amg_token');}
+function fmt(n){return `GH₵ ${Number(n||0).toFixed(2)}`;}
+function greeting(){const h=new Date().getHours(); if(h<12) return 'Good morning'; if(h<17) return 'Good afternoon'; return 'Good evening';}
+let currentTab='dashboard'; let dashData=null; let myUser=null;
+function openMenu(){document.getElementById('sidemenu').classList.add('open'); document.getElementById('overlay').classList.add('open');}
+function closeMenu(){document.getElementById('sidemenu').classList.remove('open'); document.getElementById('overlay').classList.remove('open');}
+function goTab(tab){closeMenu(); const btn=document.getElementById('tab-'+tab); showTab(tab,btn); window.scrollTo({top:0,behavior:'smooth'});}
+function applyTheme(){const s=localStorage.getItem('amg_admin_theme')||'dark'; document.body.classList.toggle('light',s==='light'); const t=document.getElementById('darkToggle'); if(t) t.classList.toggle('on',s==='dark');}
+function toggleTheme(){const isLight=document.body.classList.contains('light'); localStorage.setItem('amg_admin_theme',isLight?'dark':'light'); applyTheme();}
+applyTheme();
+async function checkAdmin(){
+  if(!token()){location.href='../index.html';return false;}
+  try{
+    const res=await fetch(`${API_BASE}/admin/stats`,{headers:{'Authorization':'Bearer '+token()}});
+    if(res.status===403){alert('Admin only'); location.href='../dashboard.html'; return false;}
+    if(!res.ok) throw new Error('no');
+    try{
+      const r2=await fetch(`${API_BASE}/profile/me`,{headers:{'Authorization':'Bearer '+token()}});
+      if(r2.ok){const d2=await r2.json(); const u=d2.user||d2; myUser=u;
+        document.getElementById('adminEmail').textContent=(u.email||'')+' • admin';
+        document.getElementById('menuEmail').textContent=u.email||'';
+        document.getElementById('menuName').textContent=u.fullName||u.full_name||u.name||'Admin';
+        const nm=String(u.fullName||u.full_name||u.name||'A'); document.getElementById('menuAvatar').textContent=nm.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+      }
+    }catch(e){}
+    return true;
+  }catch(e){location.href='../index.html';return false;}
+}
+async function loadStats(){
+  try{
+    const res=await fetch(`${API_BASE}/admin/stats`,{headers:{'Authorization':'Bearer '+token()}});
+    if(!res.ok) return;
+    const d=await res.json(); const s=d.stats;
+    document.getElementById('sUsers').textContent=s.totalUsers;
+    document.getElementById('sBalance').textContent=fmt(s.totalWalletBalance);
+    document.getElementById('sDeposits').textContent=fmt(s.totalDeposits);
+    document.getElementById('sSales').textContent=fmt(s.totalSpent);
+    document.getElementById('sPending').textContent=s.pendingWithdrawals;
+    document.getElementById('sBlocked').textContent=s.blockedUsers;
+  }catch(e){}
+}
+async function loadDashboard(){
+  const res=await fetch(`${API_BASE}/admin/dashboard`,{headers:{'Authorization':'Bearer '+token()}});
+  if(!res.ok){document.getElementById('list').innerHTML=`<h3>📦 Recent Orders</h3><p style="color:#9d98b8">Backend updating... showing transactions below.</p>`; await loadTxns(); return;}
+  const d=await res.json(); dashData=d;
+  document.getElementById('greetText').textContent=`${greeting()}, ${escapeHtml(d.greeting||'Admin')} 👋`;
+  document.getElementById('adminBalance').textContent=fmt(d.adminBalance);
+  document.getElementById('sUsers').textContent=d.totalUsers;
+  document.getElementById('sSales').textContent=fmt(d.totalSales);
+  let html=`<h3>📦 Recent Orders</h3>`;
+  if(!d.recentOrders.length) html+=`<p style="color:#9d98b8">No orders yet</p>`;
+  html+=d.recentOrders.map(t=>`<div class="card"><b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b> <span class="badge ${t.status}">${t.status}</span><p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p><p>${new Date(t.created_at).toLocaleString('en-GB')}</p></div>`).join('');
+  html+=`<h3>🔥 Most Purchased Products</h3>`;
+  if(!d.topProducts.length) html+=`<p style="color:#9d98b8">No sales yet</p>`;
+  html+=d.topProducts.map((p,i)=>`<div class="card"><b>#${i+1} ${escapeHtml(p.name)}</b><p>${p.count} orders • ${fmt(p.total)} total</p></div>`).join('');
+  document.getElementById('list').innerHTML=html;
+}
+function showTab(tab,btn){currentTab=tab; document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); if(btn) btn.classList.add('active'); if(tab==='dashboard') loadDashboard(); if(tab==='users') loadUsers(); if(tab==='agents') loadAgents(); if(tab==='prices') loadPrices(); if(tab==='withdraw') loadWithdrawals(); if(tab==='txns') loadTxns();}
+function onSearch(){if(currentTab==='users') loadUsers(); if(currentTab==='agents') loadAgents();}
+async function loadUsers(){
+  const q=document.getElementById('search').value;
+  const res=await fetch(`${API_BASE}/admin/users?search=${encodeURIComponent(q)}`,{headers:{'Authorization':'Bearer '+token()}});
+  if(!res.ok){document.getElementById('list').innerHTML='Failed to load users';return;}
+  const d=await res.json();
+  if(!d.users.length){document.getElementById('list').innerHTML='<p style="color:#9d98b8">No users found</p>';return;}
+  document.getElementById('list').innerHTML=d.users.map(u=>`<div class="card"><b>${escapeHtml(u.fullName||'No name')} ${u.role==='admin'?'<span class="badge admin">ADMIN</span>':''} ${u.blocked?'<span class="badge blocked">SUSPENDED</span>':''}</b><p>${escapeHtml(u.email)} • ${escapeHtml(u.phone||'')} • AMG: ${escapeHtml(u.amgId||'')}</p><p>Balance: ${fmt(u.balance)} • Joined: ${new Date(u.createdAt).toLocaleDateString('en-GB')}</p><div class="btn-row"><button class="btn yellow" onclick="resetPass('${u.id}','${escapeHtml(u.email)}')">🔑 Reset Password</button><button class="btn blue" onclick="adjustBalance('${u.id}','${escapeHtml(u.email)}')">💰 Adjust Balance</button>${u.blocked?`<button class="btn green" onclick="unblockUser('${u.id}')">Unblock</button>`:`<button class="btn red" onclick="blockUser('${u.id}')">Suspend</button>`}<button class="btn red" onclick="deleteUser('${u.id}','${escapeHtml(u.email)}')">🗑️ Delete</button></div></div>`).join('');
+}
+async function loadAgents(){
+  if(!dashData) await loadDashboard();
+  let list=dashData.agents||[];
+  const q=document.getElementById('search').value.toLowerCase();
+  if(q) list=list.filter(a=>(a.email||'').toLowerCase().includes(q)||(a.fullName||'').toLowerCase().includes(q));
+  if(!list.length){document.getElementById('list').innerHTML='No agents yet';return;}
+  document.getElementById('list').innerHTML=list.map(a=>`<div class="card"><b>${escapeHtml(a.fullName||'No name')} <span class="badge ${a.tier}">${a.tier.toUpperCase()}</span> ${a.blocked?'<span class="badge blocked">SUSPENDED</span>':''}</b><p>${escapeHtml(a.email)} • Sales: ${fmt(a.totalSales)} • Balance: ${fmt(a.balance)}</p><p>Auto: Bronze &lt; GH₵1,000 • Gold GH₵1,000-10,000 • Diamond &gt; GH₵10,000</p><div class="btn-row"><button class="btn" onclick="promote('${a.id}','bronze')">Bronze</button><button class="btn yellow" onclick="promote('${a.id}','gold')">🥇 Gold</button><button class="btn blue" onclick="promote('${a.id}','diamond')">💎 Diamond</button></div></div>`).join('');
+}
+async function loadPrices(){
+  const res=await fetch(`${API_BASE}/admin/prices`,{headers:{'Authorization':'Bearer '+token()}});
+  if(!res.ok){document.getElementById('list').innerHTML='Prices failed - backend not updated?';return;}
+  const d=await res.json();
+  document.getElementById('list').innerHTML=`<h3>💲 Set Prices - Agent vs Quick Purchase</h3>`+d.prices.map(p=>`<div class="card"><b>${escapeHtml(p.bundle_name)} (${escapeHtml(p.service)})</b><div class="price-row" style="margin-top:10px"><span>Agent Price</span><input id="agent-${p.id}" type="number" step="0.01" value="${p.agent_price}"></div><div class="price-row" style="margin-top:8px"><span>Quick Price</span><input id="quick-${p.id}" type="number" step="0.01" value="${p.quick_price}"></div><div class="btn-row"><button class="btn green" onclick="savePrice('${p.id}')">Save Price</button></div></div>`).join('');
+}
+async function savePrice(id){const agentPrice=document.getElementById('agent-'+id).value; const quickPrice=document.getElementById('quick-'+id).value; const res=await fetch(`${API_BASE}/admin/prices`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({id,agentPrice,quickPrice})}); const d=await res.json(); alert(d.message||d.error);}
+async function loadWithdrawals(){
+  const res=await fetch(`${API_BASE}/admin/transactions?status=pending`,{headers:{'Authorization':'Bearer '+token()}});
+  const d=await res.json(); const list=(d.transactions||[]).filter(t=>t.type==='withdrawal');
+  if(!list.length){document.getElementById('list').innerHTML='<p style="color:#9d98b8">No pending withdrawals 🎉</p>';return;}
+  document.getElementById('list').innerHTML=list.map(t=>`<div class="card"><b>Withdrawal • ${fmt(t.amount)}</b> <span class="badge pending">PENDING</span><p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p><p>${new Date(t.created_at).toLocaleString('en-GB')}</p><div class="btn-row"><button class="btn green" onclick="approveW('${t.id}')">✅ Approve</button><button class="btn red" onclick="rejectW('${t.id}')">❌ Reject + Refund</button></div></div>`).join('');
+}
+async function loadTxns(){
+  const res=await fetch(`${API_BASE}/admin/transactions?limit=100`,{headers:{'Authorization':'Bearer '+token()}});
+  const d=await res.json(); const list=d.transactions||[];
+  if(!list.length){document.getElementById('list').innerHTML='No transactions';return;}
+  document.getElementById('list').innerHTML=list.map(t=>`<div class="card"><b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b> <span class="badge ${t.status}">${t.status}</span><p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p><p>${new Date(t.created_at).toLocaleString('en-GB')}</p></div>`).join('');
+}
+async function approveW(id){if(!confirm('Approve?'))return; const r=await fetch(`${API_BASE}/admin/withdraw/${id}/approve`,{method:'POST',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadStats(); loadWithdrawals();}
+async function rejectW(id){if(!confirm('Reject + refund?'))return; const r=await fetch(`${API_BASE}/admin/withdraw/${id}/reject`,{method:'POST',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadStats(); loadWithdrawals();}
+async function blockUser(id){if(!confirm('Suspend this user?'))return; const r=await fetch(`${API_BASE}/admin/users/${id}/block`,{method:'POST',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadUsers(); loadStats();}
+async function unblockUser(id){const r=await fetch(`${API_BASE}/admin/users/${id}/unblock`,{method:'POST',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadUsers(); loadStats();}
+async function resetPass(id,email){const np=prompt(`Reset password for ${email}\nEnter NEW temp password (min 6):`); if(!np) return; if(np.length<6){alert('Min 6');return;} if(!confirm(`Set password for ${email} to: ${np} ?`))return; const r=await fetch(`${API_BASE}/admin/users/${id}/reset-password`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({newPassword:np})}); const d=await r.json(); alert(d.message||d.error);}
+async function adjustBalance(id,email){const amt=prompt(`Adjust balance for ${email}\nEnter amount:`); if(!amt) return; const type=confirm('OK = ADD money\nCancel = SUBTRACT money')?'add':'subtract'; const reason=prompt('Reason:')||'Admin adjustment'; const r=await fetch(`${API_BASE}/admin/users/${id}/adjust-balance`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({amount:Number(amt),type,reason})}); const d=await r.json(); alert(d.message||d.error); loadUsers();}
+async function promote(id,tier){if(!confirm(`Set tier to ${tier}?`))return; const r=await fetch(`${API_BASE}/admin/users/${id}/promote`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({tier})}); const d=await r.json(); alert(d.message||d.error); dashData=null; loadAgents();}
+async function deleteUser(id,email){if(!confirm(`DELETE ${email} forever?`))return; if(!confirm('Are you REALLY sure?'))return; const r=await fetch(`${API_BASE}/admin/users/${id}`,{method:'DELETE',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadUsers();}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function logout(){localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user'); location.href='../index.html';}
+(async()=>{const ok=await checkAdmin(); if(!ok) return; await loadStats(); await loadDashboard();})();
+</script>
+</body>
+</html>
