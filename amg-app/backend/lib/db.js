@@ -13,6 +13,11 @@ const pool = new Pool({
 
 let initialized = false;
 
+// ADDED - admin.js + other routes import { query }
+export async function query(text, params){
+  return pool.query(text, params);
+}
+
 export async function initDB() {
   if (initialized) return;
   initialized = true;
@@ -60,11 +65,12 @@ export async function initDB() {
     );
   `);
 
+  // FIXED - these 3 are now INSIDE initDB, before the log
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'user';`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked BOOLEAN DEFAULT false;`);
+  await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'gratefulmansoor@gmail.com';`);
+
   console.log('✅ DB tables ready');
 }
-await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'user';`);
-await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked BOOLEAN DEFAULT false;`);
-await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'gratefulmansoor@gmail.com';`);
-
 
 export default pool;
