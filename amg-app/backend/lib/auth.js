@@ -40,18 +40,18 @@ export function makeToken(user) {
 }
 
 // Never send password back to frontend
-export function safeUser(user) {
-  if (!user) return null;
+export function safeUser(u){
+  if(!u) return null;
   return {
-    id: user.id,
-    fullName: user.fullName || user.full_name,
-    email: user.email,
-    phone: user.phone,
-    amgId: user.amgId || user.amg_id,
-    balance: Number(user.balance || 0),
-    totalDeposits: Number(user.totalDeposits ?? user.total_deposits ?? 0),
-    totalSpent: Number(user.totalSpent ?? user.total_spent ?? 0),
-    createdAt: user.createdAt || user.created_at,
+    id: u.id,
+    fullName: u.full_name || u.fullName,
+    email: u.email,
+    phone: u.phone,
+    amgId: u.amg_id || u.amgId,
+    balance: Number(u.balance || 0),
+    role: u.role || 'user',
+    blocked: !!u.blocked,
+    createdAt: u.created_at || u.createdAt
   };
 }
 
