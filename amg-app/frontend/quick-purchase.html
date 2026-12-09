@@ -81,7 +81,6 @@
       <button data-service="data" class="active">Data Bundles</button>
       <button data-service="mashup">MTN MashUp</button>
       <button data-service="pack890">890MB Pack</button>
-      <button data-service="checker">Checkers</button>
       <button data-service="airtime">Airtime</button>
     </div>
     <div class="list" id="bundleList"></div>
@@ -90,7 +89,7 @@
   </main>
   <script>
     const API_BASE = 'https://amg-app-1.onrender.com/api';
-    // PUBLIC PRICES - HIGHER THAN AGENT. Agents pay less in dashboard.html
+    // PUBLIC PRICES - Checkers now 23 each, same as Dashboard
     const PRICES = {
       data: {
         YELLO: { "1":5.50,"2":10.80,"3":15.50,"4":20.50,"5":25.00,"6":29.50,"8":39.00,"10":48.00,"15":70.00,"20":93.00,"25":112.00,"30":137.00,"40":184.00,"50":230.00 },
@@ -98,7 +97,7 @@
         AT_PREMIUM: { "1":5.20,"2":10.50,"3":16.00,"4":20.00,"5":24.00,"6":28.50,"8":37.00,"10":46.00,"12":54.50,"15":68.00,"25":111.00,"30":134.00,"40":176.00,"50":220.00 }
       },
       airtime: { YELLO: { "5":5.25,"10":10.50,"20":21.00,"50":52.50,"100":105.00 }, TELECEL: { "5":5.25,"10":10.50,"20":21.00,"50":52.50 }, AT_PREMIUM: { "5":5.25,"10":10.50,"20":21.00,"50":52.50 } },
-      checker: { WAEC:40, BECE:30 },
+      checker: { WASSCE:23, BECE:23 },
       mashup: [ {comboCost:10,price:16,title:'MashUp ₵10',data:'0.5GB',mtn:'176 mins',other:'22 mins',sms:'45 SMS'}, {comboCost:20,price:26,title:'MashUp ₵20',data:'1.1GB',mtn:'300 mins',other:'40 mins',sms:'80 SMS'}, {comboCost:40,price:48,title:'MashUp ₵40',data:'1.8GB',mtn:'600 mins',other:'80 mins',sms:'150 SMS'}, {comboCost:50,price:58,title:'MashUp ₵50',data:'1.2GB',mtn:'900 mins',other:'120 mins',sms:'200 SMS'}, {comboCost:100,price:112,title:'MashUp ₵100',data:'7.9GB',mtn:'1500 mins',other:'200 mins',sms:'300 SMS'} ],
       pack890: [ {price:6.00, data:'890 MB', valid:'3 days'} ]
     };
@@ -122,14 +121,14 @@
     function updateHeader(){
       const h = document.getElementById('netHeader');
       h.className = 'net-header ' + netClass(currentNet);
-      const titles = { YELLO:['MTN Data Bundles','Non-Expiry • Auto Delivery'], TELECEL:['Telecel Data Bundles','Non-Expiry • Auto Delivery'], AT_PREMIUM:['AT iShare Bundles','Non-Expiry • Instant Delivery'], CHECKER:['Result Checkers','WAEC & BECE checker cards'] };
+      const titles = { YELLO:['MTN Data Bundles','Non-Expiry • Auto Delivery'], TELECEL:['Telecel Data Bundles','Non-Expiry • Auto Delivery'], AT_PREMIUM:['AT iShare Bundles','Non-Expiry • Instant Delivery'], CHECKER:['Result Checkers','WASSCE & BECE checker cards'] };
       const t = titles[currentNet] || titles.YELLO;
       document.getElementById('netTitle').textContent = t[0];
       document.getElementById('netSub').textContent = t[1];
       document.getElementById('deliveryText').textContent = currentNet==='AT_PREMIUM' ? 'AT delivering instantly right now' : currentNet==='CHECKER' ? 'Serial + PIN delivered by SMS' : currentNet+' delivering fast right now';
-      document.getElementById('infoBox').innerHTML = currentNet==='AT_PREMIUM' ? '<b>⚡ Instant Delivery.</b><br>Always check client balance before placing. SMS may not be received after delivery.<br><b>Direct customer price — Agents pay less. Sign up to become an agent.</b>' : currentNet==='CHECKER' ? '<b>🎓 Serial + PIN delivered by SMS.</b><br>Check WAEC / BECE results online instantly.<br><b>Direct customer price — Agents pay less.</b>' : '<b>⚠️ No refunds for wrong numbers.</b><br>Check the number before you pay. Delivery is automatic.<br><b>Direct customer price — Agents pay less. Sign up to become an agent.</b>';
+      document.getElementById('infoBox').innerHTML = currentNet==='AT_PREMIUM' ? '<b>⚡ Instant Delivery.</b><br>Always check client balance before placing. SMS may not be received after delivery.<br><b>Direct customer price — Agents pay less. Sign up to become an agent.</b>' : currentNet==='CHECKER' ? '<b>🎓 Serial + PIN delivered by SMS.</b><br>Check WASSCE / BECE results online instantly.' : '<b>⚠️ No refunds for wrong numbers.</b><br>Check the number before you pay. Delivery is automatic.<br><b>Direct customer price — Agents pay less. Sign up to become an agent.</b>';
       document.querySelectorAll('#netPills button').forEach(b=>{ b.classList.toggle('active', b.dataset.net===currentNet); });
-      const firstPrice = currentNet==='CHECKER' ? PRICES.checker.WAEC : (PRICES.data[currentNet] ? Object.values(PRICES.data[currentNet])[0] : 0);
+      const firstPrice = currentNet==='CHECKER' ? PRICES.checker.WASSCE : (PRICES.data[currentNet] ? Object.values(PRICES.data[currentNet])[0] : 0);
       const hp = document.getElementById('headerPrice');
       if(hp) hp.textContent = 'GH₵ ' + Number(firstPrice).toFixed(2);
     }
@@ -159,7 +158,7 @@
       bundleList.innerHTML='';
       const cls = netClass(currentNet);
       if(selectedService==='checker'){
-        [['WAEC', PRICES.checker.WAEC, 'West African Examinations Council', 'In stock'], ['BECE', PRICES.checker.BECE, 'Basic Education Certificate', 'In stock']].forEach(([type, price, desc, stock])=>{
+        [['WASSCE', PRICES.checker.WASSCE, 'West African Senior School Certificate', 'In stock'], ['BECE', PRICES.checker.BECE, 'Basic Education Certificate', 'In stock']].forEach(([type, price, desc, stock])=>{
           const d = document.createElement('div');
           d.className = 'bcard checker';
           d.innerHTML = `<div class="bcard-top"><div><b>${type}</b><small>${desc}</small></div><div class="bcard-price"><span class="new">GH₵ ${price.toFixed(2)}</span></div></div><div class="bcard-meta"><div><small>PRICE</small><b>GH₵ ${price.toFixed(2)}</b></div><div><small>DELIVERY</small><b>SMS Instant</b></div><div><small>STOCK</small><b>${stock}</b></div></div><button class="choose" onclick="event.stopPropagation(); selectCard(this.parentElement, '${type}', ${price})">Buy now</button>${expandHTML(price)}`;
