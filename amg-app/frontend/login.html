@@ -11,14 +11,13 @@
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     body{min-height:100vh;font-family:"Inter",sans-serif;color:#f8f7ff;background:radial-gradient(circle at 10% 0%,rgba(91,44,255,.16),transparent 28%),linear-gradient(145deg,#050318,#08052a,#050318);display:flex;align-items:center;justify-content:center;padding:20px}
-    .card{width:100%;max-width:400px;padding:28px;border:1px solid rgba(255,255,255,.08);border-radius:24px;background:rgba(17,13,53,.72)}
-    .logo{width:64px;height:64px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;background:radial-gradient(circle,#21165f,#07051f);border:1px solid rgba(125,75,255,.7)}
-    h1{text-align:center;font-size:22px;margin-top:16px}
-    p.sub{text-align:center;color:#9d98b8;font-size:11px;letter-spacing:2px;margin-top:4px}
+    .card{width:100%;max-width:420px;padding:28px 24px;border:1px solid rgba(255,255,255,.08);border-radius:24px;background:rgba(17,13,53,.72)}
+    h1{font-size:22px;text-align:center}
+    p.sub{text-align:center;color:#9d98b8;font-size:12px;margin-top:6px;line-height:1.6}
     .tabs{display:flex;margin:22px 0;background:rgba(255,255,255,.05);border-radius:12px;padding:4px}
     .tab{flex:1;padding:11px;border:none;border-radius:9px;background:transparent;color:#9d98b8;font-weight:600;font-size:13px;cursor:pointer}
     .tab.active{background:linear-gradient(100deg,#7135f5,#337eff);color:#fff}
-    label{display:block;font-size:12px;color:#9d98b8;margin:16px 0 8px}
+    label{display:block;font-size:12px;color:#c8c4dd;margin:16px 0 8px}
     .input{width:100%;display:flex;align-items:center;gap:10px;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.04);color:#fff}
     .input i{color:#9d98b8;font-size:14px}
     .input input{flex:1;border:none;outline:none;background:transparent;color:#fff;font-size:14px;font-family:inherit}
@@ -27,15 +26,18 @@
     .btn:disabled{opacity:.6}
     .error{display:none;margin-top:14px;padding:11px;border-radius:10px;background:rgba(255,85,119,.12);color:#ff8ba0;font-size:12px;text-align:center}
     .error.show{display:block}
-    .links{margin-top:18px;text-align:center;font-size:12px;color:#9d98b8}
-    .links a{color:#a36bff;text-decoration:none}
+    .register{text-align:center;margin-top:16px;font-size:12px;color:#9d98b8}
+    .register a{color:#a36bff;text-decoration:none;font-weight:600}
+    .divider{display:flex;align-items:center;gap:12px;margin:24px 0;color:#6a6585;font-size:11px}
+    .divider::before,.divider::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.08)}
+    .buy-now{text-align:center;color:#9d98b8;font-size:12px;margin-bottom:12px}
+    .guest{width:100%;padding:13px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.05);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="logo">AMG</div>
-    <h1>AMG Multi-Digital</h1>
-    <p class="sub">SERVICES</p>
+    <h1>Welcome back</h1>
+    <p class="sub">Welcome to AMG Multi-Digital<br>Services</p>
 
     <div class="tabs">
       <button class="tab active" onclick="window.location.href='login.html'">Login</button>
@@ -52,26 +54,28 @@
 
     <button id="loginBtn" class="btn" onclick="doLogin()">Login →</button>
 
-    <div class="links">
-      <a href="index.html">← Back to Home</a> &nbsp;•&nbsp; <a href="quick-purchase.html">Buy without account</a>
-    </div>
+    <p class="register">Don't have an account? <a href="register.html">Register</a></p>
+
+    <div class="divider">OR</div>
+
+    <p class="buy-now">Want to buy now?</p>
+    <button class="guest" onclick="window.location.href='quick-purchase.html'">Continue as Guest</button>
   </div>
 
 <script>
   const API_BASE = 'https://amg-app-1.onrender.com/api';
 
-  // If already logged in with a REAL account, go to dashboard
-  // Demo account is never auto-logged in anymore
+  // If already logged in with REAL account, go to dashboard
   (function(){
     const token = localStorage.getItem('amg_token');
     const raw = localStorage.getItem('amg_user');
     if(token && raw){
       try{
         const u = JSON.parse(raw);
+        // Demo only = demo@amg.com, never a real name
         if(u.email !== 'demo@amg.com' && u.id !== 'demo-user'){
           window.location.href = 'dashboard.html';
         } else {
-          // Old demo saved - delete it
           localStorage.removeItem('amg_token');
           localStorage.removeItem('amg_user');
         }
@@ -89,15 +93,8 @@
     const email = document.getElementById('email').value.trim().toLowerCase();
     const password = document.getElementById('password').value;
     const btn = document.getElementById('loginBtn');
-
-    if(!email || !password){
-      showError('Please enter email and password');
-      return;
-    }
-
-    btn.disabled = true;
-    btn.textContent = 'Logging in...';
-
+    if(!email || !password){ showError('Please enter email and password'); return; }
+    btn.disabled = true; btn.textContent = 'Logging in...';
     try{
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
@@ -105,30 +102,20 @@
         body: JSON.stringify({ email, password })
       });
       const data = await res.json();
-
       if(!res.ok || !data.token){
         showError(data.error || 'Login failed. Check email and password.');
-        btn.disabled = false;
-        btn.textContent = 'Login →';
+        btn.disabled = false; btn.textContent = 'Login →';
         return;
       }
-
-      // Save REAL user only - never demo
       localStorage.setItem('amg_token', data.token);
       localStorage.setItem('amg_user', JSON.stringify(data.user));
       window.location.href = 'dashboard.html';
-
     }catch(e){
       showError('Cannot reach server. Check internet and try again.');
-      btn.disabled = false;
-      btn.textContent = 'Login →';
+      btn.disabled = false; btn.textContent = 'Login →';
     }
   }
-
-  // Enter key = login
-  document.getElementById('password').addEventListener('keydown', (e)=>{
-    if(e.key === 'Enter') doLogin();
-  });
+  document.getElementById('password').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') doLogin(); });
 </script>
 </body>
 </html>
