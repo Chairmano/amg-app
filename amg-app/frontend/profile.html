@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050318">
+  <title>Profile | AMG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{min-height:100vh;font-family:"Inter",sans-serif;color:#f8f7ff;background:radial-gradient(circle at 10% 0%,rgba(91,44,255,.16),transparent 28%),radial-gradient(circle at 100% 30%,rgba(0,180,255,.08),transparent 30%),linear-gradient(145deg,#050318,#08052a,#050318);overflow-x:hidden}
+    button,input{font-family:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+    .app{min-height:100vh;display:flex}
+    .sidebar{width:250px;min-height:100vh;position:fixed;left:0;top:0;bottom:0;padding:25px 16px;display:flex;flex-direction:column;background:rgba(7,5,29,.94);border-right:1px solid rgba(255,255,255,.08);z-index:100}
+    .brand{display:flex;align-items:center;gap:12px;padding:0 10px 25px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .brand-logo{width:45px;height:45px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:radial-gradient(circle,#21165f,#07051f);border:1px solid rgba(125,75,255,.7)}
+    .brand h2{font-size:13px}.brand p{margin-top:3px;font-size:8px;letter-spacing:2px;color:#9d98b8}
+    .sidebar nav{padding-top:25px;flex:1}
+    .nav-link{width:100%;display:flex;align-items:center;gap:13px;padding:12px;margin-bottom:5px;border:none;border-radius:12px;background:transparent;color:#9d98b8;font-size:11px;text-align:left}
+    .nav-link i{width:20px}.nav-link:hover{color:#fff;background:rgba(124,60,255,.1)}.nav-link.active{color:#fff;background:linear-gradient(100deg,rgba(108,48,245,.8),rgba(52,103,255,.7))}
+    .logout{border-top:1px solid rgba(255,255,255,.08);padding-top:15px}.logout-btn{color:#ff6685}
+    .main{width:100%;margin-left:250px;padding:25px 35px 70px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+    .topbar h1{font-size:24px;margin-bottom:6px}.topbar p{font-size:11px;color:#9d98b8}
+    .top-right{display:flex;align-items:center;gap:10px}.top-right button{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.035);color:#9d98b8}
+    .mini-avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#773cff,#287eff);color:#fff;font-size:12px;font-weight:700}
+    .profile-card{display:flex;align-items:center;gap:18px;padding:24px;border:1px solid rgba(255,255,255,.08);border-radius:24px;background:linear-gradient(120deg,rgba(44,17,105,.8),rgba(20,44,111,.65));margin-bottom:20px}
+    .avatar{width:72px;height:72px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;background:linear-gradient(135deg,#773cff,#287eff);border:2px solid rgba(255,255,255,.2)}
+    .profile-info{flex:1}.profile-info h2{font-size:20px}.verified{color:#20e89b;font-size:16px;margin-left:6px}
+    .profile-info p{color:#9d98b8;font-size:11px;margin:6px 0 8px}.verified-badge{display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(32,232,155,.12);color:#20e89b;font-size:10px;font-weight:600}
+    .edit-btn{padding:10px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.1);color:#fff;font-size:11px;font-weight:600}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .card{padding:20px;border:1px solid rgba(255,255,255,.08);border-radius:20px;background:rgba(17,13,53,.72)}
+    .card h3{font-size:14px;margin-bottom:16px}
+    .row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:11px}
+    .row:last-child{border-bottom:none}.row label{color:#9d98b8}.row span{font-weight:600;text-align:right}
+    .wallet-box{display:flex;justify-content:space-between;align-items:center;padding:16px;border-radius:14px;background:linear-gradient(120deg,#241064,#3c16a0 45%,#1656b9);margin-bottom:14px}
+    .wallet-box p{font-size:10px;opacity:.8}.wallet-box h2{font-size:22px;margin-top:4px}.wallet-box i{font-size:24px;opacity:.8}
+    .wallet-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.wallet-stats h4{font-size:14px}.wallet-stats p{font-size:9px;color:#9d98b8;margin-top:4px}
+    .security{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+    .security:last-child{border-bottom:none}.security strong{font-size:11px}.security p{font-size:9px;color:#9d98b8;margin-top:3px}
+    .security button{padding:7px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.05);color:#fff;font-size:10px}
+    .switch{position:relative;width:42px;height:24px;display:inline-block;flex-shrink:0}.switch input{opacity:0;width:0;height:0}
+    .switch span{position:absolute;inset:0;border-radius:999px;background:rgba(255,255,255,.15);cursor:pointer}
+    .switch span::before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:all .3s}
+    .switch input:checked + span{background:linear-gradient(100deg,#7135f5,#337eff)}.switch input:checked + span::before{transform:translateX(18px)}
+    .status-card{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+    .status-icon{width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:11px;background:rgba(32,232,155,.12);color:#20e89b}
+    .status-icon.purple{background:rgba(124,60,255,.15);color:#a36bff}.status-card h4{font-size:11px}.status-card p{font-size:9px;color:#9d98b8;margin-top:3px}
+    .support-btn{width:100%;display:flex;gap:12px;align-items:center;padding:12px;margin-bottom:8px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.03);color:#fff;font-size:11px;text-align:left}
+    .support-btn i{width:20px;color:#a36bff}
+    .logout-card p{font-size:11px;color:#9d98b8;margin-bottom:14px}.logout-button{width:100%;padding:12px;border:none;border-radius:12px;background:rgba(255,70,110,.12);color:#ff6685;font-size:11px;font-weight:700}
+    .mobile-nav{display:none}
+    @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+    @media(max-width:700px){
+      .sidebar{display:none}.main{margin-left:0;padding:18px 15px 100px}
+      .profile-card{flex-direction:column;text-align:center}.edit-btn{width:100%}
+      .mobile-nav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;height:68px;padding:7px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(9,6,39,.94);z-index:400}
+      .mobile-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:none;background:none;color:#77718f;font-size:8px}
+      .mobile-nav button i{font-size:16px}.mobile-nav button.active{color:#a875ff}
+    }
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:1000;padding:20px}
+    .modal-content{width:100%;max-width:360px;padding:24px;border-radius:20px;background:#0d0a2e;border:1px solid rgba(255,255,255,.08);text-align:center}
+    .modal-icon{width:52px;height:52px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,70,110,.12);color:#ff6685;font-size:20px}
+    .modal-content h2{font-size:18px;margin-bottom:8px}.modal-content p{font-size:11px;color:#9d98b8;line-height:1.6}
+    .modal-buttons{display:flex;gap:10px;margin-top:20px}
+    .cancel-btn{flex:1;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:transparent;color:#fff}
+    .confirm-btn{flex:1;padding:12px;border:none;border-radius:12px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-weight:700}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-logo">AMG</div><div><h2>AMG Multi-Digital</h2><p>SERVICES</p></div></div>
+    <nav>
+      <button class="nav-link" onclick="location.href='dashboard.html'"><i class="fa-solid fa-house"></i> Dashboard</button>
+      <button class="nav-link" onclick="location.href='services.html'"><i class="fa-solid fa-grid-2"></i> Services</button>
+      <button class="nav-link" onclick="location.href='wallet.html'"><i class="fa-solid fa-wallet"></i> Wallet</button>
+      <button class="nav-link" onclick="location.href='transactions.html'"><i class="fa-solid fa-clock-rotate-left"></i> Transactions</button>
+      <button class="nav-link active"><i class="fa-solid fa-user"></i> Profile</button>
+      <button class="nav-link" onclick="window.open('https://wa.me/2330000000000','_blank')"><i class="fa-solid fa-headset"></i> Support</button>
+    </nav>
+    <div class="logout"><button class="nav-link logout-btn" onclick="openLogout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><h1>My Profile</h1><p>Manage your AMG account settings.</p></div><div class="top-right"><button onclick="showNotification()"><i class="fa-regular fa-bell"></i></button><div class="mini-avatar" id="miniAvatar">KM</div></div></header>
+    <section class="profile-card"><div class="avatar" id="profileAvatar">KM</div><div class="profile-info"><h2><span id="profileName">Kofi Mensah</span> <i class="fa-solid fa-circle-check verified"></i></h2><p id="profileId">AMG ID: AMG202600023</p><span class="verified-badge">Verified User</span></div><button class="edit-btn"><i class="fa-solid fa-pen"></i> Edit Profile</button></section>
+    <section class="grid">
+      <div class="card"><h3>Personal Information</h3><div class="row"><label>Full Name</label><span id="infoName">Kofi Mensah</span></div><div class="row"><label>Email</label><span id="infoEmail">kofi@gmail.com</span></div><div class="row"><label>Phone Number</label><span id="infoPhone">+233 55 123 4567</span></div><div class="row"><label>Country</label><span>Ghana</span></div><div class="row"><label>Member Since</label><span>March 2026</span></div></div>
+      <div class="card"><h3>Wallet Summary</h3><div class="wallet-box"><div><p>Available Balance</p><h2 id="walletBalance">GH₵350.00</h2></div><i class="fa-solid fa-wallet"></i></div><div class="wallet-stats"><div><h4>GH₵1,850</h4><p>Total Deposits</p></div><div><h4>GH₵1,600</h4><p>Total Spending</p></div><div><h4>48</h4><p>Transactions</p></div></div></div>
+      <div class="card"><h3>Security Settings</h3><div class="security"><div><strong>Password</strong><p>Updated 18 days ago</p></div><button>Change</button></div><div class="security"><div><strong>Transaction PIN</strong><p>Protect your wallet</p></div><button>Update</button></div><div class="security"><div><strong>Biometric Login</strong><p>Fingerprint / Face ID</p></div><label class="switch"><input type="checkbox"><span></span></label></div><div class="security"><div><strong>Two Factor Authentication</strong><p>Extra account protection</p></div><label class="switch"><input type="checkbox" checked><span></span></label></div></div>
+      <div class="card"><h3>Preferences</h3><div class="security"><div><strong>Dark Mode</strong><p>Use AMG dark interface</p></div><label class="switch"><input type="checkbox" checked><span></span></label></div><div class="security"><div><strong>Push Notifications</strong><p>Receive alerts instantly</p></div><label class="switch"><input type="checkbox" checked><span></span></label></div><div class="security"><div><strong>Email Notifications</strong><p>Receive account emails</p></div><label class="switch"><input type="checkbox"><span></span></label></div></div>
+      <div class="card"><h3>Account Status</h3><div class="status-card"><div class="status-icon"><i class="fa-solid fa-circle-check"></i></div><div><h4>Verified Account</h4><p>Your identity has been successfully verified.</p></div></div><div class="status-card"><div class="status-icon purple"><i class="fa-solid fa-shield-halved"></i></div><div><h4>Security Score</h4><p>Excellent • 95%</p></div></div></div>
+      <div class="card"><h3>Support</h3><button class="support-btn"><i class="fa-brands fa-whatsapp"></i> WhatsApp Support</button><button class="support-btn"><i class="fa-solid fa-headset"></i> Live Chat</button><button class="support-btn"><i class="fa-solid fa-circle-question"></i> Help Centre</button><button class="support-btn"><i class="fa-solid fa-file-lines"></i> Terms & Privacy</button></div>
+      <div class="card logout-card"><h3>Account</h3><p>You can securely sign out of your AMG account.</p><button class="logout-button"><i class="fa-solid fa-right-from-bracket"></i> Logout</button></div>
+    </section>
+  </main>
+</div>
+<nav class="mobile-nav">
+  <button onclick="location.href='dashboard.html'"><i class="fa-solid fa-house"></i><span>Home</span></button>
+  <button onclick="location.href='services.html'"><i class="fa-solid fa-grid-2"></i><span>Services</span></button>
+  <button onclick="location.href='wallet.html'"><i class="fa-solid fa-wallet"></i><span>Wallet</span></button>
+  <button onclick="location.href='transactions.html'"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></button>
+  <button class="active"><i class="fa-solid fa-user"></i><span>Profile</span></button>
+</nav>
+<div class="modal" id="logoutModal"><div class="modal-content"><div class="modal-icon"><i class="fa-solid fa-right-from-bracket"></i></div><h2>Logout</h2><p>Are you sure you want to logout from your AMG account?</p><div class="modal-buttons"><button class="cancel-btn">Cancel</button><button class="confirm-btn">Logout</button></div></div></div>
+<script>
+  const API_BASE = 'http://localhost:5000/api';
+  document.addEventListener('DOMContentLoaded', loadProfile);
+  async function loadProfile(){
+    const saved = JSON.parse(localStorage.getItem('amg_user') || 'null');
+    let user = saved;
+    try{
+      const res = await fetch(`${API_BASE}/profile/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+      if(res.ok) user = await res.json();
+    }catch(e){}
+    if(!user) return;
+    const name = user.fullName || user.name || 'Kofi Mensah';
+    const initials = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+    set('profileName', name); set('profileAvatar', initials); set('infoName', name);
+    set('infoEmail', user.email || 'kofi@gmail.com'); set('infoPhone', user.phone || '+233 55 123 4567');
+    set('profileId', 'AMG ID: ' + (user.amgId || 'AMG202600023'));
+    const mini=document.getElementById('miniAvatar'); if(mini) mini.textContent=initials;
+    if(user.balance !== undefined) set('walletBalance', `GH₵${Number(user.balance).toFixed(2)}`);
+  }
+  function showNotification(){ alert("You have 1 new AMG notification."); }
+  function openLogout(){ const m=document.getElementById("logoutModal"); if(m) m.style.display="flex"; }
+  const logoutBtn=document.querySelector(".logout-button");
+  const modal=document.getElementById("logoutModal");
+  const cancelBtn=document.querySelector(".cancel-btn");
+  const confirmBtn=document.querySelector(".confirm-btn");
+  if(logoutBtn) logoutBtn.onclick=openLogout;
+  if(cancelBtn) cancelBtn.onclick=()=>{ modal.style.display="none"; };
+  if(confirmBtn) confirmBtn.onclick=()=>{ localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user'); window.location.href="index.html"; };
+  window.onclick=(e)=>{ if(e.target==modal) modal.style.display="none"; };
+  document.querySelector(".edit-btn")?.addEventListener('click', ()=>{
+    const newName=prompt('Enter new full name:', document.getElementById('infoName')?.textContent||'');
+    if(!newName) return;
+    const user=JSON.parse(localStorage.getItem('amg_user')||'{}'); user.fullName=newName;
+    localStorage.setItem('amg_user', JSON.stringify(user)); loadProfile(); alert('Profile updated!');
+  });
+  document.querySelectorAll(".support-btn").forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const t=btn.textContent.trim();
+      if(t.includes('WhatsApp')) window.open("https://wa.me/2330000000000","_blank");
+      else alert(t+' - coming soon');
+    });
+  });
+</script>
+</body>
+</html>

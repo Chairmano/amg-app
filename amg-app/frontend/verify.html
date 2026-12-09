@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verifying Payment | AMG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:"Inter",sans-serif;background:linear-gradient(180deg,#07042a,#050318);color:#fff;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .card{width:100%;max-width:420px;background:linear-gradient(180deg,rgba(28,22,68,.95),rgba(10,8,32,.95));border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:28px 22px;text-align:center}
+    .icon{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(124,60,255,.15);color:#a36bff}
+    .icon.success{background:rgba(32,232,155,.12);color:#20e89b}
+    .icon.fail{background:rgba(255,85,119,.12);color:#ff5577}
+    h2{font-size:22px;margin-bottom:8px}.sub{color:#9d98b8;font-size:13px;line-height:1.6;margin-bottom:16px}
+    .pin-box{display:flex;justify-content:space-between;padding:12px;background:rgba(0,0,0,.25);border-radius:10px;margin-top:8px;font-size:13px;text-align:left}
+    .pin-box b{letter-spacing:1px}
+    .btn{width:100%;padding:14px;border:none;border-radius:12px;background:#2563ff;color:#fff;font-size:14px;font-weight:700;margin-top:16px;cursor:pointer}
+    .btn2{width:100%;padding:12px;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:transparent;color:#fff;font-size:13px;margin-top:8px;cursor:pointer}
+    .spinner{width:32px;height:32px;border:3px solid rgba(255,255,255,.15);border-top-color:#2563ff;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="stateLoading"><div class="spinner" style="margin-bottom:16px;"></div><h2>Verifying payment...</h2><p class="sub">Please wait. Do not close this page.<br>AMG is confirming your payment with Paystack.</p></div>
+
+    <div id="stateSuccess" style="display:none;">
+      <div class="icon success"><i class="fa-solid fa-check"></i></div>
+      <h2>Payment Successful!</h2>
+      <p class="sub" id="successText">Your bundle has been delivered.</p>
+      <div id="checkerBox" style="display:none;">
+        <div class="pin-box"><span>Serial</span><b id="vSerial">-</b></div>
+        <div class="pin-box"><span>PIN</span><b id="vPin">-</b></div>
+        <button class="btn2" onclick="copyPins()">Copy Serial + PIN</button>
+      </div>
+      <p class="sub" style="margin-top:14px;">Ref: <b id="vRef">-</b></p>
+      <button class="btn" onclick="location.href='dashboard.html'">Go to Dashboard</button>
+      <button class="btn2" onclick="location.href='index.html'">Back Home</button>
+    </div>
+
+    <div id="stateFail" style="display:none;">
+      <div class="icon fail"><i class="fa-solid fa-xmark"></i></div>
+      <h2>Payment Not Confirmed</h2>
+      <p class="sub" id="failText">We could not confirm your payment. If money was taken, contact AMG support with your reference.</p>
+      <button class="btn" onclick="location.href='index.html'">Try Again</button>
+      <button class="btn2" onclick="window.open('https://wa.me/2330000000000','_blank')">WhatsApp Support</button>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:5000/api';
+    // When deployed, change to: const API_BASE = 'https://your-backend.onrender.com/api';
+    const ref = new URLSearchParams(location.search).get('ref') || new URLSearchParams(location.search).get('reference');
+    async function verify(){
+      if(!ref){ document.getElementById('stateLoading').style.display='none'; document.getElementById('stateFail').style.display='block'; return; }
+      document.getElementById('vRef').textContent = ref;
+      try{
+        const res = await fetch(`${API_BASE}/paystack/verify/${ref}`);
+        const data = await res.json();
+        document.getElementById('stateLoading').style.display='none';
+        if(data.success){
+          document.getElementById('stateSuccess').style.display='block';
+          if(data.serialNumber){
+            document.getElementById('checkerBox').style.display='block';
+            document.getElementById('vSerial').textContent = data.serialNumber;
+            document.getElementById('vPin').textContent = data.pin;
+            document.getElementById('successText').textContent = 'Your Exam Checker is ready. Save your Serial + PIN.';
+          } else if(data.type === 'wallet-topup'){
+            document.getElementById('successText').textContent = `Wallet funded with GH₵ ${data.amount}. Balance updated.`;
+          } else {
+            document.getElementById('successText').textContent = 'Your bundle has been delivered to your phone.';
+          }
+        } else {
+          document.getElementById('stateFail').style.display='block';
+          document.getElementById('failText').textContent = data.message || data.error || 'Payment not confirmed.';
+        }
+      }catch(e){
+        document.getElementById('stateLoading').style.display='none';
+        document.getElementById('stateFail').style.display='block';
+        document.getElementById('failText').textContent = 'Could not reach backend. Check if backend is running.';
+      }
+    }
+    function copyPins(){
+      const t = `Serial: ${document.getElementById('vSerial').textContent}\nPIN: ${document.getElementById('vPin').textContent}`;
+      navigator.clipboard?.writeText(t).then(()=>alert('Copied!'));
+    }
+    verify();
+  </script>
+</body>
+</html>
