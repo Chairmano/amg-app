@@ -81,15 +81,41 @@
     .announcement-btn{margin-top:18px;width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-size:10px;font-weight:600}
     .whatsapp-button{position:fixed;right:22px;bottom:25px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#25D366;color:#fff;font-size:26px;z-index:500}
     .mobile-nav{display:none}
-    /* FIX: In-page service view - Back never leaves dashboard, never logs out */
     #serviceView{display:none}
     .service-back{padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font-weight:600;margin-bottom:14px}
     .service-frame{width:100%;min-height:70vh;border:none;border-radius:20px;background:transparent}
+    /* LIGHT MODE - FULL */
+    body.light{background:linear-gradient(145deg,#f1f0ff,#e8e6ff,#f1f0ff);color:#1a1633}
+    body.light .sidebar{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
+    body.light .brand-info h2{color:#1a1633}
+    body.light .nav-link{color:#6b6788}
+    body.light .nav-link:hover{color:#1a1633;background:rgba(124,60,255,.08)}
+    body.light .nav-link.active{color:#fff}
+    body.light .sidebar-bottom{border-color:rgba(0,0,0,.08)}
+    body.light .welcome-area h1{color:#1a1633}
+    body.light .welcome-area p, body.light .stat-card p, body.light .service-card p, body.light .transaction-info p, body.light .announcement-card p{color:#6b6788}
+    body.light .icon-button{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
+    body.light .stat-card, body.light .service-card, body.light .transactions-card{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
+    body.light .stat-card h4, body.light .service-card h3, body.light .transaction-info h4, body.light .section-header h2{color:#1a1633}
+    body.light .transaction{border-color:rgba(0,0,0,.06)}
+    body.light .announcement-card{background:linear-gradient(145deg,#e9e4ff,#fff);border-color:rgba(0,0,0,.08)}
+    body.light .announcement-card h3{color:#1a1633}
+    body.light .mobile-nav{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
+    body.light .mobile-nav-item{color:#8a86a8}
+    body.light .mobile-nav-item.active{color:#7c3cff}
+    body.light .service-back{background:#fff;color:#1a1633;border-color:rgba(0,0,0,.08)}
+    body.light .view-all{color:#7c3cff}
+    /* WAVY GHANA FLAG - RIGHT SIDE OF WALLET CARD */
+    .gh-flag{position:absolute;right:-8px;top:0;bottom:0;width:160px;z-index:1;opacity:.98;pointer-events:none;overflow:hidden}
+    .gh-flag svg{width:100%;height:100%;display:block;animation:ghWave 3s ease-in-out infinite alternate}
+    @keyframes ghWave{from{transform:skewY(0deg) scale(1)}to{transform:skewY(2deg) scale(1.03)}}
+    .wallet-card > *{position:relative;z-index:2}
     @media(max-width:900px){.services-grid{grid-template-columns:repeat(3,1fr)}.bottom-grid{grid-template-columns:1fr}}
     @media(max-width:700px){
       .sidebar{display:none}.main-content{margin-left:0;padding:18px 15px 100px}
       .topbar{margin-bottom:20px}.welcome-area h1{font-size:18px}.welcome-area p{font-size:9px}
       .wallet-card{min-height:190px;padding:20px}.wallet-balance{font-size:28px}
+      .gh-flag{width:115px;opacity:.9}
       .stats-grid{grid-template-columns:repeat(3,1fr);gap:8px}.stat-card{padding:12px}.stat-card h4{font-size:13px}.stat-card p{font-size:7px}
       .services-grid{grid-template-columns:repeat(3,1fr);gap:8px}.service-card{min-height:100px;padding:12px}.service-card h3{font-size:9px}.service-card p{font-size:7px}
       .bottom-grid{display:block}.announcement-card{margin-top:18px}
@@ -131,14 +157,29 @@
         <p>Good to see you again. Here's what's happening with your account.</p>
       </div>
       <div class="topbar-actions">
+        <button class="icon-button" id="themeBtn" onclick="toggleTheme()" title="Dark / Light"><i id="themeIcon" class="fa-solid fa-moon"></i></button>
         <button class="icon-button" onclick="showNotifications()"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
         <button class="profile-mini" id="profileMini" onclick="navigateTo('profile')">--</button>
       </div>
     </header>
 
-    <!-- MAIN DASHBOARD - hidden when a service is open, shown again on Back -->
     <div id="mainDashboard">
     <section class="wallet-card">
+      <div class="gh-flag">
+        <svg viewBox="0 0 200 160" preserveAspectRatio="none">
+          <defs>
+            <clipPath id="flagClip"><path d="M0,10 Q50,-10 100,10 T200,10 L200,150 Q150,170 100,150 T0,150 Z"/></clipPath>
+          </defs>
+          <g clip-path="url(#flagClip)">
+            <rect x="0" y="0" width="200" height="53" fill="#CE1126"/>
+            <rect x="0" y="53" width="200" height="54" fill="#FCD116"/>
+            <rect x="0" y="107" width="200" height="53" fill="#006B3F"/>
+            <path d="M100,65 L105,78 L119,78 L108,87 L112,101 L100,93 L88,101 L92,87 L81,78 L95,78 Z" fill="#000"/>
+            <path d="M0,20 Q50,0 100,20 T200,20 L200,40 Q150,20 100,40 T0,40 Z" fill="#fff" opacity="0.12"/>
+            <path d="M0,100 Q50,80 100,100 T200,100 L200,120 Q150,100 100,120 T0,120 Z" fill="#000" opacity="0.10"/>
+          </g>
+        </svg>
+      </div>
       <div class="wallet-top">
         <span class="wallet-label">Wallet Balance</span>
         <button class="wallet-eye" onclick="toggleBalance()"><i id="balanceEye" class="fa-solid fa-eye"></i></button>
@@ -188,7 +229,6 @@
     </div>
     </div>
 
-    <!-- SERVICE VIEW - IN-PAGE, Back never leaves dashboard -->
     <div id="serviceView">
       <button class="service-back" onclick="closeService()">← Back to Dashboard</button>
       <h2 id="serviceTitle" style="margin-bottom:14px">Buy Data</h2>
@@ -246,8 +286,6 @@
           renderUser(data.user);
         }
       } else if(res.status === 401){
-        // FIX: Don't logout on first 401 - Render cold start / network hiccup causes false 401.
-        // Only logout if token is really invalid on retry.
         try{
           const res2 = await fetch(`${API_BASE}/auth/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
           if(res2.status === 401){
@@ -296,7 +334,7 @@
     }catch(e){}
   }
 
-  document.addEventListener('DOMContentLoaded', async () => { await loadUser(); await loadWallet(); await loadTransactions(); });
+  document.addEventListener('DOMContentLoaded', async () => { applyTheme(); await loadUser(); await loadWallet(); await loadTransactions(); });
 
   function toggleBalance(){
     const balance = document.getElementById("walletBalance");
@@ -304,10 +342,23 @@
     if(balanceVisible){ balance.textContent = "GH₵ ••••••"; icon.className = "fa-solid fa-eye-slash"; balanceVisible = false; }
     else { balance.textContent = `GH₵ ${realBalance.toFixed(2)}`; icon.className = "fa-solid fa-eye"; balanceVisible = true; }
   }
+
+  // DARK / LIGHT MODE - saved, works on refresh
+  function applyTheme(){
+    const t = localStorage.getItem('amg_theme') || 'dark';
+    document.body.classList.toggle('light', t === 'light');
+    const icon = document.getElementById('themeIcon');
+    if(icon) icon.className = t === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+  }
+  function toggleTheme(){
+    const isLight = document.body.classList.contains('light');
+    localStorage.setItem('amg_theme', isLight ? 'dark' : 'light');
+    applyTheme();
+  }
+
   function addMoney(){ window.location.href = 'wallet.html'; }
   function withdrawMoney(){ window.location.href = 'wallet.html'; }
 
-  // FIXED: Open service INSIDE dashboard - no page navigation, no logout flash
   function openService(service){
     const map = { data:'data', airtime:'airtime', electricity:'electricity', checker:'checker', tv:'tv', mashup:'mashup' };
     const titles = { data:'📶 Buy Data', airtime:'📞 Airtime', electricity:'⚡ Electricity', checker:'🎓 Exam Results', tv:'📺 TV', mashup:'📶 MashUp' };
@@ -319,14 +370,12 @@
     window.scrollTo({top:0, behavior:'smooth'});
   }
   function closeService(){
-    // THE FIX: just hide, NEVER clear token, NEVER go to login/index, NEVER reload
     document.getElementById('serviceFrame').src = 'about:blank';
     document.getElementById('serviceView').style.display='none';
     document.getElementById('mainDashboard').style.display='block';
     window.scrollTo({top:0, behavior:'smooth'});
     loadWallet(); loadTransactions();
   }
-  // Phone Back button also closes service, doesn't leave dashboard
   window.addEventListener('popstate', function(){ if(document.getElementById('serviceView').style.display==='block'){ closeService(); } });
 
   function navigateTo(page){
