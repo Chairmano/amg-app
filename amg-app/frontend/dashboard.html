@@ -11,7 +11,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <style>
-    /* === css/dashboard.css - EMBEDDED so it always shows color === */
     :root{--bg-main:#050318;--bg-secondary:#08052a;--bg-card:rgba(17,13,53,.72);--purple:#7c3cff;--purple-light:#a36bff;--blue:#327eff;--cyan:#16d9ff;--pink:#d43cff;--white:#fff;--text-main:#f8f7ff;--text-muted:#9d98b8;--border:rgba(255,255,255,.08);--success:#20e89b;--warning:#ffc857;--danger:#ff5577;--radius-sm:12px;--radius-md:18px;--radius-lg:24px;--transition:all .3s ease}
     *{margin:0;padding:0;box-sizing:border-box}
     html{scroll-behavior:smooth}
@@ -82,8 +81,6 @@
 <body>
 
 <div class="app">
-
-  <!-- SIDEBAR - YOUR EXACT HTML -->
   <aside class="sidebar">
     <div class="sidebar-brand">
       <div class="brand-orb">AMG</div>
@@ -105,16 +102,15 @@
     </div>
   </aside>
 
-  <!-- MAIN - YOUR EXACT HTML -->
   <main class="main-content">
     <header class="topbar">
       <div class="welcome-area">
-        <h1 id="welcomeName">Hello, Kwame! 👋</h1>
+        <h1 id="welcomeName">Hello! 👋</h1>
         <p>Good to see you again. Here's what's happening with your account.</p>
       </div>
       <div class="topbar-actions">
         <button class="icon-button" onclick="showNotifications()"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
-        <button class="profile-mini" id="profileMini" onclick="navigateTo('profile')">KM</button>
+        <button class="profile-mini" id="profileMini" onclick="navigateTo('profile')">--</button>
       </div>
     </header>
 
@@ -123,8 +119,8 @@
         <span class="wallet-label">Wallet Balance</span>
         <button class="wallet-eye" onclick="toggleBalance()"><i id="balanceEye" class="fa-solid fa-eye"></i></button>
       </div>
-      <div class="wallet-balance" id="walletBalance">GH₵ 250.00</div>
-      <div class="wallet-account">AMG Wallet •••• 4821</div>
+      <div class="wallet-balance" id="walletBalance">GH₵ 0.00</div>
+      <div class="wallet-account" id="walletAccount">AMG Wallet</div>
       <div class="wallet-actions">
         <button class="wallet-btn primary" onclick="addMoney()"><i class="fa-solid fa-plus"></i> Add Money</button>
         <button class="wallet-btn" onclick="withdrawMoney()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button>
@@ -132,9 +128,9 @@
     </section>
 
     <section class="stats-grid">
-      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-arrow-trend-up"></i></div><h4 id="statTxns">24</h4><p>Transactions This Month</p></div>
-      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-check"></i></div><h4>98%</h4><p>Success Rate</p></div>
-      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-coins"></i></div><h4 id="statSpent">GH₵ 1,420</h4><p>Total Spent</p></div>
+      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-arrow-trend-up"></i></div><h4 id="statTxns">0</h4><p>Transactions This Month</p></div>
+      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-check"></i></div><h4>100%</h4><p>Success Rate</p></div>
+      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-coins"></i></div><h4 id="statSpent">GH₵ 0.00</h4><p>Total Spent</p></div>
     </section>
 
     <div class="section-header"><h2>Quick Services</h2><button class="view-all" onclick="navigateTo('services')">View All <i class="fa-solid fa-arrow-right"></i></button></div>
@@ -153,9 +149,7 @@
       <section>
         <div class="section-header"><h2>Recent Transactions</h2><button class="view-all" onclick="navigateTo('transactions')">View All</button></div>
         <div class="transactions-card" id="transactionsList">
-          <div class="transaction"><div class="transaction-icon"><i class="fa-solid fa-database"></i></div><div class="transaction-info"><h4>MTN Data 1GB</h4><p>Today • 10:30 AM</p></div><div class="transaction-amount"><strong>- GH₵ 7.50</strong><span>Successful</span></div></div>
-          <div class="transaction"><div class="transaction-icon"><i class="fa-solid fa-mobile-screen"></i></div><div class="transaction-info"><h4>Airtime Top Up</h4><p>Yesterday • 09:15 AM</p></div><div class="transaction-amount"><strong>- GH₵ 10.00</strong><span>Successful</span></div></div>
-          <div class="transaction"><div class="transaction-icon"><i class="fa-solid fa-bolt"></i></div><div class="transaction-info"><h4>Electricity Top Up</h4><p>24 May • 08:45 AM</p></div><div class="transaction-amount"><strong>- GH₵ 50.00</strong><span>Successful</span></div></div>
+          <div class="transaction"><div class="transaction-icon"><i class="fa-solid fa-clock-rotate-left"></i></div><div class="transaction-info"><h4>No transactions yet</h4><p>Your purchases will show here.</p></div><div class="transaction-amount"><strong>-</strong><span>Start now</span></div></div>
         </div>
       </section>
       <section>
@@ -171,7 +165,6 @@
   </main>
 </div>
 
-<!-- MOBILE NAV - YOUR EXACT HTML -->
 <nav class="mobile-nav">
   <button class="mobile-nav-item active" onclick="navigateTo('dashboard')"><i class="fa-solid fa-house"></i> Home</button>
   <button class="mobile-nav-item" onclick="navigateTo('services')"><i class="fa-solid fa-grid-2"></i> Services</button>
@@ -183,25 +176,88 @@
 <a href="https://wa.me/2330000000000" target="_blank" class="whatsapp-button" aria-label="Contact AMG Support"><i class="fa-brands fa-whatsapp"></i></a>
 
 <script>
-  /* === js/api.js + js/dashboard.js - EMBEDDED so it always works === */
+  // REAL AUTH GUARD - must be FIRST, before anything else
+  if (!localStorage.getItem('amg_token')) {
+    window.location.href = 'login.html';
+  }
   const API_BASE = 'https://amg-app-1.onrender.com/api';
   let balanceVisible = true;
-  let realBalance = 250.00;
-  document.addEventListener('DOMContentLoaded', async () => { await loadUser(); await loadWallet(); });
-  async function loadUser(){
-    const user = JSON.parse(localStorage.getItem('amg_user') || 'null');
-    if(!user) return;
-    const name = user.fullName || user.name || user.email?.split('@')[0] || 'Kwame';
-    const h1 = document.getElementById('welcomeName'); if(h1) h1.textContent = `Hello, ${name}! 👋`;
-    const mini = document.getElementById('profileMini'); if(mini) mini.textContent = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  let realBalance = 0;
+  document.addEventListener('DOMContentLoaded', async () => { await loadUser(); await loadWallet(); await loadTransactions(); });
+
+  function getRealName(user){
+    if(!user) return null;
+    // fullName FIRST - never email, never fallback to email prefix
+    const n = (user.fullName || user.full_name || user.name || '').trim();
+    if(n) return n;
+    return null;
   }
+
+  async function loadUser(){
+    let user = null;
+    try{ user = JSON.parse(localStorage.getItem('amg_user') || 'null'); }catch(e){}
+    // Always refresh from backend - this fixes 2nd login showing email
+    try{
+      const res = await fetch(`${API_BASE}/auth/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+      if(res.ok){
+        const data = await res.json();
+        if(data.user){
+          user = data.user;
+          localStorage.setItem('amg_user', JSON.stringify(user));
+        }
+      }
+    }catch(e){}
+    if(!user) return;
+    const name = getRealName(user) || 'User';
+    const firstName = name.split(' ')[0];
+    const h1 = document.getElementById('welcomeName');
+    if(h1) h1.textContent = `Hello, ${firstName}! 👋`;
+    const mini = document.getElementById('profileMini');
+    if(mini) mini.textContent = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const acct = document.getElementById('walletAccount');
+    if(acct) acct.textContent = `AMG Wallet • ${user.amgId || user.id || ''}`;
+  }
+
   async function loadWallet(){
     try{
       const res = await fetch(`${API_BASE}/wallet/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
       const data = await res.json();
-      if(data.balance !== undefined){ realBalance = Number(data.balance); if(balanceVisible) document.getElementById('walletBalance').textContent = `GH₵ ${realBalance.toFixed(2)}`; }
+      if(data.balance !== undefined){
+        realBalance = Number(data.balance);
+        if(balanceVisible) document.getElementById('walletBalance').textContent = `GH₵ ${realBalance.toFixed(2)}`;
+      }
+      if(data.totalSpent !== undefined){
+        const el = document.getElementById('statSpent');
+        if(el) el.textContent = `GH₵ ${Number(data.totalSpent).toFixed(2)}`;
+      }
+      if(data.totalDeposits !== undefined){
+        // keep for later use
+      }
+    }catch(e){
+      document.getElementById('walletBalance').textContent = `GH₵ 0.00`;
+    }
+  }
+
+  async function loadTransactions(){
+    try{
+      const res = await fetch(`${API_BASE}/transactions/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+      const data = await res.json();
+      const list = data.transactions || data || [];
+      if(Array.isArray(list) && list.length > 0){
+        const container = document.getElementById('transactionsList');
+        container.innerHTML = list.slice(0,3).map(t => `
+          <div class="transaction">
+            <div class="transaction-icon"><i class="fa-solid fa-database"></i></div>
+            <div class="transaction-info"><h4>${t.title || t.service || 'Transaction'}</h4><p>${t.date || ''} • ${t.time || ''}</p></div>
+            <div class="transaction-amount"><strong>${Number(t.amount) >= 0 ? '+' : '-'} GH₵ ${Math.abs(Number(t.amount)||0).toFixed(2)}</strong><span>${t.status || 'Successful'}</span></div>
+          </div>
+        `).join('');
+        const stat = document.getElementById('statTxns');
+        if(stat) stat.textContent = list.length;
+      }
     }catch(e){}
   }
+
   function toggleBalance(){
     const balance = document.getElementById("walletBalance");
     const icon = document.getElementById("balanceEye");
@@ -224,13 +280,9 @@
   function logout(){
     if(confirm("Are you sure you want to logout?")){
       localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user');
-      window.location.href = "index.html";
+      window.location.href = "login.html";
     }
   }
-  // REAL AUTH GUARD - no demo user anymore
-if (!localStorage.getItem('amg_token')) {
-  window.location.href = 'login.html';
-}
 </script>
 </body>
 </html>
