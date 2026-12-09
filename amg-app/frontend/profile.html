@@ -106,7 +106,7 @@
 </nav>
 <div class="modal" id="logoutModal"><div class="modal-content"><div class="modal-icon"><i class="fa-solid fa-right-from-bracket"></i></div><h2>Logout</h2><p>Are you sure you want to logout from your AMG account?</p><div class="modal-buttons"><button class="cancel-btn">Cancel</button><button class="confirm-btn">Logout</button></div></div></div>
 <script>
-  const API_BASE = 'http://localhost:5000/api';
+  const API_BASE = 'https://amg-app-1.onrender.com/api';
   document.addEventListener('DOMContentLoaded', loadProfile);
   async function loadProfile(){
     const saved = JSON.parse(localStorage.getItem('amg_user') || 'null');
