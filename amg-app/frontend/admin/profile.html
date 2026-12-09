@@ -8,27 +8,75 @@
 .row{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.06);text-align:right}.row:last-child{border-bottom:none}.row span{color:#9d98b8}.row b{font-size:13px;word-break:break-all}
 .btn{width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-weight:700;cursor:pointer;margin-top:14px}
 .menu-link{color:#a875ff;font-size:13px;margin-top:14px;display:block;text-align:center}
+.err{background:rgba(255,85,119,.15);border:1px solid rgba(255,85,119,.3);color:#ff8ba0;padding:12px;border-radius:12px;font-size:12px;margin-top:14px;display:none}
 </style></head>
 <body>
 <div class="top"><h2>👤 Admin Profile</h2><button class="back" onclick="location.href='index.html'">← Back to Dashboard</button></div>
-<div class="card"><div class="avatar" id="avatar">A</div><h2 id="name" style="margin-top:12px">Loading...</h2><p style="color:#ffd700;font-size:12px;margin-top:4px">🛡️ ADMIN PROFILE — NOT USER PROFILE</p></div>
+<div class="card"><div class="avatar" id="avatar">A</div><h2 id="name" style="margin-top:12px">Loading...</h2><p style="color:#ffd700;font-size:12px;margin-top:4px">🛡️ ADMIN PROFILE — NOT USER PROFILE</p><div class="err" id="errBox"></div></div>
 <div class="card" style="text-align:left"><div class="row"><span>Full Name</span><b id="infoName">Loading...</b></div><div class="row"><span>Email</span><b id="infoEmail">Loading...</b></div><div class="row"><span>Phone</span><b id="infoPhone">Loading...</b></div><div class="row"><span>AMG ID</span><b id="infoAmg">Loading...</b></div><div class="row"><span>Balance</span><b id="infoBal">Loading...</b></div><div class="row"><span>Member Since</span><b id="infoSince">Loading...</b></div></div>
 <button class="btn" onclick="location.href='security.html'">🔒 Change Password</button>
 <a class="menu-link" href="index.html">← Back to Admin Dashboard</a>
 <script>
 const API='https://amg-app-1.onrender.com/api';
+function render(u){
+  if(!u) return;
+  const name = u.fullName || u.full_name || u.name || '';
+  const set = (id,v) => { const e=document.getElementById(id); if(e) e.textContent=v; };
+  if(name) set('name', name);
+  if(name) set('infoName', name);
+  if(u.email) set('infoEmail', u.email);
+  if(u.phone) set('infoPhone', u.phone);
+  const amg = u.amgId || u.amg_id || u.id || '';
+  if(amg) set('infoAmg', amg);
+  if(u.balance !== undefined) set('infoBal', `GH₵ ${Number(u.balance||0).toFixed(2)}`);
+  const since = u.createdAt || u.created_at;
+  if(since) set('infoSince', new Date(since).toLocaleDateString('en-GB',{month:'long',year:'numeric'}));
+  if(name) document.getElementById('avatar').textContent = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+}
 async function load(){
-  if(!localStorage.getItem('amg_token')){location.href='../index.html';return;}
-  const res=await fetch(`${API}/profile/me`,{headers:{'Authorization':'Bearer '+localStorage.getItem('amg_token')}});
-  if(!res.ok){location.href='../index.html';return;}
-  const d=await res.json(); const u=d.user||d;
-  if(u.role!=='admin'){location.href='../dashboard.html';return;}
-  const name=u.fullName||u.full_name||u.name||'Admin';
-  const set=(id,v)=>{const e=document.getElementById(id); if(e) e.textContent=v;};
-  set('name',name); set('infoName',name); set('infoEmail',u.email||''); set('infoPhone',u.phone||''); set('infoAmg',u.amgId||u.amg_id||u.id||'');
-  set('infoBal',`GH₵ ${Number(u.balance||0).toFixed(2)}`);
-  set('infoSince',u.createdAt?new Date(u.createdAt).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Recently');
-  document.getElementById('avatar').textContent=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const token = localStorage.getItem('amg_token');
+  if(!token){ location.href='../index.html'; return; }
+
+  // 1. Show cached user INSTANTLY - never stuck on Loading...
+  try{
+    const cached = JSON.parse(localStorage.getItem('amg_user') || 'null');
+    if(cached) render(cached);
+  }catch(e){}
+
+  // 2. Try admin dashboard first - this proves admin + gives balance + name
+  try{
+    const r = await fetch(`${API}/admin/dashboard`, { headers: { 'Authorization': 'Bearer ' + token } });
+    if(r.ok){
+      const d = await r.json();
+      // Dashboard gives greeting + balance, merge with cached
+      const cached = JSON.parse(localStorage.getItem('amg_user') || '{}');
+      render({ ...cached, fullName: d.greeting || cached.fullName, balance: d.adminBalance });
+      // Also try profile/me for phone / amgId, but DON'T redirect on failure
+      try{
+        const r2 = await fetch(`${API}/profile/me`, { headers: { 'Authorization': 'Bearer ' + token } });
+        if(r2.ok){
+          const d2 = await r2.json();
+          const u2 = d2.user || d2;
+          if(u2){
+            const merged = { ...cached, ...u2, fullName: u2.fullName || u2.full_name || cached.fullName };
+            localStorage.setItem('amg_user', JSON.stringify(merged));
+            render(merged);
+          }
+        }
+      }catch(e){}
+      return;
+    }
+    if(r.status === 403){
+      document.getElementById('errBox').style.display='block';
+      document.getElementById('errBox').textContent='Not admin. Your account role is not admin yet. Go back to Dashboard and check.';
+      return;
+    }
+  }catch(e){
+    // Offline / backend down - cached user already shown, don't loop
+    const err = document.getElementById('errBox');
+    err.style.display='block';
+    err.textContent='Could not reach server. Showing saved profile. Pull to refresh to retry.';
+  }
 }
 load();
 </script></body></html>
