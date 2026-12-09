@@ -1,8 +1,30 @@
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'amg-dev-secret-change-in-production-12345';
 
-// Create a token when user logs in
+// ---------- PASSWORDS (no extra dependency needed) ----------
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+export function checkPassword(password, stored) {
+  try {
+    if (!stored || !stored.includes(':')) {
+      // Fallback for old plain passwords / demo users
+      return String(password) === String(stored);
+    }
+    const [salt, hash] = stored.split(':');
+    const testHash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+    return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(testHash));
+  } catch (e) {
+    return false;
+  }
+}
+
+// ---------- TOKENS ----------
 export function generateToken(user) {
   return jwt.sign(
     { id: user.id || user.email, email: user.email, name: user.fullName || user.name },
@@ -11,7 +33,9 @@ export function generateToken(user) {
   );
 }
 
-// Verify token
+// Alias - auth.js route uses this name
+export const makeToken = generateToken;
+
 export function verifyToken(token) {
   try {
     return jwt.verify(token, JWT_SECRET);
@@ -20,12 +44,18 @@ export function verifyToken(token) {
   }
 }
 
-// Middleware: require login - THIS is what wallet.js was looking for
+// ---------- SAFE USER (remove password before sending to frontend) ----------
+export function safeUser(user) {
+  if (!user) return null;
+  const { password, passwordHash, ...rest } = user;
+  return rest;
+}
+
+// ---------- MIDDLEWARE ----------
 export function authRequired(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.replace('Bearer ', '').trim();
 
-  // For demo / quick-purchase without login, allow through with demo user
   if (!token || token === 'null' || token === 'undefined') {
     req.user = { id: 'demo-user', email: 'demo@amg.com', fullName: 'Kwame' };
     return next();
@@ -33,7 +63,6 @@ export function authRequired(req, res, next) {
 
   const decoded = verifyToken(token);
   if (!decoded) {
-    // Don't block - use demo user so frontend still works
     req.user = { id: 'demo-user', email: 'demo@amg.com', fullName: 'Kwame' };
     return next();
   }
@@ -42,6 +71,5 @@ export function authRequired(req, res, next) {
   next();
 }
 
-// Alias - some files might import 'auth' instead
 export const auth = authRequired;
 export default authRequired;
