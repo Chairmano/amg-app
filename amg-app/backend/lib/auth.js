@@ -1,9 +1,14 @@
-import jwt from 'jsonwebtoken';
+// backend/lib/auth.js
+// ONLY job: hash password, check password, make token, check token
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'amg-dev-secret-change-in-production-12345';
+const JWT_SECRET = process.env.JWT_SECRET || 'amg-secret-change-me';
+const JWT_EXPIRES = '7d';
 
-// ---------- PASSWORDS ----------
+// ---- Password ----
+// Uses scrypt - built into Node, no extra package needed
+
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
@@ -11,70 +16,61 @@ export function hashPassword(password) {
 }
 
 export function checkPassword(password, stored) {
-  try {
-    if (!stored || !stored.includes(':')) {
-      return String(password) === String(stored);
-    }
-    const [salt, hash] = stored.split(':');
-    const testHash = crypto.scryptSync(String(password), salt, 64).toString('hex');
-    return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(testHash));
-  } catch (e) {
-    return false;
-  }
-}
-
-// ---------- TOKENS ----------
-export function generateToken(user) {
-  return jwt.sign(
-    { id: user.id || user.email, email: user.email, name: user.fullName || user.name },
-    JWT_SECRET,
-    { expiresIn: '30d' }
+  if (!stored || !stored.includes(':')) return false;
+  const [salt, hash] = stored.split(':');
+  const testHash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return crypto.timingSafeEqual(
+    Buffer.from(hash, 'hex'),
+    Buffer.from(testHash, 'hex')
   );
 }
 
-export const makeToken = generateToken;
-export const createToken = generateToken;
+// ---- Token ----
 
-export function verifyToken(token) {
-  try {
-    return jwt.verify(token, JWT_SECRET);
-  } catch (e) {
-    return null;
-  }
+export function makeToken(user) {
+  return jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName || user.full_name,
+    },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES }
+  );
 }
 
-// ---------- SAFE USER ----------
+// Never send password back to frontend
 export function safeUser(user) {
   if (!user) return null;
-  const { password, passwordHash, ...rest } = user;
-  return rest;
+  return {
+    id: user.id,
+    fullName: user.fullName || user.full_name,
+    email: user.email,
+    phone: user.phone,
+    amgId: user.amgId || user.amg_id,
+    balance: Number(user.balance || 0),
+    totalDeposits: Number(user.totalDeposits ?? user.total_deposits ?? 0),
+    totalSpent: Number(user.totalSpent ?? user.total_spent ?? 0),
+    createdAt: user.createdAt || user.created_at,
+  };
 }
 
-// ---------- MIDDLEWARE - ALL NAMES POINT TO SAME FUNCTION ----------
+// ---- Middleware ----
+// If token is missing or bad, stop here. No demo user, no fallback.
+
 export function authRequired(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.replace('Bearer ', '').trim();
 
-  if (!token || token === 'null' || token === 'undefined') {
-    req.user = { id: 'demo-user', email: 'demo@amg.com', fullName: 'Kwame' };
-    return next();
+  if (!token) {
+    return res.status(401).json({ error: 'Not logged in. Please login.' });
   }
 
-  const decoded = verifyToken(token);
-  if (!decoded) {
-    req.user = { id: 'demo-user', email: 'demo@amg.com', fullName: 'Kwame' };
-    return next();
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (e) {
+    return res.status(401).json({ error: 'Session expired. Please login again.' });
   }
-
-  req.user = decoded;
-  next();
 }
-
-// Aliases - so ANY file name works
-export const auth = authRequired;
-export const authMiddleware = authRequired;
-export const requireAuth = authRequired;
-export const authenticate = authRequired;
-export const protect = authRequired;
-
-export default authRequired;
