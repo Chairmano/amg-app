@@ -235,7 +235,7 @@
       <div class="order-card" onclick="openService('data','YELLO')"><div class="order-logo mtn">MTN</div><h3>MTN</h3><p>Data • Airtime</p></div>
       <div class="order-card" onclick="openService('data','AT_PREMIUM')"><div class="order-logo at">AT</div><h3>ATigo</h3><p>Data • Airtime</p></div>
       <div class="order-card" onclick="openService('data','TELECEL')"><div class="order-logo telecel">T</div><h3>Telecel</h3><p>Data • Airtime</p></div>
-      <div class="order-card" onclick="openService('checker','CHECKER')"><div class="order-logo checker">🎓</div><h3>Checkers</h3><p>WAEC / BECE</p></div>
+      <div class="order-card" onclick="openService('checker','CHECKER')"><div class="order-logo checker">🎓</div><h3>Checkers</h3><p>WASSCE / BECE</p></div>
     </section>
 
     <section class="daily-card">
@@ -284,7 +284,7 @@
         <button data-net="AT_PREMIUM" onclick="setNet('AT_PREMIUM')">ATigo</button>
         <button data-net="CHECKER" onclick="setNet('CHECKER')">Checkers</button>
       </div>
-      <div class="qp-tabs"><button class="active" onclick="setTab('data',this)">Data Bundles</button><button onclick="setTab('mashup',this)">MTN MashUp</button><button onclick="setTab('890',this)">890MB Pack</button><button onclick="setTab('checker',this)">Checkers</button></div>
+      <div class="qp-tabs"><button class="active" onclick="setTab('data',this)">Data Bundles</button><button onclick="setTab('mashup',this)">MTN MashUp</button><button onclick="setTab('890',this)">890MB Pack</button></div>
       <div class="qp-form" id="buyForm"><h3 id="buyTitle">Buy 1GB</h3><div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Wallet: <b id="walletBal2" style="color:var(--text-main)">GH₵ 0.00</b> • <span id="buyPrice">GH₵ 0.00</span> • Agent Price</div><input id="phoneInput" placeholder="Recipient Number e.g. 0241234567" inputmode="numeric"><button class="qp-buy" id="buyBtn" onclick="doBuy()">Pay & Deliver</button><p id="buyMsg" style="font-size:12px;margin-top:10px;color:var(--text-muted)"></p></div>
       <div class="qp-list" id="bundleList"></div>
     </div>
@@ -311,13 +311,13 @@
     YELLO:[{gb:'1GB',price:'4.80'},{gb:'2GB',price:'9.50'},{gb:'3GB',price:'13.80'},{gb:'4GB',price:'18.50'},{gb:'5GB',price:'22.50'},{gb:'6GB',price:'26.50'},{gb:'8GB',price:'35.50'},{gb:'10GB',price:'43.50'},{gb:'15GB',price:'64.00'},{gb:'20GB',price:'85.00'},{gb:'25GB',price:'102.00'},{gb:'30GB',price:'125.00'},{gb:'40GB',price:'168.00'},{gb:'50GB',price:'210.00'}],
     TELECEL:[{gb:'10GB',price:'42.00'},{gb:'15GB',price:'62.00'},{gb:'20GB',price:'82.00'},{gb:'25GB',price:'102.00'},{gb:'30GB',price:'122.00'},{gb:'35GB',price:'142.00'},{gb:'40GB',price:'162.00'},{gb:'45GB',price:'182.00'},{gb:'50GB',price:'202.00'},{gb:'100GB',price:'400.00'}],
     AT_PREMIUM:[{gb:'1GB',price:'4.50'},{gb:'2GB',price:'9.30'},{gb:'3GB',price:'14.50'},{gb:'4GB',price:'18.00'},{gb:'5GB',price:'21.50'},{gb:'6GB',price:'25.50'},{gb:'8GB',price:'33.50'},{gb:'10GB',price:'42.00'},{gb:'12GB',price:'49.50'},{gb:'15GB',price:'62.00'},{gb:'25GB',price:'101.00'},{gb:'30GB',price:'122.00'},{gb:'40GB',price:'160.00'},{gb:'50GB',price:'200.00'}],
-    CHECKER:[{gb:'WAEC',price:'35.00'},{gb:'BECE',price:'25.00'}]
+    CHECKER:[{gb:'WASSCE',price:'23.00'},{gb:'BECE',price:'23.00'}]
   };
   const META = {
     YELLO:{cls:'yello',title:'MTN Data Bundles',sub:'Non-Expiry • Instant Delivery • Agent Price',label:'MTN Bundle • No Expiry',btn:'',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'No Expiry'},
     TELECEL:{cls:'telecel',title:'Telecel Data Bundles',sub:'Non-Expiry • Auto Delivery • Agent Price',label:'Telecel Bundle • No Expiry',btn:'telecel',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'60 Days'},
     AT_PREMIUM:{cls:'at',title:'AT iShare Bundles',sub:'Non-Expiry • Instant Delivery • Agent Price',label:'ATigo Bundle • No Expiry',btn:'',m1:'EXPIRY',m1v:'No Expiry',m2:'DELIVERY',m2v:'Auto'},
-    CHECKER:{cls:'checker',title:'Exam Checkers',sub:'WAEC / BECE • Instant • Agent Price',label:'Checker • Instant',btn:'checker',m1:'TYPE',m1v:'WAEC / BECE',m2:'DELIVERY',m2v:'Instant'}
+    CHECKER:{cls:'checker',title:'Exam Checkers',sub:'WASSCE / BECE • Instant • Agent Price',label:'Checker • Instant',btn:'checker',m1:'TYPE',m1v:'WASSCE / BECE',m2:'DELIVERY',m2v:'Instant'}
   };
   function isDemoUser(u){
     if(!u) return true;
@@ -438,8 +438,6 @@
   function setTab(tab, el){
     document.querySelectorAll('.qp-tabs button').forEach(b=>b.classList.remove('active'));
     if(el) el.classList.add('active');
-    if(tab === 'checker') currentNet = 'CHECKER';
-    else if(currentNet === 'CHECKER') currentNet = 'YELLO';
     renderBundles();
   }
   function renderBundles(){
