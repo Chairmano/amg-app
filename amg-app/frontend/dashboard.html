@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>
     // Deletes ONLY the old demo account - never deletes a real user by name.
-    // A real user named Kofi or Kwame is NOT demo. We keep them.
     (function(){
       try{
         var raw = localStorage.getItem('amg_user');
@@ -82,6 +81,10 @@
     .announcement-btn{margin-top:18px;width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-size:10px;font-weight:600}
     .whatsapp-button{position:fixed;right:22px;bottom:25px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#25D366;color:#fff;font-size:26px;z-index:500}
     .mobile-nav{display:none}
+    /* FIX: In-page service view - Back never leaves dashboard, never logs out */
+    #serviceView{display:none}
+    .service-back{padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font-weight:600;margin-bottom:14px}
+    .service-frame{width:100%;min-height:70vh;border:none;border-radius:20px;background:transparent}
     @media(max-width:900px){.services-grid{grid-template-columns:repeat(3,1fr)}.bottom-grid{grid-template-columns:1fr}}
     @media(max-width:700px){
       .sidebar{display:none}.main-content{margin-left:0;padding:18px 15px 100px}
@@ -133,6 +136,8 @@
       </div>
     </header>
 
+    <!-- MAIN DASHBOARD - hidden when a service is open, shown again on Back -->
+    <div id="mainDashboard">
     <section class="wallet-card">
       <div class="wallet-top">
         <span class="wallet-label">Wallet Balance</span>
@@ -181,6 +186,14 @@
         </div>
       </section>
     </div>
+    </div>
+
+    <!-- SERVICE VIEW - IN-PAGE, Back never leaves dashboard -->
+    <div id="serviceView">
+      <button class="service-back" onclick="closeService()">← Back to Dashboard</button>
+      <h2 id="serviceTitle" style="margin-bottom:14px">Buy Data</h2>
+      <iframe id="serviceFrame" class="service-frame" src="about:blank"></iframe>
+    </div>
   </main>
 </div>
 
@@ -199,8 +212,6 @@
   let balanceVisible = true;
   let realBalance = 0;
 
-  // ONLY demo account is bad. NEVER check name.
-  // Kofi = real user if his email is real. Kwame = real user if his email is real.
   function isDemoUser(u){
     if(!u) return true;
     const email = String(u.email || '').toLowerCase().trim();
@@ -211,7 +222,6 @@
 
   function renderUser(user){
     if(!user || isDemoUser(user)) return;
-    // Use whatever name the user registered with - Kofi, Kwame, John, anyone
     const name = String(user.fullName || user.full_name || user.name || '').trim();
     if(!name) return;
     const firstName = name.split(' ')[0];
@@ -236,8 +246,15 @@
           renderUser(data.user);
         }
       } else if(res.status === 401){
-        localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user');
-        window.location.href = 'login.html';
+        // FIX: Don't logout on first 401 - Render cold start / network hiccup causes false 401.
+        // Only logout if token is really invalid on retry.
+        try{
+          const res2 = await fetch(`${API_BASE}/auth/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+          if(res2.status === 401){
+            localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user');
+            window.location.href = 'login.html';
+          }
+        }catch(e){}
       }
     }catch(e){}
   }
@@ -289,13 +306,32 @@
   }
   function addMoney(){ window.location.href = 'wallet.html'; }
   function withdrawMoney(){ window.location.href = 'wallet.html'; }
+
+  // FIXED: Open service INSIDE dashboard - no page navigation, no logout flash
   function openService(service){
     const map = { data:'data', airtime:'airtime', electricity:'electricity', checker:'checker', tv:'tv', mashup:'mashup' };
-    window.location.href = `quick-purchase.html?service=${map[service] || 'data'}`;
+    const titles = { data:'📶 Buy Data', airtime:'📞 Airtime', electricity:'⚡ Electricity', checker:'🎓 Exam Results', tv:'📺 TV', mashup:'📶 MashUp' };
+    const s = map[service] || 'data';
+    document.getElementById('mainDashboard').style.display='none';
+    document.getElementById('serviceView').style.display='block';
+    document.getElementById('serviceTitle').textContent = titles[service] || 'Service';
+    document.getElementById('serviceFrame').src = `quick-purchase.html?service=${s}&embed=1`;
+    window.scrollTo({top:0, behavior:'smooth'});
   }
+  function closeService(){
+    // THE FIX: just hide, NEVER clear token, NEVER go to login/index, NEVER reload
+    document.getElementById('serviceFrame').src = 'about:blank';
+    document.getElementById('serviceView').style.display='none';
+    document.getElementById('mainDashboard').style.display='block';
+    window.scrollTo({top:0, behavior:'smooth'});
+    loadWallet(); loadTransactions();
+  }
+  // Phone Back button also closes service, doesn't leave dashboard
+  window.addEventListener('popstate', function(){ if(document.getElementById('serviceView').style.display==='block'){ closeService(); } });
+
   function navigateTo(page){
     const pages = { dashboard:'dashboard.html', services:'services.html', wallet:'wallet.html', transactions:'transactions.html', profile:'profile.html', support:'https://wa.me/2330000000000' };
-    if(page === 'dashboard'){ window.scrollTo({top:0, behavior:'smooth'}); return; }
+    if(page === 'dashboard'){ closeService(); window.scrollTo({top:0, behavior:'smooth'}); return; }
     if(page === 'notifications'){ alert("You have 1 new AMG notification."); return; }
     if(pages[page]) window.location.href = pages[page];
   }
