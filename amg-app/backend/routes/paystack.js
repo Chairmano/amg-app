@@ -1,87 +1,172 @@
-// backend/routes/paystack.js - REAL: init + verify + deliver
+// backend/routes/paystack.js
+// ONLY job: start Paystack payment + verify Paystack payment
 import express from 'express';
-import { paystackInit, paystackVerify } from '../lib/paystack.js';
-import { savePendingPayment, findPendingByRef, markPendingDone, getWallet, updateWallet, addTransaction } from '../lib/db.js';
-import { datamartPurchase, datamartChecker, datamartMashup } from '../lib/datamart.js';
+import { authRequired } from '../lib/auth.js';
+import { query, initDB } from '../lib/db.js';
+
 const router = express.Router();
 
-/* AMG SELLING PRICES - must match frontend/quick-purchase.js */
-const PRICES = {
-  data: { YELLO: { "1": 5.50, "2": 10.50, "5": 26.00, "10": 49.00 }, TELECEL: { "1": 5.50, "2": 10.50, "5": 26.00, "10": 49.00 }, AT_PREMIUM: { "1": 5.00, "2": 9.50, "5": 24.00, "10": 46.00 } },
-  checker: { WAEC: 20, BECE: 20 },
-  mashup: { "10": 16, "20": 26, "40": 48, "50": 58, "100": 112 },
-  airtime: { "5": 5.25, "10": 10.50, "20": 21, "50": 52.50, "100": 105 }
-};
+const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY || '';
+const FRONTEND_URL = process.env.FRONTEND_URL || 'https://amg-app-frontend.vercel.app';
 
-router.post('/initialize', async (req, res) => {
-  const { phone, bundle, service, network, amount, purpose, method } = req.body;
-  // Wallet top-up
-  if (purpose === 'wallet-topup') {
-    if (!amount || amount < 1) return res.status(400).json({ error: 'Enter valid amount' });
-    const ref = `${process.env.REF_PREFIX || 'AMG-'}WALLET-${Date.now()}`;
-    savePendingPayment({ reference: ref, type: 'wallet-topup', amount: Number(amount), phone, status: 'pending', createdAt: Date.now(), userId: req.user?.id || null });
-    const r = await paystackInit({ email: req.body.email || 'customer@amg.com', amountGHS: amount, reference: ref, callback_url: `${process.env.FRONTEND_URL}/verify.html?ref=${ref}`, metadata: { purpose, phone } });
-    if (!r.ok) return res.status(400).json({ error: r.data?.message || 'Paystack failed to start' });
-    return res.json({ authorization_url: r.data.data.authorization_url, reference: ref });
+// POST /api/paystack/init
+// Body: { amount, phone, service, bundle }
+// Returns: { authorization_url, reference }
+router.post('/init', authRequired, async (req, res) => {
+  await initDB();
+
+  const { amount, phone, service, bundle } = req.body;
+  const numAmount = Number(amount);
+
+  if (!PAYSTACK_SECRET) {
+    return res.status(500).json({ error: 'Paystack not configured on server' });
   }
-  
-  // Purchase: verify price on BACKEND - never trust frontend price
-  let expected = 0;
-  if (service === 'checker') expected = PRICES.checker[bundle.type || 'WAEC'];
-  else if (service === 'mashup') expected = PRICES.mashup[String(bundle.comboCost)];
-  else if (service === 'airtime') expected = PRICES.airtime[String(bundle.airtimeAmount)];
-  else expected = PRICES.data[network]?.[String(bundle.capacity)];
-  if (!expected) return res.status(400).json({ error: 'Invalid bundle selected' });
-  if (!phone || phone.length !== 10) return res.status(400).json({ error: 'Enter valid 10-digit number' });
-  
-  const ref = `${process.env.REF_PREFIX || 'AMG-'}${Date.now()}`;
-  savePendingPayment({ reference: ref, type: 'purchase', amount: expected, phone, service, network, bundle, status: 'pending', createdAt: Date.now() });
-  const r = await paystackInit({ email: req.body.email || 'customer@amg.com', amountGHS: expected, reference: ref, callback_url: `${process.env.FRONTEND_URL}/verify.html?ref=${ref}`, metadata: { service, phone } });
-  if (!r.ok) return res.status(400).json({ error: r.data?.message || 'Paystack failed' });
-  res.json({ authorization_url: r.data.data.authorization_url, reference: ref, amount: expected });
+  if (!numAmount || numAmount <= 0) {
+    return res.status(400).json({ error: 'Enter a valid amount' });
+  }
+
+  const reference = `AMG-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+  try {
+    // Save pending payment first
+    await query(
+      `INSERT INTO pending_payments (reference, user_id, email, phone, amount, service, bundle, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        reference,
+        req.user.id,
+        req.user.email,
+        phone || '',
+        numAmount,
+        service || 'wallet',
+        JSON.stringify(bundle || {}),
+        'pending',
+      ]
+    );
+
+    // Ask Paystack for payment link
+    const payRes = await fetch('https://api.paystack.co/transaction/initialize', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${PAYSTACK_SECRET}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: req.user.email,
+        amount: Math.round(numAmount * 100), // pesewas
+        reference,
+        callback_url: `${FRONTEND_URL}/wallet.html?paystack=verify&reference=${reference}`,
+        metadata: {
+          userId: req.user.id,
+          phone: phone || '',
+          service: service || 'wallet',
+        },
+      }),
+    });
+
+    const data = await payRes.json();
+
+    if (!data.status) {
+      return res.status(400).json({ error: data.message || 'Paystack init failed' });
+    }
+
+    res.json({
+      success: true,
+      authorization_url: data.data.authorization_url,
+      reference: data.data.reference,
+    });
+  } catch (e) {
+    console.error('Paystack init error:', e.message);
+    res.status(500).json({ error: 'Failed to start payment' });
+  }
 });
 
-/* Paystack calls this after payment - FRONTEND also calls it on verify.html */
-router.get('/verify/:reference', async (req, res) => {
+// GET /api/paystack/verify/:reference
+// Called after user pays. Verifies with Paystack, then credits wallet.
+router.get('/verify/:reference', authRequired, async (req, res) => {
+  await initDB();
+
   const { reference } = req.params;
-  const pending = findPendingByRef(reference);
-  if (!pending) return res.status(404).json({ error: 'Payment not found' });
-  if (pending.status === 'done') return res.json({ success: true, alreadyDone: true, pending });
-  
-  const v = await paystackVerify(reference);
-  if (!v.ok || v.data?.data?.status !== 'success') {
-    return res.status(400).json({ error: 'Payment not successful yet', paystack: v.data });
+
+  if (!PAYSTACK_SECRET) {
+    return res.status(500).json({ error: 'Paystack not configured on server' });
   }
-  markPendingDone(reference);
-  
-  // Wallet top-up
-  if (pending.type === 'wallet-topup') {
-    if (pending.userId) {
-      const w = getWallet(pending.userId);
-      updateWallet(pending.userId, { balance: w.balance + pending.amount, totalDeposits: w.totalDeposits + pending.amount });
-      addTransaction({ id: reference, userId: pending.userId, title: 'Wallet Funding', subtitle: 'Paystack • MoMo/Card', reference, amount: pending.amount, status: 'success', date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString(), createdAt: Date.now() });
-    }
-    return res.json({ success: true, type: 'wallet-topup', amount: pending.amount });
-  }
-  
-  // Purchase - call DataMart ONLY after payment verified
-  let result;
+
   try {
-    if (pending.service === 'checker') result = await datamartChecker({ examType: pending.bundle.type });
-    else if (pending.service === 'mashup') result = await datamartMashup({ phoneNumber: pending.phone, comboCost: pending.bundle.comboCost });
-    else if (pending.service === 'airtime') result = await datamartPurchase({ phoneNumber: pending.phone, network: pending.network, capacity: pending.bundle.airtimeAmount, gateway: 'wallet', ref: reference });
-    else result = await datamartPurchase({ phoneNumber: pending.phone, network: pending.network, capacity: pending.bundle.capacity, gateway: 'wallet', ref: reference });
-  } catch (e) { result = { ok: false, data: { message: e.message } }; }
-  
-  if (!result.ok) {
-    // Payment succeeded but supplier failed - LOG for manual refund / retry
-    return res.json({ success: false, payment: 'success', delivery: 'failed', message: 'Payment received but delivery failed. AMG will refund / retry. Contact support with ref: ' + reference, supplier: result.data });
+    // Find pending payment
+    const pending = await query(
+      'SELECT * FROM pending_payments WHERE reference = $1',
+      [reference]
+    );
+
+    if (pending.rows.length === 0) {
+      return res.status(404).json({ error: 'Payment not found' });
+    }
+
+    const row = pending.rows[0];
+
+    // Already credited?
+    if (row.status === 'done') {
+      return res.json({ success: true, message: 'Payment already verified', amount: Number(row.amount) });
+    }
+
+    // Verify with Paystack
+    const verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
+      headers: { Authorization: `Bearer ${PAYSTACK_SECRET}` },
+    });
+    const data = await verifyRes.json();
+
+    if (!data.status || data.data.status !== 'success') {
+      return res.status(400).json({ error: 'Payment not successful yet' });
+    }
+
+    const paidAmount = Number(data.data.amount) / 100;
+
+    // Credit wallet
+    const userRes = await query('SELECT * FROM users WHERE id = $1', [row.user_id]);
+    if (userRes.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const user = userRes.rows[0];
+    const newBalance = Number(user.balance) + paidAmount;
+    const newDeposits = Number(user.total_deposits || 0) + paidAmount;
+
+    await query(
+      'UPDATE users SET balance = $1, total_deposits = $2 WHERE id = $3',
+      [newBalance, newDeposits, user.id]
+    );
+
+    await query(
+      `INSERT INTO transactions (id, user_id, type, title, subtitle, reference, amount, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        `txn-${Date.now()}`,
+        user.id,
+        'deposit',
+        'Wallet Funding',
+        'Paystack / Mobile Money',
+        reference,
+        paidAmount,
+        'success',
+      ]
+    );
+
+    await query(
+      "UPDATE pending_payments SET status = 'done' WHERE reference = $1",
+      [reference]
+    );
+
+    res.json({
+      success: true,
+      message: `GH₵ ${paidAmount.toFixed(2)} added to your wallet`,
+      balance: newBalance,
+      amount: paidAmount,
+    });
+  } catch (e) {
+    console.error('Paystack verify error:', e.message);
+    res.status(500).json({ error: 'Verification failed. Try again.' });
   }
-  
-  // Success - return checker PIN if any
-  const serial = result.data?.serialNumber || result.data?.serial || result.data?.data?.serialNumber;
-  const pin = result.data?.pin || result.data?.data?.pin;
-  return res.json({ success: true, reference, serialNumber: serial, pin, supplier: result.data });
 });
 
 export default router;
