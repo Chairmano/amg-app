@@ -62,7 +62,8 @@ export async function initDB() {
 
   console.log('✅ DB tables ready');
 }
-
+await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'user';`);
+await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked BOOLEAN DEFAULT false;`);
 export function query(text, params) {
   return pool.query(text, params);
 }
