@@ -33,7 +33,6 @@
     .edit-form{display:none;margin-top:14px}
     .edit-form input{width:100%;padding:13px;margin-bottom:10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-family:inherit;outline:none}
     .save-btn{width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-weight:700;cursor:pointer}
-    /* Wallet Summary - same design as screenshot, real numbers */
     .wallet-box{background:rgba(17,13,53,.72);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:20px;margin-top:16px}
     .wallet-box h3{font-size:15px;margin-bottom:14px}
     .balance-card{padding:16px 18px;border-radius:16px;background:linear-gradient(100deg,#5b2bd6,#1656b9);display:flex;justify-content:space-between;align-items:center}
@@ -93,7 +92,6 @@
     <div class="row"><span>Member Since</span><b id="infoSince">Loading...</b></div>
   </section>
 
-  <!-- Wallet Summary - REAL numbers, starts at 0.00 -->
   <section class="wallet-box">
     <h3>Wallet Summary</h3>
     <div class="balance-card">
@@ -109,9 +107,16 @@
 
   <section class="sec-box">
     <h3>Security Settings</h3>
-    <div class="sec-row"><div><b>Password</b><p>Updated 18 days ago</p></div><button class="sec-btn" onclick="alert('Change password coming soon')">Change</button></div>
-    <div class="sec-row"><div><b>Transaction PIN</b><p>Protect your wallet</p></div><button class="sec-btn" onclick="alert('Transaction PIN coming soon')">Update</button></div>
-    <div class="sec-row"><div><b>Biometric Login</b><p>Fingerprint / Face ID</p></div><button class="toggle" id="bioToggle" onclick="this.classList.toggle('on')"></button></div>
+    <!-- FIXED: real id + real form, no hardcoded 18 days, no coming-soon alert -->
+    <div class="sec-row"><div><b>Password</b><p id="passUpdated">Since joining</p></div><button class="sec-btn" onclick="togglePassForm()">Change</button></div>
+    <div id="passForm" style="display:none;margin:10px 0 14px">
+      <input id="curPass" type="password" placeholder="Current password" style="width:100%;padding:12px;margin-bottom:8px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;outline:none">
+      <input id="newPass" type="password" placeholder="New password (min 6 chars)" style="width:100%;padding:12px;margin-bottom:8px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;outline:none">
+      <input id="confirmPass" type="password" placeholder="Confirm new password" style="width:100%;padding:12px;margin-bottom:8px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;outline:none">
+      <button class="save-btn" onclick="changePassword()">Update Password</button>
+    </div>
+    <div class="sec-row"><div><b>Transaction PIN</b><p>Protect your wallet</p></div><button class="sec-btn" onclick="alert('Transaction PIN coming in next update - password change works now')">Update</button></div>
+    <div class="sec-row"><div><b>Biometric Login</b><p>Fingerprint / Face ID</p></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
     <div class="sec-row"><div><b>Two Factor Authentication</b><p>Extra account protection</p></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
   </section>
 
@@ -152,9 +157,12 @@
     el('avatar', initials(name));
     el('topMini', initials(name));
     const since = user.createdAt || user.created_at;
-    el('infoSince', since ? new Date(since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'Recently');
-    document.getElementById('editName').value = name;
-    document.getElementById('editPhone').value = user.phone || '';
+    if(since){
+      el('infoSince', new Date(since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }));
+      el('passUpdated', 'Since ' + new Date(since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
+    }
+    const en = document.getElementById('editName'); if(en) en.value = name;
+    const ep = document.getElementById('editPhone'); if(ep) ep.value = user.phone || '';
   }
   async function loadWallet(){
     try{
@@ -197,6 +205,10 @@
     const f = document.getElementById('editForm');
     f.style.display = f.style.display === 'block' ? 'none' : 'block';
   }
+  function togglePassForm(){
+    const f = document.getElementById('passForm');
+    f.style.display = f.style.display === 'block' ? 'none' : 'block';
+  }
   async function saveProfile(){
     const fullName = document.getElementById('editName').value.trim();
     const phone = document.getElementById('editPhone').value.trim();
@@ -211,6 +223,27 @@
       if(!res.ok) throw new Error(data.error || 'Update failed');
       if(data.user){ localStorage.setItem('amg_user', JSON.stringify(data.user)); renderUser(data.user); }
       alert('Profile updated'); toggleEdit();
+    }catch(e){ alert(e.message); }
+  }
+  async function changePassword(){
+    const currentPassword = document.getElementById('curPass').value;
+    const newPassword = document.getElementById('newPass').value;
+    const confirmPass = document.getElementById('confirmPass').value;
+    if(!currentPassword || !newPassword || !confirmPass){ alert('Fill all 3 fields'); return; }
+    if(newPassword.length < 6){ alert('New password must be at least 6 characters'); return; }
+    if(newPassword !== confirmPass){ alert('New passwords do not match'); return; }
+    try{
+      const res = await fetch(`${API_BASE}/profile/password`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('amg_token') },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.error || 'Failed');
+      alert('Password changed! Please login again with new password.');
+      localStorage.removeItem('amg_token');
+      localStorage.removeItem('amg_user');
+      window.location.href = 'index.html';
     }catch(e){ alert(e.message); }
   }
   function logout(){
