@@ -1,4 +1,5 @@
 // backend/server.js - AMG REAL BACKEND
+import { initDB } from './lib/db.js';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
