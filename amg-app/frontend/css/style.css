@@ -1,0 +1,121 @@
+/* frontend/css/style.css - AMG V2 - SMALLER CARDS + SIDE ALLOWANCE */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: "Inter", sans-serif;
+  background: linear-gradient(180deg, #07042a 0%, #050318 100%);
+  color: #fff; min-height: 100dvh; overflow: hidden;
+}
+button, input { font-family: inherit; } button { cursor: pointer; }
+a { text-decoration: none; color: inherit; }
+
+/* DRAGGABLE WHATSAPP - smaller */
+.wa-drag {
+  position: fixed; top: 44px; left: 16px; z-index: 1000;
+  width: 50px; height: 50px; border-radius: 50%;
+  background: #25D366; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 18px rgba(37,211,102,0.4);
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.wa-drag:active { cursor: grabbing; transform: scale(1.05); }
+.wa-drag a { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 26px; }
+.wa-badge {
+  position: absolute; top: -1px; right: -1px; width: 18px; height: 18px; border-radius: 50%;
+  background: #ff2d2d; color: white; font-size: 11px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid #050318;
+}
+
+/* SUN */
+.theme-btn {
+  position: fixed; top: 44px; right: 18px; z-index: 1000;
+  width: 36px; height: 36px; border: none; background: none; color: #ffc857; font-size: 22px;
+}
+
+/* WRAP - keep side allowance */
+.v2-wrap {
+  height: 100dvh; max-width: 440px; margin: 0 auto;
+  padding: 72px 28px 18px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+/* HERO - smaller */
+.v2-hero { text-align: center; margin-top: 4px; }
+.v2-logo {
+  width: 76px; height: 76px; margin: 0 auto 8px; border-radius: 18px;
+  background: radial-gradient(circle at 30% 30%, #1a0f4a, #07051f);
+  border: 1px solid rgba(124,60,255,0.5);
+  box-shadow: 0 0 22px rgba(124,60,255,0.3);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.v2-logo-text { font-size: 24px; font-weight: 800; letter-spacing: -1.5px; line-height: 1; }
+.v2-logo-text span { background: linear-gradient(120deg, #a936ff, #4b8dff, #16d9ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.v2-logo-sub { font-size: 5px; letter-spacing: 1.2px; margin-top: 6px; opacity: 0.9; }
+.v2-tagline { color: #9d98b8; font-size: 13px; font-weight: 500; }
+
+/* BUY NOW - also narrowed to match login card */
+.buy-now-card {
+  width: calc(100% - 24px); /* narrower */
+  margin: 0 auto; /* centered */
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(32,232,155,0.25);
+  background: linear-gradient(135deg, rgba(6,40,28,0.9), rgba(8,20,35,0.9));
+  color: white; text-align: left;
+}
+.buy-now-text { display: flex; flex-direction: column; gap: 2px; }
+.buy-now-text b { font-size: 15px; font-weight: 800; }
+.buy-now-text span { font-size: 11px; color: #2edf9e; }
+.buy-now-arrow { color: #2edf9e; font-size: 16px; }
+
+/* LOGIN CARD - NARROWER */
+.login-card {
+  width: calc(100% - 24px); /* was 100%, now 24px narrower */
+  margin: 0 auto; /* centered, space on both sides */
+  background: linear-gradient(180deg, rgba(28,22,68,0.95), rgba(10,8,32,0.95));
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 18px; padding: 16px 14px;
+}
+.login-card h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
+.login-sub { color: #9d98b8; font-size: 12px; margin: 4px 0 12px; }
+
+/* INPUTS - smaller */
+.v2-input {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px; padding: 0 12px; margin-bottom: 9px; min-height: 44px;
+}
+.v2-input i { color: #8a84a8; font-size: 14px; flex-shrink: 0; }
+.v2-input input {
+  flex: 1; background: none; border: none; outline: none; color: white;
+  font-size: 13px; padding: 11px 0;
+}
+.v2-input input::placeholder { color: #6b6688; }
+.eye-btn { background: none; border: none; color: #8a84a8; font-size: 14px; padding: 4px; }
+
+/* ROW */
+.v2-row { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 12px; }
+.remember { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #c9c5dd; }
+.remember input { width: 16px; height: 16px; accent-color: #2563ff; border-radius: 4px; }
+.forgot { background: none; border: none; color: #3b82ff; font-size: 12px; font-weight: 600; }
+
+/* SIGN IN - full width now, no fingerprint */
+.signin-row { display: flex; gap: 8px; }
+.signin-btn {
+  flex: 1; width: 100%; min-height: 44px; border: none; border-radius: 12px;
+  background: #2563ff; color: white; font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  box-shadow: 0 6px 18px rgba(37,99,255,0.3);
+}
+/* fingerprint style no longer needed - you can delete .finger-btn */
+
+/* CREATE LINK */
+.create-link { text-align: center; margin-top: 12px; font-size: 12px; color: #9d98b8; }
+.create-link button { background: none; border: none; color: #2563ff; font-weight: 700; font-size: 12px; }
+
+@media (min-width: 768px) {
+  .v2-wrap { justify-content: center; padding-top: 40px; }
+}
+@media (max-height: 700px) {
+  .v2-wrap { padding-top: 64px; gap: 10px; }
+  .v2-logo { width: 68px; height: 68px; }
+}
