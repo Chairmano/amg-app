@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Users | AMG Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Inter",sans-serif;background:linear-gradient(145deg,#050318,#08052a,#050318);color:#f8f7ff;padding:18px;min-height:100vh}
+.top{display:flex;justify-content:space-between;align-items:center}.back{padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
+.search{width:100%;padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.35);color:#fff;outline:none;margin:14px 0}
+.card{background:rgba(17,13,53,.72);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;margin-bottom:10px}.card b{font-size:14px}.card p{font-size:12px;color:#9d98b8;margin-top:3px;word-break:break-all}
+.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;margin-top:6px}.badge.admin{background:rgba(255,200,0,.15);color:#ffd700}.badge.blocked{background:rgba(255,85,119,.15);color:#ff8ba0}
+.btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.btn{padding:8px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font-size:11px;cursor:pointer}.btn.green{background:rgba(32,232,155,.15);color:#20e89b}.btn.red{background:rgba(255,85,119,.15);color:#ff8ba0}.btn.yellow{background:rgba(255,200,0,.15);color:#ffd700}.btn.blue{background:rgba(0,150,255,.15);color:#7cc4ff}
+</style></head>
+<body>
+<div class="top"><h2>👥 Users</h2><button class="back" onclick="location.href='index.html'">← Dashboard</button></div>
+<input class="search" id="search" placeholder="Search by name, email, phone, AMG ID..." oninput="loadUsers()">
+<div id="list">Loading...</div>
+<script>
+const API='https://amg-app-1.onrender.com/api';
+function token(){return localStorage.getItem('amg_token');}
+function fmt(n){return `GH₵ ${Number(n||0).toFixed(2)}`;}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadUsers(){
+  const q=document.getElementById('search').value;
+  const res=await fetch(`${API}/admin/users?search=${encodeURIComponent(q)}`,{headers:{'Authorization':'Bearer '+token()}});
+  if(!res.ok){document.getElementById('list').innerHTML='Failed - not admin?';return;}
+  const d=await res.json();
+  if(!d.users.length){document.getElementById('list').innerHTML='No users';return;}
+  document.getElementById('list').innerHTML=d.users.map(u=>`<div class="card"><b>${esc(u.fullName||'No name')} ${u.role==='admin'?'<span class="badge admin">ADMIN</span>':''} ${u.blocked?'<span class="badge blocked">SUSPENDED</span>':''}</b><p>${esc(u.email)} • ${esc(u.phone||'')} • AMG: ${esc(u.amgId||'')}</p><p>Balance: ${fmt(u.balance)} • Joined: ${new Date(u.createdAt).toLocaleDateString('en-GB')}</p><div class="btn-row"><button class="btn yellow" onclick="resetPass('${u.id}','${esc(u.email)}')">🔑 Reset Pass</button><button class="btn blue" onclick="adjustBalance('${u.id}','${esc(u.email)}')">💰 Adjust Balance</button>${u.blocked?`<button class="btn green" onclick="unblockUser('${u.id}')">Unblock</button>`:`<button class="btn red" onclick="blockUser('${u.id}')">Suspend</button>`}<button class="btn red" onclick="deleteUser('${u.id}','${esc(u.email)}')">🗑️ Delete</button></div></div>`).join('');
+}
+async function blockUser(id){if(!confirm('Suspend?'))return; const r=await fetch(`${API}/admin/users/${id}/block`,{method:'POST',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadUsers();}
+async function unblockUser(id){const r=await fetch(`${API}/admin/users/${id}/unblock`,{method:'POST',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadUsers();}
+async function resetPass(id,email){const np=prompt(`Reset password for ${email}\nEnter NEW temp password (min 6):`); if(!np) return; if(np.length<6){alert('Min 6');return;} if(!confirm(`Set password for ${email} to: ${np} ?`))return; const r=await fetch(`${API}/admin/users/${id}/reset-password`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({newPassword:np})}); const d=await r.json(); alert(d.message||d.error);}
+async function adjustBalance(id,email){const amt=prompt(`Adjust balance for ${email}\nEnter amount:`); if(!amt) return; const type=confirm('OK = ADD\nCancel = SUBTRACT')?'add':'subtract'; const reason=prompt('Reason:')||'Admin adjustment'; const r=await fetch(`${API}/admin/users/${id}/adjust-balance`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({amount:Number(amt),type,reason})}); const d=await r.json(); alert(d.message||d.error); loadUsers();}
+async function deleteUser(id,email){if(!confirm(`DELETE ${email} forever?`))return; if(!confirm('REALLY sure?'))return; const r=await fetch(`${API}/admin/users/${id}`,{method:'DELETE',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadUsers();}
+if(!token()) location.href='../index.html'; else loadUsers();
+</script></body></html>
