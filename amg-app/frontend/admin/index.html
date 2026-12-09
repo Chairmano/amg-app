@@ -71,13 +71,14 @@ h3{font-size:15px;margin:14px 0 10px}
 <aside class="sidemenu" id="sidemenu">
   <button class="close" onclick="closeMenu()">✕</button>
   <div class="menu-profile"><div class="menu-avatar" id="menuAvatar">A</div><div><b id="menuName">Admin</b><p id="menuEmail">Loading...</p><p>🛡️ Admin Account</p></div></div>
+  <!-- YOUR NEW MENU - PUT HERE -->
   <div class="menu-label">NAVIGATION</div>
-  <button class="menu-item" onclick="goTab('dashboard')"><i>🏠</i> Dashboard</button>
-  <button class="menu-item" onclick="goTab('users')"><i>👥</i> Users</button>
-  <button class="menu-item" onclick="goTab('agents')"><i>🥇</i> Agents</button>
-  <button class="menu-item" onclick="goTab('prices')"><i>💲</i> Prices</button>
-  <button class="menu-item" onclick="goTab('withdraw')"><i>💸</i> Withdrawals</button>
-  <button class="menu-item" onclick="goTab('txns')"><i>📜</i> All Transactions</button>
+  <button class="menu-item" onclick="location.href='index.html'"><i>🏠</i> Dashboard</button>
+  <button class="menu-item" onclick="location.href='users.html'"><i>👥</i> Users</button>
+  <button class="menu-item" onclick="location.href='agents.html'"><i>🥇</i> Agents</button>
+  <button class="menu-item" onclick="location.href='prices.html'"><i>💲</i> Prices</button>
+  <button class="menu-item" onclick="location.href='withdrawals.html'"><i>💸</i> Withdrawals</button>
+  <button class="menu-item" onclick="location.href='transactions.html'"><i>📜</i> All Transactions</button>
   <div class="menu-label">ACCOUNT</div>
   <button class="menu-item" onclick="location.href='profile.html'"><i>👤</i> My Profile</button>
   <button class="menu-item" onclick="location.href='security.html'"><i>🔒</i> Security / Change Password</button>
@@ -111,7 +112,6 @@ function greeting(){const h=new Date().getHours(); if(h<12) return 'Good morning
 let currentTab='dashboard'; let dashData=null; let myUser=null;
 function openMenu(){document.getElementById('sidemenu').classList.add('open'); document.getElementById('overlay').classList.add('open');}
 function closeMenu(){document.getElementById('sidemenu').classList.remove('open'); document.getElementById('overlay').classList.remove('open');}
-function goTab(tab){closeMenu(); const btn=document.getElementById('tab-'+tab); showTab(tab,btn); window.scrollTo({top:0,behavior:'smooth'});}
 function applyTheme(){const s=localStorage.getItem('amg_admin_theme')||'dark'; document.body.classList.toggle('light',s==='light'); const t=document.getElementById('darkToggle'); if(t) t.classList.toggle('on',s==='dark');}
 function toggleTheme(){const isLight=document.body.classList.contains('light'); localStorage.setItem('amg_admin_theme',isLight?'dark':'light'); applyTheme();}
 applyTheme();
