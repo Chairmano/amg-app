@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#050318">
   <meta name="description" content="AMG Multi-Digital Services Dashboard">
   <title>Dashboard | AMG Multi-Digital Services</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>
     (function(){
@@ -28,146 +28,150 @@
     })();
   </script>
   <style>
-    :root{--bg-main:#ffffff;--bg-secondary:#f4f2ff;--bg-card:#ffffff;--purple:#5b21b6;--purple-light:#5b21b6;--blue:#1d4ed8;--cyan:#0e7490;--pink:#a21caf;--white:#fff;--text-main:#111111;--text-muted:#333333;--border:#111111;--success:#047857;--warning:#92400e;--danger:#b91c1c}
+    :root{--bg-main:#050318;--bg-secondary:#08052a;--bg-card:rgba(17,13,53,.72);--purple:#7c3cff;--purple-light:#a36bff;--blue:#327eff;--cyan:#16d9ff;--pink:#d43cff;--white:#fff;--text-main:#f8f7ff;--text-muted:#9d98b8;--border:rgba(255,255,255,.08);--success:#20e89b;--warning:#ffc857;--danger:#ff5577;--radius-sm:12px;--radius-md:18px;--radius-lg:24px;--transition:all .3s ease}
     *{margin:0;padding:0;box-sizing:border-box}
     html{scroll-behavior:smooth}
-    body{min-height:100vh;font-family:"Inter",sans-serif;color:#111;background:#ffffff;overflow-x:hidden}
+    body{min-height:100vh;font-family:"Inter",sans-serif;color:var(--text-main);background:radial-gradient(circle at 10% 0%,rgba(91,44,255,.16),transparent 28%),radial-gradient(circle at 100% 30%,rgba(0,180,255,.08),transparent 30%),linear-gradient(145deg,#050318,#08052a,#050318);overflow-x:hidden}
     button,input{font-family:inherit} button{cursor:pointer} a{color:inherit;text-decoration:none}
     .app{min-height:100vh;display:flex}
-    .sidebar{width:250px;min-height:100vh;position:fixed;left:0;top:0;bottom:0;padding:25px 16px;display:flex;flex-direction:column;background:#ffffff;border-right:2px solid #111;z-index:100}
-    .sidebar-brand{display:flex;align-items:center;gap:12px;padding:0 10px 25px;border-bottom:2px solid #111}
-    .brand-orb{width:45px;height:45px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;background:#111;color:#fff;border:2px solid #111}
-    .brand-info h2{font-size:14px;font-weight:900;color:#111}.brand-info p{margin-top:3px;font-size:9px;letter-spacing:2px;color:#333;font-weight:700}
-    .sidebar-nav{padding-top:25px;flex:1}.nav-label{font-size:10px;color:#333;text-transform:uppercase;letter-spacing:1.5px;padding:0 12px 10px;font-weight:800}
-    .nav-link{width:100%;display:flex;align-items:center;gap:13px;padding:12px;margin-bottom:5px;border-radius:12px;border:2px solid transparent;background:transparent;color:#111;font-size:13px;font-weight:700;text-align:left}
-    .nav-link i{width:20px;font-size:14px}.nav-link:hover{color:#111;background:#f4f2ff;border-color:#111}
-    .nav-link.active{color:#fff;background:#111;border-color:#111}
-    .sidebar-bottom{border-top:2px solid #111;padding-top:15px}.logout-btn{color:#b91c1c}
-    .main-content{width:100%;margin-left:250px;padding:25px 35px 60px;max-width:1500px;background:#fff;color:#111}
+    .sidebar{width:250px;min-height:100vh;position:fixed;left:0;top:0;bottom:0;padding:25px 16px;display:flex;flex-direction:column;background:rgba(7,5,29,.94);border-right:1px solid var(--border);backdrop-filter:blur(20px);z-index:100}
+    .sidebar-brand{display:flex;align-items:center;gap:12px;padding:0 10px 25px;border-bottom:1px solid var(--border)}
+    .brand-orb{width:45px;height:45px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:radial-gradient(circle,#21165f,#07051f);border:1px solid rgba(125,75,255,.7);box-shadow:0 0 20px rgba(112,61,255,.4)}
+    .brand-info h2{font-size:14px;font-weight:800}.brand-info p{margin-top:3px;font-size:8px;letter-spacing:2px;color:var(--text-muted)}
+    .sidebar-nav{padding-top:25px;flex:1}.nav-label{font-size:9px;color:#66617f;text-transform:uppercase;letter-spacing:1.5px;padding:0 12px 10px}
+    .nav-link{width:100%;display:flex;align-items:center;gap:13px;padding:12px;margin-bottom:5px;border-radius:12px;border:none;background:transparent;color:var(--text-muted);font-size:11px;text-align:left;transition:var(--transition)}
+    .nav-link i{width:20px;font-size:14px}.nav-link:hover{color:#fff;background:rgba(124,60,255,.1)}
+    .nav-link.active{color:#fff;background:linear-gradient(100deg,rgba(108,48,245,.8),rgba(52,103,255,.7))}
+    .sidebar-bottom{border-top:1px solid var(--border);padding-top:15px}.logout-btn{color:#ff6685}
+    .main-content{width:100%;margin-left:250px;padding:25px 35px 60px;max-width:1500px}
     .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}
-    .welcome-area h1{font-size:24px;margin-bottom:5px;color:#000;font-weight:900}.welcome-area p{color:#333;font-size:13px;font-weight:600}
+    .welcome-area h1{font-size:23px;margin-bottom:5px}.welcome-area p{color:var(--text-muted);font-size:11px}
     .topbar-actions{display:flex;align-items:center;gap:10px}
-    .icon-button{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:2px solid #111;background:#fff;color:#111;position:relative;font-weight:800}
-    .notification-dot{position:absolute;width:9px;height:9px;border-radius:50%;top:8px;right:9px;background:#e60000;border:2px solid #fff}
-    .profile-mini{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#111;font-size:13px;font-weight:800;border:2px solid #111;color:#fff}
-    .wallet-card{position:relative;overflow:hidden;padding:25px;min-height:190px;border-radius:24px;background:linear-gradient(120deg,#241064,#3c16a0 45%,#1656b9);border:2px solid #111}
-    .wallet-top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center}.wallet-label{font-size:12px;font-weight:700;color:#fff}
-    .wallet-eye{border:none;background:none;color:#fff;opacity:1;position:relative;z-index:3}.wallet-balance{position:relative;z-index:3;margin-top:15px;font-size:34px;font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)}
-    .wallet-account{position:relative;z-index:3;margin-top:6px;font-size:11px;font-weight:700;color:#fff}.wallet-actions{position:relative;z-index:3;display:flex;gap:10px;margin-top:20px}
-    .wallet-btn{padding:11px 18px;border-radius:10px;border:2px solid #fff;background:#fff;color:#111;font-size:12px;font-weight:800}
-    .wallet-btn.primary{background:#FFCC00;color:#000;border-color:#FFCC00}
+    .icon-button{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.035);color:var(--text-muted);position:relative}
+    .notification-dot{position:absolute;width:7px;height:7px;border-radius:50%;top:8px;right:9px;background:#ff4e75;border:2px solid #08052a}
+    .profile-mini{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#773cff,#287eff);font-size:13px;font-weight:700;border:none;color:#fff}
+    .wallet-card{position:relative;overflow:hidden;padding:25px;min-height:190px;border-radius:24px;background:linear-gradient(120deg,#241064,#3c16a0 45%,#1656b9)}
+    .wallet-top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center}.wallet-label{font-size:11px;opacity:.75}
+    .wallet-eye{border:none;background:none;color:#fff;opacity:.9;position:relative;z-index:3;text-shadow:0 1px 6px rgba(0,0,0,.4)}.wallet-balance{position:relative;z-index:3;margin-top:15px;font-size:32px;font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+    .wallet-account{position:relative;z-index:3;margin-top:6px;font-size:10px;opacity:.85;text-shadow:0 1px 6px rgba(0,0,0,.35)}.wallet-actions{position:relative;z-index:3;display:flex;gap:10px;margin-top:20px}
+    .wallet-btn{padding:10px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.1);color:#fff;font-size:10px;font-weight:600}
+    .wallet-btn.primary{background:rgba(255,255,255,.92);color:#311075}
     .order-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
-    .order-card{padding:18px 12px;min-height:110px;border-radius:18px;border:2px solid #111;background:#fff;cursor:pointer;text-align:center}
-    .order-card:hover{transform:translateY(-3px);border-color:#000;background:#f4f2ff}
-    .order-logo{width:52px;height:52px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;border:2px solid #111}
+    .order-card{padding:18px 12px;min-height:110px;border-radius:18px;border:1px solid var(--border);background:var(--bg-card);cursor:pointer;text-align:center;transition:var(--transition)}
+    .order-card:hover{transform:translateY(-3px);border-color:rgba(124,60,255,.4)}
+    .order-logo{width:52px;height:52px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff}
     .order-logo.mtn{background:#FFCC00;color:#000}.order-logo.at{background:linear-gradient(135deg,#e60000,#0057b8);color:#fff}.order-logo.telecel{background:#E60000;color:#fff}.order-logo.checker{background:linear-gradient(135deg,#7135f5,#337eff);color:#fff}
-    .order-card h3{margin-top:10px;font-size:13px;color:#000;font-weight:800}.order-card p{margin-top:3px;font-size:12px;color:#333;font-weight:600}
-    .daily-card{margin-top:18px;padding:20px;border-radius:22px;background:#fff;border:2px solid #111;position:relative;overflow:hidden;color:#111}
+    .order-card h3{margin-top:10px;font-size:12px}.order-card p{margin-top:3px;font-size:9px;color:var(--text-muted)}
+    .daily-card{margin-top:18px;padding:20px;border-radius:22px;background:linear-gradient(145deg,#0a0a2e,#0d0a35);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden}
     .daily-top{display:flex;justify-content:space-between;align-items:flex-start}
-    .daily-top small{color:#333;font-size:12px;font-weight:700}.daily-top b{font-size:28px;display:block;margin-top:6px;color:#000}.daily-top p{font-size:12px;color:#333;margin-top:4px;font-weight:600}
-    .deposit-btn{padding:11px 18px;border-radius:10px;border:2px solid #111;background:#111;color:#fff;font-weight:800;font-size:12px}
-    .daily-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px;padding-top:18px;border-top:2px solid #111}
-    .daily-grid div small{color:#333;font-size:12px;display:block;font-weight:700}.daily-grid div b{font-size:18px;display:block;margin-top:4px;color:#000}
-    .order-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:2px solid #e5e5e5}
+    .daily-top small{color:#9d98b8;font-size:11px}.daily-top b{font-size:28px;display:block;margin-top:6px}
+    .daily-top p{font-size:10px;color:#9d98b8;margin-top:4px}
+    .deposit-btn{padding:10px 18px;border-radius:10px;border:none;background:#fff;color:#111;font-weight:700;font-size:11px}
+    .daily-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px;padding-top:18px;border-top:1px solid rgba(255,255,255,.08)}
+    .daily-grid div small{color:#9d98b8;font-size:10px;display:block}.daily-grid div b{font-size:17px;display:block;margin-top:4px}
+    .order-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.05)}
     .order-row:last-child{border-bottom:none}
-    .order-row .o-logo{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0;border:2px solid #111}
-    .order-row .o-info{flex:1}.order-row .o-info h4{font-size:13px;color:#000;font-weight:800}.order-row .o-info p{font-size:12px;color:#333;margin-top:3px;font-weight:600}
-    .order-row .o-amt{text-align:right}.order-row .o-amt b{font-size:13px;display:block;color:#000}.order-row .o-amt span{font-size:12px;color:#333;font-weight:600}
+    .order-row .o-logo{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0}
+    .order-row .o-info{flex:1}.order-row .o-info h4{font-size:11px}.order-row .o-info p{font-size:9px;color:var(--text-muted);margin-top:3px}
+    .order-row .o-amt{text-align:right}.order-row .o-amt b{font-size:11px;display:block}.order-row .o-amt span{font-size:9px;color:#9d98b8}
     .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:18px}
-    .stat-card{padding:18px;border-radius:18px;border:2px solid #111;background:#fff}
-    .stat-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#111;color:#fff;font-size:13px}
-    .stat-card h4{margin-top:13px;font-size:20px;color:#000;font-weight:900}.stat-card p{margin-top:4px;color:#333;font-size:12px;font-weight:600}
-    .section-header{display:flex;align-items:center;justify-content:space-between;margin:30px 0 15px}.section-header h2{font-size:17px;color:#000;font-weight:900}
-    .view-all{border:none;background:none;color:#1d4ed8;font-size:12px;font-weight:800}
+    .stat-card{padding:18px;border-radius:18px;border:1px solid var(--border);background:var(--bg-card)}
+    .stat-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(124,60,255,.12);color:var(--purple-light);font-size:13px}
+    .stat-card h4{margin-top:13px;font-size:19px}.stat-card p{margin-top:4px;color:var(--text-muted);font-size:9px}
+    .section-header{display:flex;align-items:center;justify-content:space-between;margin:30px 0 15px}.section-header h2{font-size:16px}
+    .view-all{border:none;background:none;color:var(--purple-light);font-size:10px}
     .bottom-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
-    .transactions-card{padding:20px;border:2px solid #111;border-radius:24px;background:#fff}
-    .transaction{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:2px solid #e5e5e5}
+    .transactions-card{padding:20px;border:1px solid var(--border);border-radius:24px;background:var(--bg-card)}
+    .transaction{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.05)}
     .transaction:last-child{border-bottom:none}
-    .transaction-icon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:#111;color:#fff}
-    .transaction-info{flex:1}.transaction-info h4{font-size:12px;color:#000;font-weight:800}.transaction-info p{margin-top:4px;color:#333;font-size:11px;font-weight:600}
-    .transaction-amount{text-align:right}.transaction-amount strong{display:block;font-size:12px;color:#000}.transaction-amount span{font-size:11px;color:#047857;font-weight:700}
-    .announcement-card{padding:20px;border:2px solid #111;border-radius:24px;background:#f4f2ff;color:#111}
-    .announcement-icon{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#111;color:#fff;margin-bottom:15px}
-    .announcement-card h3{font-size:16px;margin-bottom:8px;color:#000;font-weight:900}.announcement-card p{color:#333;font-size:12px;line-height:1.7;font-weight:600}
-    .announcement-btn{margin-top:18px;width:100%;padding:12px;border-radius:10px;border:2px solid #111;background:#111;color:#fff;font-size:12px;font-weight:800}
-    .whatsapp-button{position:fixed;right:22px;bottom:25px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#16a34a;color:#fff;font-size:26px;z-index:500;border:2px solid #fff}
+    .transaction-icon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(124,60,255,.12);color:var(--purple-light)}
+    .transaction-info{flex:1}.transaction-info h4{font-size:10px}.transaction-info p{margin-top:4px;color:var(--text-muted);font-size:8px}
+    .transaction-amount{text-align:right}.transaction-amount strong{display:block;font-size:10px}.transaction-amount span{font-size:8px;color:var(--success)}
+    .announcement-card{padding:20px;border:1px solid var(--border);border-radius:24px;background:linear-gradient(145deg,rgba(53,25,133,.5),rgba(15,10,49,.7))}
+    .announcement-icon{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(124,60,255,.18);color:#b27cff;margin-bottom:15px}
+    .announcement-card h3{font-size:15px;margin-bottom:8px}.announcement-card p{color:var(--text-muted);font-size:10px;line-height:1.7}
+    .announcement-btn{margin-top:18px;width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-size:10px;font-weight:600}
+    .whatsapp-button{position:fixed;right:22px;bottom:25px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#25D366;color:#fff;font-size:26px;z-index:500}
     .mobile-nav{display:none}
     #serviceView{display:none}
-    .service-back{padding:11px 16px;border-radius:10px;border:2px solid #111;background:#fff;color:#111;cursor:pointer;font-weight:800;margin-bottom:14px}
-    .qp-header{padding:16px;border-radius:16px;margin-bottom:12px;border:2px solid #111}
+    .service-back{padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font-weight:600;margin-bottom:14px}
+    .qp-header{padding:16px;border-radius:16px;margin-bottom:12px}
     .qp-header.yello{background:#FFCC00;color:#000}.qp-header.telecel{background:#E60000;color:#fff}.qp-header.at{background:#fff;color:#111}.qp-header.checker{background:linear-gradient(135deg,#7135f5,#337eff);color:#fff}
-    .qp-header h1{font-size:24px;font-weight:900}.qp-header p{font-size:13px;font-weight:700;margin-top:3px}
-    .qp-pills{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.qp-pills span{padding:6px 12px;border-radius:20px;background:#fff;font-size:12px;font-weight:800;color:#111;border:2px solid #111}
-    .qp-warn{margin:12px 0;background:#fff;border:2px solid #111;border-radius:14px;padding:16px;font-size:14px;line-height:1.5;color:#111;font-weight:600}
-    .qp-netpills{display:flex;gap:8px;overflow-x:auto;padding:2px 0}.qp-netpills button{flex-shrink:0;padding:11px 20px;border-radius:12px;border:2px solid #111;background:#fff;color:#111;font-size:14px;font-weight:800}
-    .qp-netpills button.active{outline:none;background:#111;color:#fff}
-    .qp-tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0}.qp-tabs button{flex-shrink:0;padding:10px 16px;border-radius:20px;border:2px solid #111;background:#fff;color:#111;font-size:13px;font-weight:800}
-    .qp-tabs button.active{background:#111;color:#fff}
+    .qp-header h1{font-size:24px;font-weight:900}.qp-header p{font-size:13px;opacity:.85;margin-top:3px}
+    .qp-pills{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.qp-pills span{padding:6px 12px;border-radius:20px;background:rgba(255,255,255,.85);font-size:12px;font-weight:700;color:#111}
+    .qp-warn{margin:12px 0;background:#2a1a6b;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:16px;font-size:14px;line-height:1.5;color:#fff}
+    .qp-netpills{display:flex;gap:8px;overflow-x:auto;padding:2px 0}.qp-netpills button{flex-shrink:0;padding:10px 20px;border-radius:12px;border:none;background:#2a1a6b;color:#fff;font-size:14px;font-weight:700}
+    .qp-netpills button.active{outline:2px solid #fff;background:#fff;color:#2563eb}
+    .qp-tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0}.qp-tabs button{flex-shrink:0;padding:9px 16px;border-radius:20px;border:none;background:#2a1a6b;color:#fff;font-size:13px;font-weight:600}
+    .qp-tabs button.active{background:#fff;color:#111}
     .qp-list{display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
-    .qp-card{background:#fff;border:2px solid #111;border-radius:16px;padding:16px;color:#111}
-    .qp-card-top{display:flex;justify-content:space-between}.qp-card-top h2{font-size:26px;font-weight:900;color:#000}.qp-card-top p{font-size:12px;color:#333;font-weight:700}
-    .qp-price{text-align:right}.qp-price b{font-size:22px;font-weight:900;color:#000}
-    .qp-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px;padding-top:12px;border-top:2px solid #111}
-    .qp-meta small{font-size:11px;letter-spacing:.5px;color:#333;display:block;font-weight:700}.qp-meta b{font-size:13px;color:#000}
-    .qp-choose{margin-top:14px;width:100%;padding:13px;border:2px solid #111;border-radius:10px;font-weight:800;font-size:14px;color:#fff;background:#111}
-    .qp-choose.telecel{background:#E60000;border-color:#E60000}.qp-choose.checker{background:linear-gradient(100deg,#7135f5,#337eff);border-color:#7135f5}
-    .qp-form{background:#fff;border:2px solid #111;border-radius:16px;padding:16px;margin-bottom:16px;display:none;color:#111}
-    .qp-form.show{display:block}.qp-form h3{font-size:16px;margin-bottom:12px;color:#000;font-weight:900}.qp-form input{width:100%;padding:13px;border:2px solid #111;border-radius:10px;font-size:15px;margin-bottom:10px;outline:none;background:#fff;color:#111;font-weight:600}
-    .qp-form input::placeholder{color:#666}
-    .qp-buy{width:100%;padding:14px;border:2px solid #111;border-radius:10px;background:#111;color:#fff;font-weight:800;font-size:14px}
-    body.light{background:#fff;color:#111}
-    body.light .sidebar{background:#fff;border-color:#111}
-    body.light .brand-info h2{color:#111}
-    body.light .nav-link{color:#111}
-    body.light .nav-link:hover{color:#111;background:#f4f2ff}
+    .qp-card{background:#2e1f7a;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:16px;color:#fff}
+    .qp-card-top{display:flex;justify-content:space-between}.qp-card-top h2{font-size:26px;font-weight:900}.qp-card-top p{font-size:11px;color:#d8ccff}
+    .qp-price{text-align:right}.qp-price b{font-size:22px;font-weight:900}
+    .qp-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
+    .qp-meta small{font-size:9px;letter-spacing:.5px;color:#d8ccff;display:block}.qp-meta b{font-size:13px}
+    .qp-choose{margin-top:14px;width:100%;padding:13px;border:none;border-radius:10px;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(100deg,#7135f5,#337eff)}
+    .qp-choose.telecel{background:#fff;color:#E60000}.qp-choose.checker{background:linear-gradient(100deg,#7135f5,#337eff)}
+    .qp-form{background:#fff;border:1px solid #e5e0ff;border-radius:16px;padding:16px;margin-bottom:16px;display:none;color:#111}
+    .qp-form.show{display:block}.qp-form h3{font-size:15px;margin-bottom:12px;color:#111}.qp-form input{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;font-size:14px;margin-bottom:10px;outline:none;background:#f8f7ff;color:#111}
+    .qp-buy{width:100%;padding:14px;border:none;border-radius:10px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-weight:800;font-size:14px}
+    body.light{background:linear-gradient(145deg,#f1f0ff,#e8e6ff,#f1f0ff);color:#1a1633}
+    body.light .sidebar{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
+    body.light .brand-info h2{color:#1a1633}
+    body.light .nav-link{color:#6b6788}
+    body.light .nav-link:hover{color:#1a1633;background:rgba(124,60,255,.08)}
     body.light .nav-link.active{color:#fff}
-    body.light .sidebar-bottom{border-color:#111}
-    body.light .welcome-area h1{color:#000}
-    body.light .welcome-area p, body.light .stat-card p, body.light .transaction-info p, body.light .announcement-card p, body.light .order-card p{color:#333}
-    body.light .icon-button{background:#fff;border-color:#111;color:#111}
-    body.light .stat-card, body.light .transactions-card, body.light .order-card, body.light .qp-card, body.light .qp-form, body.light .qp-warn{background:#fff;border-color:#111;color:#111}
-    body.light .stat-card h4, body.light .transaction-info h4, body.light .section-header h2, body.light .order-card h3{color:#000}
-    body.light .transaction, body.light .order-row{border-color:#e5e5e5}
-    body.light .announcement-card{background:#f4f2ff;border-color:#111}
-    body.light .announcement-card h3{color:#000}
-    body.light .daily-card{background:#fff;border-color:#111;color:#111}
-    body.light .daily-card small, body.light .daily-card p, body.light .daily-grid small{color:#333}
-    body.light .deposit-btn{background:#111;color:#fff;border:2px solid #111}
-    body.light .mobile-nav{background:#fff;border-color:#111}
-    body.light .mobile-nav-item{color:#333}
-    body.light .mobile-nav-item.active{color:#000}
-    body.light .service-back{background:#fff;color:#111;border-color:#111}
-    body.light .view-all{color:#1d4ed8}
-    body.light .qp-netpills button{background:#fff;color:#111;border:2px solid #111}
-    body.light .qp-tabs button{background:#fff;color:#111;border:2px solid #111}
+    body.light .sidebar-bottom{border-color:rgba(0,0,0,.08)}
+    body.light .welcome-area h1{color:#1a1633}
+    body.light .welcome-area p, body.light .stat-card p, body.light .transaction-info p, body.light .announcement-card p, body.light .order-card p{color:#6b6788}
+    body.light .icon-button{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
+    body.light .stat-card, body.light .transactions-card, body.light .order-card, body.light .qp-card, body.light .qp-form, body.light .qp-warn{background:#fff;border-color:rgba(0,0,0,.08);color:#1a1633}
+    body.light .stat-card h4, body.light .transaction-info h4, body.light .section-header h2, body.light .order-card h3{color:#1a1633}
+    body.light .transaction, body.light .order-row{border-color:rgba(0,0,0,.06)}
+    body.light .announcement-card{background:linear-gradient(145deg,#e9e4ff,#fff);border-color:rgba(0,0,0,.08)}
+    body.light .announcement-card h3{color:#1a1633}
+    body.light .daily-card{background:linear-gradient(145deg,#fff,#f1f0ff);border-color:rgba(0,0,0,.08);color:#1a1633}
+    body.light .daily-card small, body.light .daily-card p, body.light .daily-grid small{color:#6b6788}
+    body.light .deposit-btn{background:#1a1633;color:#fff}
+    body.light .mobile-nav{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
+    body.light .mobile-nav-item{color:#8a86a8}
+    body.light .mobile-nav-item.active{color:#7c3cff}
+    body.light .service-back{background:#fff;color:#1a1633;border-color:rgba(0,0,0,.08)}
+    body.light .view-all{color:#7c3cff}
+    body.light .qp-netpills button{background:#fff;color:#1a1633;border:1px solid #e5e0ff}.body.light .qp-tabs button{background:#fff;color:#1a1633;border:1px solid #e5e0ff}
     body.light .qp-tabs button.active{background:#111;color:#fff}
-    body.light .qp-form input{color:#111;border-color:#111}
-    body.light .qp-card-top p, body.light .qp-meta small{color:#333}
-    body.light .qp-warn{background:#fff;color:#111}
+    body.light .qp-form input{color:#1a1633;border-color:#ddd}
+    body.light .qp-card-top p, body.light .qp-meta small{color:#6b6788}
+    body.light .qp-warn{background:#fff;color:#1a1633}
     .gh-flag{position:absolute;top:0;right:0;bottom:0;width:64%;z-index:1;pointer-events:none;overflow:hidden}
-    .gh-flag svg{width:100%;height:100%;display:block}
+    .gh-flag svg{width:100%;height:100%;display:block;animation:ghWave 3.2s ease-in-out infinite alternate;transform-origin:right center}
+    @keyframes ghWave{from{transform:scale(1) skewY(0deg)}to{transform:scale(1.03) skewY(1.2deg)}}
     .gh-flag::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg, rgba(22,10,80,.85) 0%, rgba(22,10,80,.25) 18%, transparent 38%)}
     @media(max-width:900px){.bottom-grid{grid-template-columns:1fr}.order-grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:700px){
       .sidebar{display:none}.main-content{margin-left:0;padding:18px 15px 100px}
-      .topbar{margin-bottom:20px}.welcome-area h1{font-size:19px}.welcome-area p{font-size:12px}
-      .wallet-card{min-height:190px;padding:20px}.wallet-balance{font-size:30px}
+      .topbar{margin-bottom:20px}.welcome-area h1{font-size:18px}.welcome-area p{font-size:9px}
+      .wallet-card{min-height:190px;padding:20px}.wallet-balance{font-size:28px}
       .gh-flag{width:68%}
       .order-grid{grid-template-columns:repeat(2,1fr);gap:8px}.order-card{min-height:100px;padding:14px 8px}
-      .daily-grid{grid-template-columns:repeat(3,1fr);gap:8px}.daily-grid div b{font-size:15px}
-      .stats-grid{grid-template-columns:repeat(3,1fr);gap:8px}.stat-card{padding:12px}.stat-card h4{font-size:15px}.stat-card p{font-size:11px}
+      .daily-grid{grid-template-columns:repeat(3,1fr);gap:8px}.daily-grid div b{font-size:14px}
+      .stats-grid{grid-template-columns:repeat(3,1fr);gap:8px}.stat-card{padding:12px}.stat-card h4{font-size:13px}.stat-card p{font-size:7px}
       .bottom-grid{display:block}.announcement-card{margin-top:18px}
-      .mobile-nav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;height:68px;padding:7px;border:2px solid #111;border-radius:20px;background:#fff;z-index:400}
-      .mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#333;border:none;background:none;font-size:9px;font-weight:700}
-      .mobile-nav-item i{font-size:16px}.mobile-nav-item.active{color:#000}
+      .mobile-nav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;height:68px;padding:7px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(9,6,39,.92);backdrop-filter:blur(20px);z-index:400}
+      .mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#77718f;border:none;background:none;font-size:8px}
+      .mobile-nav-item i{font-size:16px}.mobile-nav-item.active{color:#a875ff}
       .whatsapp-button{right:17px;bottom:90px;width:48px;height:48px;font-size:22px}
     }
   </style>
 </head>
 <body>
+
 <div class="app">
   <aside class="sidebar">
-    <div class="sidebar-brand"><div class="brand-orb">AMG</div><div class="brand-info"><h2>AMG Multi-Digital</h2><p>SERVICES</p></div></div>
+    <div class="sidebar-brand">
+      <div class="brand-orb">AMG</div>
+      <div class="brand-info"><h2>AMG Multi-Digital</h2><p>SERVICES</p></div>
+    </div>
     <nav class="sidebar-nav">
       <div class="nav-label">Main Menu</div>
       <button class="nav-link active" onclick="navigateTo('dashboard')"><i class="fa-solid fa-house"></i> Dashboard</button>
@@ -179,12 +183,55 @@
       <button class="nav-link" onclick="navigateTo('notifications')"><i class="fa-solid fa-bell"></i> Notifications</button>
       <button class="nav-link" onclick="navigateTo('support')"><i class="fa-solid fa-headset"></i> Support Center</button>
     </nav>
-    <div class="sidebar-bottom"><button class="nav-link logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button></div>
+    <div class="sidebar-bottom">
+      <button class="nav-link logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    </div>
   </aside>
+
   <main class="main-content">
-    <header class="topbar"><div class="welcome-area"><h1 id="welcomeName">Hello... 👋</h1><p>Good to see you again. Here's what's happening with your account.</p></div><div class="topbar-actions"><button class="icon-button" id="themeBtn" onclick="toggleTheme()" title="Dark / Light"><i id="themeIcon" class="fa-solid fa-sun"></i></button><button class="icon-button" onclick="showNotifications()"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button><button class="profile-mini" id="profileMini" onclick="navigateTo('profile')">--</button></div></header>
+    <header class="topbar">
+      <div class="welcome-area">
+        <h1 id="welcomeName">Hello... 👋</h1>
+        <p>Good to see you again. Here's what's happening with your account.</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-button" id="themeBtn" onclick="toggleTheme()" title="Dark / Light"><i id="themeIcon" class="fa-solid fa-sun"></i></button>
+        <button class="icon-button" onclick="showNotifications()"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
+        <button class="profile-mini" id="profileMini" onclick="navigateTo('profile')">--</button>
+      </div>
+    </header>
+
     <div id="mainDashboard">
-    <section class="wallet-card"><div class="gh-flag" aria-hidden="true"><svg viewBox="0 0 400 200" preserveAspectRatio="none"><defs><clipPath id="flagClip"><path d="M40,0 Q80,12 130,6 Q190,0 250,8 Q320,16 400,4 L400,200 L0,200 L0,90 Q10,40 40,0 Z"/></clipPath></defs><g clip-path="url(#flagClip)"><rect x="0" y="0" width="400" height="67" fill="#CE1126"/><rect x="0" y="67" width="400" height="66" fill="#FCD116"/><rect x="0" y="133" width="400" height="67" fill="#006B3F"/><path d="M230,68 L238,90 L262,90 L243,104 L250,128 L230,114 L210,128 L217,104 L198,90 L222,90 Z" fill="#000"/></g></svg></div><div class="wallet-top"><span class="wallet-label">Wallet Balance</span><button class="wallet-eye" onclick="toggleBalance()"><i id="balanceEye" class="fa-solid fa-eye"></i></button></div><div class="wallet-balance" id="walletBalance">GH₵ 0.00</div><div class="wallet-account" id="walletAccount">AMG Wallet</div><div class="wallet-actions"><button class="wallet-btn primary" onclick="addMoney()"><i class="fa-solid fa-plus"></i> Add Money</button><button class="wallet-btn" onclick="withdrawMoney()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button></div></section>
+    <section class="wallet-card">
+      <div class="gh-flag" aria-hidden="true">
+        <svg viewBox="0 0 400 200" preserveAspectRatio="none">
+          <defs>
+            <clipPath id="flagClip">
+              <path d="M40,0 Q80,12 130,6 Q190,0 250,8 Q320,16 400,4 L400,200 L0,200 L0,90 Q10,40 40,0 Z"/>
+            </clipPath>
+          </defs>
+          <g clip-path="url(#flagClip)">
+            <rect x="0" y="0" width="400" height="67" fill="#CE1126"/>
+            <rect x="0" y="67" width="400" height="66" fill="#FCD116"/>
+            <rect x="0" y="133" width="400" height="67" fill="#006B3F"/>
+            <path d="M230,68 L238,90 L262,90 L243,104 L250,128 L230,114 L210,128 L217,104 L198,90 L222,90 Z" fill="#000"/>
+            <path d="M0,20 Q100,0 200,20 T400,20 L400,42 Q300,22 200,42 T0,42 Z" fill="#ffffff" opacity="0.14"/>
+            <path d="M0,130 Q100,110 200,130 T400,130 L400,152 Q300,132 200,152 T0,152 Z" fill="#000000" opacity="0.12"/>
+          </g>
+        </svg>
+      </div>
+      <div class="wallet-top">
+        <span class="wallet-label">Wallet Balance</span>
+        <button class="wallet-eye" onclick="toggleBalance()"><i id="balanceEye" class="fa-solid fa-eye"></i></button>
+      </div>
+      <div class="wallet-balance" id="walletBalance">GH₵ 0.00</div>
+      <div class="wallet-account" id="walletAccount">AMG Wallet</div>
+      <div class="wallet-actions">
+        <button class="wallet-btn primary" onclick="addMoney()"><i class="fa-solid fa-plus"></i> Add Money</button>
+        <button class="wallet-btn" onclick="withdrawMoney()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button>
+      </div>
+    </section>
+
     <div class="section-header"><h2>Place New Order</h2><button class="view-all" onclick="navigateTo('services')">View All <i class="fa-solid fa-arrow-right"></i></button></div>
     <section class="order-grid">
       <div class="order-card" onclick="openService('data','YELLO')"><div class="order-logo mtn">MTN</div><h3>MTN</h3><p>Data • Airtime</p></div>
@@ -192,70 +239,315 @@
       <div class="order-card" onclick="openService('data','TELECEL')"><div class="order-logo telecel">T</div><h3>Telecel</h3><p>Data • Airtime</p></div>
       <div class="order-card" onclick="openService('checker','CHECKER')"><div class="order-logo checker">🎓</div><h3>Checkers</h3><p>WASSCE / BECE</p></div>
     </section>
-    <section class="daily-card"><div class="daily-top"><div><small>Today's Activity</small><b id="dailySpent">GH₵ 0.00</b><p>Spent Today</p></div><button class="deposit-btn" onclick="addMoney()">+ Deposit</button></div><div class="daily-grid"><div><small>Orders Today</small><b id="dailyOrders">0</b></div><div><small>GB Bought Today</small><b id="dailyGB">0 GB</b></div><div><small>Total Spent</small><b id="statSpent">GH₵ 0.00</b></div></div></section>
+
+    <section class="daily-card">
+      <div class="daily-top">
+        <div><small>Today's Activity</small><b id="dailySpent">GH₵ 0.00</b><p>Spent Today</p></div>
+        <button class="deposit-btn" onclick="addMoney()">+ Deposit</button>
+      </div>
+      <div class="daily-grid">
+        <div><small>Orders Today</small><b id="dailyOrders">0</b></div>
+        <div><small>GB Bought Today</small><b id="dailyGB">0 GB</b></div>
+        <div><small>Total Spent</small><b id="statSpent">GH₵ 0.00</b></div>
+      </div>
+    </section>
+
     <div class="section-header"><h2>Recent Orders</h2><button class="view-all" onclick="navigateTo('transactions')">View All</button></div>
-    <section class="transactions-card" id="transactionsList"><div class="order-row"><div class="o-logo" style="background:#FFCC00;color:#000">MTN</div><div class="o-info"><h4>No orders yet</h4><p>Your purchases will show here.</p></div><div class="o-amt"><b>-</b><span>Start now</span></div></div></section>
-    <section class="stats-grid"><div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-arrow-trend-up"></i></div><h4 id="statTxns">0</h4><p>Transactions This Month</p></div><div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-check"></i></div><h4>100%</h4><p>Success Rate</p></div><div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-coins"></i></div><h4 id="statSpent2">GH₵ 0.00</h4><p>Total Spent</p></div></section>
-    <div class="bottom-grid"><section><div class="section-header"><h2>AMG Updates</h2></div><div class="announcement-card"><div class="announcement-icon"><i class="fa-solid fa-gift"></i></div><h3>Welcome to AMG!</h3><p>Enjoy fast, secure and reliable digital services all in one place. More exciting services are coming soon to AMG Multi-Digital Services.</p><button class="announcement-btn" onclick="navigateTo('services')">Explore Services</button></div></section></div>
+    <section class="transactions-card" id="transactionsList">
+      <div class="order-row"><div class="o-logo" style="background:#FFCC00;color:#000">MTN</div><div class="o-info"><h4>No orders yet</h4><p>Your purchases will show here.</p></div><div class="o-amt"><b>-</b><span>Start now</span></div></div>
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-arrow-trend-up"></i></div><h4 id="statTxns">0</h4><p>Transactions This Month</p></div>
+      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-check"></i></div><h4>100%</h4><p>Success Rate</p></div>
+      <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-coins"></i></div><h4 id="statSpent2">GH₵ 0.00</h4><p>Total Spent</p></div>
+    </section>
+
+    <div class="bottom-grid">
+      <section>
+        <div class="section-header"><h2>AMG Updates</h2></div>
+        <div class="announcement-card">
+          <div class="announcement-icon"><i class="fa-solid fa-gift"></i></div>
+          <h3>Welcome to AMG!</h3>
+          <p>Enjoy fast, secure and reliable digital services all in one place. More exciting services are coming soon to AMG Multi-Digital Services.</p>
+          <button class="announcement-btn" onclick="navigateTo('services')">Explore Services</button>
+        </div>
+      </section>
     </div>
+    </div>
+
     <div id="serviceView">
       <button class="service-back" onclick="closeService()">← Back to Dashboard</button>
       <div id="qpHeader" class="qp-header yello"><h1 id="qpTitle">MTN Data Bundles</h1><p id="qpSub">Non-Expiry • Instant Delivery • Agent Price</p><div class="qp-pills"><span id="qpPricePill">GH₵ 4.80</span><span>● In Stock</span><span>How to buy?</span></div></div>
       <div class="qp-warn"><b>⚡ Instant Delivery.</b><br>Always check client balance before placing. SMS may not be received after delivery.</div>
-      <div class="qp-netpills" id="qpPills"><button data-net="YELLO" onclick="setNet('YELLO')">MTN</button><button data-net="TELECEL" onclick="setNet('TELECEL')">Telecel</button><button data-net="AT_PREMIUM" onclick="setNet('AT_PREMIUM')">ATigo</button><button data-net="CHECKER" onclick="setNet('CHECKER')">Checkers</button></div>
-      <div class="qp-tabs" id="qpTabs"><button data-tab="data" class="active" onclick="setTab('data',this)">Data Bundles</button><button data-tab="mashup" onclick="setTab('mashup',this)">MTN MashUp</button><button data-tab="890" onclick="setTab('890',this)">890MB Pack</button><button data-tab="airtime" onclick="setTab('airtime',this)">Airtime</button></div>
-      <div class="qp-form" id="buyForm"><h3 id="buyTitle">Buy 1GB</h3><div style="font-size:13px;color:#333;margin-bottom:10px;font-weight:700">Wallet: <b id="walletBal2" style="color:#000">GH₵ 0.00</b> • <span id="buyPrice">GH₵ 0.00</span> • Agent Price</div><input id="phoneInput" placeholder="Recipient Number e.g. 0241234567" inputmode="numeric"><button class="qp-buy" id="buyBtn" onclick="doBuy()">Pay & Deliver</button><p id="buyMsg" style="font-size:13px;margin-top:10px;color:#b91c1c;font-weight:800"></p><button id="topUpBtn" onclick="addMoney()" style="display:none;width:100%;padding:12px;margin-top:8px;border:2px solid #111;border-radius:10px;background:#FFCC00;font-weight:800;color:#000;">+ Top Up Wallet First</button></div>
+      <div class="qp-netpills" id="qpPills">
+        <button data-net="YELLO" onclick="setNet('YELLO')">MTN</button>
+        <button data-net="TELECEL" onclick="setNet('TELECEL')">Telecel</button>
+        <button data-net="AT_PREMIUM" onclick="setNet('AT_PREMIUM')">ATigo</button>
+        <button data-net="CHECKER" onclick="setNet('CHECKER')">Checkers</button>
+      </div>
+      <div class="qp-tabs" id="qpTabs">
+        <button data-tab="data" class="active" onclick="setTab('data',this)">Data Bundles</button>
+        <button data-tab="mashup" onclick="setTab('mashup',this)">MTN MashUp</button>
+        <button data-tab="890" onclick="setTab('890',this)">890MB Pack</button>
+        <button data-tab="airtime" onclick="setTab('airtime',this)">Airtime</button>
+      </div>
+      <div class="qp-form" id="buyForm"><h3 id="buyTitle">Buy 1GB</h3><div style="font-size:12px;color:#666;margin-bottom:10px">Wallet: <b id="walletBal2" style="color:#111">GH₵ 0.00</b> • <span id="buyPrice">GH₵ 0.00</span> • Agent Price</div><input id="phoneInput" placeholder="Recipient Number e.g. 0241234567" inputmode="numeric"><button class="qp-buy" id="buyBtn" onclick="doBuy()">Pay & Deliver</button><p id="buyMsg" style="font-size:12px;margin-top:10px;color:#666"></p><button id="topUpBtn" onclick="addMoney()" style="display:none;width:100%;padding:12px;margin-top:8px;border:none;border-radius:10px;background:#FFCC00;font-weight:800;">+ Top Up Wallet First</button></div>
       <div class="qp-list" id="bundleList"></div>
     </div>
   </main>
 </div>
-<nav class="mobile-nav"><button class="mobile-nav-item active" onclick="navigateTo('dashboard')"><i class="fa-solid fa-house"></i> Home</button><button class="mobile-nav-item" onclick="navigateTo('services')"><i class="fa-solid fa-grid-2"></i> Services</button><button class="mobile-nav-item" onclick="navigateTo('transactions')"><i class="fa-solid fa-clock-rotate-left"></i> History</button><button class="mobile-nav-item" onclick="navigateTo('wallet')"><i class="fa-solid fa-wallet"></i> Wallet</button><button class="mobile-nav-item" onclick="navigateTo('profile')"><i class="fa-solid fa-user"></i> Profile</button></nav>
+
+<nav class="mobile-nav">
+  <button class="mobile-nav-item active" onclick="navigateTo('dashboard')"><i class="fa-solid fa-house"></i> Home</button>
+  <button class="mobile-nav-item" onclick="navigateTo('services')"><i class="fa-solid fa-grid-2"></i> Services</button>
+  <button class="mobile-nav-item" onclick="navigateTo('transactions')"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
+  <button class="mobile-nav-item" onclick="navigateTo('wallet')"><i class="fa-solid fa-wallet"></i> Wallet</button>
+  <button class="mobile-nav-item" onclick="navigateTo('profile')"><i class="fa-solid fa-user"></i> Profile</button>
+</nav>
+
 <a href="https://wa.me/2330000000000" target="_blank" class="whatsapp-button" aria-label="Contact AMG Support"><i class="fa-brands fa-whatsapp"></i></a>
+
 <script>
   const API_BASE = 'https://amg-app-1.onrender.com/api';
-  let balanceVisible = true; let realBalance = 0; let currentNet = 'YELLO'; let currentTab = 'data'; let selected = null;
+  let balanceVisible = true;
+  let realBalance = 0;
+  let currentNet = 'YELLO';
+  let currentTab = 'data';
+  let selected = null;
   const AGENT = {
     YELLO:[{gb:'1GB',price:'4.80'},{gb:'2GB',price:'9.50'},{gb:'3GB',price:'13.80'},{gb:'4GB',price:'18.50'},{gb:'5GB',price:'22.50'},{gb:'6GB',price:'26.50'},{gb:'8GB',price:'35.50'},{gb:'10GB',price:'43.50'},{gb:'15GB',price:'64.00'},{gb:'20GB',price:'85.00'},{gb:'25GB',price:'102.00'},{gb:'30GB',price:'125.00'},{gb:'40GB',price:'168.00'},{gb:'50GB',price:'210.00'}],
     TELECEL:[{gb:'10GB',price:'42.00'},{gb:'15GB',price:'62.00'},{gb:'20GB',price:'82.00'},{gb:'25GB',price:'102.00'},{gb:'30GB',price:'122.00'},{gb:'35GB',price:'142.00'},{gb:'40GB',price:'162.00'},{gb:'45GB',price:'182.00'},{gb:'50GB',price:'202.00'},{gb:'100GB',price:'400.00'}],
     AT_PREMIUM:[{gb:'1GB',price:'4.50'},{gb:'2GB',price:'9.30'},{gb:'3GB',price:'14.50'},{gb:'4GB',price:'18.00'},{gb:'5GB',price:'21.50'},{gb:'6GB',price:'25.50'},{gb:'8GB',price:'33.50'},{gb:'10GB',price:'42.00'},{gb:'12GB',price:'49.50'},{gb:'15GB',price:'62.00'},{gb:'25GB',price:'101.00'},{gb:'30GB',price:'122.00'},{gb:'40GB',price:'160.00'},{gb:'50GB',price:'200.00'}],
     CHECKER:[{gb:'WASSCE',price:'23.00'},{gb:'BECE',price:'23.00'}]
   };
-  const AIRTIME_AGENT = { YELLO:[{gb:'GH₵ 5 Airtime',price:'5.00'},{gb:'GH₵ 10 Airtime',price:'10.00'},{gb:'GH₵ 20 Airtime',price:'20.00'},{gb:'GH₵ 50 Airtime',price:'50.00'},{gb:'GH₵ 100 Airtime',price:'100.00'}], TELECEL:[{gb:'GH₵ 5 Airtime',price:'5.00'},{gb:'GH₵ 10 Airtime',price:'10.00'},{gb:'GH₵ 20 Airtime',price:'20.00'},{gb:'GH₵ 50 Airtime',price:'50.00'}], AT_PREMIUM:[{gb:'GH₵ 5 Airtime',price:'5.00'},{gb:'GH₵ 10 Airtime',price:'10.00'},{gb:'GH₵ 20 Airtime',price:'20.00'},{gb:'GH₵ 50 Airtime',price:'50.00'}] };
+  const AIRTIME_AGENT = {
+    YELLO:[{gb:'GH₵ 5 Airtime',price:'5.00'},{gb:'GH₵ 10 Airtime',price:'10.00'},{gb:'GH₵ 20 Airtime',price:'20.00'},{gb:'GH₵ 50 Airtime',price:'50.00'},{gb:'GH₵ 100 Airtime',price:'100.00'}],
+    TELECEL:[{gb:'GH₵ 5 Airtime',price:'5.00'},{gb:'GH₵ 10 Airtime',price:'10.00'},{gb:'GH₵ 20 Airtime',price:'20.00'},{gb:'GH₵ 50 Airtime',price:'50.00'}],
+    AT_PREMIUM:[{gb:'GH₵ 5 Airtime',price:'5.00'},{gb:'GH₵ 10 Airtime',price:'10.00'},{gb:'GH₵ 20 Airtime',price:'20.00'},{gb:'GH₵ 50 Airtime',price:'50.00'}]
+  };
   const MASHUP_AGENT = [{gb:'MashUp ₵10',price:'15.00',desc:'0.5GB • 90 mins MTN • 22 mins Other • 45 SMS'},{gb:'MashUp ₵20',price:'24.00',desc:'1.1GB • 180 mins MTN • 40 mins Other • 80 SMS'},{gb:'MashUp ₵40',price:'44.00',desc:'1.8GB • 400 mins MTN • 80 mins Other • 150 SMS'},{gb:'MashUp ₵50',price:'54.00',desc:'1.2GB • 500 mins MTN • 120 mins Other • 200 SMS'},{gb:'MashUp ₵100',price:'105.00',desc:'7.9GB • 900 mins MTN • 200 mins Other • 300 SMS'}];
   const PACK890_AGENT = [{gb:'890MB Pack',price:'5.50',desc:'MTN • 3 Days'}];
-  const META = { YELLO:{cls:'yello',title:'MTN Data Bundles',sub:'Non-Expiry • Instant Delivery • Agent Price',label:'MTN Bundle • No Expiry',btn:'',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'No Expiry'}, TELECEL:{cls:'telecel',title:'Telecel Data Bundles',sub:'Non-Expiry • Auto Delivery • Agent Price',label:'Telecel Bundle • No Expiry',btn:'telecel',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'60 Days'}, AT_PREMIUM:{cls:'at',title:'AT iShare Bundles',sub:'Non-Expiry • Instant Delivery • Agent Price',label:'ATigo Bundle • No Expiry',btn:'',m1:'EXPIRY',m1v:'No Expiry',m2:'DELIVERY',m2v:'Auto'}, CHECKER:{cls:'checker',title:'Exam Checkers',sub:'WASSCE / BECE • Instant • Agent Price',label:'Checker • Instant',btn:'checker',m1:'TYPE',m1v:'WASSCE / BECE',m2:'DELIVERY',m2v:'Instant'} };
-  function isDemoUser(u){if(!u)return true;const e=String(u.email||'').toLowerCase().trim();if(e==='demo@amg.com')return true;if(u.id==='demo-user')return true;return false;}
-  function renderUser(user){if(!user||isDemoUser(user))return;const name=String(user.fullName||user.full_name||user.name||'').trim();if(!name)return;const f=name.split(' ')[0];const h1=document.getElementById('welcomeName');if(h1)h1.textContent=`Hello, ${f}! 👋`;const mini=document.getElementById('profileMini');if(mini)mini.textContent=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();const acct=document.getElementById('walletAccount');if(acct)acct.textContent=`AMG Wallet • ${user.amgId||user.id||''}`;}
-  async function loadUser(){let c=null;try{c=JSON.parse(localStorage.getItem('amg_user')||'null');}catch(e){}if(c&&!isDemoUser(c))renderUser(c);try{const r=await fetch(`${API_BASE}/auth/me`,{headers:{'Authorization':'Bearer '+localStorage.getItem('amg_token')}});if(r.ok){const d=await r.json();if(d.user&&!isDemoUser(d.user)){localStorage.setItem('amg_user',JSON.stringify(d.user));renderUser(d.user);}}else if(r.status===401){localStorage.removeItem('amg_token');localStorage.removeItem('amg_user');window.location.href='login.html';}}catch(e){}}
-  async function loadWallet(){try{const r=await fetch(`${API_BASE}/wallet/me`,{headers:{'Authorization':'Bearer '+localStorage.getItem('amg_token')}});const d=await r.json();if(d.balance!==undefined){realBalance=Number(d.balance);if(balanceVisible)document.getElementById('walletBalance').textContent=`GH₵ ${realBalance.toFixed(2)}`;}if(d.totalSpent!==undefined){const el=document.getElementById('statSpent');if(el)el.textContent=`GH₵ ${Number(d.totalSpent).toFixed(2)}`;const el2=document.getElementById('statSpent2');if(el2)el2.textContent=`GH₵ ${Number(d.totalSpent).toFixed(2)}`;}}catch(e){document.getElementById('walletBalance').textContent=`GH₵ 0.00`;}}
-  async function loadTransactions(){try{const r=await fetch(`${API_BASE}/transactions/me`,{headers:{'Authorization':'Bearer '+localStorage.getItem('amg_token')}});const d=await r.json();const list=d.transactions||d||[];if(Array.isArray(list)&&list.length>0){const container=document.getElementById('transactionsList');const today=new Date().toDateString();let tc=0,ts=0,tgb=0;list.forEach(t=>{const dd=new Date(t.created_at||t.date||Date.now());if(dd.toDateString()===today){tc++;ts+=Math.abs(Number(t.amount)||0);const m=String(t.title||'').match(/([\d.]+)\s*GB/i);if(m)tgb+=Number(m[1]);}});document.getElementById('dailyOrders').textContent=tc;document.getElementById('dailySpent').textContent=`GH₵ ${ts.toFixed(2)}`;document.getElementById('dailyGB').textContent=`${tgb} GB`;container.innerHTML=list.slice(0,5).map(t=>`<div class="order-row"><div class="o-logo" style="background:#FFCC00;color:#000">MTN</div><div class="o-info"><h4>${t.title||t.service||'Transaction'}</h4><p>${t.phone||''} • ${new Date(t.created_at||Date.now()).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</p></div><div class="o-amt"><b>GH₵ ${Math.abs(Number(t.amount)||0).toFixed(2)}</b><span>${t.status||'Successful'}</span></div></div>`).join('');const st=document.getElementById('statTxns');if(st)st.textContent=list.length;}}catch(e){}}
-  document.addEventListener('DOMContentLoaded',async()=>{applyTheme();await loadUser();await loadWallet();await loadTransactions();});
-  function toggleBalance(){const b=document.getElementById('walletBalance');const i=document.getElementById('balanceEye');if(balanceVisible){b.textContent='GH₵ ••••••';i.className='fa-solid fa-eye-slash';balanceVisible=false;}else{b.textContent=`GH₵ ${realBalance.toFixed(2)}`;i.className='fa-solid fa-eye';balanceVisible=true;}}
-  function applyTheme(){const t=localStorage.getItem('amg_theme')||'light';document.body.classList.toggle('light',t==='light');const icon=document.getElementById('themeIcon');if(icon)icon.className=t==='light'?'fa-solid fa-sun':'fa-solid fa-moon';}
-  function toggleTheme(){const isLight=document.body.classList.contains('light');localStorage.setItem('amg_theme',isLight?'dark':'light');applyTheme();}
-  function addMoney(){window.location.href='wallet.html';} function withdrawMoney(){window.location.href='wallet.html';}
-  function setNet(net){currentNet=net;currentTab='data';document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='data'));renderBundles();}
-  function setTab(tab,el){currentTab=tab;document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');renderBundles();}
-  function renderBundles(){const m=META[currentNet]||META.YELLO;const hdr=document.getElementById('qpHeader');hdr.className='qp-header '+m.cls;document.getElementById('qpTitle').textContent=m.title;document.getElementById('qpSub').textContent=m.sub;document.querySelectorAll('#qpPills button').forEach(b=>b.classList.toggle('active',b.dataset.net===currentNet));let items=[];if(currentNet==='CHECKER'){items=AGENT.CHECKER;}else if(currentTab==='mashup'){items=MASHUP_AGENT;}else if(currentTab==='890'){items=PACK890_AGENT;}else if(currentTab==='airtime'){items=AIRTIME_AGENT[currentNet]||AIRTIME_AGENT.YELLO;}else{items=AGENT[currentNet]||[];}if(items.length)document.getElementById('qpPricePill').textContent='GH₵ '+items[0].price;document.getElementById('bundleList').innerHTML=items.map(b=>`<div class="qp-card"><div class="qp-card-top"><div><h2>${b.gb}</h2><p>${b.desc||m.label}</p></div><div class="qp-price"><b>GH₵ ${b.price}</b></div></div><div class="qp-meta"><div><small>PRICE</small><b>GH₵ ${b.price}</b></div><div><small>${m.m1}</small><b>${m.m1v}</b></div><div><small>${m.m2}</small><b>${m.m2v}</b></div></div><button class="qp-choose ${m.btn}" onclick="chooseBundleByPrice('${b.gb}','${b.price}')">Choose</button></div>`).join('');document.getElementById('buyForm').classList.remove('show');}
-  function openService(service,network){currentNet=network||'YELLO';currentTab='data';document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='data'));document.getElementById('mainDashboard').style.display='none';document.getElementById('serviceView').style.display='block';renderBundles();window.scrollTo({top:0,behavior:'smooth'});}
-  function closeService(){document.getElementById('serviceView').style.display='none';document.getElementById('mainDashboard').style.display='block';window.scrollTo({top:0,behavior:'smooth'});loadWallet();loadTransactions();}
-  function chooseBundleByPrice(gb,price){selected={gb,price};document.getElementById('buyForm').classList.add('show');document.getElementById('buyTitle').textContent=`Buy ${selected.gb} - GH₵ ${selected.price}`;document.getElementById('buyPrice').textContent=`GH₵ ${selected.price}`;document.getElementById('walletBal2').textContent=`GH₵ ${realBalance.toFixed(2)}`;document.getElementById('buyMsg').textContent='';document.getElementById('topUpBtn').style.display='none';document.getElementById('buyForm').scrollIntoView({behavior:'smooth'});}
-  async function doBuy(){
-    const msg=document.getElementById('buyMsg');const btn=document.getElementById('buyBtn');const phone=document.getElementById('phoneInput').value.trim();
-    if(!selected){msg.textContent='Choose a bundle first';return;}
-    if(!phone||phone.length<10){msg.textContent='Enter a valid number e.g. 0241234567';return;}
-    if(realBalance < Number(selected.price)){msg.textContent='❌ Insufficient balance. Wallet: GH₵ '+realBalance.toFixed(2)+' — Need GH₵ '+Number(selected.price).toFixed(2)+'. Top up first.';document.getElementById('topUpBtn').style.display='block';return;}
-    btn.disabled=true;btn.textContent='Processing...';msg.textContent='Sending order...';
-    try{
-      const r=await fetch(`${API_BASE}/transactions/buy`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('amg_token')},body:JSON.stringify({service:currentNet,tab:currentTab,title:selected.gb+' '+META[currentNet].title,phone,amount:Number(selected.price),network:currentNet,bundle:selected.gb})});
-      const text=await r.text();let d={};try{d=JSON.parse(text);}catch(e){}
-      if(!r.ok) throw new Error(d.message||d.error||('Failed - '+r.status+' '+text.slice(0,100)));
-      msg.textContent='✅ Order placed!';btn.textContent='Done';setTimeout(()=>{closeService();},1200);
-    }catch(e){msg.textContent='❌ '+e.message;btn.disabled=false;btn.textContent='Pay & Deliver';}
+  const META = {
+    YELLO:{cls:'yello',title:'MTN Data Bundles',sub:'Non-Expiry • Instant Delivery • Agent Price',label:'MTN Bundle • No Expiry',btn:'',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'No Expiry'},
+    TELECEL:{cls:'telecel',title:'Telecel Data Bundles',sub:'Non-Expiry • Auto Delivery • Agent Price',label:'Telecel Bundle • No Expiry',btn:'telecel',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'60 Days'},
+    AT_PREMIUM:{cls:'at',title:'AT iShare Bundles',sub:'Non-Expiry • Instant Delivery • Agent Price',label:'ATigo Bundle • No Expiry',btn:'',m1:'EXPIRY',m1v:'No Expiry',m2:'DELIVERY',m2v:'Auto'},
+    CHECKER:{cls:'checker',title:'Exam Checkers',sub:'WASSCE / BECE • Instant • Agent Price',label:'Checker • Instant',btn:'checker',m1:'TYPE',m1v:'WASSCE / BECE',m2:'DELIVERY',m2v:'Instant'}
+  };
+  function isDemoUser(u){
+    if(!u) return true;
+    const email = String(u.email || '').toLowerCase().trim();
+    if(email === 'demo@amg.com') return true;
+    if(u.id === 'demo-user') return true;
+    return false;
   }
-  function navigateTo(page){const pages={dashboard:'dashboard.html',services:'services.html',wallet:'wallet.html',transactions:'transactions.html',profile:'profile.html',support:'https://wa.me/2330000000000'};if(page==='dashboard'){closeService();window.scrollTo({top:0,behavior:'smooth'});return;}if(page==='notifications'){alert('You have 1 new AMG notification.');return;}if(pages[page])window.location.href=pages[page];}
-  function showNotifications(){alert('You have 1 new AMG notification.');}
-  function logout(){if(confirm('Are you sure you want to logout?')){localStorage.removeItem('amg_token');localStorage.removeItem('amg_user');window.location.href='login.html';}}
+  function renderUser(user){
+    if(!user || isDemoUser(user)) return;
+    const name = String(user.fullName || user.full_name || user.name || '').trim();
+    if(!name) return;
+    const firstName = name.split(' ')[0];
+    const h1 = document.getElementById('welcomeName');
+    if(h1) h1.textContent = `Hello, ${firstName}! 👋`;
+    const mini = document.getElementById('profileMini');
+    if(mini) mini.textContent = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const acct = document.getElementById('walletAccount');
+    if(acct) acct.textContent = `AMG Wallet • ${user.amgId || user.id || ''}`;
+  }
+  async function loadUser(){
+    let cached = null;
+    try{ cached = JSON.parse(localStorage.getItem('amg_user') || 'null'); }catch(e){}
+    if(cached && !isDemoUser(cached)) renderUser(cached);
+    try{
+      const res = await fetch(`${API_BASE}/auth/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+      if(res.ok){
+        const data = await res.json();
+        if(data.user && !isDemoUser(data.user)){
+          localStorage.setItem('amg_user', JSON.stringify(data.user));
+          renderUser(data.user);
+        }
+      } else if(res.status === 401){
+        try{
+          const res2 = await fetch(`${API_BASE}/auth/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+          if(res2.status === 401){
+            localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user');
+            window.location.href = 'login.html';
+          }
+        }catch(e){}
+      }
+    }catch(e){}
+  }
+  async function loadWallet(){
+    try{
+      const res = await fetch(`${API_BASE}/wallet/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+      const data = await res.json();
+      if(data.balance !== undefined){
+        realBalance = Number(data.balance);
+        if(balanceVisible) document.getElementById('walletBalance').textContent = `GH₵ ${realBalance.toFixed(2)}`;
+      }
+      if(data.totalSpent !== undefined){
+        const el = document.getElementById('statSpent');
+        if(el) el.textContent = `GH₵ ${Number(data.totalSpent).toFixed(2)}`;
+        const el2 = document.getElementById('statSpent2');
+        if(el2) el2.textContent = `GH₵ ${Number(data.totalSpent).toFixed(2)}`;
+      }
+    }catch(e){
+      document.getElementById('walletBalance').textContent = `GH₵ 0.00`;
+    }
+  }
+  async function loadTransactions(){
+    try{
+      const res = await fetch(`${API_BASE}/transactions/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
+      const data = await res.json();
+      const list = data.transactions || data || [];
+      if(Array.isArray(list) && list.length > 0){
+        const container = document.getElementById('transactionsList');
+        const today = new Date().toDateString();
+        let todayCount = 0, todaySpent = 0, todayGB = 0;
+        list.forEach(t=>{
+          const d = new Date(t.created_at || t.date || Date.now());
+          if(d.toDateString() === today){ todayCount++; todaySpent += Math.abs(Number(t.amount)||0); const m = String(t.title||'').match(/([\d.]+)\s*GB/i); if(m) todayGB += Number(m[1]); }
+        });
+        document.getElementById('dailyOrders').textContent = todayCount;
+        document.getElementById('dailySpent').textContent = `GH₵ ${todaySpent.toFixed(2)}`;
+        document.getElementById('dailyGB').textContent = `${todayGB} GB`;
+        const logoFor = (t)=>{
+          const s = String(t.service||t.title||'').toLowerCase();
+          if(s.includes('mtn')||s.includes('yello')) return '<div class="o-logo" style="background:#FFCC00;color:#000">MTN</div>';
+          if(s.includes('telecel')) return '<div class="o-logo" style="background:#E60000">T</div>';
+          if(s.includes('at')||s.includes('airteltigo')) return '<div class="o-logo" style="background:linear-gradient(135deg,#e60000,#0057b8)">AT</div>';
+          return '<div class="o-logo" style="background:linear-gradient(135deg,#7135f5,#337eff)">🎓</div>';
+        };
+        container.innerHTML = list.slice(0,5).map(t => `
+          <div class="order-row">
+            ${logoFor(t)}
+            <div class="o-info"><h4>${t.title || t.service || 'Transaction'}</h4><p>${t.phone || ''} • ${new Date(t.created_at||Date.now()).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</p></div>
+            <div class="o-amt"><b>GH₵ ${Math.abs(Number(t.amount)||0).toFixed(2)}</b><span>${t.status || 'Successful'}</span></div>
+          </div>
+        `).join('');
+        const stat = document.getElementById('statTxns');
+        if(stat) stat.textContent = list.length;
+      }
+    }catch(e){}
+  }
+  document.addEventListener('DOMContentLoaded', async () => { applyTheme(); await loadUser(); await loadWallet(); await loadTransactions(); });
+  function toggleBalance(){
+    const balance = document.getElementById("walletBalance");
+    const icon = document.getElementById("balanceEye");
+    if(balanceVisible){ balance.textContent = "GH₵ ••••••"; icon.className = "fa-solid fa-eye-slash"; balanceVisible = false; }
+    else { balance.textContent = `GH₵ ${realBalance.toFixed(2)}`; icon.className = "fa-solid fa-eye"; balanceVisible = true; }
+  }
+  function applyTheme(){
+    const t = localStorage.getItem('amg_theme') || 'light';
+    document.body.classList.toggle('light', t === 'light');
+    const icon = document.getElementById('themeIcon');
+    if(icon) icon.className = t === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+  }
+  function toggleTheme(){
+    const isLight = document.body.classList.contains('light');
+    localStorage.setItem('amg_theme', isLight ? 'dark' : 'light');
+    applyTheme();
+  }
+  function addMoney(){ window.location.href = 'wallet.html'; }
+  function withdrawMoney(){ window.location.href = 'wallet.html'; }
+  function setNet(net){
+    currentNet = net;
+    currentTab = 'data';
+    document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab === 'data'));
+    renderBundles();
+  }
+  function setTab(tab, el){
+    currentTab = tab;
+    document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.remove('active'));
+    if(el) el.classList.add('active');
+    renderBundles();
+  }
+  function renderBundles(){
+    const m = META[currentNet] || META.YELLO;
+    const hdr = document.getElementById('qpHeader');
+    hdr.className = 'qp-header ' + m.cls;
+    document.getElementById('qpTitle').textContent = m.title;
+    document.getElementById('qpSub').textContent = m.sub;
+    document.querySelectorAll('#qpPills button').forEach(b=>b.classList.toggle('active', b.dataset.net === currentNet));
+    let items = [];
+    if(currentNet === 'CHECKER'){ items = AGENT.CHECKER; }
+    else if(currentTab === 'mashup'){ items = MASHUP_AGENT; }
+    else if(currentTab === '890'){ items = PACK890_AGENT; }
+    else if(currentTab === 'airtime'){ items = AIRTIME_AGENT[currentNet] || AIRTIME_AGENT.YELLO; }
+    else { items = AGENT[currentNet] || []; }
+    if(items.length) document.getElementById('qpPricePill').textContent = 'GH₵ ' + items[0].price;
+    document.getElementById('bundleList').innerHTML = items.map(b=>`
+      <div class="qp-card"><div class="qp-card-top"><div><h2>${b.gb}</h2><p>${b.desc || m.label}</p></div><div class="qp-price"><b>GH₵ ${b.price}</b></div></div>
+      <div class="qp-meta"><div><small>PRICE</small><b>GH₵ ${b.price}</b></div><div><small>${m.m1}</small><b>${m.m1v}</b></div><div><small>${m.m2}</small><b>${m.m2v}</b></div></div>
+      <button class="qp-choose ${m.btn}" onclick="chooseBundleByPrice('${b.gb}','${b.price}')">Choose</button></div>
+    `).join('');
+    document.getElementById('buyForm').classList.remove('show');
+  }
+  function openService(service, network){
+    currentNet = network || 'YELLO';
+    currentTab = 'data';
+    document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab === 'data'));
+    document.getElementById('mainDashboard').style.display = 'none';
+    document.getElementById('serviceView').style.display = 'block';
+    renderBundles();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  function closeService(){
+    document.getElementById('serviceView').style.display = 'none';
+    document.getElementById('mainDashboard').style.display = 'block';
+    window.scrollTo({top:0, behavior:'smooth'});
+    loadWallet(); loadTransactions();
+  }
+  function chooseBundle(i){
+    selected = AGENT[currentNet][i];
+    showBuyForm();
+  }
+  function chooseBundleByPrice(gb, price){
+    selected = {gb, price};
+    showBuyForm();
+  }
+  function showBuyForm(){
+    document.getElementById('buyForm').classList.add('show');
+    document.getElementById('buyTitle').textContent = `Buy ${selected.gb} - GH₵ ${selected.price}`;
+    document.getElementById('buyPrice').textContent = `GH₵ ${selected.price}`;
+    document.getElementById('walletBal2').textContent = `GH₵ ${realBalance.toFixed(2)}`;
+    document.getElementById('buyMsg').textContent = '';
+    document.getElementById('topUpBtn').style.display = 'none';
+    document.getElementById('buyForm').scrollIntoView({behavior:'smooth'});
+  }
+  async function doBuy(){
+    const msg = document.getElementById('buyMsg');
+    const btn = document.getElementById('buyBtn');
+    const phone = document.getElementById('phoneInput').value.trim();
+    if(!selected){ msg.textContent = 'Choose a bundle first'; return; }
+    if(!phone || phone.length < 10){ msg.textContent = 'Enter a valid number e.g. 0241234567'; return; }
+    if(realBalance < Number(selected.price)){
+      msg.textContent = '❌ Insufficient balance. Wallet: GH₵ ' + realBalance.toFixed(2) + ' — Need GH₵ ' + Number(selected.price).toFixed(2) + '. Top up first.';
+      document.getElementById('topUpBtn').style.display = 'block';
+      return;
+    }
+    btn.disabled = true; btn.textContent = 'Processing...'; msg.textContent = 'Sending order...';
+    try{
+      const r = await fetch(`${API_BASE}/transactions/buy`, {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('amg_token')}, body:JSON.stringify({service:currentNet, tab:currentTab, title:selected.gb+' '+META[currentNet].title, phone, amount:Number(selected.price), network:currentNet, bundle:selected.gb})});
+      const text = await r.text();
+      let d = {}; try{ d = JSON.parse(text); }catch(e){}
+      if(!r.ok) throw new Error(d.message || d.error || ('Failed - ' + r.status + ' ' + text.slice(0,100)));
+      msg.textContent = '✅ Order placed!'; btn.textContent = 'Done';
+      setTimeout(()=>{ closeService(); }, 1200);
+    }catch(e){ msg.textContent = '❌ ' + e.message; btn.disabled = false; btn.textContent = 'Pay & Deliver'; }
+  }
+  function navigateTo(page){
+    const pages = { dashboard:'dashboard.html', services:'services.html', wallet:'wallet.html', transactions:'transactions.html', profile:'profile.html', support:'https://wa.me/2330000000000' };
+    if(page === 'dashboard'){ closeService(); window.scrollTo({top:0, behavior:'smooth'}); return; }
+    if(page === 'notifications'){ alert("You have 1 new AMG notification."); return; }
+    if(pages[page]) window.location.href = pages[page];
+  }
+  function showNotifications(){ alert("You have 1 new AMG notification."); }
+  function logout(){
+    if(confirm("Are you sure you want to logout?")){
+      localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user');
+      window.location.href = "login.html";
+    }
+  }
 </script>
 </body>
 </html>
