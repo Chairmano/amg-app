@@ -30,5 +30,7 @@ app.use('/api/buy', buyRoute);
 app.use('/api/transactions', transactionsRoute);
 app.use('/api/profile', profileRoute);
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5000; 
+await initDB();
+
 app.listen(PORT, () => console.log(`✅ AMG Backend WORKING on http://localhost:${PORT}`));
