@@ -93,9 +93,6 @@
     .announcement-btn{margin-top:18px;width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-size:10px;font-weight:600}
     .whatsapp-button{position:fixed;right:22px;bottom:25px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#25D366;color:#fff;font-size:26px;z-index:500}
     .mobile-nav{display:none}
-    #serviceView{display:none}
-    .service-back{padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font-weight:600;margin-bottom:14px}
-    .service-frame{width:100%;min-height:70vh;border:none;border-radius:20px;background:transparent}
     body.light{background:linear-gradient(145deg,#f1f0ff,#e8e6ff,#f1f0ff);color:#1a1633}
     body.light .sidebar{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
     body.light .brand-info h2{color:#1a1633}
@@ -117,7 +114,6 @@
     body.light .mobile-nav{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.08)}
     body.light .mobile-nav-item{color:#8a86a8}
     body.light .mobile-nav-item.active{color:#7c3cff}
-    body.light .service-back{background:#fff;color:#1a1633;border-color:rgba(0,0,0,.08)}
     body.light .view-all{color:#7c3cff}
     .gh-flag{position:absolute;top:0;right:0;bottom:0;width:64%;z-index:1;pointer-events:none;overflow:hidden}
     .gh-flag svg{width:100%;height:100%;display:block;animation:ghWave 3.2s ease-in-out infinite alternate;transform-origin:right center}
@@ -210,10 +206,10 @@
 
     <div class="section-header"><h2>Place New Order</h2><button class="view-all" onclick="navigateTo('services')">View All <i class="fa-solid fa-arrow-right"></i></button></div>
     <section class="order-grid">
-      <div class="order-card" onclick="openService('data')"><div class="order-logo mtn">MTN</div><h3>MTN</h3><p>Data • Airtime</p></div>
-      <div class="order-card" onclick="openService('airtime')"><div class="order-logo at">AT</div><h3>ATigo</h3><p>Data • Airtime</p></div>
-      <div class="order-card" onclick="openService('data')"><div class="order-logo telecel">T</div><h3>Telecel</h3><p>Data • Airtime</p></div>
-      <div class="order-card" onclick="openService('checker')"><div class="order-logo checker">🎓</div><h3>Checkers</h3><p>WAEC / BECE</p></div>
+      <div class="order-card" onclick="openService('data','YELLO')"><div class="order-logo mtn">MTN</div><h3>MTN</h3><p>Data • Airtime</p></div>
+      <div class="order-card" onclick="openService('data','AT_PREMIUM')"><div class="order-logo at">AT</div><h3>ATigo</h3><p>Data • Airtime</p></div>
+      <div class="order-card" onclick="openService('data','TELECEL')"><div class="order-logo telecel">T</div><h3>Telecel</h3><p>Data • Airtime</p></div>
+      <div class="order-card" onclick="openService('checker','CHECKER')"><div class="order-logo checker">🎓</div><h3>Checkers</h3><p>WAEC / BECE</p></div>
     </section>
 
     <section class="daily-card">
@@ -250,12 +246,6 @@
         </div>
       </section>
     </div>
-    </div>
-
-    <div id="serviceView">
-      <button class="service-back" onclick="closeService()">← Back to Dashboard</button>
-      <h2 id="serviceTitle" style="margin-bottom:14px">Buy Data</h2>
-      <iframe id="serviceFrame" class="service-frame" src="about:blank"></iframe>
     </div>
   </main>
 </div>
@@ -389,27 +379,12 @@
   }
   function addMoney(){ window.location.href = 'wallet.html'; }
   function withdrawMoney(){ window.location.href = 'wallet.html'; }
-  function openService(service){
-    const map = { data:'data', airtime:'airtime', electricity:'electricity', checker:'checker', tv:'tv', mashup:'mashup' };
-    const titles = { data:'📶 Buy Data', airtime:'📞 Airtime', electricity:'⚡ Electricity', checker:'🎓 Exam Results', tv:'📺 TV', mashup:'📶 MashUp' };
-    const s = map[service] || 'data';
-    document.getElementById('mainDashboard').style.display='none';
-    document.getElementById('serviceView').style.display='block';
-    document.getElementById('serviceTitle').textContent = titles[service] || 'Service';
-    document.getElementById('serviceFrame').src = `quick-purchase.html?service=${s}&embed=1`;
-    window.scrollTo({top:0, behavior:'smooth'});
+  function openService(service, network){
+    window.location.href = `quick-purchase.html?service=${service || 'data'}&network=${network || 'YELLO'}`;
   }
-  function closeService(){
-    document.getElementById('serviceFrame').src = 'about:blank';
-    document.getElementById('serviceView').style.display='none';
-    document.getElementById('mainDashboard').style.display='block';
-    window.scrollTo({top:0, behavior:'smooth'});
-    loadWallet(); loadTransactions();
-  }
-  window.addEventListener('popstate', function(){ if(document.getElementById('serviceView').style.display==='block'){ closeService(); } });
   function navigateTo(page){
     const pages = { dashboard:'dashboard.html', services:'services.html', wallet:'wallet.html', transactions:'transactions.html', profile:'profile.html', support:'https://wa.me/2330000000000' };
-    if(page === 'dashboard'){ closeService(); window.scrollTo({top:0, behavior:'smooth'}); return; }
+    if(page === 'dashboard'){ window.scrollTo({top:0, behavior:'smooth'}); return; }
     if(page === 'notifications'){ alert("You have 1 new AMG notification."); return; }
     if(pages[page]) window.location.href = pages[page];
   }
