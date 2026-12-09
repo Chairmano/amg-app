@@ -70,6 +70,32 @@ export async function initDB() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked BOOLEAN DEFAULT false;`);
   await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'gratefulmansoor@gmail.com';`);
 
+  // === ADMIN V2 - Agents + Prices ===
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS agent_tier TEXT DEFAULT 'bronze';`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS total_sales NUMERIC DEFAULT 0;`);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS service_prices (
+      id TEXT PRIMARY KEY,
+      service TEXT NOT NULL,
+      bundle_name TEXT NOT NULL,
+      agent_price NUMERIC DEFAULT 0,
+      quick_price NUMERIC DEFAULT 0,
+      updated_at TIMESTAMPTZ DEFAULT NOW(),
+      UNIQUE(service, bundle_name)
+    );
+  `);
+
+  // Seed default prices if empty
+  await pool.query(`
+    INSERT INTO service_prices (id, service, bundle_name, agent_price, quick_price) VALUES
+    ('mtn-1gb','data','MTN 1GB', 4.50, 5.00),
+    ('mtn-5gb','data','MTN 5GB', 20.00, 22.50),
+    ('telecel-1gb','data','Telecel 1GB', 4.50, 5.00),
+    ('airtime-10','airtime','Airtime GH₵10', 10.00, 10.00)
+    ON CONFLICT (service, bundle_name) DO NOTHING;
+  `);
+
   console.log('✅ DB tables ready');
 }
 
