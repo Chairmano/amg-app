@@ -91,9 +91,10 @@
   <main class="main-content">
     <header class="topbar"><div class="page-title"><h1>Transactions</h1><p>View and manage all your AMG account activities.</p></div><div class="topbar-actions"><button class="icon-button" onclick="showNotification()"><i class="fa-regular fa-bell"></i></button><button class="profile-mini" onclick="goTo('profile.html')">KM</button></div></header>
     <section class="summary-grid">
-      <div class="summary-card"><div class="summary-top"><div class="summary-icon green"><i class="fa-solid fa-arrow-down"></i></div></div><div class="summary-label">Total Money In</div><h3 id="summaryIn">GH₵ 1,850.00</h3></div>
-      <div class="summary-card"><div class="summary-top"><div class="summary-icon purple"><i class="fa-solid fa-arrow-up"></i></div></div><div class="summary-label">Total Money Out</div><h3 id="summaryOut">GH₵ 1,600.00</h3></div>
-      <div class="summary-card"><div class="summary-top"><div class="summary-icon blue"><i class="fa-solid fa-receipt"></i></div></div><div class="summary-label">Total Transactions</div><h3 id="summaryCount">48</h3></div>
+      <!-- FIXED: was fake GH₵ 1,850 / 1,600 / 48. Now starts at 0 until real API loads -->
+      <div class="summary-card"><div class="summary-top"><div class="summary-icon green"><i class="fa-solid fa-arrow-down"></i></div></div><div class="summary-label">Total Money In</div><h3 id="summaryIn">GH₵ 0.00</h3></div>
+      <div class="summary-card"><div class="summary-top"><div class="summary-icon purple"><i class="fa-solid fa-arrow-up"></i></div></div><div class="summary-label">Total Money Out</div><h3 id="summaryOut">GH₵ 0.00</h3></div>
+      <div class="summary-card"><div class="summary-top"><div class="summary-icon blue"><i class="fa-solid fa-receipt"></i></div></div><div class="summary-label">Total Transactions</div><h3 id="summaryCount">0</h3></div>
     </section>
     <section class="transactions-card">
       <div class="transactions-header">
@@ -107,13 +108,10 @@
       </div>
       <div class="table-wrapper"><table class="transaction-table"><thead><tr><th>Service</th><th>Reference</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
         <tbody id="transactionBody">
-          <tr class="transaction-row" data-type="deposit" data-status="success" data-date="today"><td><div class="service-cell"><div class="service-icon deposit"><i class="fa-solid fa-arrow-down"></i></div><div class="service-name"><strong>Wallet Funding</strong><span>Mobile Money Deposit</span></div></div></td><td><span class="reference">AMG-WAL-928374</span></td><td>26 Jul 2026<br><span style="color:#77718f;font-size:7px;">10:42 AM</span></td><td><span class="amount positive">+GH₵ 100.00</span></td><td><span class="status success">Successful</span></td><td><button class="details-button" onclick="openDetails('Wallet Funding','Mobile Money Deposit','AMG-WAL-928374','26 Jul 2026, 10:42 AM','+GH₵ 100.00','Successful')"><i class="fa-solid fa-eye"></i></button></td></tr>
-          <tr class="transaction-row" data-type="data" data-status="success" data-date="today"><td><div class="service-cell"><div class="service-icon data"><i class="fa-solid fa-database"></i></div><div class="service-name"><strong>Data Bundle</strong><span>MTN • 5GB</span></div></div></td><td><span class="reference">AMG-DAT-827361</span></td><td>26 Jul 2026<br><span style="color:#77718f;font-size:7px;">09:15 AM</span></td><td><span class="amount negative">-GH₵ 20.00</span></td><td><span class="status success">Successful</span></td><td><button class="details-button" onclick="openDetails('Data Bundle','MTN • 5GB','AMG-DAT-827361','26 Jul 2026, 09:15 AM','-GH₵ 20.00','Successful')"><i class="fa-solid fa-eye"></i></button></td></tr>
-          <tr class="transaction-row" data-type="electricity" data-status="success" data-date="week"><td><div class="service-cell"><div class="service-icon electricity"><i class="fa-solid fa-bolt"></i></div><div class="service-name"><strong>Electricity Bill</strong><span>ECG • Prepaid</span></div></div></td><td><span class="reference">AMG-ECG-738291</span></td><td>25 Jul 2026<br><span style="color:#77718f;font-size:7px;">06:30 PM</span></td><td><span class="amount negative">-GH₵ 50.00</span></td><td><span class="status success">Successful</span></td><td><button class="details-button" onclick="openDetails('Electricity Bill','ECG • Prepaid','AMG-ECG-738291','25 Jul 2026, 06:30 PM','-GH₵ 50.00','Successful')"><i class="fa-solid fa-eye"></i></button></td></tr>
-          <tr class="transaction-row" data-type="airtime" data-status="pending" data-date="week"><td><div class="service-cell"><div class="service-icon airtime"><i class="fa-solid fa-phone"></i></div><div class="service-name"><strong>Airtime Purchase</strong><span>Telecel • GH₵ 10</span></div></div></td><td><span class="reference">AMG-AIR-627381</span></td><td>24 Jul 2026<br><span style="color:#77718f;font-size:7px;">02:18 PM</span></td><td><span class="amount negative">-GH₵ 10.00</span></td><td><span class="status pending">Pending</span></td><td><button class="details-button" onclick="openDetails('Airtime Purchase','Telecel • GH₵ 10','AMG-AIR-627381','24 Jul 2026, 02:18 PM','-GH₵ 10.00','Pending')"><i class="fa-solid fa-eye"></i></button></td></tr>
-          <tr class="transaction-row" data-type="results" data-status="success" data-date="week"><td><div class="service-cell"><div class="service-icon results"><i class="fa-solid fa-graduation-cap"></i></div><div class="service-name"><strong>Results Checker</strong><span>WAEC • PIN</span></div></div></td><td><span class="reference">AMG-RES-518293</span></td><td>23 Jul 2026<br><span style="color:#77718f;font-size:7px;">11:45 AM</span></td><td><span class="amount negative">-GH₵ 25.00</span></td><td><span class="status success">Successful</span></td><td><button class="details-button" onclick="openDetails('Results Checker','WAEC • PIN','AMG-RES-518293','23 Jul 2026, 11:45 AM','-GH₵ 25.00','Successful')"><i class="fa-solid fa-eye"></i></button></td></tr>
+          <!-- FIXED: fake hardcoded rows DELETED. JS fills this from real API. Empty = "No transactions yet" -->
+          <tr><td colspan="6" style="text-align:center;color:#9d98b8;padding:30px;">Loading transactions...</td></tr>
         </tbody></table></div>
-      <div class="pagination"><div class="pagination-info" id="resultCount">Showing 5 transactions</div><div class="pagination-buttons"><button class="page-button">‹</button><button class="page-button active">1</button><button class="page-button">2</button><button class="page-button">3</button><button class="page-button">›</button></div></div>
+      <div class="pagination"><div class="pagination-info" id="resultCount">Showing 0 transactions</div><div class="pagination-buttons"><button class="page-button">‹</button><button class="page-button active">1</button><button class="page-button">2</button><button class="page-button">3</button><button class="page-button">›</button></div></div>
     </section>
   </main>
 </div>
@@ -138,11 +136,19 @@
         document.getElementById('summaryOut').textContent = `GH₵ ${Number(data.summary.totalOut).toFixed(2)}`;
         document.getElementById('summaryCount').textContent = data.summary.count;
       }
-      if(data.transactions?.length) renderTransactions(data.transactions);
-    }catch(e){}
+      // FIXED: even if API returns 0 rows, we now show empty state, not fake rows
+      renderTransactions(data.transactions || []);
+    }catch(e){
+      document.getElementById('transactionBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#ff8ba0;padding:30px;">Failed to load transactions. Check internet and refresh.</td></tr>';
+    }
   }
   function renderTransactions(list){
     const tbody = document.getElementById('transactionBody');
+    if(!list.length){
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#9d98b8;padding:30px;">No transactions yet. Your real purchases will show here.</td></tr>';
+      updateCount(0);
+      return;
+    }
     const map = { deposit:['arrow-down','deposit'], data:['database','data'], airtime:['phone','airtime'], electricity:['bolt','electricity'], results:['graduation-cap','results'], checker:['graduation-cap','results'] };
     tbody.innerHTML = list.map(t=>{
       const [icon, cls] = map[t.type] || ['database','data'];
