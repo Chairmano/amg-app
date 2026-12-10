@@ -167,7 +167,6 @@
         const name = String(u.fullName || u.full_name || u.name || '').trim();
         if(mini && name) mini.textContent = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
       }
-      // This Month = sum of this month txns, calculated in loadTransactions
     }catch(e){}
   }
   async function loadTransactions(){
@@ -189,7 +188,7 @@
       document.getElementById('statMonth').textContent = `GH₵ ${monthTotal.toFixed(2)}`;
     }catch(e){}
   }
-  // After Paystack redirects back with ?reference= or ?trxref=, verify it
+  // After Paystack redirects back with ?reference=, verify it - FIXED: single GET /verify/:reference
   async function handlePaystackReturn(){
     const params = new URLSearchParams(location.search);
     const ref = params.get('reference') || params.get('trxref') || params.get('ref');
@@ -197,21 +196,15 @@
     const msg = document.getElementById('fundMsg');
     msg.style.color = '#ffd45c'; msg.textContent = 'Verifying payment ' + ref + '...';
     try{
-      // Try verify endpoints - backend may use either name
-      let r = await fetch(`${API_BASE}/paystack/verify?reference=${encodeURIComponent(ref)}`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
-      let d = {}; try{ d = await r.json(); }catch(e){}
-      if(!r.ok){
-        r = await fetch(`${API_BASE}/paystack/verify`, { method:'POST', headers:{ 'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('amg_token') }, body: JSON.stringify({ reference: ref }) });
-        try{ d = await r.json(); }catch(e){}
-      }
-      if(r.ok && (d.success !== false)){
-        msg.style.color = '#20e89b'; msg.textContent = '✅ Top-up successful! Balance updated.';
+      const r = await fetch(`${API_BASE}/paystack/verify/${encodeURIComponent(ref)}`);
+      const d = await r.json().catch(()=>({}));
+      if(r.ok && d.success){
+        msg.style.color = '#20e89b'; msg.textContent = '✅ Top-up successful! ' + (d.message || '');
         await loadWalletData(); await loadTransactions();
       } else {
         msg.style.color = '#ffb3c2'; msg.textContent = 'Payment not confirmed yet: ' + (d.message || d.error || 'Check transactions in a minute.');
       }
     }catch(e){ msg.textContent = 'Could not verify payment. If money left your MoMo, check Transactions in a minute.'; }
-    // Clean URL
     try{ history.replaceState({}, '', location.pathname); }catch(e){}
   }
   function goTo(p){ window.location.href = p; }
@@ -224,6 +217,7 @@
   function selectAmount(a, btn){ document.querySelectorAll(".amount-btn").forEach(b=>b.classList.remove("selected")); if(btn) btn.classList.add("selected"); document.getElementById("customAmount").value = a; }
   function customAmountChanged(){ document.querySelectorAll(".amount-btn").forEach(b=>b.classList.remove("selected")); }
   function selectMethod(m, el){ selectedMethod = m; document.querySelectorAll('.payment-method').forEach(x=>x.classList.remove('selected')); el.classList.add('selected'); }
+  // FIXED fundWallet - SAME clean shape as quick-purchase (which works)
   async function fundWallet(){
     const msg = document.getElementById('fundMsg');
     const btn = document.getElementById('fundBtn');
@@ -233,24 +227,27 @@
     btn.disabled = true; btn.textContent = 'Opening Paystack...'; msg.style.color = '#ffd45c'; msg.textContent = 'Opening secure payment...';
     try{
       const user = getUser() || {};
-      // Primary payload - matches quick-purchase /paystack/initialize shape
-      const payloads = [
-        { amount, email: user.email || '', phone: user.phone || '', purpose:'wallet-topup', method:selectedMethod, service:'wallet-topup', network:'WALLET', callback_url: location.origin + location.pathname },
-        { amount: amount * 100, email: user.email || '', purpose:'wallet-topup' }
-      ];
-      let data = null, lastErr = '';
-      for(const p of payloads){
-        try{
-          const res = await fetch(`${API_BASE}/paystack/initialize`, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+localStorage.getItem('amg_token') }, body: JSON.stringify(p) });
-          const txt = await res.text(); try{ data = JSON.parse(txt); }catch(e){ data = {}; }
-          if(res.ok && data.authorization_url){ window.location.href = data.authorization_url; return; }
-          lastErr = data.error || data.message || ('Backend ' + res.status);
-          // If first shape failed because of amount format, try second; otherwise stop
-          if(res.status !== 400) break;
-        }catch(e){ lastErr = e.message; }
-      }
-      msg.style.color = '#ffb3c2'; msg.textContent = '❌ ' + (lastErr || 'Could not start payment. Try again.');
-    }catch(e){ msg.textContent = '❌ Could not reach backend. Is backend running?'; }
+      // SINGLE payload - NO second try with amount*100, NO callback_url override
+      const res = await fetch(`${API_BASE}/paystack/initialize`, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+localStorage.getItem('amg_token') },
+        body: JSON.stringify({
+          amount: amount,
+          amountGHS: amount,
+          email: user.email || 'customer@amg.com',
+          phone: user.phone || '',
+          service: 'wallet',
+          purpose: 'wallet',
+          network: '',
+          bundle: {}
+        })
+      });
+      const data = await res.json().catch(()=>({}));
+      // Accept both shapes
+      const url = data.authorization_url || data.data?.authorization_url;
+      if(url){ window.location.href = url; return; }
+      msg.style.color = '#ffb3c2'; msg.textContent = '❌ ' + (data.error || data.message || ('Backend ' + res.status));
+    }catch(e){ msg.style.color = '#ffb3c2'; msg.textContent = '❌ Could not reach backend. Is backend running?'; }
     btn.disabled = false; btn.textContent = 'Continue to Payment →';
   }
   async function withdrawWallet(){
