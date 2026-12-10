@@ -1,5 +1,5 @@
-// backend/routes/wallet.js
-// ONLY job: get wallet balance, withdraw to MoMo
+// backend/routes/wallet.js - FIXED - /credit DELETED (free-money hole closed)
+// ONLY job: get wallet balance, withdraw to MoMo (as pending request)
 import express from 'express';
 import { authRequired } from '../lib/auth.js';
 import { query, initDB } from '../lib/db.js';
@@ -19,7 +19,6 @@ router.get('/me', authRequired, async (req, res) => {
   if (!user) {
     return res.status(401).json({ error: 'User not found' });
   }
-
   res.json({
     balance: Number(user.balance || 0),
     totalDeposits: Number(user.total_deposits || 0),
@@ -29,6 +28,9 @@ router.get('/me', authRequired, async (req, res) => {
 });
 
 // POST /api/wallet/withdraw
+// Creates a PENDING request. Does NOT deduct balance.
+// Old code deducted balance instantly but never sent MoMo - money disappeared.
+// Now: admin pays MoMo manually, then deducts. Balance stays safe until paid.
 router.post('/withdraw', authRequired, async (req, res) => {
   const { amount, phone } = req.body;
   const numAmount = Number(amount);
@@ -50,14 +52,7 @@ router.post('/withdraw', authRequired, async (req, res) => {
   }
 
   try {
-    const newBalance = Number(user.balance) - numAmount;
-    const newSpent = Number(user.total_spent || 0) + numAmount;
-
-    await query(
-      'UPDATE users SET balance = $1, total_spent = $2 WHERE id = $3',
-      [newBalance, newSpent, user.id]
-    );
-
+    // NO balance deduction here on purpose - see comment above
     await query(
       `INSERT INTO transactions (id, user_id, type, title, subtitle, reference, amount, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -75,8 +70,8 @@ router.post('/withdraw', authRequired, async (req, res) => {
 
     res.json({
       success: true,
-      message: `Withdrawal of GH₵ ${numAmount.toFixed(2)} to ${phone} requested.`,
-      balance: newBalance,
+      message: `Withdrawal of GH₵ ${numAmount.toFixed(2)} to ${phone} requested. Admin will send MoMo shortly.`,
+      balance: Number(user.balance),
     });
   } catch (e) {
     console.error('Withdraw error:', e.message);
@@ -84,62 +79,10 @@ router.post('/withdraw', authRequired, async (req, res) => {
   }
 });
 
-// POST /api/wallet/credit
-// ONLY used by paystack after a successful payment
-// Not used by frontend directly
-router.post('/credit', async (req, res) => {
-  await initDB();
-
-  const { userId, email, amount, reference } = req.body;
-  const numAmount = Number(amount) || 0;
-
-  if (numAmount <= 0) {
-    return res.status(400).json({ error: 'Invalid amount' });
-  }
-
-  try {
-    let user = null;
-
-    if (email) {
-      const r = await query('SELECT * FROM users WHERE email = $1', [String(email).toLowerCase()]);
-      if (r.rows.length > 0) user = r.rows[0];
-    }
-    if (!user && userId) {
-      const r = await query('SELECT * FROM users WHERE id = $1', [userId]);
-      if (r.rows.length > 0) user = r.rows[0];
-    }
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    const newBalance = Number(user.balance) + numAmount;
-    const newDeposits = Number(user.total_deposits || 0) + numAmount;
-
-    await query(
-      'UPDATE users SET balance = $1, total_deposits = $2 WHERE id = $3',
-      [newBalance, newDeposits, user.id]
-    );
-
-    await query(
-      `INSERT INTO transactions (id, user_id, type, title, subtitle, reference, amount, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [
-        `txn-${Date.now()}`,
-        user.id,
-        'deposit',
-        'Wallet Funding',
-        'Mobile Money Deposit',
-        reference || `AMG-WAL-${String(Date.now()).slice(-6)}`,
-        numAmount,
-        'success',
-      ]
-    );
-
-    res.json({ success: true, balance: newBalance });
-  } catch (e) {
-    console.error('Credit error:', e.message);
-    res.status(500).json({ error: 'Credit failed' });
-  }
-});
+// POST /api/wallet/credit - DELETED ON PURPOSE
+// Old code had NO auth - anyone could call { email, amount: 10000 }
+// and give themselves free money with no payment.
+// Wallet is now ONLY credited via Paystack verify in routes/paystack.js
+// Do NOT add this endpoint back.
 
 export default router;
