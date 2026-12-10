@@ -1,20 +1,29 @@
+
 // backend/routes/auth.js
 // Jobs: register, login, me, logout
 
 import express from 'express';
-import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { query } from '../lib/db.js';
-import { authRequired, signToken } from '../lib/auth.js';
+import {
+  authRequired,
+  signToken,
+  hashPassword,
+  checkPassword,
+  isLegacyScryptHash,
+} from '../lib/auth.js';
 
 const router = express.Router();
 
 function normalizePhone(raw) {
   if (!raw) return '';
+
   let p = String(raw).trim().replace(/[\s-]/g, '');
+
   if (p.startsWith('+233')) return p;
   if (p.startsWith('233')) return '+' + p;
   if (p.startsWith('0')) return '+233' + p.slice(1);
+
   return p;
 }
 
@@ -49,7 +58,7 @@ function setAuthCookie(res, token) {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'none',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
 }
@@ -57,6 +66,7 @@ function setAuthCookie(res, token) {
 // --------------------------------------------------
 // REGISTER
 // --------------------------------------------------
+
 router.post('/register', async (req, res) => {
   try {
     const { fullName, full_name, email, phone, password } = req.body || {};
@@ -66,23 +76,40 @@ router.post('/register', async (req, res) => {
     const cleanPhone = normalizePhone(phone);
 
     if (name.length < 2) {
-      return res.status(400).json({ success: false, message: 'Enter your full name.' });
-    }
-    if (!isValidEmail(cleanEmail)) {
-      return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
-    }
-    if (!isValidPhone(cleanPhone)) {
-      return res.status(400).json({ success: false, message: 'Enter a valid Ghana phone number (e.g. 0551234567).' });
-    }
-    if (!password || String(password).length < 8) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Enter your full name.',
+      });
     }
 
-    // One generic message - don't tell attacker if email OR phone exists
+    if (!isValidEmail(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Enter a valid email address.',
+      });
+    }
+
+    if (!isValidPhone(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Enter a valid Ghana phone number.',
+      });
+    }
+
+    if (!password || String(password).length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters.',
+      });
+    }
+
     const existing = await query(
-      `SELECT id FROM users WHERE LOWER(email) = $1 OR phone = $2 LIMIT 1`,
+      `SELECT id FROM users
+       WHERE LOWER(email) = $1 OR phone = $2
+       LIMIT 1`,
       [cleanEmail, cleanPhone]
     );
+
     if (existing.rows.length) {
       return res.status(400).json({
         success: false,
@@ -90,19 +117,28 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    const hashed = await bcrypt.hash(String(password), 12);
+    const hashed = await hashPassword(password);
+
     const id = crypto.randomUUID();
-    const amgId = 'AMG' + String(Date.now()).slice(-6) + Math.floor(100 + Math.random() * 900);
+
+    const amgId =
+      'AMG' +
+      String(Date.now()).slice(-6) +
+      Math.floor(100 + Math.random() * 900);
 
     const result = await query(
-      `INSERT INTO users (id, full_name, email, phone, password, amg_id, balance, total_deposits, total_spent, role)
+      `INSERT INTO users
+       (id, full_name, email, phone, password, amg_id,
+        balance, total_deposits, total_spent, role)
        VALUES ($1, $2, $3, $4, $5, $6, 0, 0, 0, 'user')
-       RETURNING id, full_name, email, phone, amg_id, balance, total_deposits, total_spent, role, blocked, agent_tier`,
+       RETURNING id, full_name, email, phone, amg_id,
+       balance, total_deposits, total_spent, role, blocked, agent_tier`,
       [id, name, cleanEmail, cleanPhone, hashed, amgId]
     );
 
     const user = result.rows[0];
     const token = signToken(user);
+
     setAuthCookie(res, token);
 
     return res.status(201).json({
@@ -113,53 +149,111 @@ router.post('/register', async (req, res) => {
     });
   } catch (error) {
     console.error('Register error:', error);
-    // Unique violation race - two registers at same time
+
     if (error.code === '23505') {
       return res.status(400).json({
         success: false,
         message: 'An account with these details already exists. Try logging in.',
       });
     }
-    return res.status(500).json({ success: false, message: 'Registration failed. Please try again.' });
+
+    return res.status(500).json({
+      success: false,
+      message: 'Registration failed. Please try again.',
+    });
   }
 });
 
 // --------------------------------------------------
 // LOGIN
 // --------------------------------------------------
+
 router.post('/login', async (req, res) => {
   try {
     const { email, phone, password } = req.body || {};
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    const cleanPhone = phone ? normalizePhone(phone) : '';
 
-    if ((!cleanEmail && !cleanPhone) || !password) {
-      return res.status(400).json({ success: false, message: 'Enter your email/phone and password.' });
+    const suppliedEmail = String(email || '').trim().toLowerCase();
+    const suppliedPhone = String(phone || '').trim();
+
+    if (!password || (!suppliedEmail && !suppliedPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Enter your email/phone and password.',
+      });
     }
 
-    const result = await query(
-      `SELECT id, full_name, email, phone, password, amg_id, balance, total_deposits, total_spent, role, blocked, agent_tier
-       FROM users WHERE LOWER(email) = $1 OR phone = $2 LIMIT 1`,
-      [cleanEmail || '__none__', cleanPhone || '__none__']
-    );
+    // If the email field contains an email, search ONLY by email.
+    // If it contains a phone number, normalize and search by phone.
+    // This prevents a shared phone number selecting the wrong account.
+    let result;
+
+    if (suppliedEmail.includes('@')) {
+      result = await query(
+        `SELECT id, full_name, email, phone, password, amg_id,
+         balance, total_deposits, total_spent, role, blocked, agent_tier
+         FROM users
+         WHERE LOWER(email) = $1
+         LIMIT 1`,
+        [suppliedEmail]
+      );
+    } else {
+      const loginPhone = normalizePhone(suppliedEmail || suppliedPhone);
+
+      if (!isValidPhone(loginPhone)) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email/phone or password.',
+        });
+      }
+
+      result = await query(
+        `SELECT id, full_name, email, phone, password, amg_id,
+         balance, total_deposits, total_spent, role, blocked, agent_tier
+         FROM users
+         WHERE phone = $1
+         LIMIT 1`,
+        [loginPhone]
+      );
+    }
 
     if (!result.rows.length) {
-      // Same message as wrong password - don't reveal user exists
-      return res.status(401).json({ success: false, message: 'Invalid email/phone or password.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email/phone or password.',
+      });
     }
 
     const user = result.rows[0];
 
     if (user.blocked) {
-      return res.status(403).json({ success: false, message: 'This account has been blocked. Contact support.' });
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been blocked. Contact support.',
+      });
     }
 
-    const match = await bcrypt.compare(String(password), user.password);
+    const match = await checkPassword(password, user.password);
+
     if (!match) {
-      return res.status(401).json({ success: false, message: 'Invalid email/phone or password.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email/phone or password.',
+      });
+    }
+
+    // Upgrade old scrypt password to bcrypt after successful login.
+    // Account ID, role, balance and other records remain unchanged.
+    if (isLegacyScryptHash(user.password)) {
+      const upgradedHash = await hashPassword(password);
+
+      await query(
+        `UPDATE users SET password = $1 WHERE id = $2`,
+        [upgradedHash, user.id]
+      );
     }
 
     const token = signToken(user);
+
     setAuthCookie(res, token);
 
     return res.json({
@@ -170,24 +264,36 @@ router.post('/login', async (req, res) => {
     });
   } catch (error) {
     console.error('Login error:', error);
-    return res.status(500).json({ success: false, message: 'Login failed. Please try again.' });
+
+    return res.status(500).json({
+      success: false,
+      message: 'Login failed. Please try again.',
+    });
   }
 });
 
 // --------------------------------------------------
-// ME - current user
+// ME
 // --------------------------------------------------
+
 router.get('/me', authRequired, async (req, res) => {
-  // req.user already comes from DB in authRequired - no extra query needed
-  return res.json({ success: true, user: publicUser(req.user) });
+  return res.json({
+    success: true,
+    user: publicUser(req.user),
+  });
 });
 
 // --------------------------------------------------
 // LOGOUT
 // --------------------------------------------------
+
 router.post('/logout', (req, res) => {
   res.clearCookie('token', { path: '/' });
-  return res.json({ success: true, message: 'Logged out.' });
+
+  return res.json({
+    success: true,
+    message: 'Logged out.',
+  });
 });
 
 export default router;
