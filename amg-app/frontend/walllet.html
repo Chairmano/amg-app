@@ -149,26 +149,59 @@
   function getUser(){
     try{ return JSON.parse(localStorage.getItem('amg_user') || 'null'); }catch(e){ return null; }
   }
-  async function loadWalletData(){
-    try{
-      const res = await fetch(`${API_BASE}/wallet/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
-      const data = await res.json();
-      if(data.balance !== undefined){
-        currentBalance = Number(data.balance);
-        document.getElementById('walletBalance').textContent = `GH₵ ${currentBalance.toFixed(2)}`;
-      }
-      if(data.totalDeposits !== undefined) document.getElementById('statDeposits').textContent = `GH₵ ${Number(data.totalDeposits).toFixed(2)}`;
-      if(data.totalSpent !== undefined) document.getElementById('statSpent').textContent = `GH₵ ${Number(data.totalSpent).toFixed(2)}`;
-      const u = getUser();
-      if(u){
-        const el = document.getElementById('walletNumber');
-        if(el) el.textContent = `AMG Wallet • ${u.amgId || u.id || ''}`;
-        const mini = document.querySelector('.profile-mini');
-        const name = String(u.fullName || u.full_name || u.name || '').trim();
-        if(mini && name) mini.textContent = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
-      }
-    }catch(e){}
+  
+async function loadWalletData(){
+  const token = localStorage.getItem('amg_token');
+
+  if(!token){
+    window.location.href = 'login.html';
+    return;
   }
+
+  try{
+    const res = await fetch(`${API_BASE}/wallet/balance`, {
+      headers:{
+        'Authorization':'Bearer ' + token
+      }
+    });
+
+    const data = await res.json().catch(()=>({}));
+
+    if(!res.ok){
+      throw new Error(data.message || 'Could not load wallet.');
+    }
+
+    currentBalance = Number(data.balance || 0);
+
+    document.getElementById('walletBalance').textContent =
+      `GH₵ ${currentBalance.toFixed(2)}`;
+
+    document.getElementById('statDeposits').textContent =
+      `GH₵ ${Number(data.totalDeposits || 0).toFixed(2)}`;
+
+    document.getElementById('statSpent').textContent =
+      `GH₵ ${Number(data.totalSpent || 0).toFixed(2)}`;
+
+    const u = getUser();
+
+    if(u){
+      document.getElementById('walletNumber').textContent =
+        `AMG Wallet • ${u.amgId || u.id || ''}`;
+
+      const mini = document.querySelector('.profile-mini');
+      const name = String(u.fullName || u.full_name || u.name || '').trim();
+
+      if(mini && name){
+        mini.textContent = name.split(' ')
+          .map(w=>w[0]).join('').slice(0,2).toUpperCase();
+      }
+    }
+  }catch(e){
+    console.error('Wallet loading error:', e);
+    document.getElementById('walletBalance').textContent = 'Unable to load';
+  }
+}
+
   async function loadTransactions(){
     try{
       const res = await fetch(`${API_BASE}/transactions/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
@@ -218,38 +251,62 @@
   function customAmountChanged(){ document.querySelectorAll(".amount-btn").forEach(b=>b.classList.remove("selected")); }
   function selectMethod(m, el){ selectedMethod = m; document.querySelectorAll('.payment-method').forEach(x=>x.classList.remove('selected')); el.classList.add('selected'); }
   // FIXED fundWallet - SAME clean shape as quick-purchase (which works)
-  async function fundWallet(){
-    const msg = document.getElementById('fundMsg');
-    const btn = document.getElementById('fundBtn');
-    const amount = Number(document.getElementById("customAmount").value);
-    if(!amount || amount < 1){ msg.textContent = 'Enter amount — minimum GH₵ 1.00'; return; }
-    if(!localStorage.getItem('amg_token')){ msg.textContent = 'Login again to top up.'; window.location.href='login.html'; return; }
-    btn.disabled = true; btn.textContent = 'Opening Paystack...'; msg.style.color = '#ffd45c'; msg.textContent = 'Opening secure payment...';
-    try{
-      const user = getUser() || {};
-      // SINGLE payload - NO second try with amount*100, NO callback_url override
-      const res = await fetch(`${API_BASE}/paystack/initialize`, {
-        method:'POST',
-        headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+localStorage.getItem('amg_token') },
-        body: JSON.stringify({
-          amount: amount,
-          amountGHS: amount,
-          email: user.email || 'customer@amg.com',
-          phone: user.phone || '',
-          service: 'wallet',
-          purpose: 'wallet',
-          network: '',
-          bundle: {}
-        })
-      });
-      const data = await res.json().catch(()=>({}));
-      // Accept both shapes
-      const url = data.authorization_url || data.data?.authorization_url;
-      if(url){ window.location.href = url; return; }
-      msg.style.color = '#ffb3c2'; msg.textContent = '❌ ' + (data.error || data.message || ('Backend ' + res.status));
-    }catch(e){ msg.style.color = '#ffb3c2'; msg.textContent = '❌ Could not reach backend. Is backend running?'; }
-    btn.disabled = false; btn.textContent = 'Continue to Payment →';
+  
+async function fundWallet(){
+  const msg = document.getElementById('fundMsg');
+  const btn = document.getElementById('fundBtn');
+  const amount = Number(document.getElementById('customAmount').value);
+  const token = localStorage.getItem('amg_token');
+
+  if(!amount || amount < 1){
+    msg.textContent = 'Enter amount — minimum GH₵ 1.00';
+    return;
   }
+
+  if(!token){
+    msg.textContent = 'Please login again to top up.';
+    window.location.href = 'login.html';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Opening Paystack...';
+  msg.style.color = '#ffd45c';
+  msg.textContent = 'Opening secure payment...';
+
+  try{
+    const res = await fetch(`${API_BASE}/wallet/topup`, {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + token
+      },
+      body: JSON.stringify({ amount })
+    });
+
+    const data = await res.json().catch(()=>({}));
+
+    if(!res.ok){
+      throw new Error(data.message || 'Could not initialize payment.');
+    }
+
+    if(data.authorization_url){
+      window.location.href = data.authorization_url;
+      return;
+    }
+
+    throw new Error('Payment link was not returned by the server.');
+
+  }catch(e){
+    console.error('Funding error:', e);
+    msg.style.color = '#ffb3c2';
+    msg.textContent = '❌ ' + e.message;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Continue to Payment →';
+}
+
   async function withdrawWallet(){
     const msg = document.getElementById('withdrawMsg');
     const btn = document.getElementById('withdrawBtn');
