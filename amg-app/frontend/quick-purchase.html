@@ -89,7 +89,6 @@
   </main>
   <script>
     const API_BASE = 'https://amg-app-1.onrender.com/api';
-    // PUBLIC PRICES - Checkers now 23 each, same as Dashboard
     const PRICES = {
       data: {
         YELLO: { "1":5.50,"2":10.80,"3":15.50,"4":20.50,"5":25.00,"6":29.50,"8":39.00,"10":48.00,"15":70.00,"20":93.00,"25":112.00,"30":137.00,"40":184.00,"50":230.00 },
@@ -226,10 +225,29 @@
         else if(selectedService==='mashup') bundleObj = { title: selectedBundle.label, price };
         else if(selectedService==='airtime') bundleObj = { airtimeAmount: selectedBundle.label.replace('Airtime ','').replace('GB',''), price };
         else bundleObj = { capacity: selectedBundle.label.replace('GB',''), price };
-        const res = await fetch(`${API_BASE}/paystack/initialize`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,bundle:bundleObj,service:selectedService,network:currentNet})});
+        // FIXED: old code sent NO amount / NO email -> backend returned 400 "Enter a valid amount"
+        // FIXED: also send service + network + purpose so backend routes to verify.html correctly
+        let userEmail = 'customer@amg.com';
+        try{ const u = JSON.parse(localStorage.getItem('amg_user') || '{}'); if(u.email) userEmail = u.email; }catch(e){}
+        const res = await fetch(`${API_BASE}/paystack/initialize`,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            amount: Number(price),
+            amountGHS: Number(price),
+            email: userEmail,
+            phone,
+            bundle: bundleObj,
+            service: selectedService,
+            purpose: selectedService,
+            network: currentNet
+          })
+        });
         const data = await res.json();
-        if(data.authorization_url){ window.location.href=data.authorization_url; return; }
-        statusMsg.textContent=data.error||'Could not start payment.';
+        // FIXED: accept both shapes - top-level AND data.data - old code only checked one
+        const url = data.authorization_url || data.data?.authorization_url;
+        if(url){ window.location.href = url; return; }
+        statusMsg.textContent = data.error || 'Could not start payment.';
       }catch(e){ statusMsg.textContent='Could not reach backend. Is backend running?'; }
       finally{ btn.disabled=false; }
     }
