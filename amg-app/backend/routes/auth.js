@@ -1,133 +1,193 @@
 // backend/routes/auth.js
-// ONLY job: register, login, get current user
+// Jobs: register, login, me, logout
+
 import express from 'express';
-import { hashPassword, checkPassword, makeToken, safeUser, authRequired } from '../lib/auth.js';
-import { query, initDB } from '../lib/db.js';
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import { query } from '../lib/db.js';
+import { authRequired, signToken } from '../lib/auth.js';
 
 const router = express.Router();
 
-// Map one DB row -> clean user object
-function mapUser(row) {
-  if (!row) return null;
+function normalizePhone(raw) {
+  if (!raw) return '';
+  let p = String(raw).trim().replace(/[\s-]/g, '');
+  if (p.startsWith('+233')) return p;
+  if (p.startsWith('233')) return '+' + p;
+  if (p.startsWith('0')) return '+233' + p.slice(1);
+  return p;
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function isValidPhone(phone) {
+  return /^\+233\d{9}$/.test(phone);
+}
+
+function publicUser(user) {
   return {
-    id: row.id,
-    fullName: row.full_name,
-    email: row.email,
-    phone: row.phone,
-    amgId: row.amg_id,
-    balance: Number(row.balance || 0),
-    totalDeposits: Number(row.total_deposits || 0),
-    totalSpent: Number(row.total_spent || 0),
-    createdAt: row.created_at,
+    id: user.id,
+    fullName: user.full_name,
+    full_name: user.full_name,
+    email: user.email,
+    phone: user.phone,
+    amgId: user.amg_id,
+    amg_id: user.amg_id,
+    balance: Number(user.balance || 0),
+    totalDeposits: Number(user.total_deposits || 0),
+    totalSpent: Number(user.total_spent || 0),
+    role: user.role || 'user',
+    blocked: !!user.blocked,
+    agentTier: user.agent_tier || 'bronze',
   };
 }
 
-// POST /api/auth/register
+function setAuthCookie(res, token) {
+  res.cookie('token', token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'none',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    path: '/',
+  });
+}
+
+// --------------------------------------------------
+// REGISTER
+// --------------------------------------------------
 router.post('/register', async (req, res) => {
-  await initDB();
-
-  const { fullName, email, phone, password } = req.body;
-
-  if (!fullName || !email || !phone || !password) {
-    return res.status(400).json({ error: 'All fields are required' });
-  }
-  if (password.length < 6) {
-    return res.status(400).json({ error: 'Password must be at least 6 characters' });
-  }
-
-  const emailKey = String(email).toLowerCase().trim();
-
   try {
-    const existing = await query('SELECT id FROM users WHERE email = $1', [emailKey]);
-    if (existing.rows.length > 0) {
-      return res.status(400).json({ error: 'Email already registered. Please login.' });
+    const { fullName, full_name, email, phone, password } = req.body || {};
+
+    const name = String(fullName || full_name || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = normalizePhone(phone);
+
+    if (name.length < 2) {
+      return res.status(400).json({ success: false, message: 'Enter your full name.' });
+    }
+    if (!isValidEmail(cleanEmail)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    }
+    if (!isValidPhone(cleanPhone)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid Ghana phone number (e.g. 0551234567).' });
+    }
+    if (!password || String(password).length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters.' });
     }
 
-    const id = `user-${Date.now()}`;
-    const amgId = `AMG2026${String(Date.now()).slice(-5)}`;
-    const hashed = hashPassword(password);
+    // One generic message - don't tell attacker if email OR phone exists
+    const existing = await query(
+      `SELECT id FROM users WHERE LOWER(email) = $1 OR phone = $2 LIMIT 1`,
+      [cleanEmail, cleanPhone]
+    );
+    if (existing.rows.length) {
+      return res.status(400).json({
+        success: false,
+        message: 'An account with these details already exists. Try logging in.',
+      });
+    }
+
+    const hashed = await bcrypt.hash(String(password), 12);
+    const id = crypto.randomUUID();
+    const amgId = 'AMG' + String(Date.now()).slice(-6) + Math.floor(100 + Math.random() * 900);
 
     const result = await query(
-      `INSERT INTO users (id, full_name, email, phone, password, amg_id, balance)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING *`,
-      [id, fullName.trim(), emailKey, String(phone).trim(), hashed, amgId, 0]
+      `INSERT INTO users (id, full_name, email, phone, password, amg_id, balance, total_deposits, total_spent, role)
+       VALUES ($1, $2, $3, $4, $5, $6, 0, 0, 0, 'user')
+       RETURNING id, full_name, email, phone, amg_id, balance, total_deposits, total_spent, role, blocked, agent_tier`,
+      [id, name, cleanEmail, cleanPhone, hashed, amgId]
     );
 
-    const user = mapUser(result.rows[0]);
-    const token = makeToken(user);
+    const user = result.rows[0];
+    const token = signToken(user);
+    setAuthCookie(res, token);
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
-      message: 'Account created',
+      message: 'Account created successfully.',
       token,
-      user: safeUser(user),
+      user: publicUser(user),
     });
-  } catch (e) {
-    console.error('Register error:', e.message);
-    res.status(500).json({ error: 'Register failed. Try again.' });
+  } catch (error) {
+    console.error('Register error:', error);
+    // Unique violation race - two registers at same time
+    if (error.code === '23505') {
+      return res.status(400).json({
+        success: false,
+        message: 'An account with these details already exists. Try logging in.',
+      });
+    }
+    return res.status(500).json({ success: false, message: 'Registration failed. Please try again.' });
   }
 });
 
-// POST /api/auth/login
+// --------------------------------------------------
+// LOGIN
+// --------------------------------------------------
 router.post('/login', async (req, res) => {
-  await initDB();
-
-  const { email, password } = req.body;
-
-  if (!email || !password) {
-    return res.status(400).json({ error: 'Email and password are required' });
-  }
-
-  const emailKey = String(email).toLowerCase().trim();
-
   try {
-    const result = await query('SELECT * FROM users WHERE email = $1', [emailKey]);
+    const { email, phone, password } = req.body || {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = phone ? normalizePhone(phone) : '';
 
-    if (result.rows.length === 0) {
-      return res.status(401).json({ error: 'No account found with this email. Please register.' });
+    if ((!cleanEmail && !cleanPhone) || !password) {
+      return res.status(400).json({ success: false, message: 'Enter your email/phone and password.' });
     }
 
-    const row = result.rows[0];
+    const result = await query(
+      `SELECT id, full_name, email, phone, password, amg_id, balance, total_deposits, total_spent, role, blocked, agent_tier
+       FROM users WHERE LOWER(email) = $1 OR phone = $2 LIMIT 1`,
+      [cleanEmail || '__none__', cleanPhone || '__none__']
+    );
 
-    if (!checkPassword(password, row.password)) {
-      return res.status(401).json({ error: 'Wrong password. Try again.' });
+    if (!result.rows.length) {
+      // Same message as wrong password - don't reveal user exists
+      return res.status(401).json({ success: false, message: 'Invalid email/phone or password.' });
     }
 
-    const user = mapUser(row);
-    const token = makeToken(user);
+    const user = result.rows[0];
 
-    res.json({
+    if (user.blocked) {
+      return res.status(403).json({ success: false, message: 'This account has been blocked. Contact support.' });
+    }
+
+    const match = await bcrypt.compare(String(password), user.password);
+    if (!match) {
+      return res.status(401).json({ success: false, message: 'Invalid email/phone or password.' });
+    }
+
+    const token = signToken(user);
+    setAuthCookie(res, token);
+
+    return res.json({
       success: true,
-      message: 'Login successful',
+      message: 'Login successful.',
       token,
-      user: safeUser(user),
+      user: publicUser(user),
     });
-  } catch (e) {
-    console.error('Login error:', e.message);
-    res.status(500).json({ error: 'Login failed. Try again.' });
+  } catch (error) {
+    console.error('Login error:', error);
+    return res.status(500).json({ success: false, message: 'Login failed. Please try again.' });
   }
 });
 
-// GET /api/auth/me
+// --------------------------------------------------
+// ME - current user
+// --------------------------------------------------
 router.get('/me', authRequired, async (req, res) => {
-  await initDB();
+  // req.user already comes from DB in authRequired - no extra query needed
+  return res.json({ success: true, user: publicUser(req.user) });
+});
 
-  try {
-    const result = await query('SELECT * FROM users WHERE id = $1', [req.user.id]);
-
-    if (result.rows.length === 0) {
-      return res.status(401).json({ error: 'User not found. Please login again.' });
-    }
-
-    res.json({
-      success: true,
-      user: safeUser(mapUser(result.rows[0])),
-    });
-  } catch (e) {
-    console.error('Me error:', e.message);
-    res.status(500).json({ error: 'Failed to load user' });
-  }
+// --------------------------------------------------
+// LOGOUT
+// --------------------------------------------------
+router.post('/logout', (req, res) => {
+  res.clearCookie('token', { path: '/' });
+  return res.json({ success: true, message: 'Logged out.' });
 });
 
 export default router;
