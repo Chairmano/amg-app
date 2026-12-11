@@ -6,58 +6,354 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Profile | AMG</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#080d18;--panel:#111a2b;--panel2:#172238;--text:#f4f7ff;--muted:#9ba9c0;--line:#26344d;--accent:#eab308;--input:#0b1424;--success:#22c55e;--danger:#ef4444}
-body.light{--bg:#f3f6fb;--panel:#fff;--panel2:#edf2f9;--text:#172033;--muted:#68758b;--line:#dce3ee;--input:#f8fafd}
-body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px 15px}
+
+:root{
+  --bg:#080d18;
+  --panel:#111a2b;
+  --panel2:#172238;
+  --text:#f4f7ff;
+  --muted:#9ba9c0;
+  --line:#26344d;
+  --accent:#eab308;
+  --input:#0b1424;
+  --success:#22c55e;
+  --danger:#ef4444;
+}
+
+body.light{
+  --bg:#f3f6fb;
+  --panel:#fff;
+  --panel2:#edf2f9;
+  --text:#172033;
+  --muted:#68758b;
+  --line:#dce3ee;
+  --input:#f8fafd;
+}
+
+body{
+  font-family:Inter,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  padding:24px 15px;
+  transition:background .25s,color .25s;
+}
+
 .container{max-width:850px;margin:auto}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px}
-.brand{font-size:21px;font-weight:800;letter-spacing:.5px}
+
+/* HEADER */
+.top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  margin-bottom:28px;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  font-size:21px;
+  font-weight:800;
+  letter-spacing:.5px;
+}
+
+.brand-icon{
+  width:43px;
+  height:43px;
+  display:grid;
+  place-items:center;
+  border-radius:14px;
+  color:#c4b5fd;
+  background:linear-gradient(145deg,#30215e,#192b50);
+  border:1px solid rgba(167,139,250,.3);
+  box-shadow:0 5px 18px rgba(91,43,214,.2);
+}
+
+.brand-icon svg{width:23px;height:23px}
+
 .brand span{color:var(--accent)}
-.actions{display:flex;gap:9px;flex-wrap:wrap}
-.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none;cursor:pointer;font-size:13px}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#171717}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:23px;margin-bottom:18px}
-.heading{font-size:21px;font-weight:800;margin-bottom:6px}
-.sub{font-size:13px;color:var(--muted);line-height:1.6}
-.identity{display:flex;align-items:center;gap:16px;margin-top:20px}
-.avatar{width:65px;height:65px;border-radius:18px;background:var(--accent);color:#171717;display:grid;place-items:center;font-size:25px;font-weight:800}
-.name{font-size:19px;font-weight:800;margin-bottom:5px;overflow-wrap:anywhere}
-.role{display:inline-block;background:#854d0e22;color:var(--accent);border:1px solid #eab30855;border-radius:30px;padding:5px 10px;font-size:11px;font-weight:800}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+
+.actions{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.icon-btn{
+  width:47px;
+  height:47px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--line);
+  background:var(--panel);
+  color:var(--text);
+  cursor:pointer;
+  text-decoration:none;
+  transition:all .25s ease;
+  box-shadow:0 4px 14px rgba(0,0,0,.12);
+}
+
+.icon-btn svg{
+  width:21px;
+  height:21px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.icon-btn:hover{
+  transform:translateY(-3px);
+  border-color:var(--accent);
+  box-shadow:0 7px 20px rgba(234,179,8,.18);
+}
+
+.theme-btn{
+  background:var(--panel2);
+  color:var(--accent);
+}
+
+.theme-btn .moon-icon{display:none}
+body.light .theme-btn .sun-icon{display:none}
+body.light .theme-btn .moon-icon{display:block}
+
+.dashboard-btn{
+  background:linear-gradient(145deg,#f5c542,#d99a08);
+  color:#211600;
+  border-color:#f5c542;
+  box-shadow:0 5px 18px rgba(234,179,8,.2);
+}
+
+.dashboard-btn:hover{
+  background:linear-gradient(145deg,#ffda69,#eab308);
+  color:#171000;
+}
+
+/* CONTENT */
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:23px;
+  margin-bottom:18px;
+}
+
+.heading{
+  font-size:21px;
+  font-weight:800;
+  margin-bottom:6px;
+}
+
+.sub{
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.6;
+}
+
+.identity{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  margin-top:20px;
+}
+
+.avatar{
+  width:65px;
+  height:65px;
+  border-radius:18px;
+  background:var(--accent);
+  color:#171717;
+  display:grid;
+  place-items:center;
+  font-size:25px;
+  font-weight:800;
+}
+
+.name{
+  font-size:19px;
+  font-weight:800;
+  margin-bottom:5px;
+  overflow-wrap:anywhere;
+}
+
+.role{
+  display:inline-block;
+  background:#854d0e22;
+  color:var(--accent);
+  border:1px solid #eab30855;
+  border-radius:30px;
+  padding:5px 10px;
+  font-size:11px;
+  font-weight:800;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  margin-top:18px;
+}
+
 .field{margin-bottom:15px}
-label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px}
-input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--text);font:inherit;font-size:14px;outline:none}
+
+label{
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+  font-weight:700;
+  margin-bottom:8px;
+}
+
+input{
+  width:100%;
+  padding:13px 14px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--input);
+  color:var(--text);
+  font:inherit;
+  font-size:14px;
+  outline:none;
+}
+
 input:focus{border-color:var(--accent)}
 input:disabled{opacity:.65}
-.section-title{font-size:16px;font-weight:800;margin-bottom:6px}
-.message{font-size:13px;margin-top:12px;line-height:1.5}
+
+.section-title{
+  font-size:16px;
+  font-weight:800;
+  margin-bottom:6px;
+}
+
+.btn{
+  border:1px solid var(--line);
+  background:var(--panel2);
+  color:var(--text);
+  padding:10px 14px;
+  border-radius:10px;
+  font-weight:700;
+  text-decoration:none;
+  cursor:pointer;
+  font-size:13px;
+}
+
+.btn.primary{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#171717;
+}
+
+.btn:disabled{opacity:.6;cursor:not-allowed}
+
+.message{
+  font-size:13px;
+  margin-top:12px;
+  line-height:1.5;
+}
+
 .message.error{color:var(--danger)}
 .message.success{color:var(--success)}
-.small{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
-.status{padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:14px;color:var(--muted);font-size:13px;line-height:1.6}
+
+.small{
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.6;
+  margin-top:8px;
+}
+
+.status{
+  padding:16px;
+  border:1px solid var(--line);
+  background:var(--panel);
+  border-radius:14px;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.6;
+}
+
 .hidden{display:none!important}
-@media(max-width:600px){body{padding:17px 12px}.card{padding:18px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.brand{font-size:18px}}
+
+@media(max-width:600px){
+  body{padding:17px 12px}
+  .card{padding:18px}
+  .grid{grid-template-columns:1fr}
+  .top{gap:8px}
+  .brand{font-size:17px;gap:8px}
+  .brand-icon{width:38px;height:38px}
+  .actions{gap:8px}
+  .icon-btn{width:42px;height:42px}
+}
 </style>
 </head>
+
 <body>
 <div class="container">
+
   <div class="top">
-    <div class="brand">AMG <span>ADMIN</span></div>
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div>AMG <span>ADMIN</span></div>
+    </div>
+
     <div class="actions">
-      <button class="btn" id="themeBtn" type="button">Light mode</button>
-      <a class="btn" href="index.html">Admin Control</a>
+      <button
+        class="icon-btn theme-btn"
+        id="themeBtn"
+        type="button"
+        title="Switch theme"
+        aria-label="Switch theme">
+
+        <svg class="sun-icon" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+        </svg>
+
+        <svg class="moon-icon" viewBox="0 0 24 24">
+          <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/>
+        </svg>
+      </button>
+
+      <a
+        class="icon-btn dashboard-btn"
+        href="index.html"
+        title="Admin Control"
+        aria-label="Admin Control">
+
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="8" height="8" rx="2"/>
+          <rect x="13" y="3" width="8" height="5" rx="2"/>
+          <rect x="13" y="10" width="8" height="11" rx="2"/>
+          <rect x="3" y="13" width="8" height="8" rx="2"/>
+        </svg>
+      </a>
     </div>
   </div>
 
-  <div id="loading" class="status">Verifying admin account. Please wait...</div>
+  <div id="loading" class="status">
+    Verifying admin account. Please wait...
+  </div>
+
   <div id="denied" class="status hidden"></div>
 
   <main id="profileContent" class="hidden">
+
     <section class="card">
       <div class="heading">Admin Profile</div>
       <div class="sub">Manage your administrator account details and security.</div>
+
       <div class="identity">
         <div class="avatar" id="avatar">A</div>
         <div>
@@ -65,19 +361,23 @@ input:disabled{opacity:.65}
           <span class="role">ADMINISTRATOR</span>
         </div>
       </div>
+
       <div class="grid">
         <div>
           <label>Email address</label>
           <input id="email" disabled>
         </div>
+
         <div>
           <label>AMG ID</label>
           <input id="amgId" disabled>
         </div>
+
         <div>
           <label>Wallet balance</label>
           <input id="balance" disabled>
         </div>
+
         <div>
           <label>Account created</label>
           <input id="createdAt" disabled>
@@ -88,77 +388,115 @@ input:disabled{opacity:.65}
     <section class="card">
       <div class="section-title">Edit profile</div>
       <div class="sub">Update your administrator name and phone number.</div>
+
       <form id="profileForm" style="margin-top:18px">
         <div class="field">
           <label for="fullName">Full name</label>
           <input id="fullName" required maxlength="100" autocomplete="name">
         </div>
+
         <div class="field">
           <label for="phone">Phone number</label>
           <input id="phone" required maxlength="25" autocomplete="tel">
         </div>
-        <button class="btn primary" id="saveProfile" type="submit">Save profile</button>
+
+        <button class="btn primary" id="saveProfile" type="submit">
+          Save profile
+        </button>
+
         <div id="profileMessage" class="message"></div>
       </form>
     </section>
 
     <section class="card">
       <div class="section-title">Change password</div>
-      <div class="sub">Use your current password to set a new password. Your new password must contain at least 8 characters.</div>
+      <div class="sub">
+        Use your current password to set a new password. Your new password must contain at least 8 characters.
+      </div>
+
       <form id="passwordForm" style="margin-top:18px">
         <div class="field">
           <label for="currentPassword">Current password</label>
           <input id="currentPassword" type="password" required autocomplete="current-password">
         </div>
+
         <div class="field">
           <label for="newPassword">New password</label>
           <input id="newPassword" type="password" required minlength="8" autocomplete="new-password">
         </div>
+
         <div class="field">
           <label for="confirmPassword">Confirm new password</label>
           <input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password">
         </div>
-        <button class="btn primary" id="changePassword" type="submit">Update password</button>
+
+        <button class="btn primary" id="changePassword" type="submit">
+          Update password
+        </button>
+
         <div id="passwordMessage" class="message"></div>
       </form>
-      <p class="small">After a successful password change, this browser will be signed out. Sign in again using your new password.</p>
+
+      <p class="small">
+        After a successful password change, this browser will be signed out. Sign in again using your new password.
+      </p>
     </section>
+
   </main>
 </div>
 
 <script>
 const API_BASE = 'https://amg-app-1.onrender.com';
 const token = localStorage.getItem('amg_token');
+
 const loading = document.getElementById('loading');
 const denied = document.getElementById('denied');
 const content = document.getElementById('profileContent');
 
+/* SHARED LIGHT AND DARK THEME */
 function applyTheme(){
   const light = localStorage.getItem('amg_theme') === 'light';
+
   document.body.classList.toggle('light', light);
-  document.getElementById('themeBtn').textContent = light ? 'Dark mode' : 'Light mode';
+
+  const themeBtn = document.getElementById('themeBtn');
+
+  themeBtn.title = light ? 'Switch to dark mode' : 'Switch to light mode';
+  themeBtn.setAttribute(
+    'aria-label',
+    light ? 'Switch to dark mode' : 'Switch to light mode'
+  );
 }
+
 applyTheme();
 
 document.getElementById('themeBtn').addEventListener('click', () => {
   const next = document.body.classList.contains('light') ? 'dark' : 'light';
+
   localStorage.setItem('amg_theme', next);
   applyTheme();
 });
 
+/* MESSAGES */
 function showMessage(id, message, type){
   const el = document.getElementById(id);
   el.textContent = message;
   el.className = 'message ' + (type || '');
 }
 
+/* LOGOUT */
 function logout(message){
   localStorage.removeItem('amg_token');
   localStorage.removeItem('amg_user');
-  if(message) sessionStorage.setItem('amg_login_message', message);
+
+  if(message){
+    sessionStorage.setItem('amg_login_message', message);
+  }
+
   window.location.href = '../login.html';
 }
 
+/* API REQUEST */
 async function api(path, options = {}){
   const response = await fetch(API_BASE + path, {
     ...options,
@@ -170,34 +508,64 @@ async function api(path, options = {}){
   });
 
   let data = {};
-  try { data = await response.json(); } catch(e) {}
-  if(response.status === 401) logout('Please sign in again.');
-  if(!response.ok) {
-    throw new Error(data.message || data.error || 'Request failed. Please try again.');
+
+  try {
+    data = await response.json();
+  } catch(e) {}
+
+  if(response.status === 401){
+    logout('Please sign in again.');
+    throw new Error('Your session has expired. Please sign in again.');
   }
+
+  if(!response.ok){
+    throw new Error(
+      data.message || data.error || 'Request failed. Please try again.'
+    );
+  }
+
   return data;
 }
 
+/* CURRENCY */
 function money(value){
   const amount = Number(value || 0);
-  return '₵' + amount.toLocaleString('en-GH', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  return '₵' + amount.toLocaleString('en-GH', {
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  });
 }
 
+/* DISPLAY PROFILE */
 function displayProfile(user){
   const name = user.fullName || user.full_name || 'Admin';
+
   document.getElementById('displayName').textContent = name;
-  document.getElementById('avatar').textContent = name.trim().charAt(0).toUpperCase() || 'A';
+
+  document.getElementById('avatar').textContent =
+    name.trim().charAt(0).toUpperCase() || 'A';
+
   document.getElementById('email').value = user.email || '';
-  document.getElementById('amgId').value = user.amgId || user.amg_id || 'Not available';
+
+  document.getElementById('amgId').value =
+    user.amgId || user.amg_id || 'Not available';
+
   document.getElementById('balance').value = money(user.balance);
-  document.getElementById('createdAt').value = user.createdAt || user.created_at
-    ? new Date(user.createdAt || user.created_at).toLocaleDateString()
+
+  const created = user.createdAt || user.created_at;
+
+  document.getElementById('createdAt').value = created
+    ? new Date(created).toLocaleDateString()
     : 'Not available';
-  document.getElementById('fullName').value = user.fullName || user.full_name || '';
+
+  document.getElementById('fullName').value =
+    user.fullName || user.full_name || '';
+
   document.getElementById('phone').value = user.phone || '';
 }
 
-
+/* VERIFY ADMIN AND LOAD PROFILE */
 async function loadProfile(){
   if(!token){
     logout('Please sign in to continue.');
@@ -205,10 +573,10 @@ async function loadProfile(){
   }
 
   try {
-    // Use the same admin verification endpoint as Admin Control.
+    // Same admin verification endpoint used by Admin Control.
     await api('/api/admin/stats');
 
-    // Load the administrator's actual account details.
+    // Load the actual account details.
     const result = await api('/api/profile/me');
     const user = result.user || result;
 
@@ -226,16 +594,21 @@ async function loadProfile(){
     loading.classList.add('hidden');
     content.classList.add('hidden');
     denied.classList.remove('hidden');
-    denied.textContent = error.message || 'Unable to load admin profile.';
+
+    denied.textContent =
+      error.message || 'Unable to load admin profile.';
   }
 }
 
-
+/* UPDATE PROFILE */
 document.getElementById('profileForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+
   const button = document.getElementById('saveProfile');
+
   button.disabled = true;
   button.textContent = 'Saving...';
+
   showMessage('profileMessage', '');
 
   try {
@@ -246,55 +619,101 @@ document.getElementById('profileForm').addEventListener('submit', async (event) 
         phone:document.getElementById('phone').value.trim()
       })
     });
+
     const user = result.user || result;
+
     displayProfile(user);
-    showMessage('profileMessage', 'Your profile has been updated.', 'success');
-    const cached = JSON.parse(localStorage.getItem('amg_user') || '{}');
+
+    showMessage(
+      'profileMessage',
+      'Your profile has been updated.',
+      'success'
+    );
+
+    const cached = JSON.parse(
+      localStorage.getItem('amg_user') || '{}'
+    );
+
     cached.fullName = user.fullName || user.full_name;
     cached.phone = user.phone;
+
     localStorage.setItem('amg_user', JSON.stringify(cached));
+
   } catch(error) {
     showMessage('profileMessage', error.message, 'error');
+
   } finally {
     button.disabled = false;
     button.textContent = 'Save profile';
   }
 });
 
+/* CHANGE PASSWORD */
 document.getElementById('passwordForm').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const currentPassword = document.getElementById('currentPassword').value;
-  const newPassword = document.getElementById('newPassword').value;
-  const confirmPassword = document.getElementById('confirmPassword').value;
+
+  const currentPassword =
+    document.getElementById('currentPassword').value;
+
+  const newPassword =
+    document.getElementById('newPassword').value;
+
+  const confirmPassword =
+    document.getElementById('confirmPassword').value;
 
   if(newPassword.length < 8){
-    showMessage('passwordMessage', 'Your new password must be at least 8 characters.', 'error');
+    showMessage(
+      'passwordMessage',
+      'Your new password must be at least 8 characters.',
+      'error'
+    );
     return;
   }
+
   if(newPassword !== confirmPassword){
-    showMessage('passwordMessage', 'The new passwords do not match.', 'error');
+    showMessage(
+      'passwordMessage',
+      'The new passwords do not match.',
+      'error'
+    );
     return;
   }
 
   const button = document.getElementById('changePassword');
+
   button.disabled = true;
   button.textContent = 'Updating...';
+
   showMessage('passwordMessage', '');
 
   try {
     await api('/api/profile/password', {
       method:'PUT',
-      body:JSON.stringify({currentPassword, newPassword})
+      body:JSON.stringify({
+        currentPassword,
+        newPassword
+      })
     });
-    showMessage('passwordMessage', 'Password updated. Signing you out...', 'success');
-    setTimeout(() => logout('Your password was changed. Please sign in again.'), 1500);
+
+    showMessage(
+      'passwordMessage',
+      'Password updated. Signing you out...',
+      'success'
+    );
+
+    setTimeout(() => {
+      logout('Your password was changed. Please sign in again.');
+    }, 1500);
+
   } catch(error) {
     showMessage('passwordMessage', error.message, 'error');
+
     button.disabled = false;
     button.textContent = 'Update password';
   }
 });
 
+/* START */
 loadProfile();
 </script>
 </body>
