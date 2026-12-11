@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#f1f0ff">
   <title>Quick Purchase | AMG</title>
+
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
@@ -37,7 +38,6 @@
     .stock-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:11px;font-weight:700;gap:8px}
     .info-box{margin:12px 16px;padding:12px;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.06);font-size:11px;line-height:1.6;color:#333}
     .info-box b{color:#111}
-    .info-box .fast{color:#0a7a2a;font-weight:800}
     .net-pills{display:flex;gap:8px;padding:12px 16px 0;overflow-x:auto}
     .net-pills::-webkit-scrollbar{display:none}
     .net-pills button{flex:1;flex-shrink:0;padding:11px;border-radius:12px;border:1px solid rgba(0,0,0,.1);background:#fff;font-weight:800;font-size:12px}
@@ -54,7 +54,6 @@
     .bcard.selected{outline:3px solid #111;outline-offset:1px}
     .bcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
     .bcard-top b{font-size:26px;font-weight:900;letter-spacing:-.5px}
-    .bcard-top .chev{font-size:14px;opacity:.6}
     .bcard-top small{display:block;font-size:10px;font-weight:700;opacity:.7;margin-top:2px}
     .bcard-price{text-align:right}
     .bcard-price .new{font-size:20px;font-weight:900;display:block;white-space:nowrap}
@@ -63,6 +62,7 @@
     .bcard-meta div b{font-size:12px}
     .choose{width:100%;padding:11px;border:none;border-radius:10px;background:#111;color:#fff;font-weight:800;margin-top:12px}
     .bcard.telecel .choose{background:#fff;color:#E60000}
+    .choose:disabled{opacity:.5;cursor:not-allowed}
     .expand{display:none;margin-top:14px;padding-top:14px;border-top:1px solid rgba(0,0,0,.1)}
     .bcard.open .expand{display:block}
     .expand label{display:block;font-size:11px;font-weight:700;margin-bottom:6px}
@@ -112,7 +112,7 @@
     <p id="netSub">Non-Expiry • Auto Delivery</p>
 
     <div class="net-meta">
-      <span id="headerPrice">Loading prices...</span>
+      <span id="headerPrice">Loading AMG prices...</span>
       <span><b id="stockLabel">● Checking availability</b></span>
       <span>Secure Purchase</span>
     </div>
@@ -137,7 +137,10 @@
   </div>
 
   <div class="list" id="bundleList">
-    <div class="loading"><i class="fa-solid fa-spinner fa-spin"></i>Loading available packages...</div>
+    <div class="loading">
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      Loading available packages...
+    </div>
   </div>
 
   <p class="secure">
@@ -157,9 +160,7 @@
   let currentNet = String(params.get('network') || 'YELLO').toUpperCase();
   let selectedService = params.get('service') === 'checker' ? 'checker' : 'data';
 
-  if (selectedService === 'checker') {
-    currentNet = 'CHECKER';
-  }
+  if (selectedService === 'checker') currentNet = 'CHECKER';
 
   if (!['YELLO', 'TELECEL', 'AT_PREMIUM', 'CHECKER'].includes(currentNet)) {
     currentNet = 'YELLO';
@@ -213,6 +214,37 @@
     statusMsg.style.color = color || '#b45309';
   }
 
+  async function fetchJSON(url) {
+    const response = await fetch(url, { method: 'GET' });
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || result.success === false || result.status === 'error') {
+      throw new Error(result.message || 'Could not load products.');
+    }
+
+    return result;
+  }
+
+  // AMG prices are fetched separately from provider catalogues.
+  // Provider prices are never used as customer selling prices.
+  async function loadAMGPrices(service, network = '') {
+    const url = new URL(`${API_BASE}/paystack/prices`);
+
+    url.searchParams.set('service', service);
+
+    if (network) {
+      url.searchParams.set('network', network);
+    }
+
+    const result = await fetchJSON(url.toString());
+
+    if (!Array.isArray(result.prices)) {
+      throw new Error('AMG pricing information is unavailable.');
+    }
+
+    return result.prices;
+  }
+
   function updateHeader() {
     const header = document.getElementById('netHeader');
     header.className = 'net-header ' + netClass(currentNet);
@@ -236,11 +268,16 @@
 
     document.getElementById('infoBox').innerHTML =
       currentNet === 'CHECKER'
-        ? '<b>🎓 WAEC & BECE Result Checkers.</b><br>Enter the phone number where the checker card should be sent. Keep your serial number and PIN safe.'
+        ? '<b>🎓 WAEC & BECE Result Checkers.</b><br>Enter the phone number where the checker card should be sent. Your serial number and PIN will be displayed after successful delivery.'
         : '<b>⚠️ No refunds for wrong numbers.</b><br>Check the recipient number carefully before payment.<br><b>Delivery starts after Paystack payment confirmation.</b>';
 
     document.querySelectorAll('#netPills button').forEach(button => {
       button.classList.toggle('active', button.dataset.net === currentNet);
+      button.classList.remove('mtn', 'telecel', 'at', 'checker');
+
+      if (button.dataset.net === currentNet) {
+        button.classList.add(netClass(currentNet));
+      }
     });
 
     document.getElementById('pricingTier').textContent =
@@ -249,18 +286,22 @@
 
   function updateHeaderPrice() {
     const prices = currentNet === 'CHECKER'
-      ? checkerProducts.map(item => Number(item.price)).filter(Number.isFinite)
-      : dataPackages.map(item => Number(item.price)).filter(Number.isFinite);
+      ? checkerProducts.map(item => Number(item.price))
+      : dataPackages.map(item => Number(item.price));
+
+    const validPrices = prices.filter(price =>
+      Number.isFinite(price) && price > 0
+    );
 
     document.getElementById('headerPrice').textContent =
-      prices.length ? 'From ' + formatMoney(Math.min(...prices)) : 'Prices unavailable';
+      validPrices.length
+        ? 'From ' + formatMoney(Math.min(...validPrices))
+        : 'Prices unavailable';
 
-    const available = currentNet === 'CHECKER'
-      ? checkerProducts.some(item => item.inStock === true)
-      : dataPackages.length > 0;
+    const available = validPrices.length > 0;
 
     document.getElementById('stockLabel').textContent =
-      available ? '● Packages available' : '● No packages available';
+      available ? '● Packages available' : '● No priced packages';
   }
 
   function showLoading(message) {
@@ -277,37 +318,80 @@
       '</div>';
   }
 
+  function normalizeCapacity(value) {
+    const match = String(value ?? '').match(/(\d+(?:\.\d+)?)/);
+    return match ? Number(match[1]) : null;
+  }
+
+  function extractDataPackages(result) {
+    const raw = result.data || {};
+
+    if (Array.isArray(raw)) return raw;
+
+    if (Array.isArray(raw[currentNet])) return raw[currentNet];
+
+    if (Array.isArray(raw.packages)) return raw.packages;
+
+    if (Array.isArray(raw.data)) return raw.data;
+
+    return [];
+  }
+
   async function loadDataPackages() {
-    showLoading('Loading data packages from DataMart...');
+    showLoading('Loading available bundles and AMG prices...');
+
     selectedBundle = null;
     dataPackages = [];
     currentPricingTier = '';
 
     try {
-      const response = await fetch(
-        `${API_BASE}/data-packages?network=${encodeURIComponent(currentNet)}`,
-        { method: 'GET' }
-      );
+      const [catalogue, amgPrices] = await Promise.all([
+        fetchJSON(
+          `${API_BASE}/data-packages?network=${encodeURIComponent(currentNet)}`
+        ),
+        loadAMGPrices('data', currentNet)
+      ]);
 
-      const result = await response.json();
-
-      if (!response.ok || result.status !== 'success') {
-        throw new Error(result.message || 'Could not load data packages.');
+      if (catalogue.status !== 'success') {
+        throw new Error(catalogue.message || 'Could not load data packages.');
       }
 
-      currentPricingTier = result.pricingTier || '';
+      currentPricingTier = catalogue.pricingTier || '';
 
-      const packageData = result.data || {};
-      const packages = Array.isArray(packageData)
-        ? packageData
-        : packageData[currentNet] || [];
+      const packages = extractDataPackages(catalogue);
 
+      // Match provider catalogue capacities with AMG quick prices.
+      // Never use the provider's price field for display or payment.
       dataPackages = packages
-        .filter(item =>
-          Number(item.capacity) > 0 &&
-          Number(item.price) > 0
-        )
-        .sort((a, b) => Number(a.capacity) - Number(b.capacity));
+        .map(item => {
+          const capacity = normalizeCapacity(
+            item.capacity ??
+            item.gb ??
+            item.label ??
+            item.name
+          );
+
+          const priceRow = amgPrices.find(price =>
+            normalizeCapacity(price.capacity) === capacity
+          );
+
+          if (!capacity || !priceRow) return null;
+
+          const sellingPrice = Number(priceRow.price);
+
+          if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) {
+            return null;
+          }
+
+          return {
+            capacity,
+            price: sellingPrice,
+            bundleName: priceRow.bundleName || item.name || `${capacity} GB`,
+            productId: priceRow.id
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.capacity - b.capacity);
 
       updateHeader();
       updateHeaderPrice();
@@ -321,20 +405,66 @@
   }
 
   async function loadCheckerProducts() {
-    showLoading('Checking WAEC and BECE availability...');
+    showLoading('Checking WAEC and BECE availability and AMG prices...');
+
     selectedBundle = null;
     checkerProducts = [];
     currentPricingTier = '';
 
     try {
-      const response = await fetch(`${API_BASE}/checkers/products`);
-      const result = await response.json();
+      const [catalogue, amgPrices] = await Promise.all([
+        fetchJSON(`${API_BASE}/checkers/products`),
+        loadAMGPrices('checker')
+      ]);
 
-      if (!response.ok || result.status !== 'success') {
-        throw new Error(result.message || 'Could not load checker products.');
+      if (catalogue.status !== 'success') {
+        throw new Error(catalogue.message || 'Could not load checker products.');
       }
 
-      checkerProducts = Array.isArray(result.data) ? result.data : [];
+      const providerProducts = Array.isArray(catalogue.data)
+        ? catalogue.data
+        : Array.isArray(catalogue.data?.products)
+          ? catalogue.data.products
+          : [];
+
+      const supportedTypes = ['WAEC', 'BECE'];
+
+      checkerProducts = supportedTypes
+        .map(type => {
+          const providerProduct = providerProducts.find(item => {
+            const name = String(
+              item.checkerType ||
+              item.type ||
+              item.name ||
+              item.product ||
+              ''
+            ).toUpperCase();
+
+            return name === type || name.includes(type);
+          });
+
+          const priceRow = amgPrices.find(item =>
+            String(item.checkerType || '').toUpperCase() === type
+          );
+
+          // A product must have both provider stock and an AMG price.
+          if (!providerProduct || !priceRow) return null;
+
+          const sellingPrice = Number(priceRow.price);
+
+          if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) {
+            return null;
+          }
+
+          return {
+            name: type,
+            price: sellingPrice,
+            inStock: providerProduct.inStock === true,
+            stockCount: Number(providerProduct.stockCount || 0),
+            productId: priceRow.id
+          };
+        })
+        .filter(Boolean);
 
       updateHeader();
       updateHeaderPrice();
@@ -347,7 +477,7 @@
     }
   }
 
-  function expandHTML(price) {
+  function expandHTML() {
     return `
       <div class="expand">
         <label>Recipient Phone Number</label>
@@ -367,7 +497,7 @@
 
         <div class="total">
           <span>Total to Pay</span>
-          <b>${formatMoney(price)}</b>
+          <b class="cardTotal"></b>
         </div>
 
         <button type="button" class="pay">
@@ -381,15 +511,18 @@
     bundleList.innerHTML = '';
 
     if (!dataPackages.length) {
-      showEmpty('There are currently no data packages available for this network.');
+      showEmpty(
+        'No bundles with configured AMG prices are currently available for this network.'
+      );
       return;
     }
 
     const cls = netClass(currentNet);
 
     dataPackages.forEach(item => {
-      const capacity = Number(item.capacity);
-      const price = Number(item.price);
+      const capacity = item.capacity;
+      const price = item.price;
+
       const networkLabel =
         currentNet === 'YELLO' ? 'MTN' :
         currentNet === 'TELECEL' ? 'Telecel' : 'ATigo';
@@ -421,23 +554,23 @@
           </div>
 
           <div>
-            <small>PRICE</small>
+            <small>AMG PRICE</small>
             <b>${formatMoney(price)}</b>
           </div>
         </div>
 
         <button type="button" class="choose">Choose Bundle</button>
 
-        ${expandHTML(price)}
+        ${expandHTML()}
       `;
 
       card.querySelector('.choose').addEventListener('click', event => {
         event.stopPropagation();
-        selectCard(card, String(capacity), price);
+        selectCard(card, String(capacity), price, item);
       });
 
       card.addEventListener('click', () => {
-        selectCard(card, String(capacity), price);
+        selectCard(card, String(capacity), price, item);
       });
 
       card.querySelector('.pay').addEventListener('click', event => {
@@ -453,23 +586,19 @@
     bundleList.innerHTML = '';
 
     if (!checkerProducts.length) {
-      showEmpty('WAEC and BECE checker products are currently unavailable.');
+      showEmpty(
+        'No WAEC or BECE products with configured AMG prices are currently available.'
+      );
       return;
     }
 
-    const supportedTypes = ['WAEC', 'BECE'];
+    checkerProducts.forEach(product => {
+      const type = product.name;
+      const price = product.price;
+      const inStock = product.inStock;
 
-    supportedTypes.forEach(type => {
-      const product = checkerProducts.find(
-        item => String(item.name || '').toUpperCase() === type
-      );
-
-      if (!product) return;
-
-      const price = Number(product.price);
-      const inStock = product.inStock === true;
       const stockText = inStock
-        ? `In stock (${Number(product.stockCount || 0)})`
+        ? `In stock (${product.stockCount})`
         : 'Out of stock';
 
       const card = document.createElement('div');
@@ -479,7 +608,9 @@
         <div class="bcard-top">
           <div>
             <b>${type}</b>
-            <small>${type === 'WAEC' ? 'West African Examinations Council' : 'Basic Education Certificate Examination'}</small>
+            <small>${type === 'WAEC'
+              ? 'West African Examinations Council'
+              : 'Basic Education Certificate Examination'}</small>
           </div>
 
           <div class="bcard-price">
@@ -489,13 +620,13 @@
 
         <div class="bcard-meta">
           <div>
-            <small>PRICE</small>
+            <small>AMG PRICE</small>
             <b>${formatMoney(price)}</b>
           </div>
 
           <div>
             <small>DELIVERY</small>
-            <b>SMS</b>
+            <b>In-app PIN</b>
           </div>
 
           <div>
@@ -508,17 +639,17 @@
           ${inStock ? 'Choose ' + type : 'Out of Stock'}
         </button>
 
-        ${inStock ? expandHTML(price) : ''}
+        ${inStock ? expandHTML() : ''}
       `;
 
       if (inStock) {
         card.querySelector('.choose').addEventListener('click', event => {
           event.stopPropagation();
-          selectCard(card, type, price);
+          selectCard(card, type, price, product);
         });
 
         card.addEventListener('click', () => {
-          selectCard(card, type, price);
+          selectCard(card, type, price, product);
         });
 
         card.querySelector('.pay').addEventListener('click', event => {
@@ -529,13 +660,9 @@
 
       bundleList.appendChild(card);
     });
-
-    if (!bundleList.children.length) {
-      showEmpty('No WAEC or BECE checker products were found.');
-    }
   }
 
-  function selectCard(element, label, price) {
+  function selectCard(element, label, price, product) {
     document.querySelectorAll('.bcard').forEach(card => {
       card.classList.remove('open', 'selected');
     });
@@ -544,8 +671,13 @@
 
     selectedBundle = {
       label,
-      price: Number(price)
+      price: Number(price),
+      productId: product?.productId || null
     };
+
+    const total = element.querySelector('.cardTotal');
+
+    if (total) total.textContent = formatMoney(price);
 
     setStatus('');
 
@@ -569,6 +701,7 @@
     currentNet = network;
     selectedService = network === 'CHECKER' ? 'checker' : 'data';
 
+    selectedBundle = null;
     updateHeader();
     setStatus('');
 
@@ -595,15 +728,10 @@
       return;
     }
 
-    const price = Number(selectedBundle.price);
-
-    if (!Number.isFinite(price) || price <= 0) {
-      setStatus('Invalid package price. Please select the package again.');
-      return;
-    }
-
     button.disabled = true;
-    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Connecting to Paystack...';
+    button.innerHTML =
+      '<i class="fa-solid fa-spinner fa-spin"></i> Connecting to Paystack...';
+
     setStatus('Preparing your secure payment...');
 
     try {
@@ -611,24 +739,22 @@
 
       if (selectedService === 'checker') {
         bundleObj = {
-          checkerType: selectedBundle.label,
-          price
+          checkerType: selectedBundle.label
         };
       } else {
         bundleObj = {
-          capacity: selectedBundle.label,
-          price
+          capacity: selectedBundle.label
         };
       }
 
+      // The backend independently looks up the official AMG price.
+      // No browser-supplied amount is sent or trusted.
       const response = await fetch(`${API_BASE}/paystack/init`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          amount: price,
-          amountGHS: price,
           phone,
           bundle: bundleObj,
           service: selectedService,
@@ -637,7 +763,7 @@
         })
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
       const authorizationUrl =
         result.authorization_url ||
@@ -651,13 +777,18 @@
         );
       }
 
-      setStatus('Payment session created. Redirecting to Paystack...', '#0a7a2a');
+      setStatus(
+        'Payment session created. Redirecting to Paystack...',
+        '#0a7a2a'
+      );
 
       window.location.assign(authorizationUrl);
 
     } catch (error) {
       console.error('Purchase initialization error:', error);
+
       setStatus(error.message || 'Could not reach the payment server.');
+
       button.disabled = false;
       button.innerHTML = 'Buy Now <i class="fa-solid fa-arrow-right"></i>';
     }
@@ -669,7 +800,6 @@
     });
   });
 
-  // Initial page load
   updateHeader();
 
   if (selectedService === 'checker') {
