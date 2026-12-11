@@ -159,6 +159,156 @@ async function dataMartRequest(path, options = {}) {
 }
 
 // --------------------------------------------------
+// PUBLIC DATAMART CATALOGUE PROXY
+//
+// These endpoints supply availability information only.
+// Provider prices are deliberately not exposed.
+// AMG quick_price remains the customer selling price.
+// --------------------------------------------------
+
+// GET /api/paystack/data-packages?network=YELLO
+// GET /api/paystack/data-packages?network=TELECEL
+// GET /api/paystack/data-packages?network=AT_PREMIUM
+
+router.get('/data-packages', async (req, res) => {
+  try {
+    const network = String(req.query.network || '')
+      .trim()
+      .toUpperCase();
+
+    if (network && !ALLOWED_NETWORKS.includes(network)) {
+      return res.status(400).json({
+        status: 'error',
+        success: false,
+        message: 'Select a supported network.',
+      });
+    }
+
+    const path = network
+      ? `/api/data-packages?network=${encodeURIComponent(network)}`
+      : '/api/data-packages';
+
+    const result = await dataMartRequest(path, {
+      method: 'GET',
+    });
+
+    if (!result.ok || result.body?.status !== 'success') {
+      console.error('DataMart data catalogue error:', {
+        statusCode: result.statusCode,
+        message: result.body?.message,
+      });
+
+      return res.status(502).json({
+        status: 'error',
+        success: false,
+        message: 'Could not retrieve available data packages.',
+      });
+    }
+
+    const rawData = result.body.data;
+
+    // Keep the provider's original network grouping.
+    // Only return fields needed by the Quick Purchase frontend.
+    const safePackage = item => ({
+      capacity: item.capacity,
+      mb: item.mb,
+      network: item.network,
+    });
+
+    let safeData;
+
+    if (Array.isArray(rawData)) {
+      safeData = rawData.map(safePackage);
+    } else if (rawData && typeof rawData === 'object') {
+      safeData = {};
+
+      for (const [networkName, packages] of Object.entries(rawData)) {
+        if (Array.isArray(packages)) {
+          safeData[networkName] = packages.map(safePackage);
+        }
+      }
+    } else {
+      safeData = {};
+    }
+
+    return res.json({
+      status: 'success',
+      success: true,
+      pricingTier: result.body.pricingTier || '',
+      data: safeData,
+    });
+
+  } catch (error) {
+    console.error('DataMart data catalogue request failed:', error.message);
+
+    return res.status(500).json({
+      status: 'error',
+      success: false,
+      message: 'Unable to load data packages. Please try again.',
+    });
+  }
+});
+
+
+// GET /api/paystack/checkers/products
+
+router.get('/checkers/products', async (req, res) => {
+  try {
+    const result = await dataMartRequest(
+      '/api/checkers/products',
+      { method: 'GET' }
+    );
+
+    if (!result.ok || result.body?.status !== 'success') {
+      console.error('DataMart checker catalogue error:', {
+        statusCode: result.statusCode,
+        message: result.body?.message,
+      });
+
+      return res.status(502).json({
+        status: 'error',
+        success: false,
+        message: 'Could not retrieve result-checker availability.',
+      });
+    }
+
+    const rawProducts = result.body?.data;
+
+    const products = Array.isArray(rawProducts)
+      ? rawProducts
+      : Array.isArray(rawProducts?.products)
+        ? rawProducts.products
+        : [];
+
+    // Do not expose provider prices.
+    // AMG selling prices come from /api/paystack/prices.
+    const safeProducts = products.map(item => ({
+      id: item.id,
+      name: item.name || item.checkerType || item.type,
+      description: item.description || '',
+      inStock: item.inStock === true,
+      stockCount: Number(item.stockCount || 0),
+    }));
+
+    return res.json({
+      status: 'success',
+      success: true,
+      data: safeProducts,
+    });
+
+  } catch (error) {
+    console.error('DataMart checker catalogue request failed:', error.message);
+
+    return res.status(500).json({
+      status: 'error',
+      success: false,
+      message: 'Unable to load result checkers. Please try again.',
+    });
+  }
+});
+
+
+// --------------------------------------------------
 // AMG QUICK-PURCHASE PRICING
 //
 // IMPORTANT:
