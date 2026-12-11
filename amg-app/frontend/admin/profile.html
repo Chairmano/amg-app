@@ -1,82 +1,298 @@
+
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin Profile | AMG</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Inter",sans-serif;background:linear-gradient(145deg,#050318,#08052a,#050318);color:#f8f7ff;padding:18px;min-height:100vh}
-.top{display:flex;justify-content:space-between;align-items:center}.back{padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
-.card{background:rgba(17,13,53,.72);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:24px;text-align:center;margin-top:16px}
-.avatar{width:80px;height:80px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#773cff,#287eff);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
-.row{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.06);text-align:right}.row:last-child{border-bottom:none}.row span{color:#9d98b8}.row b{font-size:13px;word-break:break-all}
-.btn{width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-weight:700;cursor:pointer;margin-top:14px}
-.menu-link{color:#a875ff;font-size:13px;margin-top:14px;display:block;text-align:center}
-.err{background:rgba(255,85,119,.15);border:1px solid rgba(255,85,119,.3);color:#ff8ba0;padding:12px;border-radius:12px;font-size:12px;margin-top:14px;display:none}
-</style></head>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Profile | AMG</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#080d18;--panel:#111a2b;--panel2:#172238;--text:#f4f7ff;--muted:#9ba9c0;--line:#26344d;--accent:#eab308;--input:#0b1424;--success:#22c55e;--danger:#ef4444}
+body.light{--bg:#f3f6fb;--panel:#fff;--panel2:#edf2f9;--text:#172033;--muted:#68758b;--line:#dce3ee;--input:#f8fafd}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px 15px}
+.container{max-width:850px;margin:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px}
+.brand{font-size:21px;font-weight:800;letter-spacing:.5px}
+.brand span{color:var(--accent)}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none;cursor:pointer;font-size:13px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#171717}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:23px;margin-bottom:18px}
+.heading{font-size:21px;font-weight:800;margin-bottom:6px}
+.sub{font-size:13px;color:var(--muted);line-height:1.6}
+.identity{display:flex;align-items:center;gap:16px;margin-top:20px}
+.avatar{width:65px;height:65px;border-radius:18px;background:var(--accent);color:#171717;display:grid;place-items:center;font-size:25px;font-weight:800}
+.name{font-size:19px;font-weight:800;margin-bottom:5px;overflow-wrap:anywhere}
+.role{display:inline-block;background:#854d0e22;color:var(--accent);border:1px solid #eab30855;border-radius:30px;padding:5px 10px;font-size:11px;font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.field{margin-bottom:15px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px}
+input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--text);font:inherit;font-size:14px;outline:none}
+input:focus{border-color:var(--accent)}
+input:disabled{opacity:.65}
+.section-title{font-size:16px;font-weight:800;margin-bottom:6px}
+.message{font-size:13px;margin-top:12px;line-height:1.5}
+.message.error{color:var(--danger)}
+.message.success{color:var(--success)}
+.small{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
+.status{padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:14px;color:var(--muted);font-size:13px;line-height:1.6}
+.hidden{display:none!important}
+@media(max-width:600px){body{padding:17px 12px}.card{padding:18px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.brand{font-size:18px}}
+</style>
+</head>
 <body>
-<div class="top"><h2>👤 Admin Profile</h2><button class="back" onclick="location.href='index.html'">← Back to Dashboard</button></div>
-<div class="card"><div class="avatar" id="avatar">A</div><h2 id="name" style="margin-top:12px">Loading...</h2><p style="color:#ffd700;font-size:12px;margin-top:4px">🛡️ ADMIN PROFILE — NOT USER PROFILE</p><div class="err" id="errBox"></div></div>
-<div class="card" style="text-align:left"><div class="row"><span>Full Name</span><b id="infoName">Loading...</b></div><div class="row"><span>Email</span><b id="infoEmail">Loading...</b></div><div class="row"><span>Phone</span><b id="infoPhone">Loading...</b></div><div class="row"><span>AMG ID</span><b id="infoAmg">Loading...</b></div><div class="row"><span>Balance</span><b id="infoBal">Loading...</b></div><div class="row"><span>Member Since</span><b id="infoSince">Loading...</b></div></div>
-<button class="btn" onclick="location.href='security.html'">🔒 Change Password</button>
-<a class="menu-link" href="index.html">← Back to Admin Dashboard</a>
+<div class="container">
+  <div class="top">
+    <div class="brand">AMG <span>ADMIN</span></div>
+    <div class="actions">
+      <button class="btn" id="themeBtn" type="button">Light mode</button>
+      <a class="btn" href="index.html">Admin Control</a>
+    </div>
+  </div>
+
+  <div id="loading" class="status">Verifying admin account. Please wait...</div>
+  <div id="denied" class="status hidden"></div>
+
+  <main id="profileContent" class="hidden">
+    <section class="card">
+      <div class="heading">Admin Profile</div>
+      <div class="sub">Manage your administrator account details and security.</div>
+      <div class="identity">
+        <div class="avatar" id="avatar">A</div>
+        <div>
+          <div class="name" id="displayName">Admin</div>
+          <span class="role">ADMINISTRATOR</span>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <label>Email address</label>
+          <input id="email" disabled>
+        </div>
+        <div>
+          <label>AMG ID</label>
+          <input id="amgId" disabled>
+        </div>
+        <div>
+          <label>Wallet balance</label>
+          <input id="balance" disabled>
+        </div>
+        <div>
+          <label>Account created</label>
+          <input id="createdAt" disabled>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-title">Edit profile</div>
+      <div class="sub">Update your administrator name and phone number.</div>
+      <form id="profileForm" style="margin-top:18px">
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input id="fullName" required maxlength="100" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="phone">Phone number</label>
+          <input id="phone" required maxlength="25" autocomplete="tel">
+        </div>
+        <button class="btn primary" id="saveProfile" type="submit">Save profile</button>
+        <div id="profileMessage" class="message"></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-title">Change password</div>
+      <div class="sub">Use your current password to set a new password. Your new password must contain at least 8 characters.</div>
+      <form id="passwordForm" style="margin-top:18px">
+        <div class="field">
+          <label for="currentPassword">Current password</label>
+          <input id="currentPassword" type="password" required autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label for="newPassword">New password</label>
+          <input id="newPassword" type="password" required minlength="8" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label for="confirmPassword">Confirm new password</label>
+          <input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password">
+        </div>
+        <button class="btn primary" id="changePassword" type="submit">Update password</button>
+        <div id="passwordMessage" class="message"></div>
+      </form>
+      <p class="small">After a successful password change, this browser will be signed out. Sign in again using your new password.</p>
+    </section>
+  </main>
+</div>
+
 <script>
-const API='https://amg-app-1.onrender.com/api';
-function render(u){
-  if(!u) return;
-  const name = u.fullName || u.full_name || u.name || '';
-  const set = (id,v) => { const e=document.getElementById(id); if(e) e.textContent=v; };
-  if(name) set('name', name);
-  if(name) set('infoName', name);
-  if(u.email) set('infoEmail', u.email);
-  if(u.phone) set('infoPhone', u.phone);
-  const amg = u.amgId || u.amg_id || u.id || '';
-  if(amg) set('infoAmg', amg);
-  if(u.balance !== undefined) set('infoBal', `GH₵ ${Number(u.balance||0).toFixed(2)}`);
-  const since = u.createdAt || u.created_at;
-  if(since) set('infoSince', new Date(since).toLocaleDateString('en-GB',{month:'long',year:'numeric'}));
-  if(name) document.getElementById('avatar').textContent = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const API_BASE = 'https://amg-app-1.onrender.com';
+const token = localStorage.getItem('amg_token');
+const loading = document.getElementById('loading');
+const denied = document.getElementById('denied');
+const content = document.getElementById('profileContent');
+
+function applyTheme(){
+  const light = localStorage.getItem('amg_theme') === 'light';
+  document.body.classList.toggle('light', light);
+  document.getElementById('themeBtn').textContent = light ? 'Dark mode' : 'Light mode';
 }
-async function load(){
-  const token = localStorage.getItem('amg_token');
-  if(!token){ location.href='../index.html'; return; }
+applyTheme();
 
-  // 1. Show cached user INSTANTLY - never stuck on Loading...
-  try{
-    const cached = JSON.parse(localStorage.getItem('amg_user') || 'null');
-    if(cached) render(cached);
-  }catch(e){}
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const next = document.body.classList.contains('light') ? 'dark' : 'light';
+  localStorage.setItem('amg_theme', next);
+  applyTheme();
+});
 
-  // 2. Try admin dashboard first - this proves admin + gives balance + name
-  try{
-    const r = await fetch(`${API}/admin/dashboard`, { headers: { 'Authorization': 'Bearer ' + token } });
-    if(r.ok){
-      const d = await r.json();
-      // Dashboard gives greeting + balance, merge with cached
-      const cached = JSON.parse(localStorage.getItem('amg_user') || '{}');
-      render({ ...cached, fullName: d.greeting || cached.fullName, balance: d.adminBalance });
-      // Also try profile/me for phone / amgId, but DON'T redirect on failure
-      try{
-        const r2 = await fetch(`${API}/profile/me`, { headers: { 'Authorization': 'Bearer ' + token } });
-        if(r2.ok){
-          const d2 = await r2.json();
-          const u2 = d2.user || d2;
-          if(u2){
-            const merged = { ...cached, ...u2, fullName: u2.fullName || u2.full_name || cached.fullName };
-            localStorage.setItem('amg_user', JSON.stringify(merged));
-            render(merged);
-          }
-        }
-      }catch(e){}
-      return;
+function showMessage(id, message, type){
+  const el = document.getElementById(id);
+  el.textContent = message;
+  el.className = 'message ' + (type || '');
+}
+
+function logout(message){
+  localStorage.removeItem('amg_token');
+  localStorage.removeItem('amg_user');
+  if(message) sessionStorage.setItem('amg_login_message', message);
+  window.location.href = '../login.html';
+}
+
+async function api(path, options = {}){
+  const response = await fetch(API_BASE + path, {
+    ...options,
+    headers:{
+      'Content-Type':'application/json',
+      'Authorization':'Bearer ' + token,
+      ...(options.headers || {})
     }
-    if(r.status === 403){
-      document.getElementById('errBox').style.display='block';
-      document.getElementById('errBox').textContent='Not admin. Your account role is not admin yet. Go back to Dashboard and check.';
-      return;
+  });
+
+  let data = {};
+  try { data = await response.json(); } catch(e) {}
+  if(response.status === 401) logout('Please sign in again.');
+  if(!response.ok) {
+    throw new Error(data.message || data.error || 'Request failed. Please try again.');
+  }
+  return data;
+}
+
+function money(value){
+  const amount = Number(value || 0);
+  return '₵' + amount.toLocaleString('en-GH', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function displayProfile(user){
+  const name = user.fullName || user.full_name || 'Admin';
+  document.getElementById('displayName').textContent = name;
+  document.getElementById('avatar').textContent = name.trim().charAt(0).toUpperCase() || 'A';
+  document.getElementById('email').value = user.email || '';
+  document.getElementById('amgId').value = user.amgId || user.amg_id || 'Not available';
+  document.getElementById('balance').value = money(user.balance);
+  document.getElementById('createdAt').value = user.createdAt || user.created_at
+    ? new Date(user.createdAt || user.created_at).toLocaleDateString()
+    : 'Not available';
+  document.getElementById('fullName').value = user.fullName || user.full_name || '';
+  document.getElementById('phone').value = user.phone || '';
+}
+
+async function loadProfile(){
+  if(!token){
+    logout('Please sign in to continue.');
+    return;
+  }
+
+  try {
+    // First confirm admin access with the protected admin endpoint.
+    await api('/api/admin/dashboard');
+
+    // Then load the profile from the authenticated profile endpoint.
+    const result = await api('/api/profile/me');
+    const user = result.user || result;
+
+    if(String(user.role || '').toLowerCase() !== 'admin'){
+      throw new Error('This account does not have administrator access.');
     }
-  }catch(e){
-    // Offline / backend down - cached user already shown, don't loop
-    const err = document.getElementById('errBox');
-    err.style.display='block';
-    err.textContent='Could not reach server. Showing saved profile. Pull to refresh to retry.';
+
+    displayProfile(user);
+    loading.classList.add('hidden');
+    content.classList.remove('hidden');
+  } catch(error) {
+    loading.classList.add('hidden');
+    denied.classList.remove('hidden');
+    denied.textContent = error.message || 'Unable to verify this administrator account.';
+    if(error.message && error.message.toLowerCase().includes('administrator access')){
+      setTimeout(() => { window.location.href = '../dashboard.html'; }, 2500);
+    }
   }
 }
-load();
-</script></body></html>
+
+document.getElementById('profileForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = document.getElementById('saveProfile');
+  button.disabled = true;
+  button.textContent = 'Saving...';
+  showMessage('profileMessage', '');
+
+  try {
+    const result = await api('/api/profile/me', {
+      method:'PUT',
+      body:JSON.stringify({
+        fullName:document.getElementById('fullName').value.trim(),
+        phone:document.getElementById('phone').value.trim()
+      })
+    });
+    const user = result.user || result;
+    displayProfile(user);
+    showMessage('profileMessage', 'Your profile has been updated.', 'success');
+    const cached = JSON.parse(localStorage.getItem('amg_user') || '{}');
+    cached.fullName = user.fullName || user.full_name;
+    cached.phone = user.phone;
+    localStorage.setItem('amg_user', JSON.stringify(cached));
+  } catch(error) {
+    showMessage('profileMessage', error.message, 'error');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Save profile';
+  }
+});
+
+document.getElementById('passwordForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const currentPassword = document.getElementById('currentPassword').value;
+  const newPassword = document.getElementById('newPassword').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
+
+  if(newPassword.length < 8){
+    showMessage('passwordMessage', 'Your new password must be at least 8 characters.', 'error');
+    return;
+  }
+  if(newPassword !== confirmPassword){
+    showMessage('passwordMessage', 'The new passwords do not match.', 'error');
+    return;
+  }
+
+  const button = document.getElementById('changePassword');
+  button.disabled = true;
+  button.textContent = 'Updating...';
+  showMessage('passwordMessage', '');
+
+  try {
+    await api('/api/profile/password', {
+      method:'PUT',
+      body:JSON.stringify({currentPassword, newPassword})
+    });
+    showMessage('passwordMessage', 'Password updated. Signing you out...', 'success');
+    setTimeout(() => logout('Your password was changed. Please sign in again.'), 1500);
+  } catch(error) {
+    showMessage('passwordMessage', error.message, 'error');
+    button.disabled = false;
+    button.textContent = 'Update password';
+  }
+});
+
+loadProfile();
+</script>
+</body>
+</html>
