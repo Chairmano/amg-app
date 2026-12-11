@@ -1,10 +1,4 @@
 
-// backend/routes/paystack.js
-// Guest Paystack purchases: normal data + WAEC/BECE checkers.
-// AMG selling prices are controlled by service_prices.
-// Wallet top-ups remain in wallet.js /topup.
-// Airtime, 890MB Pack and MashUp are excluded.
-
 import express from 'express';
 import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
@@ -24,8 +18,6 @@ const DATAMART_BASE = (
 
 const ALLOWED_NETWORKS = ['YELLO', 'TELECEL', 'AT_PREMIUM'];
 const ALLOWED_CHECKERS = ['WAEC', 'BECE'];
-
-const MONEY_EPSILON = 0.000001;
 
 // --------------------------------------------------
 // GENERAL HELPERS
@@ -127,7 +119,7 @@ function paymentResponse(reference, paymentStatus, deliveryStatus, message) {
 }
 
 // --------------------------------------------------
-// DATAMART HEADERS AND REQUEST
+// DATAMART REQUEST
 // --------------------------------------------------
 
 function getDataMartHeaders(extra = {}) {
@@ -167,87 +159,18 @@ async function dataMartRequest(path, options = {}) {
 }
 
 // --------------------------------------------------
-// AMG PRICING LOOKUP
-// The browser never determines the amount charged.
+// AMG PRICING
 // --------------------------------------------------
-
-async function getAMGDataPrice(network, capacity) {
-  const result = await query(
-    `SELECT
-       id,
-       service,
-       bundle_name,
-       network,
-       capacity,
-       provider_price,
-       quick_price,
-       is_active,
-       provider_available
-     FROM service_prices
-     WHERE LOWER(service) = 'data'
-       AND UPPER(network) = $1
-       AND capacity = $2
-     LIMIT 1`,
-    [network, capacity]
-  );
-
-  if (!result.rows.length) {
-    const error = new Error(
-      'This data bundle has not yet been configured in AMG pricing.'
-    );
-
-    error.statusCode = 400;
-    throw error;
-  }
-
-  return validateAMGPrice(result.rows[0]);
-}
-
-async function getAMGCheckerPrice(checkerType) {
-  const result = await query(
-    `SELECT
-       id,
-       service,
-       bundle_name,
-       checker_type,
-       provider_price,
-       quick_price,
-       is_active,
-       provider_available
-     FROM service_prices
-     WHERE LOWER(service) = 'checker'
-       AND UPPER(checker_type) = $1
-     LIMIT 1`,
-    [checkerType]
-  );
-
-  if (!result.rows.length) {
-    const error = new Error(
-      `${checkerType} checker has not yet been configured in AMG pricing.`
-    );
-
-    error.statusCode = 400;
-    throw error;
-  }
-
-  return validateAMGPrice(result.rows[0]);
-}
 
 function validateAMGPrice(product) {
   if (!product.is_active) {
-    const error = new Error(
-      'This product is currently unavailable for purchase.'
-    );
-
+    const error = new Error('This product is currently unavailable.');
     error.statusCode = 400;
     throw error;
   }
 
   if (!product.provider_available) {
-    const error = new Error(
-      'This product is currently unavailable from the provider.'
-    );
-
+    const error = new Error('This product is currently unavailable from the provider.');
     error.statusCode = 400;
     throw error;
   }
@@ -261,19 +184,13 @@ function validateAMGPrice(product) {
     sellingPrice <= 0 ||
     providerPrice < 0
   ) {
-    const error = new Error(
-      'AMG pricing is incomplete for this product. Please contact support.'
-    );
-
+    const error = new Error('AMG pricing is incomplete for this product.');
     error.statusCode = 503;
     throw error;
   }
 
-  if (sellingPrice + MONEY_EPSILON < providerPrice) {
-    const error = new Error(
-      'This product is temporarily unavailable while its selling price is reviewed.'
-    );
-
+  if (sellingPrice < providerPrice) {
+    const error = new Error('This product is temporarily unavailable while its price is reviewed.');
     error.statusCode = 503;
     throw error;
   }
@@ -286,9 +203,150 @@ function validateAMGPrice(product) {
   };
 }
 
+async function getAMGDataPrice(network, capacity) {
+  const result = await query(
+    `SELECT *
+     FROM service_prices
+     WHERE LOWER(service) = 'data'
+       AND UPPER(network) = $1
+       AND capacity = $2
+     LIMIT 1`,
+    [network, capacity]
+  );
+
+  if (!result.rows.length) {
+    const error = new Error('This data bundle has not been configured in AMG pricing.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  return validateAMGPrice(result.rows[0]);
+}
+
+async function getAMGCheckerPrice(checkerType) {
+  const result = await query(
+    `SELECT *
+     FROM service_prices
+     WHERE LOWER(service) = 'checker'
+       AND UPPER(checker_type) = $1
+     LIMIT 1`,
+    [checkerType]
+  );
+
+  if (!result.rows.length) {
+    const error = new Error(`${checkerType} has not been configured in AMG pricing.`);
+    error.statusCode = 400;
+    throw error;
+  }
+
+  return validateAMGPrice(result.rows[0]);
+}
+
 // --------------------------------------------------
-// DATAMART: CHECKER STOCK
-// GET /api/checkers/products
+// PUBLIC AMG PRICE ENDPOINT
+//
+// GET /api/paystack/prices?service=data&network=YELLO
+// GET /api/paystack/prices?service=checker
+//
+// Only AMG selling prices are returned.
+// Provider wholesale prices are never exposed.
+// --------------------------------------------------
+
+router.get('/prices', async (req, res) => {
+  try {
+    const service = String(req.query.service || '')
+      .trim()
+      .toLowerCase();
+
+    if (service === 'data') {
+      const network = String(req.query.network || '')
+        .trim()
+        .toUpperCase();
+
+      if (!ALLOWED_NETWORKS.includes(network)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Select a supported network.',
+        });
+      }
+
+      const result = await query(
+        `SELECT
+           id,
+           bundle_name,
+           network,
+           capacity,
+           quick_price
+         FROM service_prices
+         WHERE LOWER(service) = 'data'
+           AND UPPER(network) = $1
+           AND is_active = true
+           AND provider_available = true
+           AND quick_price > 0
+         ORDER BY capacity ASC`,
+        [network]
+      );
+
+      return res.json({
+        success: true,
+        service: 'data',
+        network,
+        products: result.rows.map(product => ({
+          id: product.id,
+          name: product.bundle_name,
+          network: product.network,
+          capacity: Number(product.capacity),
+          price: Number(product.quick_price),
+          currency: 'GHS',
+        })),
+      });
+    }
+
+    if (service === 'checker') {
+      const result = await query(
+        `SELECT
+           id,
+           bundle_name,
+           checker_type,
+           quick_price
+         FROM service_prices
+         WHERE LOWER(service) = 'checker'
+           AND is_active = true
+           AND provider_available = true
+           AND quick_price > 0
+         ORDER BY checker_type ASC`
+      );
+
+      return res.json({
+        success: true,
+        service: 'checker',
+        products: result.rows.map(product => ({
+          id: product.id,
+          name: product.bundle_name,
+          checkerType: product.checker_type,
+          price: Number(product.quick_price),
+          currency: 'GHS',
+        })),
+      });
+    }
+
+    return res.status(400).json({
+      success: false,
+      message: 'Unsupported pricing category.',
+    });
+
+  } catch (error) {
+    console.error('AMG pricing endpoint error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Could not retrieve AMG prices.',
+    });
+  }
+});
+
+// --------------------------------------------------
+// DATAMART CHECKER STOCK
 // --------------------------------------------------
 
 async function checkCheckerStock(checkerType) {
@@ -298,10 +356,7 @@ async function checkCheckerStock(checkerType) {
 
   if (!result.ok || result.body?.status !== 'success') {
     const error = new Error(
-      getErrorMessage(
-        result.body,
-        'Could not check result-checker stock.'
-      )
+      getErrorMessage(result.body, 'Could not check result-checker stock.')
     );
 
     error.statusCode = result.statusCode;
@@ -329,10 +384,7 @@ async function checkCheckerStock(checkerType) {
   });
 
   if (!product || product.inStock !== true) {
-    const error = new Error(
-      `${checkerType} result checker is currently out of stock.`
-    );
-
+    const error = new Error(`${checkerType} result checker is currently out of stock.`);
     error.statusCode = 400;
     throw error;
   }
@@ -341,8 +393,7 @@ async function checkCheckerStock(checkerType) {
 }
 
 // --------------------------------------------------
-// DATAMART: NORMAL DATA PURCHASE
-// POST /api/purchase
+// DATAMART NORMAL DATA PURCHASE
 // --------------------------------------------------
 
 async function purchaseData({
@@ -354,7 +405,6 @@ async function purchaseData({
   const result = await dataMartRequest('/api/purchase', {
     method: 'POST',
     headers: {
-      // Stable idempotency key for this AMG purchase.
       'X-Idempotency-Key': reference,
     },
     body: JSON.stringify({
@@ -367,10 +417,7 @@ async function purchaseData({
 
   if (!result.ok || result.body?.status !== 'success') {
     const error = new Error(
-      getErrorMessage(
-        result.body,
-        'DataMart data purchase failed.'
-      )
+      getErrorMessage(result.body, 'DataMart data purchase failed.')
     );
 
     error.statusCode = result.statusCode;
@@ -378,15 +425,13 @@ async function purchaseData({
     throw error;
   }
 
-  // A successful HTTP/API response is not enough.
-  // Require the documented completed order status.
   const orderStatus = String(
     result.body?.data?.orderStatus || ''
   ).toLowerCase();
 
   if (orderStatus !== 'completed') {
     const error = new Error(
-      'DataMart accepted the request but has not confirmed completed delivery.'
+      'DataMart has not confirmed completed delivery.'
     );
 
     error.uncertain = true;
@@ -398,8 +443,7 @@ async function purchaseData({
 }
 
 // --------------------------------------------------
-// DATAMART: BUY ONE WAEC / BECE CHECKER
-// POST /api/checkers/purchase
+// DATAMART CHECKER PURCHASE
 // --------------------------------------------------
 
 async function purchaseChecker({
@@ -421,10 +465,7 @@ async function purchaseChecker({
 
   if (!result.ok || result.body?.status !== 'success') {
     const error = new Error(
-      getErrorMessage(
-        result.body,
-        'Result-checker purchase failed.'
-      )
+      getErrorMessage(result.body, 'Result-checker purchase failed.')
     );
 
     error.statusCode = result.statusCode;
@@ -449,7 +490,6 @@ async function purchaseChecker({
 
 // --------------------------------------------------
 // INITIALIZE GUEST PAYMENT
-// Price comes from AMG DATABASE, not browser.
 // --------------------------------------------------
 
 router.post('/init', async (req, res) => {
@@ -467,18 +507,14 @@ router.post('/init', async (req, res) => {
       service || purpose || 'data'
     ).trim().toLowerCase();
 
-    if (
-      ['wallet', 'topup', 'top-up', 'deposit'].includes(normService)
-    ) {
+    if (['wallet', 'topup', 'top-up', 'deposit'].includes(normService)) {
       return res.status(400).json({
         success: false,
         message: 'Use wallet top-up for funding your wallet.',
       });
     }
 
-    if (
-      !['data', 'checker', 'waec', 'bece'].includes(normService)
-    ) {
+    if (!['data', 'checker', 'waec', 'bece'].includes(normService)) {
       return res.status(400).json({
         success: false,
         message: 'This purchase type is not currently supported.',
@@ -494,13 +530,10 @@ router.post('/init', async (req, res) => {
       });
     }
 
-    const suppliedEmail = String(email || '')
+    const suppliedEmail = String(email || '').trim().toLowerCase();
+    const guestEmail = String(process.env.PAYSTACK_GUEST_EMAIL || '')
       .trim()
       .toLowerCase();
-
-    const guestEmail = String(
-      process.env.PAYSTACK_GUEST_EMAIL || ''
-    ).trim().toLowerCase();
 
     const userEmail =
       suppliedEmail && isValidEmail(suppliedEmail)
@@ -510,12 +543,11 @@ router.post('/init', async (req, res) => {
     if (!userEmail || !isValidEmail(userEmail)) {
       return res.status(500).json({
         success: false,
-        message: 'Guest payment email is not configured. Please contact support.',
+        message: 'Guest payment email is not configured.',
       });
     }
 
     const bundleData = getBundleObject(bundle);
-
     const userId = req.user?.id || null;
 
     let product;
@@ -523,10 +555,6 @@ router.post('/init', async (req, res) => {
     let normNetwork = null;
     let capacity = null;
     let checkerType = null;
-
-    // ----------------------------------------------
-    // DATA PRODUCT
-    // ----------------------------------------------
 
     if (normService === 'data') {
       normNetwork = String(network || '')
@@ -549,21 +577,11 @@ router.post('/init', async (req, res) => {
         });
       }
 
-      product = await getAMGDataPrice(
-        normNetwork,
-        capacity
-      );
-
+      product = await getAMGDataPrice(normNetwork, capacity);
       canonicalService = 'data';
     }
 
-    // ----------------------------------------------
-    // CHECKER PRODUCT
-    // ----------------------------------------------
-
-    if (
-      ['checker', 'waec', 'bece'].includes(normService)
-    ) {
+    if (['checker', 'waec', 'bece'].includes(normService)) {
       checkerType = getCheckerType(bundleData);
 
       if (!checkerType) {
@@ -575,7 +593,7 @@ router.post('/init', async (req, res) => {
 
       product = await getAMGCheckerPrice(checkerType);
 
-      // Check availability before accepting payment.
+      // Check stock before accepting payment.
       await checkCheckerStock(checkerType);
 
       canonicalService = 'checker';
@@ -585,17 +603,14 @@ router.post('/init', async (req, res) => {
     const providerCost = product.providerPrice;
     const expectedProfit = product.profit;
 
-    if (
-      !Number.isFinite(toPesewas(sellingPrice)) ||
-      toPesewas(sellingPrice) <= 0
-    ) {
+    if (!Number.isFinite(toPesewas(sellingPrice)) || toPesewas(sellingPrice) <= 0) {
       return res.status(503).json({
         success: false,
         message: 'AMG selling price is not configured correctly.',
       });
     }
 
-    // Ignore amount/amountGHS supplied by the browser.
+    // Never trust an amount supplied by the browser.
     const reference = `AMG-${crypto.randomUUID()}`;
 
     const savedBundle = {
@@ -614,19 +629,9 @@ router.post('/init', async (req, res) => {
     await query(
       `INSERT INTO pending_payments
         (
-          reference,
-          user_id,
-          email,
-          phone,
-          amount,
-          service,
-          bundle,
-          status,
-          network,
-          provider_cost,
-          profit,
-          payment_status,
-          delivery_status
+          reference, user_id, email, phone, amount,
+          service, bundle, status, network,
+          provider_cost, profit, payment_status, delivery_status
         )
        VALUES
         ($1, $2, $3, $4, $5, $6, $7, 'pending',
@@ -662,9 +667,7 @@ router.post('/init', async (req, res) => {
       });
 
       if (!initialized.authorization_url) {
-        throw new Error(
-          'Paystack did not return an authorization URL.'
-        );
+        throw new Error('Paystack did not return an authorization URL.');
       }
 
       return res.json({
@@ -686,10 +689,7 @@ router.post('/init', async (req, res) => {
         [reference]
       );
 
-      console.error(
-        'Paystack initialization error:',
-        error.message
-      );
+      console.error('Paystack initialization error:', error.message);
 
       return res.status(502).json({
         success: false,
@@ -711,11 +711,7 @@ router.post('/init', async (req, res) => {
 // SAVE SUCCESSFUL DELIVERY
 // --------------------------------------------------
 
-async function saveDeliveredOrder(
-  reference,
-  providerResult,
-  service
-) {
+async function saveDeliveredOrder(reference, providerResult, service) {
   return withTransaction(async client => {
     const locked = await client.query(
       `SELECT *
@@ -732,20 +728,14 @@ async function saveDeliveredOrder(
     const row = locked.rows[0];
 
     if (row.status === 'delivered') {
-      return {
-        alreadyDelivered: true,
-        row,
-      };
+      return { alreadyDelivered: true, row };
     }
 
     if (row.status !== 'processing') {
-      throw new Error(
-        `Unexpected payment state: ${row.status}`
-      );
+      throw new Error(`Unexpected payment state: ${row.status}`);
     }
 
     const previousBundle = getBundleObject(row.bundle);
-
     const providerData = providerResult?.data || {};
 
     const savedBundle = {
@@ -779,30 +769,17 @@ async function saveDeliveredOrder(
       ]
     );
 
-    // This insert also works for guest transactions
-    // where user_id is NULL.
     await client.query(
       `INSERT INTO transactions
         (
-          id,
-          user_id,
-          type,
-          title,
-          subtitle,
-          reference,
-          amount,
-          status,
-          provider_cost,
-          profit,
-          created_at
+          id, user_id, type, title, subtitle,
+          reference, amount, status, provider_cost, profit, created_at
         )
        SELECT
           $1, $2, $3, $4, $5, $6, $7,
           'success', $8, $9, NOW()
        WHERE NOT EXISTS (
-          SELECT 1
-          FROM transactions
-          WHERE reference = $6
+          SELECT 1 FROM transactions WHERE reference = $6
        )`,
       [
         crypto.randomUUID(),
@@ -819,15 +796,12 @@ async function saveDeliveredOrder(
       ]
     );
 
-    return {
-      delivered: true,
-      row,
-    };
+    return { delivered: true, row };
   });
 }
 
 // --------------------------------------------------
-// PROCESS A CONFIRMED PAYMENT
+// VERIFY PAYMENT AND PROCESS DELIVERY
 // --------------------------------------------------
 
 async function handleVerify(req, res) {
@@ -866,23 +840,15 @@ async function handleVerify(req, res) {
     }
 
     const pending = pendingResult.rows[0];
-
-    const service = String(
-      pending.service || ''
-    ).toLowerCase();
-
+    const service = String(pending.service || '').toLowerCase();
     const bundle = getBundleObject(pending.bundle);
 
     // ----------------------------------------------
     // ALREADY DELIVERED
     // ----------------------------------------------
 
-    if (
-      pending.status === 'delivered' ||
-      pending.status === 'done'
-    ) {
-      const providerData =
-        bundle.provider?.data || {};
+    if (pending.status === 'delivered' || pending.status === 'done') {
+      const providerData = bundle.provider?.data || {};
 
       return res.json({
         ...paymentResponse(
@@ -900,7 +866,7 @@ async function handleVerify(req, res) {
     }
 
     // ----------------------------------------------
-    // CURRENTLY PROCESSING
+    // PROCESSING
     // ----------------------------------------------
 
     if (pending.status === 'processing') {
@@ -915,14 +881,10 @@ async function handleVerify(req, res) {
     }
 
     // ----------------------------------------------
-    // UNKNOWN DELIVERY RESULT
+    // UNCERTAIN OR FAILED DELIVERY
     // ----------------------------------------------
 
     if (pending.status === 'delivery_unknown') {
-      // Do not blindly submit an uncertain checker purchase
-      // again. DataMart checker purchases use the reference
-      // as their unique order reference, but no retry is
-      // attempted here without provider reconciliation.
       return res.json(
         paymentResponse(
           reference,
@@ -932,10 +894,6 @@ async function handleVerify(req, res) {
         )
       );
     }
-
-    // ----------------------------------------------
-    // DEFINITIVE DELIVERY FAILURE
-    // ----------------------------------------------
 
     if (pending.status === 'delivery_failed') {
       return res.json(
@@ -964,7 +922,7 @@ async function handleVerify(req, res) {
     }
 
     // ----------------------------------------------
-    // VERIFY PAYMENT WITH PAYSTACK
+    // VERIFY WITH PAYSTACK
     // ----------------------------------------------
 
     const verified = await paystackVerify(reference);
@@ -974,8 +932,7 @@ async function handleVerify(req, res) {
         success: false,
         paymentStatus: 'unpaid',
         deliveryStatus: 'pending',
-        message:
-          `Payment is not successful. Paystack status: ${verified.paystackStatus}`,
+        message: `Payment is not successful. Paystack status: ${verified.paystackStatus}`,
       });
     }
 
@@ -986,14 +943,7 @@ async function handleVerify(req, res) {
       });
     }
 
-    if (
-      String(verified.currency || '').toUpperCase() !== 'GHS'
-    ) {
-      console.error('Paystack currency mismatch:', {
-        reference,
-        currency: verified.currency,
-      });
-
+    if (String(verified.currency || '').toUpperCase() !== 'GHS') {
       return res.status(400).json({
         success: false,
         message: 'Payment currency must be GHS.',
@@ -1024,7 +974,6 @@ async function handleVerify(req, res) {
 
     // ----------------------------------------------
     // LEGACY WALLET PAYMENT SUPPORT
-    // New wallet top-ups must use wallet.js /topup.
     // ----------------------------------------------
 
     if (service === 'wallet') {
@@ -1091,9 +1040,7 @@ async function handleVerify(req, res) {
           [reference]
         );
 
-        return {
-          balance: Number(updated.rows[0].balance),
-        };
+        return { balance: Number(updated.rows[0].balance) };
       });
 
       return res.json({
@@ -1109,7 +1056,7 @@ async function handleVerify(req, res) {
     }
 
     // ----------------------------------------------
-    // VALIDATE SAVED ORDER
+    // VALIDATE ORDER
     // ----------------------------------------------
 
     const phone = normalizePhone(pending.phone);
@@ -1122,7 +1069,7 @@ async function handleVerify(req, res) {
     }
 
     // ----------------------------------------------
-    // CLAIM ORDER BEFORE PROVIDER REQUEST
+    // CLAIM ORDER
     // ----------------------------------------------
 
     const claim = await withTransaction(async client => {
@@ -1156,9 +1103,7 @@ async function handleVerify(req, res) {
       }
 
       if (row.status !== 'pending') {
-        throw new Error(
-          `Cannot process payment in state ${row.status}.`
-        );
+        throw new Error(`Cannot process payment in state ${row.status}.`);
       }
 
       await client.query(
@@ -1177,34 +1122,19 @@ async function handleVerify(req, res) {
 
     if (claim.alreadyDelivered) {
       return res.json(
-        paymentResponse(
-          reference,
-          'paid',
-          'delivered',
-          'Your order has already been delivered.'
-        )
+        paymentResponse(reference, 'paid', 'delivered', 'Your order has already been delivered.')
       );
     }
 
     if (claim.processing) {
       return res.json(
-        paymentResponse(
-          reference,
-          'paid',
-          'processing',
-          'Your order is already being processed.'
-        )
+        paymentResponse(reference, 'paid', 'processing', 'Your order is already being processed.')
       );
     }
 
     if (claim.needsReconciliation) {
       return res.json(
-        paymentResponse(
-          reference,
-          'paid',
-          'processing',
-          'Your order needs provider reconciliation before another purchase attempt.'
-        )
+        paymentResponse(reference, 'paid', 'processing', 'Your order needs provider reconciliation before another purchase attempt.')
       );
     }
 
@@ -1222,13 +1152,8 @@ async function handleVerify(req, res) {
 
         const capacity = getCapacity(bundle);
 
-        if (
-          !ALLOWED_NETWORKS.includes(network) ||
-          !capacity
-        ) {
-          throw new Error(
-            'Saved data bundle details are invalid.'
-          );
+        if (!ALLOWED_NETWORKS.includes(network) || !capacity) {
+          throw new Error('Saved data bundle details are invalid.');
         }
 
         providerResult = await purchaseData({
@@ -1242,9 +1167,7 @@ async function handleVerify(req, res) {
         const checkerType = getCheckerType(bundle);
 
         if (!checkerType) {
-          throw new Error(
-            'Saved result-checker type is invalid.'
-          );
+          throw new Error('Saved result-checker type is invalid.');
         }
 
         providerResult = await purchaseChecker({
@@ -1265,9 +1188,6 @@ async function handleVerify(req, res) {
         statusCode: providerError.statusCode,
       });
 
-      // A network error, timeout, server error, or checker
-      // response without card details may mean the provider
-      // accepted the order but the response was interrupted.
       const uncertain =
         providerError.uncertain ||
         !providerError.statusCode ||
@@ -1301,9 +1221,7 @@ async function handleVerify(req, res) {
       return res.status(200).json({
         success: true,
         paymentStatus: 'paid',
-        deliveryStatus: uncertain
-          ? 'processing'
-          : 'failed',
+        deliveryStatus: uncertain ? 'processing' : 'failed',
         message: uncertain
           ? 'Your payment is confirmed, but the delivery response is uncertain. Please contact AMG support with your reference.'
           : providerError.message,
@@ -1332,8 +1250,6 @@ async function handleVerify(req, res) {
       reference,
       amount: paidAmount,
       service,
-
-      // Top-level checker fields are included for verify.html.
       serialNumber: providerData.serialNumber || null,
       pin: providerData.pin || null,
 
@@ -1343,26 +1259,12 @@ async function handleVerify(req, res) {
           providerData.reference ||
           providerData.transactionReference ||
           reference,
-
-        orderStatus:
-          providerData.orderStatus || 'completed',
-
-        network:
-          providerData.network || bundle.network || null,
-
-        capacity:
-          providerData.capacity || bundle.capacity || null,
-
-        checkerType:
-          providerData.checkerType ||
-          bundle.checkerType ||
-          null,
-
-        serialNumber:
-          providerData.serialNumber || null,
-
-        pin:
-          providerData.pin || null,
+        orderStatus: providerData.orderStatus || 'completed',
+        network: providerData.network || bundle.network || null,
+        capacity: providerData.capacity || bundle.capacity || null,
+        checkerType: providerData.checkerType || bundle.checkerType || null,
+        serialNumber: providerData.serialNumber || null,
+        pin: providerData.pin || null,
       },
     });
 
@@ -1371,8 +1273,7 @@ async function handleVerify(req, res) {
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message:
-        error.message ||
+      message: error.message ||
         'Could not verify or process this payment. Please contact support if you were charged.',
     });
   }
