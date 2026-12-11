@@ -1,155 +1,1004 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#050318">
-  <title>AMG Wallet | AMG</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{min-height:100vh;font-family:"Inter",sans-serif;color:#f8f7ff;background:radial-gradient(circle at 10% 0%,rgba(91,44,255,.16),transparent 28%),radial-gradient(circle at 100% 30%,rgba(0,180,255,.08),transparent 30%),linear-gradient(145deg,#050318,#08052a,#050318);overflow-x:hidden}
-    button,input{font-family:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
-    .app{min-height:100vh;display:flex}
-    .sidebar{width:250px;min-height:100vh;position:fixed;left:0;top:0;bottom:0;padding:25px 16px;display:flex;flex-direction:column;background:rgba(7,5,29,.94);border-right:1px solid rgba(255,255,255,.08);z-index:100}
-    .sidebar-brand{display:flex;align-items:center;gap:12px;padding:0 10px 25px;border-bottom:1px solid rgba(255,255,255,.08)}
-    .brand-orb{width:45px;height:45px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:radial-gradient(circle,#21165f,#07051f);border:1px solid rgba(125,75,255,.7)}
-    .brand-info h2{font-size:13px}.brand-info p{margin-top:3px;font-size:8px;letter-spacing:2px;color:#9d98b8}
-    .sidebar-nav{padding-top:25px;flex:1}.nav-label{font-size:9px;color:#66617f;text-transform:uppercase;letter-spacing:1.5px;padding:0 12px 10px}
-    .nav-link{width:100%;display:flex;align-items:center;gap:13px;padding:12px;margin-bottom:5px;border:none;border-radius:12px;background:transparent;color:#9d98b8;font-size:11px;text-align:left}
-    .nav-link i{width:20px}.nav-link:hover{color:#fff;background:rgba(124,60,255,.1)}.nav-link.active{color:#fff;background:linear-gradient(100deg,rgba(108,48,245,.8),rgba(52,103,255,.7))}
-    .sidebar-bottom{border-top:1px solid rgba(255,255,255,.08);padding-top:15px}.logout-btn{color:#ff5577}
-    .main-content{width:100%;margin-left:250px;padding:25px 35px 70px}
-    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
-    .page-title h1{font-size:24px;margin-bottom:6px}.page-title p{color:#9d98b8;font-size:11px}
-    .topbar-actions{display:flex;align-items:center;gap:10px}.icon-button{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.035);color:#9d98b8}
-    .profile-mini{width:42px;height:42px;border:none;border-radius:50%;background:linear-gradient(135deg,#773cff,#287eff);color:#fff;font-size:12px;font-weight:700}
-    .wallet-hero{position:relative;overflow:hidden;padding:28px;border-radius:24px;margin-bottom:20px;background:linear-gradient(120deg,rgba(88,42,221,.9),rgba(41,89,220,.82));border:1px solid rgba(255,255,255,.12)}
-    .wallet-label{font-size:10px;color:rgba(255,255,255,.7)}.wallet-balance{margin-top:7px;font-size:32px;font-weight:800}.wallet-number{font-size:9px;color:rgba(255,255,255,.65);margin-top:6px}
-    .wallet-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}.wallet-chip{width:45px;height:32px;border-radius:7px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center}
-    .wallet-actions{display:flex;gap:10px}.wallet-action{padding:11px 18px;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:10px;font-weight:600}
-    .wallet-action.primary{background:#fff;color:#5130c9}
-    .wallet-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:20px}
-    .stat-card{padding:20px;border:1px solid rgba(255,255,255,.08);border-radius:18px;background:rgba(17,13,53,.72)}
-    .stat-icon{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:11px;margin-bottom:15px}
-    .stat-icon.green{color:#20e89b;background:rgba(32,232,155,.1)}.stat-icon.blue{color:#16d9ff;background:rgba(22,217,255,.1)}.stat-icon.purple{color:#a36bff;background:rgba(163,107,255,.1)}
-    .stat-card p{color:#9d98b8;font-size:9px;margin-bottom:7px}.stat-card h3{font-size:18px}
-    .wallet-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.75fr);gap:20px}
-    .card{padding:22px;border:1px solid rgba(255,255,255,.08);border-radius:20px;background:rgba(17,13,53,.72)}
-    .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}.card-header h2{font-size:15px}.card-header p{margin-top:4px;color:#9d98b8;font-size:9px}
-    .funding-tabs{display:flex;gap:5px;padding:5px;margin-bottom:20px;background:rgba(0,0,0,.15);border-radius:11px}
-    .funding-tab{flex:1;padding:10px;border:none;border-radius:8px;background:transparent;color:#9d98b8;font-size:9px}.funding-tab.active{background:rgba(124,60,255,.2);color:#fff}
-    .amount-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:15px}
-    .amount-btn{padding:11px 5px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:rgba(255,255,255,.025);color:#9d98b8;font-size:9px}
-    .amount-btn.selected{border-color:#7c3cff;background:rgba(124,60,255,.12);color:#fff}
-    .input-label{display:block;margin-bottom:8px;color:#d5d1e6;font-size:9px}
-    .amount-input-wrapper{position:relative}.currency-symbol{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#9d98b8;font-size:11px}
-    .amount-input{width:100%;padding:14px 14px 14px 42px;border:1px solid rgba(255,255,255,.08);border-radius:11px;outline:none;background:rgba(0,0,0,.2);color:#fff;font-size:12px}
-    .continue-button{width:100%;margin-top:15px;padding:14px;border:none;border-radius:11px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-size:10px;font-weight:700}
-    .continue-button:disabled{opacity:.6}
-    .payment-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-    .payment-method{padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.025);text-align:center;color:#9d98b8;font-size:9px;cursor:pointer}
-    .payment-method i{display:block;font-size:19px;margin-bottom:7px;color:#a36bff}.payment-method.selected{border-color:#7c3cff;background:rgba(124,60,255,.12);color:#fff}
-    .view-all{border:none;background:transparent;color:#a36bff;font-size:9px}
-    .transaction{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-    .transaction-left{display:flex;align-items:center;gap:11px}.transaction-icon{width:37px;height:37px;display:flex;align-items:center;justify-content:center;border-radius:10px}
-    .transaction-icon.deposit{color:#20e89b;background:rgba(32,232,155,.1)}.transaction-icon.purchase{color:#a36bff;background:rgba(163,107,255,.1)}.transaction-icon.electricity{color:#ffd45c;background:rgba(255,212,92,.1)}
-    .transaction-details h4{font-size:9px;margin-bottom:4px}.transaction-details p{color:#9d98b8;font-size:8px}
-    .transaction-amount{text-align:right}.transaction-amount strong{display:block;font-size:10px}.transaction-amount small{color:#9d98b8;font-size:7px}
-    .transaction-amount.positive strong{color:#20e89b}.transaction-amount.negative strong{color:#ff7592}
-    .security-card{margin-top:20px;display:flex;gap:12px;padding:16px;border:1px solid rgba(32,232,155,.1);border-radius:15px;background:rgba(32,232,155,.04)}
-    .security-card i{color:#20e89b}.security-card h4{font-size:9px;margin-bottom:4px}.security-card p{color:#9d98b8;font-size:8px;line-height:1.5}
-    .whatsapp-button{position:fixed;right:22px;bottom:25px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25D366;color:#fff;font-size:26px;z-index:500}
-    .mobile-nav{display:none}
-    @media(max-width:900px){.wallet-grid{grid-template-columns:1fr}}
-    @media(max-width:700px){
-      .sidebar{display:none}.main-content{margin-left:0;padding:18px 15px 100px}
-      .wallet-stats{grid-template-columns:1fr}.wallet-actions{flex-direction:column}.wallet-action{width:100%}
-      .amount-grid{grid-template-columns:repeat(2,1fr)}.payment-methods{grid-template-columns:1fr}
-      .whatsapp-button{width:48px;height:48px;right:17px;bottom:88px;font-size:22px}
-      .mobile-nav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;height:68px;padding:7px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(9,6,39,.94);z-index:400}
-      .mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:none;background:none;color:#77718f;font-size:8px}
-      .mobile-nav-item i{font-size:16px}.mobile-nav-item.active{color:#a875ff}
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="AMG Wallet - Manage your balance and transactions securely.">
+<title>AMG Wallet | AMG Multi-Digital Services</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<style>
+:root{
+--bg:#080d18;
+--bg2:#0c1423;
+--panel:#111a2b;
+--panel2:#172238;
+--text:#f4f7ff;
+--muted:#93a2ba;
+--line:#26344d;
+--gold:#eab308;
+--gold2:#f8cf54;
+--gold-soft:rgba(234,179,8,.12);
+--input:#0b1424;
+--green:#22c55e;
+--red:#ef4444;
+--blue:#60a5fa;
+--sidebar:#0b1424;
+--shadow:0 12px 35px rgba(0,0,0,.18);
+}
+body.light{
+--bg:#f3f5f9;
+--bg2:#ffffff;
+--panel:#ffffff;
+--panel2:#f5f7fb;
+--text:#172033;
+--muted:#64748b;
+--line:#e1e7f0;
+--gold:#ca9700;
+--gold2:#eab308;
+--gold-soft:rgba(202,151,0,.12);
+--input:#f8fafc;
+--sidebar:#ffffff;
+--shadow:0 12px 35px rgba(15,23,42,.07);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+min-height:100vh;
+font-family:"Inter",sans-serif;
+color:var(--text);
+background:var(--bg);
+overflow-x:hidden;
+transition:background .25s,color .25s
+}
+button,input{font-family:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.app{max-width:1500px;margin:auto;padding:25px}
+.main-content{width:100%;min-width:0}
+
+/* HEADER */
+.topbar{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:15px;
+margin-bottom:25px
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-icon{
+width:49px;height:49px;flex-shrink:0;
+border-radius:15px;
+display:flex;align-items:center;justify-content:center;
+background:linear-gradient(145deg,#273451,#0b1424);
+border:1px solid rgba(234,179,8,.45);
+color:var(--gold2);
+font-size:23px;
+box-shadow:var(--shadow)
+}
+.brand-info h2{font-size:14px;font-weight:800;letter-spacing:.2px}
+.brand-info h2 span{color:var(--gold)}
+.brand-info p{
+font-size:8px;letter-spacing:2px;
+color:var(--muted);margin-top:4px
+}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.icon-button{
+width:46px;height:46px;
+display:flex;align-items:center;justify-content:center;
+border:1px solid var(--line);
+border-radius:14px;
+background:var(--panel);
+color:var(--muted);
+font-size:15px;
+transition:.2s
+}
+.icon-button:hover{border-color:var(--gold);color:var(--gold)}
+.profile-mini{
+width:46px;height:46px;border-radius:14px;
+border:1px solid rgba(234,179,8,.4);
+background:var(--gold-soft);
+color:var(--gold);
+font-weight:800;font-size:12px
+}
+.menu-button{display:none}
+
+/* PAGE HEADING */
+.page-heading{margin-bottom:22px}
+.page-heading h1{font-size:25px;font-weight:800;margin-bottom:6px}
+.page-heading p{font-size:11px;color:var(--muted);line-height:1.6}
+
+/* WALLET HERO */
+.wallet-hero{
+position:relative;overflow:hidden;
+padding:27px;
+border-radius:22px;
+margin-bottom:20px;
+background:
+radial-gradient(circle at 90% 10%,rgba(234,179,8,.17),transparent 32%),
+linear-gradient(120deg,#172238,#0b1424);
+border:1px solid rgba(234,179,8,.35);
+box-shadow:var(--shadow)
+}
+.wallet-hero:after{
+content:"";
+position:absolute;
+right:-65px;bottom:-125px;
+width:270px;height:270px;
+border:1px solid rgba(234,179,8,.12);
+border-radius:50%;
+box-shadow:0 0 0 25px rgba(234,179,8,.025),0 0 0 55px rgba(234,179,8,.02);
+pointer-events:none
+}
+.wallet-hero-content{position:relative;z-index:1}
+.wallet-top{
+display:flex;align-items:flex-start;
+justify-content:space-between;gap:15px;
+margin-bottom:25px
+}
+.wallet-label{
+font-size:10px;
+color:#aab6c9;
+font-weight:600;
+letter-spacing:.5px
+}
+.wallet-balance{
+margin-top:9px;
+font-size:35px;
+font-weight:800;
+letter-spacing:-1px;
+color:#fff;
+word-break:break-word
+}
+.wallet-number{
+font-size:10px;
+color:#aab6c9;
+margin-top:8px
+}
+.wallet-chip{
+width:48px;height:48px;flex-shrink:0;
+border-radius:15px;
+display:flex;align-items:center;justify-content:center;
+background:rgba(234,179,8,.12);
+border:1px solid rgba(234,179,8,.28);
+color:var(--gold2);
+font-size:20px
+}
+.balance-row{display:flex;align-items:center;gap:10px}
+.balance-toggle{
+width:30px;height:30px;
+border:0;border-radius:9px;
+background:rgba(255,255,255,.08);
+color:#eab308
+}
+.wallet-actions{display:flex;gap:10px;flex-wrap:wrap}
+.wallet-action{
+padding:12px 18px;
+border:1px solid rgba(234,179,8,.35);
+border-radius:11px;
+background:rgba(234,179,8,.08);
+color:#f8cf54;
+font-size:10px;font-weight:700
+}
+.wallet-action.primary{
+background:linear-gradient(120deg,#eab308,#f8cf54);
+color:#172033;border-color:transparent
+}
+.wallet-action:hover{transform:translateY(-1px)}
+
+/* STATS */
+.wallet-stats{
+display:grid;
+grid-template-columns:repeat(3,minmax(0,1fr));
+gap:15px;margin-bottom:20px
+}
+.stat-card{
+padding:20px;
+border:1px solid var(--line);
+border-radius:17px;
+background:var(--panel);
+box-shadow:var(--shadow);
+min-width:0
+}
+.stat-icon{
+width:40px;height:40px;
+display:flex;align-items:center;justify-content:center;
+border-radius:12px;
+margin-bottom:15px;
+background:var(--gold-soft);
+color:var(--gold);
+font-size:16px
+}
+.stat-icon.green{color:var(--green);background:rgba(34,197,94,.1)}
+.stat-icon.blue{color:var(--blue);background:rgba(96,165,250,.1)}
+.stat-card p{color:var(--muted);font-size:10px;margin-bottom:8px}
+.stat-card h3{font-size:19px;font-weight:800;overflow-wrap:anywhere}
+
+/* MAIN GRID */
+.wallet-grid{
+display:grid;
+grid-template-columns:minmax(0,1fr) minmax(300px,.85fr);
+gap:20px
+}
+.card{
+padding:22px;
+border:1px solid var(--line);
+border-radius:19px;
+background:var(--panel);
+box-shadow:var(--shadow);
+min-width:0
+}
+.card-header{
+display:flex;align-items:center;
+justify-content:space-between;
+gap:12px;margin-bottom:20px
+}
+.card-header h2{font-size:14px;font-weight:800}
+.card-header p{margin-top:5px;color:var(--muted);font-size:9px;line-height:1.5}
+.section-icon{
+width:38px;height:38px;
+display:flex;align-items:center;justify-content:center;
+border-radius:11px;
+background:var(--gold-soft);
+color:var(--gold)
+}
+
+/* FUNDING */
+.funding-tabs{
+display:flex;gap:5px;padding:5px;
+margin-bottom:20px;
+background:var(--panel2);
+border:1px solid var(--line);
+border-radius:11px
+}
+.funding-tab{
+flex:1;padding:11px;
+border:none;border-radius:8px;
+background:transparent;
+color:var(--muted);
+font-size:10px;font-weight:700
+}
+.funding-tab.active{
+background:var(--gold);
+color:#172033;
+box-shadow:0 3px 10px rgba(234,179,8,.16)
+}
+.input-label{
+display:block;margin-bottom:9px;
+color:var(--text);font-size:10px;font-weight:600
+}
+.amount-grid{
+display:grid;grid-template-columns:repeat(3,1fr);
+gap:9px;margin-bottom:18px
+}
+.amount-btn{
+padding:12px 5px;
+border:1px solid var(--line);
+border-radius:10px;
+background:var(--panel2);
+color:var(--muted);
+font-size:10px;font-weight:700
+}
+.amount-btn:hover,.amount-btn.selected{
+border-color:var(--gold);
+background:var(--gold-soft);
+color:var(--gold)
+}
+.amount-input-wrapper{position:relative;margin-bottom:16px}
+.currency-symbol{
+position:absolute;left:14px;top:50%;
+transform:translateY(-50%);
+color:var(--gold);font-size:11px;font-weight:700
+}
+.amount-input{
+width:100%;padding:14px;
+border:1px solid var(--line);
+border-radius:11px;
+outline:none;
+background:var(--input);
+color:var(--text);
+font-size:12px;
+transition:.2s
+}
+.amount-input.with-currency{padding-left:48px}
+.amount-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.amount-input::placeholder{color:var(--muted);opacity:.7}
+.payment-methods{
+display:grid;grid-template-columns:1fr 1fr;
+gap:10px;margin-top:17px
+}
+.payment-method{
+padding:14px 10px;
+border:1px solid var(--line);
+border-radius:12px;
+background:var(--panel2);
+text-align:center;
+color:var(--muted);
+font-size:9px;font-weight:600;
+cursor:pointer
+}
+.payment-method i{
+display:block;font-size:19px;
+margin-bottom:8px;color:var(--gold)
+}
+.payment-method.selected{
+border-color:var(--gold);
+background:var(--gold-soft);
+color:var(--text)
+}
+.continue-button{
+width:100%;margin-top:17px;
+padding:14px;
+border:0;border-radius:11px;
+background:linear-gradient(110deg,#eab308,#f8cf54);
+color:#172033;
+font-size:10px;font-weight:800;
+transition:.2s
+}
+.continue-button:hover{filter:brightness(1.05)}
+.continue-button:disabled{opacity:.6;cursor:not-allowed}
+.form-message{
+font-size:11px;
+margin-top:11px;
+min-height:18px;
+font-weight:600;
+line-height:1.5
+}
+
+/* TRANSACTIONS */
+.view-all{
+border:0;background:transparent;
+color:var(--gold);font-size:10px;font-weight:700
+}
+.transaction{
+display:flex;align-items:center;
+justify-content:space-between;
+gap:10px;padding:14px 0;
+border-bottom:1px solid var(--line)
+}
+.transaction:last-child{border-bottom:0}
+.transaction-left{
+display:flex;align-items:center;
+gap:11px;min-width:0
+}
+.transaction-icon{
+width:39px;height:39px;flex-shrink:0;
+display:flex;align-items:center;justify-content:center;
+border-radius:12px
+}
+.transaction-icon.deposit{color:var(--green);background:rgba(34,197,94,.1)}
+.transaction-icon.purchase{color:var(--gold);background:var(--gold-soft)}
+.transaction-icon.electricity{color:#f59e0b;background:rgba(245,158,11,.1)}
+.transaction-details{min-width:0}
+.transaction-details h4{
+font-size:10px;margin-bottom:5px;
+font-weight:700;
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+max-width:190px
+}
+.transaction-details p{color:var(--muted);font-size:8px}
+.transaction-amount{text-align:right;flex-shrink:0}
+.transaction-amount strong{display:block;font-size:10px;white-space:nowrap}
+.transaction-amount small{
+color:var(--muted);font-size:8px;
+display:block;margin-top:5px
+}
+.transaction-amount.positive strong{color:var(--green)}
+.transaction-amount.negative strong{color:var(--red)}
+.empty-transactions{
+padding:30px 10px;text-align:center;color:var(--muted);
+font-size:10px;line-height:1.7
+}
+.empty-transactions i{
+display:block;font-size:25px;
+color:var(--gold);margin-bottom:12px
+}
+
+/* SECURITY */
+.security-card{
+margin-top:20px;
+display:flex;align-items:flex-start;gap:13px;
+padding:17px;
+border:1px solid rgba(34,197,94,.2);
+border-radius:15px;
+background:rgba(34,197,94,.045)
+}
+.security-icon{
+width:36px;height:36px;flex-shrink:0;
+display:flex;align-items:center;justify-content:center;
+border-radius:10px;
+background:rgba(34,197,94,.1);
+color:var(--green)
+}
+.security-card h4{font-size:10px;margin-bottom:5px}
+.security-card p{color:var(--muted);font-size:9px;line-height:1.6}
+
+/* SLIDE-OUT SIDEBAR */
+.menu-overlay{
+position:fixed;inset:0;
+background:rgba(0,0,0,.62);
+z-index:998;
+opacity:0;visibility:hidden;
+transition:.25s
+}
+.menu-overlay.show{opacity:1;visibility:visible}
+.sidemenu{
+position:fixed;left:-330px;top:0;bottom:0;
+width:305px;max-width:88vw;
+padding:22px 16px;
+background:var(--sidebar);
+border-right:1px solid var(--line);
+z-index:999;
+display:flex;flex-direction:column;
+transition:left .3s ease;
+overflow-y:auto
+}
+.sidemenu.open{left:0}
+.sidebar-head{
+display:flex;align-items:center;
+justify-content:space-between;
+padding:0 5px 20px;
+border-bottom:1px solid var(--line)
+}
+.sidebar-brand{display:flex;align-items:center;gap:11px}
+.sidebar-brand-icon{
+width:43px;height:43px;
+display:flex;align-items:center;justify-content:center;
+border-radius:13px;
+background:linear-gradient(145deg,#273451,#0b1424);
+border:1px solid rgba(234,179,8,.45);
+color:var(--gold2);font-size:21px
+}
+.sidebar-brand h3{font-size:12px;font-weight:800}
+.sidebar-brand p{
+font-size:8px;letter-spacing:1.7px;
+color:var(--muted);margin-top:4px
+}
+.close-menu{
+width:34px;height:34px;
+border:1px solid var(--line);
+border-radius:10px;
+background:var(--panel);
+color:var(--muted)
+}
+.user-panel{
+display:flex;align-items:center;gap:11px;
+padding:15px 10px;margin:17px 0;
+background:var(--panel);
+border:1px solid var(--line);
+border-radius:14px
+}
+.user-avatar{
+width:39px;height:39px;flex-shrink:0;
+display:flex;align-items:center;justify-content:center;
+border-radius:12px;
+background:var(--gold-soft);
+color:var(--gold);font-size:12px;font-weight:800
+}
+.user-details{min-width:0}
+.user-details h4{
+font-size:10px;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap
+}
+.user-details p{font-size:8px;color:var(--muted);margin-top:4px}
+.nav-label{
+font-size:9px;color:var(--muted);
+text-transform:uppercase;letter-spacing:1.5px;
+padding:8px 12px 10px;font-weight:700
+}
+.sidebar-nav{flex:1}
+.nav-link{
+width:100%;display:flex;align-items:center;
+gap:13px;padding:12px;margin-bottom:5px;
+border:1px solid transparent;
+border-radius:11px;
+background:transparent;
+color:var(--muted);
+font-size:10px;font-weight:600;
+text-align:left;
+transition:.2s
+}
+.nav-link i{
+width:19px;text-align:center;
+font-size:13px;color:var(--gold)
+}
+.nav-link:hover,.nav-link.active{
+background:var(--gold-soft);
+border-color:rgba(234,179,8,.14);
+color:var(--gold)
+}
+.sidebar-section{margin-top:18px}
+.sidebar-bottom{
+border-top:1px solid var(--line);
+padding-top:14px;margin-top:15px
+}
+.logout-btn{color:var(--red)}
+.logout-btn i{color:var(--red)}
+.preference-row{
+display:flex;align-items:center;
+justify-content:space-between;
+padding:11px 12px;color:var(--muted);
+font-size:10px
+}
+.preference-row span{display:flex;align-items:center;gap:10px}
+.preference-row i{color:var(--gold)}
+.toggle-switch{
+width:34px;height:19px;
+border:0;border-radius:20px;
+background:#475569;position:relative
+}
+.toggle-switch:after{
+content:"";position:absolute;
+left:3px;top:3px;width:13px;height:13px;
+border-radius:50%;background:white;
+transition:.2s
+}
+.toggle-switch.on{background:var(--gold)}
+.toggle-switch.on:after{left:18px}
+
+/* WHATSAPP */
+.whatsapp-button{
+position:fixed;right:23px;bottom:23px;
+width:51px;height:51px;
+display:flex;align-items:center;justify-content:center;
+border-radius:15px;
+background:#25D366;color:#fff;
+font-size:24px;z-index:500;
+box-shadow:0 7px 20px rgba(0,0,0,.2)
+}
+
+/* RESPONSIVE */
+@media(max-width:1000px){
+.wallet-grid{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+.app{padding:18px 15px 35px}
+.menu-button{display:flex}
+.page-heading h1{font-size:22px}
+.wallet-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.stat-card{padding:14px 11px}
+.stat-icon{width:34px;height:34px;margin-bottom:12px;font-size:14px}
+.stat-card p{font-size:8px}
+.stat-card h3{font-size:14px}
+.wallet-hero{padding:22px}
+.wallet-balance{font-size:29px}
+.wallet-grid{grid-template-columns:1fr}
+.card{padding:18px}
+.whatsapp-button{right:17px;bottom:17px}
+}
+@media(max-width:430px){
+.app{padding:14px 12px 30px}
+.brand-icon{width:43px;height:43px}
+.brand-info h2{font-size:12px}
+.brand-info p{font-size:7px}
+.topbar-actions{gap:6px}
+.icon-button,.profile-mini{width:39px;height:39px;border-radius:12px}
+.page-heading h1{font-size:20px}
+.wallet-balance{font-size:26px}
+.wallet-actions{gap:8px}
+.wallet-action{padding:11px 12px;font-size:9px}
+.wallet-stats{gap:7px}
+.stat-card{padding:12px 9px}
+.stat-card h3{font-size:12px}
+.amount-grid{grid-template-columns:repeat(3,1fr)}
+.payment-methods{grid-template-columns:1fr 1fr}
+.transaction-details h4{max-width:145px}
+.whatsapp-button{width:45px;height:45px;font-size:21px}
+}
+</style>
 </head>
+
 <body>
 <div class="app">
-  <aside class="sidebar">
-    <div class="sidebar-brand"><div class="brand-orb">AMG</div><div class="brand-info"><h2>AMG Multi-Digital</h2><p>SERVICES</p></div></div>
-    <nav class="sidebar-nav">
-      <div class="nav-label">Main Menu</div>
-      <button class="nav-link" onclick="goTo('dashboard.html')"><i class="fa-solid fa-house"></i> Dashboard</button>
-      <button class="nav-link" onclick="goTo('services.html')"><i class="fa-solid fa-grid-2"></i> All Services</button>
-      <button class="nav-link active"><i class="fa-solid fa-wallet"></i> Wallet</button>
-      <button class="nav-link" onclick="goTo('transactions.html')"><i class="fa-solid fa-clock-rotate-left"></i> Transactions</button>
-      <div class="nav-label" style="margin-top:25px;">Account</div>
-      <button class="nav-link" onclick="goTo('profile.html')"><i class="fa-solid fa-user"></i> My Profile</button>
-      <button class="nav-link" onclick="showNotification()"><i class="fa-solid fa-bell"></i> Notifications</button>
-      <button class="nav-link" onclick="openWhatsApp()"><i class="fa-solid fa-headset"></i> Support Center</button>
-    </nav>
-    <div class="sidebar-bottom"><button class="nav-link logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button></div>
-  </aside>
-  <main class="main-content">
-    <header class="topbar"><div class="page-title"><h1>AMG Wallet</h1><p>Manage your balance and fund your wallet securely.</p></div><div class="topbar-actions"><button class="icon-button" onclick="showNotification()"><i class="fa-regular fa-bell"></i></button><button class="profile-mini" onclick="goTo('profile.html')">--</button></div></header>
-    <section class="wallet-hero"><div class="wallet-top"><div><div class="wallet-label">Available Balance</div><div class="wallet-balance" id="walletBalance">GH₵ 0.00</div><div class="wallet-number" id="walletNumber">AMG Wallet</div></div><div class="wallet-chip"><i class="fa-solid fa-wallet"></i></div></div><div class="wallet-actions"><button class="wallet-action primary" onclick="scrollToFunding()"><i class="fa-solid fa-plus"></i> Fund Wallet</button><button class="wallet-action" onclick="goTo('transactions.html')">View Transactions</button></div></section>
-    <section class="wallet-stats">
-      <div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-arrow-down"></i></div><p>Total Deposits</p><h3 id="statDeposits">GH₵ 0.00</h3></div>
-      <div class="stat-card"><div class="stat-icon purple"><i class="fa-solid fa-cart-shopping"></i></div><p>Total Spent</p><h3 id="statSpent">GH₵ 0.00</h3></div>
-      <div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-chart-line"></i></div><p>This Month</p><h3 id="statMonth">GH₵ 0.00</h3></div>
-    </section>
-    <div class="wallet-grid">
-      <section class="card" id="fundWallet">
-        <div class="card-header"><div><h2>Fund Your Wallet</h2><p>Add money to your AMG wallet.</p></div></div>
-        <div class="funding-tabs"><button class="funding-tab active" onclick="switchFunding('deposit', this)">Deposit</button><button class="funding-tab" onclick="switchFunding('withdraw', this)">Withdraw</button></div>
-        <div id="depositArea">
-          <label class="input-label">Select Amount</label>
-          <div class="amount-grid"><button class="amount-btn" onclick="selectAmount(10, this)">GH₵ 10</button><button class="amount-btn" onclick="selectAmount(20, this)">GH₵ 20</button><button class="amount-btn" onclick="selectAmount(50, this)">GH₵ 50</button><button class="amount-btn" onclick="selectAmount(100, this)">GH₵ 100</button><button class="amount-btn" onclick="selectAmount(200, this)">GH₵ 200</button></div>
-          <label class="input-label">Or Enter Amount</label>
-          <div class="amount-input-wrapper"><span class="currency-symbol">GH₵</span><input type="number" id="customAmount" class="amount-input" placeholder="0.00" min="1" oninput="customAmountChanged()"></div>
-          <div class="payment-methods"><div class="payment-method selected" onclick="selectMethod('momo', this)"><i class="fa-solid fa-mobile-screen-button"></i> Mobile Money</div><div class="payment-method" onclick="selectMethod('card', this)"><i class="fa-solid fa-credit-card"></i> Bank Card</div></div>
-          <button class="continue-button" id="fundBtn" onclick="fundWallet()">Continue to Payment →</button>
-          <p id="fundMsg" style="font-size:12px;margin-top:10px;color:#ffb3c2;min-height:18px;font-weight:600"></p>
-        </div>
-        <div id="withdrawArea" style="display:none;">
-          <label class="input-label">Amount to Withdraw</label>
-          <div class="amount-input-wrapper"><span class="currency-symbol">GH₵</span><input type="number" id="withdrawAmount" class="amount-input" placeholder="0.00" min="1"></div><br>
-          <label class="input-label">Mobile Money Number</label>
-          <input type="tel" id="withdrawPhone" class="amount-input" style="padding-left:14px;" placeholder="024 XXX XXXX">
-          <button class="continue-button" id="withdrawBtn" onclick="withdrawWallet()">Request Withdrawal →</button>
-          <p id="withdrawMsg" style="font-size:12px;margin-top:10px;color:#ffb3c2;min-height:18px;font-weight:600"></p>
-        </div>
-      </section>
-      <section class="card">
-        <div class="card-header"><div><h2>Recent Transactions</h2><p>Your latest wallet activities.</p></div><button class="view-all" onclick="goTo('transactions.html')">View All</button></div>
-        <div id="transactionList"><p style="color:#9d98b8;font-size:12px;padding:14px 0">No transactions yet. Your top-ups and purchases will show here.</p></div>
-      </section>
+<main class="main-content">
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
+    <div class="brand-info">
+      <h2>AMG <span>WALLET</span></h2>
+      <p>MULTI-DIGITAL SERVICES</p>
     </div>
-    <div class="security-card"><i class="fa-solid fa-shield-halved"></i><div><h4>Your Wallet is Secure</h4><p>AMG uses secure payment processing to protect your wallet transactions.</p></div></div>
-  </main>
+  </div>
+
+  <div class="topbar-actions">
+    <button class="icon-button" onclick="toggleTheme()" title="Change theme" aria-label="Change theme">
+      <i class="fa-solid fa-moon" id="themeIcon"></i>
+    </button>
+    <button class="icon-button" onclick="showNotification()" title="Notifications" aria-label="Notifications">
+      <i class="fa-regular fa-bell"></i>
+    </button>
+    <button class="profile-mini" id="profileMini" onclick="goTo('profile.html')" aria-label="My profile">--</button>
+    <button class="icon-button menu-button" onclick="openMenu()" aria-label="Open menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+  </div>
+</header>
+
+<section class="page-heading">
+  <h1>My Wallet</h1>
+  <p>Manage your balance, fund your wallet and monitor your transactions.</p>
+</section>
+
+<section class="wallet-hero">
+  <div class="wallet-hero-content">
+    <div class="wallet-top">
+      <div>
+        <div class="wallet-label">AVAILABLE WALLET BALANCE</div>
+        <div class="balance-row">
+          <div class="wallet-balance" id="walletBalance">GH₵ 0.00</div>
+          <button class="balance-toggle" id="balanceToggle" onclick="toggleBalance()" aria-label="Hide balance">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+        <div class="wallet-number" id="walletNumber">AMG Wallet</div>
+      </div>
+      <div class="wallet-chip"><i class="fa-solid fa-wallet"></i></div>
+    </div>
+
+    <div class="wallet-actions">
+      <button class="wallet-action primary" onclick="scrollToFunding()">
+        <i class="fa-solid fa-plus"></i> Fund Wallet
+      </button>
+      <button class="wallet-action" onclick="switchFundingByType('withdraw')">
+        <i class="fa-solid fa-arrow-up"></i> Withdraw
+      </button>
+      <button class="wallet-action" onclick="goTo('transactions.html')">
+        <i class="fa-solid fa-clock-rotate-left"></i> Transactions
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="wallet-stats">
+  <div class="stat-card">
+    <div class="stat-icon green"><i class="fa-solid fa-arrow-down-to-line"></i></div>
+    <p>Total Deposits</p>
+    <h3 id="statDeposits">GH₵ 0.00</h3>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon"><i class="fa-solid fa-cart-shopping"></i></div>
+    <p>Total Spent</p>
+    <h3 id="statSpent">GH₵ 0.00</h3>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon blue"><i class="fa-solid fa-chart-line"></i></div>
+    <p>This Month</p>
+    <h3 id="statMonth">GH₵ 0.00</h3>
+  </div>
+</section>
+
+<div class="wallet-grid">
+
+<section class="card" id="fundWallet">
+  <div class="card-header">
+    <div>
+      <h2>Wallet Management</h2>
+      <p>Deposit money or request a withdrawal.</p>
+    </div>
+    <div class="section-icon"><i class="fa-solid fa-wallet"></i></div>
+  </div>
+
+  <div class="funding-tabs">
+    <button class="funding-tab active" id="depositTab" onclick="switchFunding('deposit',this)">
+      <i class="fa-solid fa-arrow-down-to-line"></i> Deposit
+    </button>
+    <button class="funding-tab" id="withdrawTab" onclick="switchFunding('withdraw',this)">
+      <i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw
+    </button>
+  </div>
+
+  <div id="depositArea">
+    <label class="input-label">Select Deposit Amount</label>
+    <div class="amount-grid">
+      <button class="amount-btn" onclick="selectAmount(10,this)">GH₵ 10</button>
+      <button class="amount-btn" onclick="selectAmount(20,this)">GH₵ 20</button>
+      <button class="amount-btn" onclick="selectAmount(50,this)">GH₵ 50</button>
+      <button class="amount-btn" onclick="selectAmount(100,this)">GH₵ 100</button>
+      <button class="amount-btn" onclick="selectAmount(200,this)">GH₵ 200</button>
+    </div>
+
+    <label class="input-label" for="customAmount">Or Enter Amount</label>
+    <div class="amount-input-wrapper">
+      <span class="currency-symbol">GH₵</span>
+      <input type="number" id="customAmount" class="amount-input with-currency" placeholder="0.00" min="1" step="0.01" oninput="customAmountChanged()">
+    </div>
+
+    <label class="input-label">Payment Option</label>
+    <div class="payment-methods">
+      <div class="payment-method selected" onclick="selectMethod('momo',this)">
+        <i class="fa-solid fa-mobile-screen-button"></i>
+        Mobile Money
+      </div>
+      <div class="payment-method" onclick="selectMethod('card',this)">
+        <i class="fa-solid fa-credit-card"></i>
+        Bank Card
+      </div>
+    </div>
+
+    <button class="continue-button" id="fundBtn" onclick="fundWallet()">
+      Continue to Payment <i class="fa-solid fa-arrow-right"></i>
+    </button>
+    <p class="form-message" id="fundMsg" aria-live="polite"></p>
+  </div>
+
+  <div id="withdrawArea" style="display:none">
+    <label class="input-label" for="withdrawAmount">Amount to Withdraw</label>
+    <div class="amount-input-wrapper">
+      <span class="currency-symbol">GH₵</span>
+      <input type="number" id="withdrawAmount" class="amount-input with-currency" placeholder="0.00" min="1" step="0.01">
+    </div>
+
+    <label class="input-label" for="withdrawPhone">Mobile Money Number</label>
+    <div class="amount-input-wrapper">
+      <input type="tel" id="withdrawPhone" class="amount-input" placeholder="024 XXX XXXX">
+    </div>
+
+    <button class="continue-button" id="withdrawBtn" onclick="withdrawWallet()">
+      Request Withdrawal <i class="fa-solid fa-arrow-right"></i>
+    </button>
+    <p class="form-message" id="withdrawMsg" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2>Recent Transactions</h2>
+      <p>Your latest wallet activities.</p>
+    </div>
+    <button class="view-all" onclick="goTo('transactions.html')">View All <i class="fa-solid fa-arrow-right"></i></button>
+  </div>
+  <div id="transactionList">
+    <div class="empty-transactions">
+      <i class="fa-solid fa-receipt"></i>
+      Loading transactions...
+    </div>
+  </div>
+</section>
+
 </div>
-<nav class="mobile-nav">
-  <button class="mobile-nav-item" onclick="goTo('dashboard.html')"><i class="fa-solid fa-house"></i> Home</button>
-  <button class="mobile-nav-item" onclick="goTo('services.html')"><i class="fa-solid fa-grid-2"></i> Services</button>
-  <button class="mobile-nav-item" onclick="goTo('transactions.html')"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
-  <button class="mobile-nav-item active"><i class="fa-solid fa-wallet"></i> Wallet</button>
-  <button class="mobile-nav-item" onclick="goTo('profile.html')"><i class="fa-solid fa-user"></i> Profile</button>
-</nav>
-<a href="https://wa.me/2330000000000" target="_blank" class="whatsapp-button"><i class="fa-brands fa-whatsapp"></i></a>
+
+<div class="security-card">
+  <div class="security-icon"><i class="fa-solid fa-shield-halved"></i></div>
+  <div>
+    <h4>Your Wallet is Secure</h4>
+    <p>AMG uses secure payment processing to protect your wallet transactions. Always keep your login details private.</p>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- SLIDE OUT MENU -->
+<div class="menu-overlay" id="menuOverlay" onclick="closeMenu()"></div>
+
+<aside class="sidemenu" id="sideMenu">
+  <div class="sidebar-head">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <div>
+        <h3>AMG <span style="color:var(--gold)">MULTI-DIGITAL</span></h3>
+        <p>CUSTOMER SERVICES</p>
+      </div>
+    </div>
+    <button class="close-menu" onclick="closeMenu()" aria-label="Close menu">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <div class="user-panel">
+    <div class="user-avatar" id="sidebarAvatar">AM</div>
+    <div class="user-details">
+      <h4 id="sidebarName">AMG Customer</h4>
+      <p id="sidebarId">Customer Account</p>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main Menu</div>
+    <button class="nav-link" onclick="goTo('dashboard.html')">
+      <i class="fa-solid fa-house"></i> Dashboard
+    </button>
+    <button class="nav-link" onclick="goTo('services.html')">
+      <i class="fa-solid fa-grid-2"></i> All Services
+    </button>
+    <button class="nav-link active" onclick="closeMenu()">
+      <i class="fa-solid fa-wallet"></i> My Wallet
+    </button>
+    <button class="nav-link" onclick="goTo('transactions.html')">
+      <i class="fa-solid fa-clock-rotate-left"></i> Transactions
+    </button>
+
+    <div class="sidebar-section">
+      <div class="nav-label">Account</div>
+      <button class="nav-link" onclick="goTo('profile.html')">
+        <i class="fa-solid fa-user"></i> My Profile
+      </button>
+      <button class="nav-link" onclick="showNotification()">
+        <i class="fa-solid fa-bell"></i> Notifications
+      </button>
+      <button class="nav-link" onclick="openWhatsApp()">
+        <i class="fa-solid fa-headset"></i> Support Center
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="nav-label">Preferences</div>
+      <div class="preference-row">
+        <span><i class="fa-solid fa-moon"></i> Dark Mode</span>
+        <button class="toggle-switch" id="themeSwitch" onclick="toggleTheme()" aria-label="Toggle dark mode"></button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <button class="nav-link logout-btn" onclick="logout()">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<a href="https://wa.me/2330000000000" target="_blank" rel="noopener noreferrer" class="whatsapp-button" aria-label="WhatsApp Support">
+  <i class="fa-brands fa-whatsapp"></i>
+</a>
+
 <script>
-  const API_BASE = 'https://amg-app-1.onrender.com/api';
-  let selectedMethod = 'momo';
-  let currentBalance = 0;
-  document.addEventListener('DOMContentLoaded', async () => {
-    await loadWalletData();
-    await loadTransactions();
-    await handlePaystackReturn();
-  });
-  function getUser(){
-    try{ return JSON.parse(localStorage.getItem('amg_user') || 'null'); }catch(e){ return null; }
+const API_BASE = 'https://amg-app-1.onrender.com/api';
+
+let selectedMethod = 'momo';
+let currentBalance = 0;
+let balanceVisible = true;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  applySavedTheme();
+  updateUserDisplay();
+
+  if(!localStorage.getItem('amg_token')){
+    window.location.href = 'login.html';
+    return;
   }
-  
+
+  await loadWalletData();
+  await loadTransactions();
+  await handlePaystackReturn();
+});
+
+function getUser(){
+  try{
+    return JSON.parse(localStorage.getItem('amg_user') || 'null');
+  }catch(e){
+    return null;
+  }
+}
+
+function escapeHTML(value){
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[char]);
+}
+
+function updateUserDisplay(){
+  const u = getUser();
+  if(!u) return;
+
+  const name = String(u.fullName || u.full_name || u.name || 'AMG Customer').trim();
+  const initials = name.split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase() || 'AM';
+
+  document.getElementById('profileMini').textContent = initials;
+  document.getElementById('sidebarAvatar').textContent = initials;
+  document.getElementById('sidebarName').textContent = name;
+  document.getElementById('sidebarId').textContent = 'ID: ' + (u.amgId || u.id || 'Customer');
+}
+
+function applySavedTheme(){
+  const theme = localStorage.getItem('amg_theme') || 'dark';
+  document.body.classList.toggle('light', theme === 'light');
+  updateThemeControls();
+}
+
+function toggleTheme(){
+  const isLight = document.body.classList.toggle('light');
+  localStorage.setItem('amg_theme', isLight ? 'light' : 'dark');
+  updateThemeControls();
+}
+
+function updateThemeControls(){
+  const isLight = document.body.classList.contains('light');
+  const icon = document.getElementById('themeIcon');
+  const toggle = document.getElementById('themeSwitch');
+
+  if(icon){
+    icon.className = isLight ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+  }
+  if(toggle){
+    toggle.classList.toggle('on', !isLight);
+  }
+  document.querySelector('meta[name="theme-color"]').content = isLight ? '#f3f5f9' : '#080d18';
+}
+
+function openMenu(){
+  document.getElementById('sideMenu').classList.add('open');
+  document.getElementById('menuOverlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMenu(){
+  document.getElementById('sideMenu').classList.remove('open');
+  document.getElementById('menuOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function goTo(page){
+  window.location.href = page;
+}
+
+function scrollToFunding(){
+  document.getElementById('fundWallet').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function switchFunding(type, btn){
+  document.querySelectorAll('.funding-tab').forEach(t=>t.classList.remove('active'));
+
+  const target = btn || document.getElementById(type === 'deposit' ? 'depositTab' : 'withdrawTab');
+  if(target) target.classList.add('active');
+
+  document.getElementById('depositArea').style.display = type === 'deposit' ? 'block' : 'none';
+  document.getElementById('withdrawArea').style.display = type === 'withdraw' ? 'block' : 'none';
+}
+
+function switchFundingByType(type){
+  switchFunding(type);
+  scrollToFunding();
+}
+
+function selectAmount(amount, btn){
+  document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
+  if(btn) btn.classList.add('selected');
+  document.getElementById('customAmount').value = amount;
+}
+
+function customAmountChanged(){
+  document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
+}
+
+function selectMethod(method, element){
+  selectedMethod = method;
+  document.querySelectorAll('.payment-method').forEach(x=>x.classList.remove('selected'));
+  element.classList.add('selected');
+}
+
+function toggleBalance(){
+  balanceVisible = !balanceVisible;
+  const balance = document.getElementById('walletBalance');
+  const icon = document.querySelector('#balanceToggle i');
+
+  balance.textContent = balanceVisible
+    ? `GH₵ ${currentBalance.toFixed(2)}`
+    : 'GH₵ ••••••';
+
+  icon.className = balanceVisible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+  document.getElementById('balanceToggle').setAttribute('aria-label',balanceVisible ? 'Hide balance' : 'Show balance');
+}
+
+function handleUnauthorized(response){
+  if(response.status === 401){
+    localStorage.removeItem('amg_token');
+    localStorage.removeItem('amg_user');
+    alert('Your session has expired. Please log in again.');
+    window.location.href = 'login.html';
+    return true;
+  }
+  return false;
+}
+
 async function loadWalletData(){
   const token = localStorage.getItem('amg_token');
 
@@ -159,22 +1008,23 @@ async function loadWalletData(){
   }
 
   try{
-    const res = await fetch(`${API_BASE}/wallet/balance`, {
-      headers:{
-        'Authorization':'Bearer ' + token
-      }
+    const response = await fetch(`${API_BASE}/wallet/balance`,{
+      headers:{'Authorization':'Bearer '+token}
     });
 
-    const data = await res.json().catch(()=>({}));
+    if(handleUnauthorized(response)) return;
 
-    if(!res.ok){
+    const data = await response.json().catch(()=>({}));
+
+    if(!response.ok){
       throw new Error(data.message || 'Could not load wallet.');
     }
 
     currentBalance = Number(data.balance || 0);
 
-    document.getElementById('walletBalance').textContent =
-      `GH₵ ${currentBalance.toFixed(2)}`;
+    document.getElementById('walletBalance').textContent = balanceVisible
+      ? `GH₵ ${currentBalance.toFixed(2)}`
+      : 'GH₵ ••••••';
 
     document.getElementById('statDeposits').textContent =
       `GH₵ ${Number(data.totalDeposits || 0).toFixed(2)}`;
@@ -182,111 +1032,217 @@ async function loadWalletData(){
     document.getElementById('statSpent').textContent =
       `GH₵ ${Number(data.totalSpent || 0).toFixed(2)}`;
 
-    const u = getUser();
+    const user = getUser();
 
-    if(u){
+    if(user){
       document.getElementById('walletNumber').textContent =
-        `AMG Wallet • ${u.amgId || u.id || ''}`;
-
-      const mini = document.querySelector('.profile-mini');
-      const name = String(u.fullName || u.full_name || u.name || '').trim();
-
-      if(mini && name){
-        mini.textContent = name.split(' ')
-          .map(w=>w[0]).join('').slice(0,2).toUpperCase();
-      }
+        `AMG Wallet • ${user.amgId || user.id || ''}`;
     }
-  }catch(e){
-    console.error('Wallet loading error:', e);
+
+    updateUserDisplay();
+
+  }catch(error){
+    console.error('Wallet loading error:',error);
     document.getElementById('walletBalance').textContent = 'Unable to load';
   }
 }
 
-  async function loadTransactions(){
-    try{
-      const res = await fetch(`${API_BASE}/transactions/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
-      const data = await res.json();
-      const list = data.transactions || data || [];
-      if(!Array.isArray(list) || list.length === 0) return;
-      const container = document.getElementById('transactionList');
-      const now = new Date(); let monthTotal = 0;
-      container.innerHTML = list.slice(0,5).map(t => {
-        const amt = Number(t.amount || 0);
-        const d = new Date(t.created_at || t.date || Date.now());
-        if(d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) monthTotal += Math.abs(amt);
-        const isDeposit = amt > 0 || String(t.type||'').toLowerCase().includes('deposit') || String(t.title||'').toLowerCase().includes('fund') || String(t.title||'').toLowerCase().includes('top');
-        const icon = isDeposit ? 'fa-arrow-down deposit' : 'fa-database purchase';
-        return `<div class="transaction"><div class="transaction-left"><div class="transaction-icon ${isDeposit?'deposit':'purchase'}"><i class="fa-solid ${icon}"></i></div><div class="transaction-details"><h4>${t.title || t.service || 'Transaction'}</h4><p>${d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</p></div></div><div class="transaction-amount ${isDeposit?'positive':'negative'}"><strong>${isDeposit?'+':'-'}GH₵ ${Math.abs(amt).toFixed(2)}</strong><small>${t.status || 'Successful'}</small></div></div>`;
-      }).join('');
-      document.getElementById('statMonth').textContent = `GH₵ ${monthTotal.toFixed(2)}`;
-    }catch(e){}
-  }
-  // After Paystack redirects back with ?reference=, verify it - FIXED: single GET /verify/:reference
-  async function handlePaystackReturn(){
-    const params = new URLSearchParams(location.search);
-    const ref = params.get('reference') || params.get('trxref') || params.get('ref');
-    if(!ref) return;
-    const msg = document.getElementById('fundMsg');
-    msg.style.color = '#ffd45c'; msg.textContent = 'Verifying payment ' + ref + '...';
-    try{
-      const r = await fetch(`${API_BASE}/paystack/verify/${encodeURIComponent(ref)}`);
-      const d = await r.json().catch(()=>({}));
-      if(r.ok && d.success){
-        msg.style.color = '#20e89b'; msg.textContent = '✅ Top-up successful! ' + (d.message || '');
-        await loadWalletData(); await loadTransactions();
-      } else {
-        msg.style.color = '#ffb3c2'; msg.textContent = 'Payment not confirmed yet: ' + (d.message || d.error || 'Check transactions in a minute.');
+function isDepositTransaction(transaction, amount){
+  const type = String(transaction.type || '').toLowerCase();
+  const title = String(transaction.title || transaction.service || '').toLowerCase();
+
+  return amount > 0 ||
+    type.includes('deposit') ||
+    type.includes('topup') ||
+    type.includes('top-up') ||
+    title.includes('fund') ||
+    title.includes('top up') ||
+    title.includes('top-up') ||
+    title.includes('deposit');
+}
+
+async function loadTransactions(){
+  const container = document.getElementById('transactionList');
+  const token = localStorage.getItem('amg_token');
+
+  try{
+    const response = await fetch(`${API_BASE}/transactions/me`,{
+      headers:{'Authorization':'Bearer '+token}
+    });
+
+    if(handleUnauthorized(response)) return;
+
+    const data = await response.json().catch(()=>({}));
+
+    if(!response.ok){
+      throw new Error(data.message || 'Could not load transactions.');
+    }
+
+    const list = data.transactions || data.data?.transactions || data || [];
+
+    if(!Array.isArray(list) || list.length === 0){
+      container.innerHTML = `
+        <div class="empty-transactions">
+          <i class="fa-solid fa-receipt"></i>
+          No transactions yet.<br>
+          Your deposits and purchases will appear here.
+        </div>`;
+      document.getElementById('statMonth').textContent = 'GH₵ 0.00';
+      return;
+    }
+
+    const now = new Date();
+    let monthTotal = 0;
+
+    list.forEach(transaction=>{
+      const amount = Number(transaction.amount || 0);
+      const date = new Date(transaction.created_at || transaction.date || Date.now());
+      const deposit = isDepositTransaction(transaction,amount);
+
+      if(
+        !deposit &&
+        date.getMonth() === now.getMonth() &&
+        date.getFullYear() === now.getFullYear()
+      ){
+        monthTotal += Math.abs(amount);
       }
-    }catch(e){ msg.textContent = 'Could not verify payment. If money left your MoMo, check Transactions in a minute.'; }
-    try{ history.replaceState({}, '', location.pathname); }catch(e){}
+    });
+
+    container.innerHTML = list.slice(0,5).map(transaction=>{
+      const amount = Number(transaction.amount || 0);
+      const date = new Date(transaction.created_at || transaction.date || Date.now());
+      const deposit = isDepositTransaction(transaction,amount);
+
+      const title = escapeHTML(transaction.title || transaction.service || 'Transaction');
+      const status = escapeHTML(transaction.status || 'Successful');
+
+      const icon = deposit ? 'fa-arrow-down-to-line' : 'fa-cart-shopping';
+      const css = deposit ? 'deposit' : 'purchase';
+      const sign = deposit ? '+' : '-';
+
+      const dateText = isNaN(date.getTime())
+        ? 'Date unavailable'
+        : date.toLocaleString('en-GB',{
+            day:'numeric',
+            month:'short',
+            hour:'numeric',
+            minute:'2-digit'
+          });
+
+      return `
+        <div class="transaction">
+          <div class="transaction-left">
+            <div class="transaction-icon ${css}">
+              <i class="fa-solid ${icon}"></i>
+            </div>
+            <div class="transaction-details">
+              <h4>${title}</h4>
+              <p>${dateText}</p>
+            </div>
+          </div>
+          <div class="transaction-amount ${deposit?'positive':'negative'}">
+            <strong>${sign}GH₵ ${Math.abs(amount).toFixed(2)}</strong>
+            <small>${status}</small>
+          </div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('statMonth').textContent =
+      `GH₵ ${monthTotal.toFixed(2)}`;
+
+  }catch(error){
+    console.error('Transaction loading error:',error);
+    container.innerHTML = `
+      <div class="empty-transactions">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        Transactions could not be loaded right now.
+      </div>`;
   }
-  function goTo(p){ window.location.href = p; }
-  function scrollToFunding(){ document.getElementById("fundWallet").scrollIntoView({ behavior:"smooth" }); }
-  function switchFunding(type, btn){
-    document.querySelectorAll(".funding-tab").forEach(t=>t.classList.remove("active")); btn.classList.add("active");
-    document.getElementById("depositArea").style.display = type==="deposit" ? "block" : "none";
-    document.getElementById("withdrawArea").style.display = type==="withdraw" ? "block" : "none";
+}
+
+/* PAYSTACK RETURN VERIFICATION */
+async function handlePaystackReturn(){
+  const params = new URLSearchParams(location.search);
+  const reference = params.get('reference') || params.get('trxref') || params.get('ref');
+
+  if(!reference) return;
+
+  const message = document.getElementById('fundMsg');
+  message.style.color = '#eab308';
+  message.textContent = 'Verifying payment...';
+
+  scrollToFunding();
+
+  try{
+    const response = await fetch(
+      `${API_BASE}/paystack/verify/${encodeURIComponent(reference)}`
+    );
+
+    const data = await response.json().catch(()=>({}));
+
+    if(response.ok && data.success){
+      message.style.color = '#22c55e';
+      message.textContent = 'Payment successful! ' + (data.message || '');
+
+      await loadWalletData();
+      await loadTransactions();
+    }else{
+      message.style.color = '#ef4444';
+      message.textContent = 'Payment not confirmed yet: ' +
+        (data.message || data.error || 'Please check your transactions shortly.');
+    }
+
+  }catch(error){
+    console.error('Paystack verification error:',error);
+    message.style.color = '#ef4444';
+    message.textContent =
+      'Could not verify payment. If money left your MoMo, please check Transactions shortly.';
   }
-  function selectAmount(a, btn){ document.querySelectorAll(".amount-btn").forEach(b=>b.classList.remove("selected")); if(btn) btn.classList.add("selected"); document.getElementById("customAmount").value = a; }
-  function customAmountChanged(){ document.querySelectorAll(".amount-btn").forEach(b=>b.classList.remove("selected")); }
-  function selectMethod(m, el){ selectedMethod = m; document.querySelectorAll('.payment-method').forEach(x=>x.classList.remove('selected')); el.classList.add('selected'); }
-  // FIXED fundWallet - SAME clean shape as quick-purchase (which works)
-  
+
+  try{
+    history.replaceState({},'',location.pathname);
+  }catch(error){}
+}
+
+/* FUND WALLET */
 async function fundWallet(){
-  const msg = document.getElementById('fundMsg');
-  const btn = document.getElementById('fundBtn');
+  const message = document.getElementById('fundMsg');
+  const button = document.getElementById('fundBtn');
   const amount = Number(document.getElementById('customAmount').value);
   const token = localStorage.getItem('amg_token');
 
-  if(!amount || amount < 1){
-    msg.textContent = 'Enter amount — minimum GH₵ 1.00';
+  if(!amount || amount < 1 || !Number.isFinite(amount)){
+    message.style.color = '#ef4444';
+    message.textContent = 'Enter an amount of at least GH₵ 1.00.';
     return;
   }
 
   if(!token){
-    msg.textContent = 'Please login again to top up.';
+    message.textContent = 'Please login again to top up.';
     window.location.href = 'login.html';
     return;
   }
 
-  btn.disabled = true;
-  btn.textContent = 'Opening Paystack...';
-  msg.style.color = '#ffd45c';
-  msg.textContent = 'Opening secure payment...';
+  button.disabled = true;
+  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Opening Paystack...';
+  message.style.color = '#eab308';
+  message.textContent = 'Opening secure payment...';
 
   try{
-    const res = await fetch(`${API_BASE}/wallet/topup`, {
+    const response = await fetch(`${API_BASE}/wallet/topup`,{
       method:'POST',
       headers:{
         'Content-Type':'application/json',
-        'Authorization':'Bearer ' + token
+        'Authorization':'Bearer '+token
       },
-      body: JSON.stringify({ amount })
+      body:JSON.stringify({amount})
     });
 
-    const data = await res.json().catch(()=>({}));
+    if(handleUnauthorized(response)) return;
 
-    if(!res.ok){
+    const data = await response.json().catch(()=>({}));
+
+    if(!response.ok){
       throw new Error(data.message || 'Could not initialize payment.');
     }
 
@@ -297,38 +1253,110 @@ async function fundWallet(){
 
     throw new Error('Payment link was not returned by the server.');
 
-  }catch(e){
-    console.error('Funding error:', e);
-    msg.style.color = '#ffb3c2';
-    msg.textContent = '❌ ' + e.message;
+  }catch(error){
+    console.error('Funding error:',error);
+    message.style.color = '#ef4444';
+    message.textContent = error.message;
   }
 
-  btn.disabled = false;
-  btn.textContent = 'Continue to Payment →';
+  button.disabled = false;
+  button.innerHTML = 'Continue to Payment <i class="fa-solid fa-arrow-right"></i>';
 }
 
-  async function withdrawWallet(){
-    const msg = document.getElementById('withdrawMsg');
-    const btn = document.getElementById('withdrawBtn');
-    const amount = Number(document.getElementById("withdrawAmount").value);
-    const phone = document.getElementById("withdrawPhone").value.trim();
-    if(!amount || amount < 1){ msg.textContent = 'Enter amount — minimum GH₵ 1.00'; return; }
-    if(amount > currentBalance){ msg.textContent = `❌ Insufficient balance. Wallet: GH₵ ${currentBalance.toFixed(2)}`; return; }
-    if(phone.length < 9){ msg.textContent = 'Enter a valid Mobile Money number e.g. 0241234567'; return; }
-    if(!confirm(`Withdraw GH₵ ${amount.toFixed(2)} to ${phone}?`)) return;
-    btn.disabled = true; btn.textContent = 'Sending...'; msg.textContent = 'Sending request...';
-    try{
-      const res = await fetch(`${API_BASE}/wallet/withdraw`, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+localStorage.getItem('amg_token') }, body: JSON.stringify({ amount, phone }) });
-      const data = await res.json();
-      if(!res.ok) throw new Error(data.error || data.message || 'Withdrawal failed');
-      msg.style.color = '#20e89b'; msg.textContent = '✅ ' + (data.message || 'Withdrawal requested!');
-      await loadWalletData(); await loadTransactions();
-    }catch(e){ msg.style.color = '#ffb3c2'; msg.textContent = '❌ ' + e.message; }
-    btn.disabled = false; btn.textContent = 'Request Withdrawal →';
+/* WITHDRAW WALLET */
+async function withdrawWallet(){
+  const message = document.getElementById('withdrawMsg');
+  const button = document.getElementById('withdrawBtn');
+
+  const amount = Number(document.getElementById('withdrawAmount').value);
+  const phone = document.getElementById('withdrawPhone').value.trim();
+  const token = localStorage.getItem('amg_token');
+
+  if(!amount || amount < 1 || !Number.isFinite(amount)){
+    message.style.color = '#ef4444';
+    message.textContent = 'Enter an amount of at least GH₵ 1.00.';
+    return;
   }
-  function showNotification(){ alert("You have 1 new AMG notification."); }
-  function openWhatsApp(){ window.open("https://wa.me/2330000000000","_blank"); }
-  function logout(){ if(confirm("Are you sure you want to logout?")){ localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user'); window.location.href="index.html"; } }
+
+  if(amount > currentBalance){
+    message.style.color = '#ef4444';
+    message.textContent = `Insufficient balance. Available: GH₵ ${currentBalance.toFixed(2)}`;
+    return;
+  }
+
+  if(phone.replace(/\D/g,'').length < 9){
+    message.style.color = '#ef4444';
+    message.textContent = 'Enter a valid Mobile Money number.';
+    return;
+  }
+
+  if(!token){
+    window.location.href = 'login.html';
+    return;
+  }
+
+  if(!confirm(`Withdraw GH₵ ${amount.toFixed(2)} to ${phone}?`)) return;
+
+  button.disabled = true;
+  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
+  message.style.color = 'var(--muted)';
+  message.textContent = 'Sending withdrawal request...';
+
+  try{
+    const response = await fetch(`${API_BASE}/wallet/withdraw`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+token
+      },
+      body:JSON.stringify({amount,phone})
+    });
+
+    if(handleUnauthorized(response)) return;
+
+    const data = await response.json().catch(()=>({}));
+
+    if(!response.ok){
+      throw new Error(data.error || data.message || 'Withdrawal failed.');
+    }
+
+    message.style.color = '#22c55e';
+    message.textContent = data.message || 'Withdrawal requested successfully!';
+
+    document.getElementById('withdrawAmount').value = '';
+
+    await loadWalletData();
+    await loadTransactions();
+
+  }catch(error){
+    console.error('Withdrawal error:',error);
+    message.style.color = '#ef4444';
+    message.textContent = error.message;
+  }
+
+  button.disabled = false;
+  button.innerHTML = 'Request Withdrawal <i class="fa-solid fa-arrow-right"></i>';
+}
+
+function showNotification(){
+  alert('You have 1 new AMG notification.');
+}
+
+function openWhatsApp(){
+  window.open('https://wa.me/2330000000000','_blank','noopener,noreferrer');
+}
+
+function logout(){
+  if(confirm('Are you sure you want to logout?')){
+    localStorage.removeItem('amg_token');
+    localStorage.removeItem('amg_user');
+    window.location.href = 'index.html';
+  }
+}
+
+document.addEventListener('keydown',event=>{
+  if(event.key === 'Escape') closeMenu();
+});
 </script>
 </body>
 </html>
