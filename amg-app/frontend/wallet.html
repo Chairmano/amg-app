@@ -1,15 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#080d18">
 <meta name="description" content="AMG Wallet - Manage your balance and transactions securely.">
 <title>AMG Wallet | AMG Multi-Digital Services</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
 <style>
 :root{
 --bg:#080d18;
@@ -52,68 +50,127 @@ font-family:"Inter",sans-serif;
 color:var(--text);
 background:var(--bg);
 overflow-x:hidden;
-transition:background .25s,color .25s
+transition:background .25s,color .25s;
+padding-top:72px;
 }
 button,input{font-family:inherit}
 button{cursor:pointer}
 a{color:inherit;text-decoration:none}
-.app{max-width:1500px;margin:auto;padding:25px}
+.app{
+max-width:1500px;
+margin:auto;
+padding:25px;
+}
 .main-content{width:100%;min-width:0}
-
-/* HEADER */
+/* FIXED DASHBOARD HEADER */
 .topbar{
+position:fixed;
+top:0;
+left:0;
+right:0;
+height:72px;
+padding:0 25px;
 display:flex;
 align-items:center;
-justify-content:space-between;
+background:rgba(11,20,36,.97);
+border-bottom:1px solid var(--line);
+backdrop-filter:blur(18px);
+-webkit-backdrop-filter:blur(18px);
+z-index:800;
+}
+.topbar-left{
+display:flex;
+align-items:center;
 gap:15px;
-margin-bottom:25px
+min-width:0;
 }
-.brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand-icon{
-width:49px;height:49px;flex-shrink:0;
-border-radius:15px;
-display:flex;align-items:center;justify-content:center;
-background:linear-gradient(145deg,#273451,#0b1424);
-border:1px solid rgba(234,179,8,.45);
+.header-brand{
+display:flex;
+align-items:center;
+gap:11px;
+min-width:0;
+}
+.header-logo{
+width:43px;
+height:43px;
+flex-shrink:0;
+display:flex;
+align-items:center;
+justify-content:center;
+border-radius:13px;
+background:linear-gradient(135deg,#29375c,#111a2b);
+border:1px solid rgba(234,179,8,.4);
 color:var(--gold2);
-font-size:23px;
-box-shadow:var(--shadow)
+font-size:19px;
 }
-.brand-info h2{font-size:14px;font-weight:800;letter-spacing:.2px}
-.brand-info h2 span{color:var(--gold)}
-.brand-info p{
-font-size:8px;letter-spacing:2px;
-color:var(--muted);margin-top:4px
+.header-brand-name{
+font-size:13px;
+font-weight:800;
+letter-spacing:.7px;
+color:#f4f7ff;
+white-space:nowrap;
 }
-.topbar-actions{display:flex;align-items:center;gap:10px}
-.icon-button{
-width:46px;height:46px;
-display:flex;align-items:center;justify-content:center;
+.topbar-actions{
+display:flex;
+align-items:center;
+gap:10px;
+margin-left:auto;
+}
+.icon-button,.menu-toggle{
+width:42px;
+height:42px;
+display:flex;
+align-items:center;
+justify-content:center;
 border:1px solid var(--line);
-border-radius:14px;
+border-radius:12px;
 background:var(--panel);
 color:var(--muted);
 font-size:15px;
-transition:.2s
+position:relative;
+transition:.2s;
 }
-.icon-button:hover{border-color:var(--gold);color:var(--gold)}
-.profile-mini{
-width:46px;height:46px;border-radius:14px;
-border:1px solid rgba(234,179,8,.4);
-background:var(--gold-soft);
+.icon-button:hover,.menu-toggle:hover{
+border-color:var(--gold);
 color:var(--gold);
-font-weight:800;font-size:12px
 }
-.menu-button{display:none}
-
+.notification-dot{
+position:absolute;
+top:8px;
+right:9px;
+width:7px;
+height:7px;
+border-radius:50%;
+background:#ef4444;
+border:1px solid #111a2b;
+}
+.menu-toggle{display:flex}
+/* LIGHT HEADER */
+body.light .topbar{
+background:rgba(255,255,255,.97);
+border-bottom-color:#dfe4eb;
+}
+body.light .header-brand-name{color:#172033}
+body.light .header-logo{
+background:linear-gradient(135deg,#fff,#f1f4f8);
+border-color:rgba(202,151,0,.35);
+color:#a47b2f;
+}
+body.light .icon-button,
+body.light .menu-toggle{
+background:#fff;
+border-color:#e1e7f0;
+color:#64748b;
+}
+body.light .notification-dot{border-color:#fff}
 /* PAGE HEADING */
 .page-heading{margin-bottom:22px}
 .page-heading h1{font-size:25px;font-weight:800;margin-bottom:6px}
 .page-heading p{font-size:11px;color:var(--muted);line-height:1.6}
-
 /* WALLET HERO */
 .wallet-hero{
-position:relative;overflow:hidden;
+position:relative;
+overflow:hidden;
 padding:27px;
 border-radius:22px;
 margin-bottom:20px;
@@ -121,29 +178,33 @@ background:
 radial-gradient(circle at 90% 10%,rgba(234,179,8,.17),transparent 32%),
 linear-gradient(120deg,#172238,#0b1424);
 border:1px solid rgba(234,179,8,.35);
-box-shadow:var(--shadow)
+box-shadow:var(--shadow);
 }
 .wallet-hero:after{
 content:"";
 position:absolute;
-right:-65px;bottom:-125px;
-width:270px;height:270px;
+right:-65px;
+bottom:-125px;
+width:270px;
+height:270px;
 border:1px solid rgba(234,179,8,.12);
 border-radius:50%;
 box-shadow:0 0 0 25px rgba(234,179,8,.025),0 0 0 55px rgba(234,179,8,.02);
-pointer-events:none
+pointer-events:none;
 }
 .wallet-hero-content{position:relative;z-index:1}
 .wallet-top{
-display:flex;align-items:flex-start;
-justify-content:space-between;gap:15px;
-margin-bottom:25px
+display:flex;
+align-items:flex-start;
+justify-content:space-between;
+gap:15px;
+margin-bottom:25px;
 }
 .wallet-label{
 font-size:10px;
 color:#aab6c9;
 font-weight:600;
-letter-spacing:.5px
+letter-spacing:.5px;
 }
 .wallet-balance{
 margin-top:9px;
@@ -151,28 +212,34 @@ font-size:35px;
 font-weight:800;
 letter-spacing:-1px;
 color:#fff;
-word-break:break-word
+word-break:break-word;
 }
 .wallet-number{
 font-size:10px;
 color:#aab6c9;
-margin-top:8px
+margin-top:8px;
 }
 .wallet-chip{
-width:48px;height:48px;flex-shrink:0;
+width:48px;
+height:48px;
+flex-shrink:0;
 border-radius:15px;
-display:flex;align-items:center;justify-content:center;
+display:flex;
+align-items:center;
+justify-content:center;
 background:rgba(234,179,8,.12);
 border:1px solid rgba(234,179,8,.28);
 color:var(--gold2);
-font-size:20px
+font-size:20px;
 }
 .balance-row{display:flex;align-items:center;gap:10px}
 .balance-toggle{
-width:30px;height:30px;
-border:0;border-radius:9px;
+width:30px;
+height:30px;
+border:0;
+border-radius:9px;
 background:rgba(255,255,255,.08);
-color:#eab308
+color:#eab308;
 }
 .wallet-actions{display:flex;gap:10px;flex-wrap:wrap}
 .wallet-action{
@@ -181,19 +248,21 @@ border:1px solid rgba(234,179,8,.35);
 border-radius:11px;
 background:rgba(234,179,8,.08);
 color:#f8cf54;
-font-size:10px;font-weight:700
+font-size:10px;
+font-weight:700;
 }
 .wallet-action.primary{
 background:linear-gradient(120deg,#eab308,#f8cf54);
-color:#172033;border-color:transparent
+color:#172033;
+border-color:transparent;
 }
 .wallet-action:hover{transform:translateY(-1px)}
-
 /* STATS */
 .wallet-stats{
 display:grid;
 grid-template-columns:repeat(3,minmax(0,1fr));
-gap:15px;margin-bottom:20px
+gap:15px;
+margin-bottom:20px;
 }
 .stat-card{
 padding:20px;
@@ -201,27 +270,29 @@ border:1px solid var(--line);
 border-radius:17px;
 background:var(--panel);
 box-shadow:var(--shadow);
-min-width:0
+min-width:0;
 }
 .stat-icon{
-width:40px;height:40px;
-display:flex;align-items:center;justify-content:center;
+width:40px;
+height:40px;
+display:flex;
+align-items:center;
+justify-content:center;
 border-radius:12px;
 margin-bottom:15px;
 background:var(--gold-soft);
 color:var(--gold);
-font-size:16px
+font-size:16px;
 }
 .stat-icon.green{color:var(--green);background:rgba(34,197,94,.1)}
 .stat-icon.blue{color:var(--blue);background:rgba(96,165,250,.1)}
 .stat-card p{color:var(--muted);font-size:10px;margin-bottom:8px}
 .stat-card h3{font-size:19px;font-weight:800;overflow-wrap:anywhere}
-
 /* MAIN GRID */
 .wallet-grid{
 display:grid;
 grid-template-columns:minmax(0,1fr) minmax(300px,.85fr);
-gap:20px
+gap:20px;
 }
 .card{
 padding:22px;
@@ -229,50 +300,64 @@ border:1px solid var(--line);
 border-radius:19px;
 background:var(--panel);
 box-shadow:var(--shadow);
-min-width:0
+min-width:0;
 }
 .card-header{
-display:flex;align-items:center;
+display:flex;
+align-items:center;
 justify-content:space-between;
-gap:12px;margin-bottom:20px
+gap:12px;
+margin-bottom:20px;
 }
 .card-header h2{font-size:14px;font-weight:800}
 .card-header p{margin-top:5px;color:var(--muted);font-size:9px;line-height:1.5}
 .section-icon{
-width:38px;height:38px;
-display:flex;align-items:center;justify-content:center;
+width:38px;
+height:38px;
+display:flex;
+align-items:center;
+justify-content:center;
 border-radius:11px;
 background:var(--gold-soft);
-color:var(--gold)
+color:var(--gold);
 }
-
 /* FUNDING */
 .funding-tabs{
-display:flex;gap:5px;padding:5px;
+display:flex;
+gap:5px;
+padding:5px;
 margin-bottom:20px;
 background:var(--panel2);
 border:1px solid var(--line);
-border-radius:11px
+border-radius:11px;
 }
 .funding-tab{
-flex:1;padding:11px;
-border:none;border-radius:8px;
+flex:1;
+padding:11px;
+border:none;
+border-radius:8px;
 background:transparent;
 color:var(--muted);
-font-size:10px;font-weight:700
+font-size:10px;
+font-weight:700;
 }
 .funding-tab.active{
 background:var(--gold);
 color:#172033;
-box-shadow:0 3px 10px rgba(234,179,8,.16)
+box-shadow:0 3px 10px rgba(234,179,8,.16);
 }
 .input-label{
-display:block;margin-bottom:9px;
-color:var(--text);font-size:10px;font-weight:600
+display:block;
+margin-bottom:9px;
+color:var(--text);
+font-size:10px;
+font-weight:600;
 }
 .amount-grid{
-display:grid;grid-template-columns:repeat(3,1fr);
-gap:9px;margin-bottom:18px
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:9px;
+margin-bottom:18px;
 }
 .amount-btn{
 padding:12px 5px;
@@ -280,35 +365,43 @@ border:1px solid var(--line);
 border-radius:10px;
 background:var(--panel2);
 color:var(--muted);
-font-size:10px;font-weight:700
+font-size:10px;
+font-weight:700;
 }
 .amount-btn:hover,.amount-btn.selected{
 border-color:var(--gold);
 background:var(--gold-soft);
-color:var(--gold)
+color:var(--gold);
 }
 .amount-input-wrapper{position:relative;margin-bottom:16px}
 .currency-symbol{
-position:absolute;left:14px;top:50%;
+position:absolute;
+left:14px;
+top:50%;
 transform:translateY(-50%);
-color:var(--gold);font-size:11px;font-weight:700
+color:var(--gold);
+font-size:11px;
+font-weight:700;
 }
 .amount-input{
-width:100%;padding:14px;
+width:100%;
+padding:14px;
 border:1px solid var(--line);
 border-radius:11px;
 outline:none;
 background:var(--input);
 color:var(--text);
 font-size:12px;
-transition:.2s
+transition:.2s;
 }
 .amount-input.with-currency{padding-left:48px}
 .amount-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
 .amount-input::placeholder{color:var(--muted);opacity:.7}
 .payment-methods{
-display:grid;grid-template-columns:1fr 1fr;
-gap:10px;margin-top:17px
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+margin-top:17px;
 }
 .payment-method{
 padding:14px 10px;
@@ -317,26 +410,32 @@ border-radius:12px;
 background:var(--panel2);
 text-align:center;
 color:var(--muted);
-font-size:9px;font-weight:600;
-cursor:pointer
+font-size:9px;
+font-weight:600;
+cursor:pointer;
 }
 .payment-method i{
-display:block;font-size:19px;
-margin-bottom:8px;color:var(--gold)
+display:block;
+font-size:19px;
+margin-bottom:8px;
+color:var(--gold);
 }
 .payment-method.selected{
 border-color:var(--gold);
 background:var(--gold-soft);
-color:var(--text)
+color:var(--text);
 }
 .continue-button{
-width:100%;margin-top:17px;
+width:100%;
+margin-top:17px;
 padding:14px;
-border:0;border-radius:11px;
+border:0;
+border-radius:11px;
 background:linear-gradient(110deg,#eab308,#f8cf54);
 color:#172033;
-font-size:10px;font-weight:800;
-transition:.2s
+font-size:10px;
+font-weight:800;
+transition:.2s;
 }
 .continue-button:hover{filter:brightness(1.05)}
 .continue-button:disabled{opacity:.6;cursor:not-allowed}
@@ -345,284 +444,456 @@ font-size:11px;
 margin-top:11px;
 min-height:18px;
 font-weight:600;
-line-height:1.5
+line-height:1.5;
 }
-
 /* TRANSACTIONS */
 .view-all{
-border:0;background:transparent;
-color:var(--gold);font-size:10px;font-weight:700
+border:0;
+background:transparent;
+color:var(--gold);
+font-size:10px;
+font-weight:700;
 }
 .transaction{
-display:flex;align-items:center;
+display:flex;
+align-items:center;
 justify-content:space-between;
-gap:10px;padding:14px 0;
-border-bottom:1px solid var(--line)
+gap:10px;
+padding:14px 0;
+border-bottom:1px solid var(--line);
 }
 .transaction:last-child{border-bottom:0}
 .transaction-left{
-display:flex;align-items:center;
-gap:11px;min-width:0
+display:flex;
+align-items:center;
+gap:11px;
+min-width:0;
 }
 .transaction-icon{
-width:39px;height:39px;flex-shrink:0;
-display:flex;align-items:center;justify-content:center;
-border-radius:12px
+width:39px;
+height:39px;
+flex-shrink:0;
+display:flex;
+align-items:center;
+justify-content:center;
+border-radius:12px;
 }
 .transaction-icon.deposit{color:var(--green);background:rgba(34,197,94,.1)}
 .transaction-icon.purchase{color:var(--gold);background:var(--gold-soft)}
 .transaction-icon.electricity{color:#f59e0b;background:rgba(245,158,11,.1)}
 .transaction-details{min-width:0}
 .transaction-details h4{
-font-size:10px;margin-bottom:5px;
+font-size:10px;
+margin-bottom:5px;
 font-weight:700;
-overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-max-width:190px
+overflow:hidden;
+text-overflow:ellipsis;
+white-space:nowrap;
+max-width:190px;
 }
 .transaction-details p{color:var(--muted);font-size:8px}
 .transaction-amount{text-align:right;flex-shrink:0}
 .transaction-amount strong{display:block;font-size:10px;white-space:nowrap}
 .transaction-amount small{
-color:var(--muted);font-size:8px;
-display:block;margin-top:5px
+color:var(--muted);
+font-size:8px;
+display:block;
+margin-top:5px;
 }
 .transaction-amount.positive strong{color:var(--green)}
 .transaction-amount.negative strong{color:var(--red)}
 .empty-transactions{
-padding:30px 10px;text-align:center;color:var(--muted);
-font-size:10px;line-height:1.7
+padding:30px 10px;
+text-align:center;
+color:var(--muted);
+font-size:10px;
+line-height:1.7;
 }
 .empty-transactions i{
-display:block;font-size:25px;
-color:var(--gold);margin-bottom:12px
+display:block;
+font-size:25px;
+color:var(--gold);
+margin-bottom:12px;
 }
-
 /* SECURITY */
 .security-card{
 margin-top:20px;
-display:flex;align-items:flex-start;gap:13px;
+display:flex;
+align-items:flex-start;
+gap:13px;
 padding:17px;
 border:1px solid rgba(34,197,94,.2);
 border-radius:15px;
-background:rgba(34,197,94,.045)
+background:rgba(34,197,94,.045);
 }
 .security-icon{
-width:36px;height:36px;flex-shrink:0;
-display:flex;align-items:center;justify-content:center;
+width:36px;
+height:36px;
+flex-shrink:0;
+display:flex;
+align-items:center;
+justify-content:center;
 border-radius:10px;
 background:rgba(34,197,94,.1);
-color:var(--green)
+color:var(--green);
 }
 .security-card h4{font-size:10px;margin-bottom:5px}
 .security-card p{color:var(--muted);font-size:9px;line-height:1.6}
-
 /* SLIDE-OUT SIDEBAR */
 .menu-overlay{
-position:fixed;inset:0;
+position:fixed;
+inset:72px 0 0;
 background:rgba(0,0,0,.62);
 z-index:998;
-opacity:0;visibility:hidden;
-transition:.25s
+opacity:0;
+visibility:hidden;
+transition:.25s;
 }
 .menu-overlay.show{opacity:1;visibility:visible}
 .sidemenu{
-position:fixed;left:-330px;top:0;bottom:0;
-width:305px;max-width:88vw;
+position:fixed;
+left:-330px;
+top:72px;
+bottom:0;
+width:305px;
+max-width:88vw;
 padding:22px 16px;
 background:var(--sidebar);
 border-right:1px solid var(--line);
 z-index:999;
-display:flex;flex-direction:column;
+display:flex;
+flex-direction:column;
 transition:left .3s ease;
-overflow-y:auto
+overflow-y:auto;
 }
 .sidemenu.open{left:0}
 .sidebar-head{
-display:flex;align-items:center;
+display:flex;
+align-items:center;
 justify-content:space-between;
 padding:0 5px 20px;
-border-bottom:1px solid var(--line)
+border-bottom:1px solid var(--line);
 }
 .sidebar-brand{display:flex;align-items:center;gap:11px}
 .sidebar-brand-icon{
-width:43px;height:43px;
-display:flex;align-items:center;justify-content:center;
+width:43px;
+height:43px;
+display:flex;
+align-items:center;
+justify-content:center;
 border-radius:13px;
 background:linear-gradient(145deg,#273451,#0b1424);
 border:1px solid rgba(234,179,8,.45);
-color:var(--gold2);font-size:21px
+color:var(--gold2);
+font-size:21px;
 }
 .sidebar-brand h3{font-size:12px;font-weight:800}
 .sidebar-brand p{
-font-size:8px;letter-spacing:1.7px;
-color:var(--muted);margin-top:4px
+font-size:8px;
+letter-spacing:1.7px;
+color:var(--muted);
+margin-top:4px;
 }
 .close-menu{
-width:34px;height:34px;
+width:34px;
+height:34px;
 border:1px solid var(--line);
 border-radius:10px;
 background:var(--panel);
-color:var(--muted)
+color:var(--muted);
 }
 .user-panel{
-display:flex;align-items:center;gap:11px;
-padding:15px 10px;margin:17px 0;
+display:flex;
+align-items:center;
+gap:11px;
+padding:15px 10px;
+margin:17px 0;
 background:var(--panel);
 border:1px solid var(--line);
-border-radius:14px
+border-radius:14px;
 }
 .user-avatar{
-width:39px;height:39px;flex-shrink:0;
-display:flex;align-items:center;justify-content:center;
+width:39px;
+height:39px;
+flex-shrink:0;
+display:flex;
+align-items:center;
+justify-content:center;
 border-radius:12px;
 background:var(--gold-soft);
-color:var(--gold);font-size:12px;font-weight:800
+color:var(--gold);
+font-size:12px;
+font-weight:800;
 }
 .user-details{min-width:0}
 .user-details h4{
-font-size:10px;overflow:hidden;
-text-overflow:ellipsis;white-space:nowrap
+font-size:10px;
+overflow:hidden;
+text-overflow:ellipsis;
+white-space:nowrap;
 }
 .user-details p{font-size:8px;color:var(--muted);margin-top:4px}
 .nav-label{
-font-size:9px;color:var(--muted);
-text-transform:uppercase;letter-spacing:1.5px;
-padding:8px 12px 10px;font-weight:700
+font-size:9px;
+color:var(--muted);
+text-transform:uppercase;
+letter-spacing:1.5px;
+padding:8px 12px 10px;
+font-weight:700;
 }
 .sidebar-nav{flex:1}
 .nav-link{
-width:100%;display:flex;align-items:center;
-gap:13px;padding:12px;margin-bottom:5px;
+width:100%;
+display:flex;
+align-items:center;
+gap:13px;
+padding:12px;
+margin-bottom:5px;
 border:1px solid transparent;
 border-radius:11px;
 background:transparent;
 color:var(--muted);
-font-size:10px;font-weight:600;
+font-size:10px;
+font-weight:600;
 text-align:left;
-transition:.2s
+transition:.2s;
 }
 .nav-link i{
-width:19px;text-align:center;
-font-size:13px;color:var(--gold)
+width:19px;
+text-align:center;
+font-size:13px;
+color:var(--gold);
 }
 .nav-link:hover,.nav-link.active{
 background:var(--gold-soft);
 border-color:rgba(234,179,8,.14);
-color:var(--gold)
+color:var(--gold);
 }
 .sidebar-section{margin-top:18px}
 .sidebar-bottom{
 border-top:1px solid var(--line);
-padding-top:14px;margin-top:15px
+padding-top:14px;
+margin-top:15px;
 }
 .logout-btn{color:var(--red)}
 .logout-btn i{color:var(--red)}
 .preference-row{
-display:flex;align-items:center;
+display:flex;
+align-items:center;
 justify-content:space-between;
-padding:11px 12px;color:var(--muted);
-font-size:10px
+padding:11px 12px;
+color:var(--muted);
+font-size:10px;
 }
 .preference-row span{display:flex;align-items:center;gap:10px}
 .preference-row i{color:var(--gold)}
 .toggle-switch{
-width:34px;height:19px;
-border:0;border-radius:20px;
-background:#475569;position:relative
+width:34px;
+height:19px;
+border:0;
+border-radius:20px;
+background:#475569;
+position:relative;
 }
 .toggle-switch:after{
-content:"";position:absolute;
-left:3px;top:3px;width:13px;height:13px;
-border-radius:50%;background:white;
-transition:.2s
+content:"";
+position:absolute;
+left:3px;
+top:3px;
+width:13px;
+height:13px;
+border-radius:50%;
+background:white;
+transition:.2s;
 }
 .toggle-switch.on{background:var(--gold)}
 .toggle-switch.on:after{left:18px}
-
 /* WHATSAPP */
 .whatsapp-button{
-position:fixed;right:23px;bottom:23px;
-width:51px;height:51px;
-display:flex;align-items:center;justify-content:center;
+position:fixed;
+right:23px;
+bottom:23px;
+width:51px;
+height:51px;
+display:flex;
+align-items:center;
+justify-content:center;
 border-radius:15px;
-background:#25D366;color:#fff;
-font-size:24px;z-index:500;
-box-shadow:0 7px 20px rgba(0,0,0,.2)
+background:#25D366;
+color:#fff;
+font-size:24px;
+z-index:500;
+box-shadow:0 7px 20px rgba(0,0,0,.2);
 }
-
+/* FIXED MOBILE NAVIGATION */
+.mobile-nav{display:none}
 /* RESPONSIVE */
 @media(max-width:1000px){
 .wallet-grid{grid-template-columns:1fr}
 }
 @media(max-width:760px){
-.app{padding:18px 15px 35px}
+body{padding-top:64px}
+.topbar{
+height:64px;
+padding:0 13px;
+gap:8px;
+}
+.topbar-left{gap:9px}
+.header-brand{gap:8px}
+.header-logo{
+width:37px;
+height:37px;
+border-radius:11px;
+font-size:16px;
+}
+.header-brand-name{
+font-size:11px;
+letter-spacing:.3px;
+}
+.topbar-actions{gap:6px}
+.icon-button,.menu-toggle{
+width:36px;
+height:36px;
+border-radius:10px;
+font-size:13px;
+}
+.menu-overlay{inset:64px 0 0}
+.sidemenu{top:64px}
+.app{padding:18px 15px 105px}
 .menu-button{display:flex}
 .page-heading h1{font-size:22px}
-.wallet-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.wallet-stats{
+grid-template-columns:repeat(3,minmax(0,1fr));
+gap:9px;
+}
 .stat-card{padding:14px 11px}
-.stat-icon{width:34px;height:34px;margin-bottom:12px;font-size:14px}
+.stat-icon{
+width:34px;
+height:34px;
+margin-bottom:12px;
+font-size:14px;
+}
 .stat-card p{font-size:8px}
 .stat-card h3{font-size:14px}
 .wallet-hero{padding:22px}
 .wallet-balance{font-size:29px}
 .wallet-grid{grid-template-columns:1fr}
 .card{padding:18px}
-.whatsapp-button{right:17px;bottom:17px}
+.whatsapp-button{
+right:17px;
+bottom:88px;
+}
+/* BOTTOM NAV */
+.mobile-nav{
+position:fixed;
+left:9px;
+right:9px;
+bottom:9px;
+height:65px;
+padding:6px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:2px;
+border:1px solid var(--line);
+border-radius:15px;
+background:rgba(11,20,36,.96);
+backdrop-filter:blur(18px);
+-webkit-backdrop-filter:blur(18px);
+z-index:400;
+box-shadow:0 8px 25px rgba(0,0,0,.2);
+}
+.mobile-nav-item{
+flex:1;
+height:100%;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:5px;
+border:0;
+border-radius:10px;
+background:none;
+color:#8d9bad;
+font-size:8px;
+font-weight:700;
+transition:.2s;
+}
+.mobile-nav-item i{font-size:15px}
+.mobile-nav-item.active{color:var(--gold2)}
+body.light .mobile-nav{
+background:rgba(255,255,255,.97);
+border-color:#e1e7f0;
+box-shadow:0 8px 25px rgba(15,23,42,.08);
+}
+body.light .mobile-nav-item{color:#7d8a9d}
+body.light .mobile-nav-item.active{color:#a47b2f}
 }
 @media(max-width:430px){
-.app{padding:14px 12px 30px}
-.brand-icon{width:43px;height:43px}
-.brand-info h2{font-size:12px}
-.brand-info p{font-size:7px}
-.topbar-actions{gap:6px}
-.icon-button,.profile-mini{width:39px;height:39px;border-radius:12px}
+.app{padding:14px 12px 105px}
+.header-brand-name{font-size:10px}
+.topbar{padding:0 9px}
+.topbar-left{gap:7px}
+.topbar-actions{gap:5px}
+.icon-button,.menu-toggle{
+width:34px;
+height:34px;
+}
+.header-logo{
+width:35px;
+height:35px;
+}
 .page-heading h1{font-size:20px}
 .wallet-balance{font-size:26px}
 .wallet-actions{gap:8px}
-.wallet-action{padding:11px 12px;font-size:9px}
+.wallet-action{
+padding:11px 12px;
+font-size:9px;
+}
 .wallet-stats{gap:7px}
 .stat-card{padding:12px 9px}
 .stat-card h3{font-size:12px}
 .amount-grid{grid-template-columns:repeat(3,1fr)}
 .payment-methods{grid-template-columns:1fr 1fr}
 .transaction-details h4{max-width:145px}
-.whatsapp-button{width:45px;height:45px;font-size:21px}
+.whatsapp-button{
+width:45px;
+height:45px;
+font-size:21px;
+}
 }
 </style>
 </head>
-
 <body>
-<div class="app">
-<main class="main-content">
-
+<!-- FIXED HEADER -->
 <header class="topbar">
-  <div class="brand">
-    <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
-    <div class="brand-info">
-      <h2>AMG <span>WALLET</span></h2>
-      <p>MULTI-DIGITAL SERVICES</p>
-    </div>
+  <div class="topbar-left">
+    <a href="dashboard.html" class="header-brand" aria-label="AMG Dashboard">
+      <div class="header-logo">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <div class="header-brand-name">AMG MULTI DIGITAL SERVICES</div>
+    </a>
   </div>
-
   <div class="topbar-actions">
-    <button class="icon-button" onclick="toggleTheme()" title="Change theme" aria-label="Change theme">
+    <button class="icon-button" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle theme">
       <i class="fa-solid fa-moon" id="themeIcon"></i>
     </button>
     <button class="icon-button" onclick="showNotification()" title="Notifications" aria-label="Notifications">
       <i class="fa-regular fa-bell"></i>
+      <span class="notification-dot"></span>
     </button>
-    <button class="profile-mini" id="profileMini" onclick="goTo('profile.html')" aria-label="My profile">--</button>
-    <button class="icon-button menu-button" onclick="openMenu()" aria-label="Open menu">
+    <button class="menu-toggle" onclick="openMenu()" aria-label="Open menu">
       <i class="fa-solid fa-bars"></i>
     </button>
   </div>
 </header>
-
+<div class="app">
+<main class="main-content">
 <section class="page-heading">
   <h1>My Wallet</h1>
   <p>Manage your balance, fund your wallet and monitor your transactions.</p>
 </section>
-
 <section class="wallet-hero">
   <div class="wallet-hero-content">
     <div class="wallet-top">
@@ -638,7 +909,6 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
       </div>
       <div class="wallet-chip"><i class="fa-solid fa-wallet"></i></div>
     </div>
-
     <div class="wallet-actions">
       <button class="wallet-action primary" onclick="scrollToFunding()">
         <i class="fa-solid fa-plus"></i> Fund Wallet
@@ -652,7 +922,6 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
     </div>
   </div>
 </section>
-
 <section class="wallet-stats">
   <div class="stat-card">
     <div class="stat-icon green"><i class="fa-solid fa-arrow-down-to-line"></i></div>
@@ -670,9 +939,7 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
     <h3 id="statMonth">GH₵ 0.00</h3>
   </div>
 </section>
-
 <div class="wallet-grid">
-
 <section class="card" id="fundWallet">
   <div class="card-header">
     <div>
@@ -681,7 +948,6 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
     </div>
     <div class="section-icon"><i class="fa-solid fa-wallet"></i></div>
   </div>
-
   <div class="funding-tabs">
     <button class="funding-tab active" id="depositTab" onclick="switchFunding('deposit',this)">
       <i class="fa-solid fa-arrow-down-to-line"></i> Deposit
@@ -690,7 +956,6 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
       <i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw
     </button>
   </div>
-
   <div id="depositArea">
     <label class="input-label">Select Deposit Amount</label>
     <div class="amount-grid">
@@ -700,13 +965,11 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
       <button class="amount-btn" onclick="selectAmount(100,this)">GH₵ 100</button>
       <button class="amount-btn" onclick="selectAmount(200,this)">GH₵ 200</button>
     </div>
-
     <label class="input-label" for="customAmount">Or Enter Amount</label>
     <div class="amount-input-wrapper">
       <span class="currency-symbol">GH₵</span>
       <input type="number" id="customAmount" class="amount-input with-currency" placeholder="0.00" min="1" step="0.01" oninput="customAmountChanged()">
     </div>
-
     <label class="input-label">Payment Option</label>
     <div class="payment-methods">
       <div class="payment-method selected" onclick="selectMethod('momo',this)">
@@ -718,39 +981,36 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
         Bank Card
       </div>
     </div>
-
     <button class="continue-button" id="fundBtn" onclick="fundWallet()">
       Continue to Payment <i class="fa-solid fa-arrow-right"></i>
     </button>
     <p class="form-message" id="fundMsg" aria-live="polite"></p>
   </div>
-
   <div id="withdrawArea" style="display:none">
     <label class="input-label" for="withdrawAmount">Amount to Withdraw</label>
     <div class="amount-input-wrapper">
       <span class="currency-symbol">GH₵</span>
       <input type="number" id="withdrawAmount" class="amount-input with-currency" placeholder="0.00" min="1" step="0.01">
     </div>
-
     <label class="input-label" for="withdrawPhone">Mobile Money Number</label>
     <div class="amount-input-wrapper">
       <input type="tel" id="withdrawPhone" class="amount-input" placeholder="024 XXX XXXX">
     </div>
-
     <button class="continue-button" id="withdrawBtn" onclick="withdrawWallet()">
       Request Withdrawal <i class="fa-solid fa-arrow-right"></i>
     </button>
     <p class="form-message" id="withdrawMsg" aria-live="polite"></p>
   </div>
 </section>
-
 <section class="card">
   <div class="card-header">
     <div>
       <h2>Recent Transactions</h2>
       <p>Your latest wallet activities.</p>
     </div>
-    <button class="view-all" onclick="goTo('transactions.html')">View All <i class="fa-solid fa-arrow-right"></i></button>
+    <button class="view-all" onclick="goTo('transactions.html')">
+      View All <i class="fa-solid fa-arrow-right"></i>
+    </button>
   </div>
   <div id="transactionList">
     <div class="empty-transactions">
@@ -759,9 +1019,7 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
     </div>
   </div>
 </section>
-
 </div>
-
 <div class="security-card">
   <div class="security-icon"><i class="fa-solid fa-shield-halved"></i></div>
   <div>
@@ -769,17 +1027,16 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
     <p>AMG uses secure payment processing to protect your wallet transactions. Always keep your login details private.</p>
   </div>
 </div>
-
 </main>
 </div>
-
 <!-- SLIDE OUT MENU -->
 <div class="menu-overlay" id="menuOverlay" onclick="closeMenu()"></div>
-
 <aside class="sidemenu" id="sideMenu">
   <div class="sidebar-head">
     <div class="sidebar-brand">
-      <div class="sidebar-brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <div class="sidebar-brand-icon">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
       <div>
         <h3>AMG <span style="color:var(--gold)">MULTI-DIGITAL</span></h3>
         <p>CUSTOMER SERVICES</p>
@@ -789,7 +1046,6 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
       <i class="fa-solid fa-xmark"></i>
     </button>
   </div>
-
   <div class="user-panel">
     <div class="user-avatar" id="sidebarAvatar">AM</div>
     <div class="user-details">
@@ -797,7 +1053,6 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
       <p id="sidebarId">Customer Account</p>
     </div>
   </div>
-
   <nav class="sidebar-nav">
     <div class="nav-label">Main Menu</div>
     <button class="nav-link" onclick="goTo('dashboard.html')">
@@ -812,7 +1067,6 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
     <button class="nav-link" onclick="goTo('transactions.html')">
       <i class="fa-solid fa-clock-rotate-left"></i> Transactions
     </button>
-
     <div class="sidebar-section">
       <div class="nav-label">Account</div>
       <button class="nav-link" onclick="goTo('profile.html')">
@@ -825,7 +1079,6 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
         <i class="fa-solid fa-headset"></i> Support Center
       </button>
     </div>
-
     <div class="sidebar-section">
       <div class="nav-label">Preferences</div>
       <div class="preference-row">
@@ -834,39 +1087,55 @@ box-shadow:0 7px 20px rgba(0,0,0,.2)
       </div>
     </div>
   </nav>
-
   <div class="sidebar-bottom">
     <button class="nav-link logout-btn" onclick="logout()">
       <i class="fa-solid fa-right-from-bracket"></i> Logout
     </button>
   </div>
 </aside>
-
+<!-- FIXED MOBILE BOTTOM NAVIGATION -->
+<nav class="mobile-nav" aria-label="Main navigation">
+  <button class="mobile-nav-item" onclick="goTo('dashboard.html')">
+    <i class="fa-solid fa-house"></i>
+    <span>Home</span>
+  </button>
+  <button class="mobile-nav-item" onclick="goTo('services.html')">
+    <i class="fa-solid fa-layer-group"></i>
+    <span>Services</span>
+  </button>
+  <button class="mobile-nav-item" onclick="goTo('transactions.html')">
+    <i class="fa-solid fa-clock-rotate-left"></i>
+    <span>History</span>
+  </button>
+  <button class="mobile-nav-item active" onclick="goTo('wallet.html')">
+    <i class="fa-solid fa-wallet"></i>
+    <span>Wallet</span>
+  </button>
+  <button class="mobile-nav-item" onclick="goTo('profile.html')">
+    <i class="fa-solid fa-user"></i>
+    <span>Profile</span>
+  </button>
+</nav>
+<!-- WHATSAPP -->
 <a href="https://wa.me/2330000000000" target="_blank" rel="noopener noreferrer" class="whatsapp-button" aria-label="WhatsApp Support">
   <i class="fa-brands fa-whatsapp"></i>
 </a>
-
 <script>
 const API_BASE = 'https://amg-app-1.onrender.com/api';
-
 let selectedMethod = 'momo';
 let currentBalance = 0;
 let balanceVisible = true;
-
 document.addEventListener('DOMContentLoaded', async () => {
   applySavedTheme();
   updateUserDisplay();
-
   if(!localStorage.getItem('amg_token')){
     window.location.href = 'login.html';
     return;
   }
-
   await loadWalletData();
   await loadTransactions();
   await handlePaystackReturn();
 });
-
 function getUser(){
   try{
     return JSON.parse(localStorage.getItem('amg_user') || 'null');
@@ -874,7 +1143,6 @@ function getUser(){
     return null;
   }
 }
-
 function escapeHTML(value){
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;',
@@ -884,110 +1152,100 @@ function escapeHTML(value){
     "'":'&#39;'
   })[char]);
 }
-
 function updateUserDisplay(){
   const u = getUser();
   if(!u) return;
-
   const name = String(u.fullName || u.full_name || u.name || 'AMG Customer').trim();
   const initials = name.split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase() || 'AM';
-
-  document.getElementById('profileMini').textContent = initials;
   document.getElementById('sidebarAvatar').textContent = initials;
   document.getElementById('sidebarName').textContent = name;
   document.getElementById('sidebarId').textContent = 'ID: ' + (u.amgId || u.id || 'Customer');
 }
-
 function applySavedTheme(){
   const theme = localStorage.getItem('amg_theme') || 'dark';
   document.body.classList.toggle('light', theme === 'light');
   updateThemeControls();
 }
-
 function toggleTheme(){
   const isLight = document.body.classList.toggle('light');
   localStorage.setItem('amg_theme', isLight ? 'light' : 'dark');
   updateThemeControls();
 }
-
 function updateThemeControls(){
   const isLight = document.body.classList.contains('light');
   const icon = document.getElementById('themeIcon');
   const toggle = document.getElementById('themeSwitch');
-
   if(icon){
     icon.className = isLight ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
   }
   if(toggle){
     toggle.classList.toggle('on', !isLight);
   }
-  document.querySelector('meta[name="theme-color"]').content = isLight ? '#f3f5f9' : '#080d18';
+  document.querySelector('meta[name="theme-color"]').content =
+    isLight ? '#f3f5f9' : '#080d18';
 }
-
 function openMenu(){
   document.getElementById('sideMenu').classList.add('open');
   document.getElementById('menuOverlay').classList.add('show');
   document.body.style.overflow = 'hidden';
 }
-
 function closeMenu(){
   document.getElementById('sideMenu').classList.remove('open');
   document.getElementById('menuOverlay').classList.remove('show');
   document.body.style.overflow = '';
 }
-
 function goTo(page){
   window.location.href = page;
 }
-
 function scrollToFunding(){
-  document.getElementById('fundWallet').scrollIntoView({behavior:'smooth',block:'start'});
+  document.getElementById('fundWallet').scrollIntoView({
+    behavior:'smooth',
+    block:'start'
+  });
 }
-
 function switchFunding(type, btn){
   document.querySelectorAll('.funding-tab').forEach(t=>t.classList.remove('active'));
-
-  const target = btn || document.getElementById(type === 'deposit' ? 'depositTab' : 'withdrawTab');
+  const target = btn || document.getElementById(
+    type === 'deposit' ? 'depositTab' : 'withdrawTab'
+  );
   if(target) target.classList.add('active');
-
-  document.getElementById('depositArea').style.display = type === 'deposit' ? 'block' : 'none';
-  document.getElementById('withdrawArea').style.display = type === 'withdraw' ? 'block' : 'none';
+  document.getElementById('depositArea').style.display =
+    type === 'deposit' ? 'block' : 'none';
+  document.getElementById('withdrawArea').style.display =
+    type === 'withdraw' ? 'block' : 'none';
 }
-
 function switchFundingByType(type){
   switchFunding(type);
   scrollToFunding();
 }
-
 function selectAmount(amount, btn){
   document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
   if(btn) btn.classList.add('selected');
   document.getElementById('customAmount').value = amount;
 }
-
 function customAmountChanged(){
   document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
 }
-
 function selectMethod(method, element){
   selectedMethod = method;
   document.querySelectorAll('.payment-method').forEach(x=>x.classList.remove('selected'));
   element.classList.add('selected');
 }
-
 function toggleBalance(){
   balanceVisible = !balanceVisible;
   const balance = document.getElementById('walletBalance');
   const icon = document.querySelector('#balanceToggle i');
-
   balance.textContent = balanceVisible
     ? `GH₵ ${currentBalance.toFixed(2)}`
     : 'GH₵ ••••••';
-
-  icon.className = balanceVisible ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
-  document.getElementById('balanceToggle').setAttribute('aria-label',balanceVisible ? 'Hide balance' : 'Show balance');
+  icon.className = balanceVisible
+    ? 'fa-solid fa-eye'
+    : 'fa-solid fa-eye-slash';
+  document.getElementById('balanceToggle').setAttribute(
+    'aria-label',
+    balanceVisible ? 'Hide balance' : 'Show balance'
+  );
 }
-
 function handleUnauthorized(response){
   if(response.status === 401){
     localStorage.removeItem('amg_token');
@@ -998,59 +1256,43 @@ function handleUnauthorized(response){
   }
   return false;
 }
-
 async function loadWalletData(){
   const token = localStorage.getItem('amg_token');
-
   if(!token){
     window.location.href = 'login.html';
     return;
   }
-
   try{
     const response = await fetch(`${API_BASE}/wallet/balance`,{
       headers:{'Authorization':'Bearer '+token}
     });
-
     if(handleUnauthorized(response)) return;
-
     const data = await response.json().catch(()=>({}));
-
     if(!response.ok){
       throw new Error(data.message || 'Could not load wallet.');
     }
-
     currentBalance = Number(data.balance || 0);
-
     document.getElementById('walletBalance').textContent = balanceVisible
       ? `GH₵ ${currentBalance.toFixed(2)}`
       : 'GH₵ ••••••';
-
     document.getElementById('statDeposits').textContent =
       `GH₵ ${Number(data.totalDeposits || 0).toFixed(2)}`;
-
     document.getElementById('statSpent').textContent =
       `GH₵ ${Number(data.totalSpent || 0).toFixed(2)}`;
-
     const user = getUser();
-
     if(user){
       document.getElementById('walletNumber').textContent =
         `AMG Wallet • ${user.amgId || user.id || ''}`;
     }
-
     updateUserDisplay();
-
   }catch(error){
     console.error('Wallet loading error:',error);
     document.getElementById('walletBalance').textContent = 'Unable to load';
   }
 }
-
 function isDepositTransaction(transaction, amount){
   const type = String(transaction.type || '').toLowerCase();
   const title = String(transaction.title || transaction.service || '').toLowerCase();
-
   return amount > 0 ||
     type.includes('deposit') ||
     type.includes('topup') ||
@@ -1060,26 +1302,19 @@ function isDepositTransaction(transaction, amount){
     title.includes('top-up') ||
     title.includes('deposit');
 }
-
 async function loadTransactions(){
   const container = document.getElementById('transactionList');
   const token = localStorage.getItem('amg_token');
-
   try{
     const response = await fetch(`${API_BASE}/transactions/me`,{
       headers:{'Authorization':'Bearer '+token}
     });
-
     if(handleUnauthorized(response)) return;
-
     const data = await response.json().catch(()=>({}));
-
     if(!response.ok){
       throw new Error(data.message || 'Could not load transactions.');
     }
-
     const list = data.transactions || data.data?.transactions || data || [];
-
     if(!Array.isArray(list) || list.length === 0){
       container.innerHTML = `
         <div class="empty-transactions">
@@ -1090,15 +1325,12 @@ async function loadTransactions(){
       document.getElementById('statMonth').textContent = 'GH₵ 0.00';
       return;
     }
-
     const now = new Date();
     let monthTotal = 0;
-
     list.forEach(transaction=>{
       const amount = Number(transaction.amount || 0);
       const date = new Date(transaction.created_at || transaction.date || Date.now());
       const deposit = isDepositTransaction(transaction,amount);
-
       if(
         !deposit &&
         date.getMonth() === now.getMonth() &&
@@ -1107,19 +1339,15 @@ async function loadTransactions(){
         monthTotal += Math.abs(amount);
       }
     });
-
     container.innerHTML = list.slice(0,5).map(transaction=>{
       const amount = Number(transaction.amount || 0);
       const date = new Date(transaction.created_at || transaction.date || Date.now());
       const deposit = isDepositTransaction(transaction,amount);
-
       const title = escapeHTML(transaction.title || transaction.service || 'Transaction');
       const status = escapeHTML(transaction.status || 'Successful');
-
       const icon = deposit ? 'fa-arrow-down-to-line' : 'fa-cart-shopping';
       const css = deposit ? 'deposit' : 'purchase';
       const sign = deposit ? '+' : '-';
-
       const dateText = isNaN(date.getTime())
         ? 'Date unavailable'
         : date.toLocaleString('en-GB',{
@@ -1128,7 +1356,6 @@ async function loadTransactions(){
             hour:'numeric',
             minute:'2-digit'
           });
-
       return `
         <div class="transaction">
           <div class="transaction-left">
@@ -1146,10 +1373,8 @@ async function loadTransactions(){
           </div>
         </div>`;
     }).join('');
-
     document.getElementById('statMonth').textContent =
       `GH₵ ${monthTotal.toFixed(2)}`;
-
   }catch(error){
     console.error('Transaction loading error:',error);
     container.innerHTML = `
@@ -1159,75 +1384,64 @@ async function loadTransactions(){
       </div>`;
   }
 }
-
 /* PAYSTACK RETURN VERIFICATION */
 async function handlePaystackReturn(){
   const params = new URLSearchParams(location.search);
-  const reference = params.get('reference') || params.get('trxref') || params.get('ref');
-
+  const reference =
+    params.get('reference') ||
+    params.get('trxref') ||
+    params.get('ref');
   if(!reference) return;
-
   const message = document.getElementById('fundMsg');
   message.style.color = '#eab308';
   message.textContent = 'Verifying payment...';
-
   scrollToFunding();
-
   try{
     const response = await fetch(
       `${API_BASE}/paystack/verify/${encodeURIComponent(reference)}`
     );
-
     const data = await response.json().catch(()=>({}));
-
     if(response.ok && data.success){
       message.style.color = '#22c55e';
       message.textContent = 'Payment successful! ' + (data.message || '');
-
       await loadWalletData();
       await loadTransactions();
     }else{
       message.style.color = '#ef4444';
-      message.textContent = 'Payment not confirmed yet: ' +
+      message.textContent =
+        'Payment not confirmed yet: ' +
         (data.message || data.error || 'Please check your transactions shortly.');
     }
-
   }catch(error){
     console.error('Paystack verification error:',error);
     message.style.color = '#ef4444';
     message.textContent =
       'Could not verify payment. If money left your MoMo, please check Transactions shortly.';
   }
-
   try{
     history.replaceState({},'',location.pathname);
   }catch(error){}
 }
-
 /* FUND WALLET */
 async function fundWallet(){
   const message = document.getElementById('fundMsg');
   const button = document.getElementById('fundBtn');
   const amount = Number(document.getElementById('customAmount').value);
   const token = localStorage.getItem('amg_token');
-
   if(!amount || amount < 1 || !Number.isFinite(amount)){
     message.style.color = '#ef4444';
     message.textContent = 'Enter an amount of at least GH₵ 1.00.';
     return;
   }
-
   if(!token){
     message.textContent = 'Please login again to top up.';
     window.location.href = 'login.html';
     return;
   }
-
   button.disabled = true;
   button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Opening Paystack...';
   message.style.color = '#eab308';
   message.textContent = 'Opening secure payment...';
-
   try{
     const response = await fetch(`${API_BASE}/wallet/topup`,{
       method:'POST',
@@ -1237,71 +1451,56 @@ async function fundWallet(){
       },
       body:JSON.stringify({amount})
     });
-
     if(handleUnauthorized(response)) return;
-
     const data = await response.json().catch(()=>({}));
-
     if(!response.ok){
       throw new Error(data.message || 'Could not initialize payment.');
     }
-
     if(data.authorization_url){
       window.location.href = data.authorization_url;
       return;
     }
-
     throw new Error('Payment link was not returned by the server.');
-
   }catch(error){
     console.error('Funding error:',error);
     message.style.color = '#ef4444';
     message.textContent = error.message;
   }
-
   button.disabled = false;
   button.innerHTML = 'Continue to Payment <i class="fa-solid fa-arrow-right"></i>';
 }
-
 /* WITHDRAW WALLET */
 async function withdrawWallet(){
   const message = document.getElementById('withdrawMsg');
   const button = document.getElementById('withdrawBtn');
-
   const amount = Number(document.getElementById('withdrawAmount').value);
   const phone = document.getElementById('withdrawPhone').value.trim();
   const token = localStorage.getItem('amg_token');
-
   if(!amount || amount < 1 || !Number.isFinite(amount)){
     message.style.color = '#ef4444';
     message.textContent = 'Enter an amount of at least GH₵ 1.00.';
     return;
   }
-
   if(amount > currentBalance){
     message.style.color = '#ef4444';
-    message.textContent = `Insufficient balance. Available: GH₵ ${currentBalance.toFixed(2)}`;
+    message.textContent =
+      `Insufficient balance. Available: GH₵ ${currentBalance.toFixed(2)}`;
     return;
   }
-
   if(phone.replace(/\D/g,'').length < 9){
     message.style.color = '#ef4444';
     message.textContent = 'Enter a valid Mobile Money number.';
     return;
   }
-
   if(!token){
     window.location.href = 'login.html';
     return;
   }
-
   if(!confirm(`Withdraw GH₵ ${amount.toFixed(2)} to ${phone}?`)) return;
-
   button.disabled = true;
   button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
   message.style.color = 'var(--muted)';
   message.textContent = 'Sending withdrawal request...';
-
   try{
     const response = await fetch(`${API_BASE}/wallet/withdraw`,{
       method:'POST',
@@ -1311,41 +1510,33 @@ async function withdrawWallet(){
       },
       body:JSON.stringify({amount,phone})
     });
-
     if(handleUnauthorized(response)) return;
-
     const data = await response.json().catch(()=>({}));
-
     if(!response.ok){
       throw new Error(data.error || data.message || 'Withdrawal failed.');
     }
-
     message.style.color = '#22c55e';
     message.textContent = data.message || 'Withdrawal requested successfully!';
-
     document.getElementById('withdrawAmount').value = '';
-
     await loadWalletData();
     await loadTransactions();
-
   }catch(error){
     console.error('Withdrawal error:',error);
     message.style.color = '#ef4444';
     message.textContent = error.message;
   }
-
   button.disabled = false;
   button.innerHTML = 'Request Withdrawal <i class="fa-solid fa-arrow-right"></i>';
 }
-
+/* NOTIFICATIONS */
 function showNotification(){
   alert('You have 1 new AMG notification.');
 }
-
+/* WHATSAPP SUPPORT */
 function openWhatsApp(){
   window.open('https://wa.me/2330000000000','_blank','noopener,noreferrer');
 }
-
+/* LOGOUT */
 function logout(){
   if(confirm('Are you sure you want to logout?')){
     localStorage.removeItem('amg_token');
@@ -1353,7 +1544,7 @@ function logout(){
     window.location.href = 'index.html';
   }
 }
-
+/* KEYBOARD */
 document.addEventListener('keydown',event=>{
   if(event.key === 'Escape') closeMenu();
 });
