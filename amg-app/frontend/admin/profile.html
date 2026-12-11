@@ -197,6 +197,7 @@ function displayProfile(user){
   document.getElementById('phone').value = user.phone || '';
 }
 
+
 async function loadProfile(){
   if(!token){
     logout('Please sign in to continue.');
@@ -204,10 +205,10 @@ async function loadProfile(){
   }
 
   try {
-    // First confirm admin access with the protected admin endpoint.
-    await api('/api/admin/dashboard');
+    // Use the same admin verification endpoint as Admin Control.
+    await api('/api/admin/stats');
 
-    // Then load the profile from the authenticated profile endpoint.
+    // Load the administrator's actual account details.
     const result = await api('/api/profile/me');
     const user = result.user || result;
 
@@ -216,17 +217,19 @@ async function loadProfile(){
     }
 
     displayProfile(user);
+
     loading.classList.add('hidden');
+    denied.classList.add('hidden');
     content.classList.remove('hidden');
+
   } catch(error) {
     loading.classList.add('hidden');
+    content.classList.add('hidden');
     denied.classList.remove('hidden');
-    denied.textContent = error.message || 'Unable to verify this administrator account.';
-    if(error.message && error.message.toLowerCase().includes('administrator access')){
-      setTimeout(() => { window.location.href = '../dashboard.html'; }, 2500);
-    }
+    denied.textContent = error.message || 'Unable to load admin profile.';
   }
 }
+
 
 document.getElementById('profileForm').addEventListener('submit', async (event) => {
   event.preventDefault();
