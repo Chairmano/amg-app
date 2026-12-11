@@ -1,141 +1,222 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#050318">
-  <title>Login | AMG Multi-Digital Services</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{min-height:100vh;font-family:"Inter",sans-serif;color:#fff;background:#050318;background:radial-gradient(circle at 50% 0%,rgba(91,44,255,.25),transparent 45%),linear-gradient(180deg,#07051f,#050318);padding:18px 18px 30px;position:relative;overflow-x:hidden}
-    .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-    .wa-btn{width:52px;height:52px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;position:relative;text-decoration:none;box-shadow:0 0 20px rgba(37,211,102,.4)}
-    .wa-badge{position:absolute;top:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #050318}
-    .theme-btn{width:38px;height:38px;display:flex;align-items:center;justify-content:center;color:#ffc857;font-size:22px;background:none;border:none;cursor:pointer}
-    .logo-wrap{text-align:center;margin-bottom:14px}
-    .logo-box{width:110px;height:92px;margin:0 auto;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#1a1050,#0a062e);border:1px solid rgba(124,60,255,.6);box-shadow:0 0 35px rgba(124,60,255,.35),inset 0 0 20px rgba(124,60,255,.15)}
-    .logo-box .amg{font-size:34px;font-weight:900;letter-spacing:-1px;line-height:1}
-    .logo-box .amg span{color:#327eff}
-    .logo-box .sub{font-size:6px;letter-spacing:2.5px;color:#9d98b8;margin-top:4px;font-weight:600}
-    .tagline{text-align:center;color:#9d98b8;font-size:15px;margin-top:14px}
-    .buy-card{margin:18px 0 16px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,rgba(32,232,155,.12),rgba(32,232,155,.05));border:1px solid rgba(32,232,155,.35);display:flex;align-items:center;justify-content:space-between;cursor:pointer}
-    .buy-card h3{font-size:17px;font-weight:700}
-    .buy-card p{font-size:12px;color:#20e89b;margin-top:3px}
-    .buy-card i{color:#20e89b;font-size:18px}
-    .card{background:linear-gradient(145deg,rgba(28,20,80,.85),rgba(12,8,40,.9));border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px 20px}
-    .card h1{font-size:26px;font-weight:800}
-    .card p.sub{color:#9d98b8;font-size:13px;margin-top:6px}
-    label{display:block;margin-top:18px}
-    .input{width:100%;display:flex;align-items:center;gap:10px;padding:15px 14px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);color:#fff}
-    .input i{color:#8a86a3;font-size:15px}
-    .input input{flex:1;border:none;outline:none;background:transparent;color:#fff;font-size:14px;font-family:inherit}
-    .input input::placeholder{color:#6a6585}
-    .eye-btn{background:none;border:none;color:#8a86a3;font-size:16px;cursor:pointer}
-    .row{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
-    .remember{display:flex;align-items:center;gap:8px;font-size:13px;color:#e8e6f5;cursor:pointer}
-    .remember input{width:18px;height:18px;accent-color:#327eff;cursor:pointer}
-    .forgot{color:#327eff;font-size:13px;text-decoration:none;font-weight:600}
-    .btn{width:100%;margin-top:18px;padding:15px;border:none;border-radius:12px;background:linear-gradient(100deg,#2a7bff,#1a5cff);color:#fff;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 25px rgba(42,123,255,.35)}
-    .btn:disabled{opacity:.6}
-    .error{display:none;margin-top:14px;padding:11px;border-radius:10px;background:rgba(255,85,119,.12);color:#ff8ba0;font-size:12px;text-align:center}
-    .error.show{display:block}
-    .create{text-align:center;margin-top:16px;font-size:13px;color:#9d98b8}
-    .create a{color:#327eff;text-decoration:none;font-weight:700}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#050318">
+<title>Login | AMG Multi-Digital Services</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;font-family:"Inter",sans-serif;color:#fff;background:#050318;background:radial-gradient(circle at 50% 0%,rgba(91,44,255,.25),transparent 45%),linear-gradient(180deg,#07051f,#050318);padding:18px 18px 30px;position:relative;overflow-x:hidden}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.wa-btn{width:52px;height:52px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;position:relative;text-decoration:none;box-shadow:0 0 20px rgba(37,211,102,.4)}
+.wa-badge{position:absolute;top:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #050318}
+.theme-btn{width:38px;height:38px;display:flex;align-items:center;justify-content:center;color:#ffc857;font-size:22px;background:none;border:none;cursor:pointer}
+.logo-wrap{text-align:center;margin-bottom:14px}
+.logo-box{width:110px;height:92px;margin:0 auto;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#1a1050,#0a062e);border:1px solid rgba(124,60,255,.6);box-shadow:0 0 35px rgba(124,60,255,.35),inset 0 0 20px rgba(124,60,255,.15)}
+.logo-box .amg{font-size:34px;font-weight:900;letter-spacing:-1px;line-height:1}
+.logo-box .amg span{color:#327eff}
+.logo-box .sub{font-size:6px;letter-spacing:2.5px;color:#9d98b8;margin-top:4px;font-weight:600}
+.tagline{text-align:center;color:#9d98b8;font-size:15px;margin-top:14px}
+.buy-card{margin:18px 0 16px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,rgba(32,232,155,.12),rgba(32,232,155,.05));border:1px solid rgba(32,232,155,.35);display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.buy-card h3{font-size:17px;font-weight:700}
+.buy-card p{font-size:12px;color:#20e89b;margin-top:3px}
+.buy-card i{color:#20e89b;font-size:18px}
+.card{background:linear-gradient(145deg,rgba(28,20,80,.85),rgba(12,8,40,.9));border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px 20px}
+.card h1{font-size:26px;font-weight:800}
+.card p.sub{color:#9d98b8;font-size:13px;margin-top:6px}
+label{display:block;margin-top:18px}
+.input{width:100%;display:flex;align-items:center;gap:10px;padding:15px 14px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);color:#fff}
+.input i{color:#8a86a3;font-size:15px}
+.input input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:#fff;font-size:14px;font-family:inherit}
+.input input::placeholder{color:#6a6585}
+.eye-btn{background:none;border:none;color:#8a86a3;font-size:16px;cursor:pointer}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.remember{display:flex;align-items:center;gap:8px;font-size:13px;color:#e8e6f5;cursor:pointer}
+.remember input{width:18px;height:18px;accent-color:#327eff;cursor:pointer}
+.forgot{color:#327eff;font-size:13px;text-decoration:none;font-weight:600}
+.btn{width:100%;margin-top:18px;padding:15px;border:none;border-radius:12px;background:linear-gradient(100deg,#2a7bff,#1a5cff);color:#fff;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 25px rgba(42,123,255,.35)}
+.btn:disabled{opacity:.6}
+.error{display:none;margin-top:14px;padding:11px;border-radius:10px;background:rgba(255,85,119,.12);color:#ff8ba0;font-size:12px;text-align:center}
+.error.show{display:block}
+.create{text-align:center;margin-top:16px;font-size:13px;color:#9d98b8}
+.create a{color:#327eff;text-decoration:none;font-weight:700}
+</style>
 </head>
 <body>
-  <div class="top-bar">
-    <a href="https://wa.me/2330000000000" target="_blank" class="wa-btn"><i class="fa-brands fa-whatsapp"></i><span class="wa-badge">1</span></a>
-    <button class="theme-btn" onclick="alert('Theme coming soon')"><i class="fa-solid fa-sun"></i></button>
-  </div>
-  <div class="logo-wrap">
-    <div class="logo-box">
-      <div class="amg">AM<span>G</span></div>
-      <div class="sub">MULTI-DIGITAL<br>SERVICES</div>
-    </div>
-    <p class="tagline">Data, Airtime & More — Instantly</p>
-  </div>
-  <div class="buy-card" onclick="window.location.href='quick-purchase.html'">
-    <div><h3>Want to buy now?</h3><p>Skip login and purchase directly</p></div>
-    <i class="fa-solid fa-arrow-right"></i>
-  </div>
-  <div class="card">
-    <h1>Welcome back</h1>
-    <p class="sub">Sign in to your account</p>
-    <label><div class="input"><i class="fa-regular fa-user"></i><input id="email" type="text" placeholder="Email or Username" autocomplete="username"></div></label>
-    <label><div class="input"><i class="fa-solid fa-lock"></i><input id="password" type="password" placeholder="Password" autocomplete="current-password"><button type="button" class="eye-btn" onclick="togglePass()"><i id="eyeIcon" class="fa-regular fa-eye"></i></button></div></label>
-    <div class="row">
-      <label class="remember" style="margin:0"><input type="checkbox" id="remember" checked> Remember me</label>
-      <a class="forgot" href="#" onclick="alert('Forgot password coming soon');return false;">Forgot password?</a>
-    </div>
-    <div id="errorBox" class="error"></div>
-    <button id="loginBtn" class="btn" onclick="doLogin()"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In</button>
-    <!-- FIXED: was register.html (404). Signup lives in index.html -->
-    <p class="create">New to AMG? <a href="index.html">Create an account</a></p>
-  </div>
+<div class="top-bar">
+<a href="https://wa.me/2330000000000" target="_blank" rel="noopener" class="wa-btn"><i class="fa-brands fa-whatsapp"></i><span class="wa-badge">1</span></a>
+<button class="theme-btn" onclick="alert('Theme coming soon')"><i class="fa-solid fa-sun"></i></button>
+</div>
+
+<div class="logo-wrap">
+<div class="logo-box">
+<div class="amg">AM<span>G</span></div>
+<div class="sub">MULTI-DIGITAL<br>SERVICES</div>
+</div>
+<p class="tagline">Data, Airtime & More — Instantly</p>
+</div>
+
+<div class="buy-card" onclick="window.location.href='quick-purchase.html'">
+<div><h3>Want to buy now?</h3><p>Skip login and purchase directly</p></div>
+<i class="fa-solid fa-arrow-right"></i>
+</div>
+
+<div class="card">
+<h1>Welcome back</h1>
+<p class="sub">Sign in to your account</p>
+
+<label>
+<div class="input">
+<i class="fa-regular fa-user"></i>
+<input id="email" type="text" placeholder="Email or Username" autocomplete="username">
+</div>
+</label>
+
+<label>
+<div class="input">
+<i class="fa-solid fa-lock"></i>
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button type="button" class="eye-btn" onclick="togglePass()"><i id="eyeIcon" class="fa-regular fa-eye"></i></button>
+</div>
+</label>
+
+<div class="row">
+<label class="remember" style="margin:0"><input type="checkbox" id="remember" checked> Remember me</label>
+<a class="forgot" href="#" onclick="alert('Forgot password coming soon');return false;">Forgot password?</a>
+</div>
+
+<div id="errorBox" class="error"></div>
+<button id="loginBtn" class="btn" onclick="doLogin()"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In</button>
+<p class="create">New to AMG? <a href="index.html">Create an account</a></p>
+</div>
+
 <script>
-  const API_BASE = 'https://amg-app-1.onrender.com/api';
-  (function(){
-    const token = localStorage.getItem('amg_token');
-    const raw = localStorage.getItem('amg_user');
-    if(token && raw){
-      try{
-        const u = JSON.parse(raw);
-        if(u.email !== 'demo@amg.com' && u.id !== 'demo-user'){
-          window.location.href = 'dashboard.html';
-        } else {
-          localStorage.removeItem('amg_token');
-          localStorage.removeItem('amg_user');
-        }
-      }catch(e){}
+const API_BASE = 'https://amg-app-1.onrender.com/api';
+
+function destinationFor(user){
+  return user && String(user.role || '').toLowerCase() === 'admin'
+    ? 'admin/index.html'
+    : 'dashboard.html';
+}
+
+function showError(message){
+  const box = document.getElementById('errorBox');
+  box.textContent = message;
+  box.classList.add('show');
+}
+
+function clearError(){
+  const box = document.getElementById('errorBox');
+  box.textContent = '';
+  box.classList.remove('show');
+}
+
+function togglePass(){
+  const p = document.getElementById('password');
+  const icon = document.getElementById('eyeIcon');
+  if(p.type === 'password'){
+    p.type = 'text';
+    icon.className = 'fa-regular fa-eye-slash';
+  }else{
+    p.type = 'password';
+    icon.className = 'fa-regular fa-eye';
+  }
+}
+
+// Verify existing sessions with the backend, not cached role data.
+async function checkExistingSession(){
+  const token = localStorage.getItem('amg_token');
+  if(!token) return;
+
+  try{
+    const response = await fetch(`${API_BASE}/auth/me`, {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+
+    if(!response.ok){
+      localStorage.removeItem('amg_token');
+      localStorage.removeItem('amg_user');
+      return;
     }
-    const saved = localStorage.getItem('amg_saved_email');
-    if(saved) document.getElementById('email').value = saved;
-  })();
-  function togglePass(){
-    const p = document.getElementById('password');
-    const icon = document.getElementById('eyeIcon');
-    if(p.type === 'password'){ p.type = 'text'; icon.className = 'fa-regular fa-eye-slash'; }
-    else { p.type = 'password'; icon.className = 'fa-regular fa-eye'; }
-  }
-  function showError(msg){
-    const box = document.getElementById('errorBox');
-    box.textContent = msg;
-    box.classList.add('show');
-  }
-  async function doLogin(){
-    let email = document.getElementById('email').value.trim().toLowerCase();
-    const password = document.getElementById('password').value;
-    const remember = document.getElementById('remember').checked;
-    const btn = document.getElementById('loginBtn');
-    if(!email || !password){ showError('Please enter email and password'); return; }
-    btn.disabled = true; btn.textContent = 'Signing in...';
-    try{
-      const res = await fetch(`${API_BASE}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await res.json();
-      if(!res.ok || !data.token){
-        showError(data.error || 'Login failed. Check email and password.');
-        btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In';
-        return;
-      }
-      if(remember) localStorage.setItem('amg_saved_email', email);
-      else localStorage.removeItem('amg_saved_email');
-      localStorage.setItem('amg_token', data.token);
-      localStorage.setItem('amg_user', JSON.stringify(data.user));
-      window.location.href = 'dashboard.html';
-    }catch(e){
-      showError('Cannot reach server. Check internet and try again.');
-      btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In';
+
+    const data = await response.json();
+    const user = data.user || data;
+
+    if(!user || !user.id){
+      throw new Error('Invalid account response');
     }
+
+    localStorage.setItem('amg_user', JSON.stringify(user));
+    window.location.replace(destinationFor(user));
+  }catch(error){
+    showError('Could not verify your saved session. Please sign in again.');
   }
-  document.getElementById('password').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') doLogin(); });
+}
+
+(function(){
+  const saved = localStorage.getItem('amg_saved_email');
+  if(saved) document.getElementById('email').value = saved;
+  checkExistingSession();
+})();
+
+async function doLogin(){
+  clearError();
+
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const password = document.getElementById('password').value;
+  const remember = document.getElementById('remember').checked;
+  const btn = document.getElementById('loginBtn');
+
+  if(!email || !password){
+    showError('Please enter email and password');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = 'Signing in...';
+
+  try{
+    const response = await fetch(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await response.json();
+
+    if(!response.ok || !data.token || !data.user){
+      showError(data.error || 'Login failed. Check email and password.');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In';
+      return;
+    }
+
+    if(remember){
+      localStorage.setItem('amg_saved_email', email);
+    }else{
+      localStorage.removeItem('amg_saved_email');
+    }
+
+    localStorage.setItem('amg_token', data.token);
+    localStorage.setItem('amg_user', JSON.stringify(data.user));
+
+    window.location.replace(destinationFor(data.user));
+
+  }catch(error){
+    showError('Cannot reach server. Check your internet and try again.');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In';
+  }
+}
+
+document.getElementById('password').addEventListener('keydown', event => {
+  if(event.key === 'Enter') doLogin();
+});
 </script>
 </body>
 </html>
