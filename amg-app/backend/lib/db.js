@@ -38,7 +38,6 @@ export async function query(text, params = []) {
 
 // --------------------------------------------------
 // TRANSACTION HELPER
-// Use for all wallet and money operations.
 // --------------------------------------------------
 
 export async function withTransaction(callback) {
@@ -136,9 +135,6 @@ export async function initDB() {
         );
       `);
 
-      // Provider cost and profit for transaction reporting.
-      // Existing transaction records remain unchanged.
-
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS provider_cost NUMERIC;
@@ -166,9 +162,6 @@ export async function initDB() {
           created_at TIMESTAMPTZ DEFAULT NOW()
         );
       `);
-
-      // Keep the existing status column for compatibility
-      // with current payment and verification routes.
 
       await client.query(`
         ALTER TABLE pending_payments
@@ -247,38 +240,37 @@ export async function initDB() {
         ADD COLUMN IF NOT EXISTS provider_price NUMERIC;
       `);
 
-      // Network for data products:
-      // YELLO, TELECEL, AT_PREMIUM.
+      // Data network: YELLO, TELECEL, AT_PREMIUM.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS network TEXT;
       `);
 
-      // Numeric capacity, where applicable.
+      // Numeric data capacity.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS capacity NUMERIC;
       `);
 
-      // WAEC or BECE for checker products.
+      // Checker type: WAEC or BECE.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS checker_type TEXT;
       `);
 
-      // Optional identifier from the provider catalogue.
+      // Optional provider catalogue identifier.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS provider_product_key TEXT;
       `);
 
-      // Whether AMG permits customers to purchase this product.
+      // Whether AMG allows customers to buy the product.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
       `);
 
-      // Whether the provider currently has this product available.
+      // Whether the provider currently has the product available.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS provider_available BOOLEAN NOT NULL DEFAULT true;
@@ -348,6 +340,11 @@ export async function initDB() {
       `);
 
       await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_payment_status
+        ON pending_payments(payment_status);
+      `);
+
+      await client.query(`
         CREATE INDEX IF NOT EXISTS idx_service_prices_service
         ON service_prices(service);
       `);
@@ -360,6 +357,18 @@ export async function initDB() {
       await client.query(`
         CREATE INDEX IF NOT EXISTS idx_service_prices_active
         ON service_prices(is_active);
+      `);
+
+      // Fast lookup for AMG data bundle prices.
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_data_lookup
+        ON service_prices(service, network, capacity);
+      `);
+
+      // Fast lookup for AMG checker prices.
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_checker_lookup
+        ON service_prices(service, checker_type);
       `);
 
       // ==============================================
