@@ -108,6 +108,7 @@
 
     .pin-box span{
       color:#aaa4c5;
+      flex-shrink:0;
     }
 
     .pin-box b{
@@ -132,6 +133,11 @@
 
     .btn:hover{
       background:#174fe0;
+    }
+
+    .btn:disabled{
+      opacity:.55;
+      cursor:not-allowed;
     }
 
     .btn2{
@@ -191,7 +197,7 @@
       </p>
     </div>
 
-    <!-- PAYMENT CONFIRMED, DELIVERY PROCESSING -->
+    <!-- PROCESSING / UNKNOWN -->
     <div id="stateProcessing" class="hidden">
       <div class="icon warning">
         <i class="fa-solid fa-clock"></i>
@@ -267,7 +273,7 @@
       </button>
     </div>
 
-    <!-- FAILED -->
+    <!-- FAILED PAYMENT -->
     <div id="stateFail" class="hidden">
       <div class="icon fail">
         <i class="fa-solid fa-xmark"></i>
@@ -285,7 +291,40 @@
         <b id="failRef">-</b>
       </div>
 
+      <button class="btn" id="failRetryButton" onclick="checkStatus()">
+        Check Again
+      </button>
+
+      <button class="btn2" onclick="location.href='index.html'">
+        Back Home
+      </button>
+    </div>
+
+    <!-- PAYMENT SUCCESS, DELIVERY FAILED -->
+    <div id="stateDeliveryFailed" class="hidden">
+      <div class="icon fail">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+
+      <h2>Delivery Failed</h2>
+
+      <p class="sub" id="deliveryFailedText">
+        Your payment was confirmed, but the provider could not complete your order.
+        Please contact AMG support with your payment reference.
+      </p>
+
+      <div class="reference">
+        Payment reference
+        <b id="deliveryFailedRef">-</b>
+      </div>
+
+      <p class="small-note">
+        Please do not make another payment for this order.
+        AMG needs to review the transaction before any further action.
+      </p>
+
       <button class="btn" onclick="checkStatus()">
+        <i class="fa-solid fa-rotate"></i>
         Check Again
       </button>
 
@@ -310,10 +349,13 @@
     const $ = id => document.getElementById(id);
 
     function hideAllStates(){
-      $('stateLoading').classList.add('hidden');
-      $('stateProcessing').classList.add('hidden');
-      $('stateSuccess').classList.add('hidden');
-      $('stateFail').classList.add('hidden');
+      [
+        'stateLoading',
+        'stateProcessing',
+        'stateSuccess',
+        'stateFail',
+        'stateDeliveryFailed'
+      ].forEach(id => $(id).classList.add('hidden'));
     }
 
     function showState(state){
@@ -348,6 +390,16 @@
 
       $('failReferenceBox').style.display =
         ref ? 'block' : 'none';
+    }
+
+    function showDeliveryFailed(message){
+      showState('stateDeliveryFailed');
+
+      $('deliveryFailedText').textContent =
+        message ||
+        'Your payment was confirmed, but the provider could not complete your order. Please contact AMG support with your payment reference.';
+
+      $('deliveryFailedRef').textContent = ref || '-';
     }
 
     function showSuccess(data){
@@ -395,85 +447,132 @@
       }
     }
 
+    function normalize(value){
+      return String(value || '')
+        .trim()
+        .toLowerCase()
+        .replace(/-/g, '_')
+        .replace(/\s+/g, '_');
+    }
+
     function getDeliveryStatus(data){
-      return String(
+      return normalize(
         data.deliveryStatus ||
-        data.delivery_status ||
-        ''
-      ).toLowerCase();
-    }
-
-    function getPaymentStatus(data){
-      return String(
-        data.paymentStatus ||
-        data.payment_status ||
-        ''
-      ).toLowerCase();
-    }
-
-    function getGeneralStatus(data){
-      return String(data.status || '').toLowerCase();
-    }
-
-    function isDelivered(data){
-      const deliveryStatus = getDeliveryStatus(data);
-
-      return (
-        data.delivered === true ||
-        deliveryStatus === 'delivered' ||
-        deliveryStatus === 'completed' ||
-        deliveryStatus === 'success' ||
-        deliveryStatus === 'successful' ||
-        (
-          Boolean(data.serialNumber || data.serial_number) &&
-          Boolean(data.pin || data.PIN)
-        ) ||
-        data.type === 'wallet-topup'
+        data.delivery_status
       );
     }
 
+    function getPaymentStatus(data){
+      return normalize(
+        data.paymentStatus ||
+        data.payment_status
+      );
+    }
+
+    function getGeneralStatus(data){
+      return normalize(data.status);
+    }
+
+    function isWalletTopup(data){
+      return data.type === 'wallet-topup' ||
+        data.type === 'wallet_topup';
+    }
+
+    function isDelivered(data){
+      const delivery = getDeliveryStatus(data);
+      const status = getGeneralStatus(data);
+
+      const explicitDeliverySuccess = [
+        'delivered',
+        'completed',
+        'success',
+        'successful'
+      ].includes(delivery);
+
+      const explicitWalletSuccess =
+        isWalletTopup(data) &&
+        data.success === true &&
+        !['failed', 'failure', 'cancelled', 'canceled'].includes(status);
+
+      const checkerCredentialsPresent =
+        Boolean(data.serialNumber || data.serial_number) &&
+        Boolean(data.pin || data.PIN);
+
+      return (
+        explicitDeliverySuccess ||
+        checkerCredentialsPresent ||
+        explicitWalletSuccess ||
+        (
+          data.delivered === true &&
+          data.success === true
+        )
+      );
+    }
+
+    function isDeliveryFailed(data){
+      const delivery = getDeliveryStatus(data);
+      const status = getGeneralStatus(data);
+
+      return [
+        'delivery_failed',
+        'failed',
+        'failure',
+        'rejected',
+        'cancelled',
+        'canceled'
+      ].includes(delivery) ||
+      [
+        'delivery_failed',
+        'delivery_failure'
+      ].includes(status);
+    }
+
+    function isPaymentFailed(data){
+      const payment = getPaymentStatus(data);
+      const status = getGeneralStatus(data);
+
+      return [
+        'failed',
+        'failure',
+        'cancelled',
+        'canceled',
+        'rejected',
+        'unpaid'
+      ].includes(payment) ||
+      [
+        'payment_failed',
+        'unpaid',
+        'abandoned'
+      ].includes(status);
+    }
+
     function isProcessing(data){
-      const deliveryStatus = getDeliveryStatus(data);
-      const paymentStatus = getPaymentStatus(data);
+      const delivery = getDeliveryStatus(data);
+      const payment = getPaymentStatus(data);
       const status = getGeneralStatus(data);
 
       const processingStatuses = [
         'processing',
         'pending',
         'payment_verified',
-        'payment-verified',
         'queued',
         'in_progress',
-        'in-progress'
+        'delivery_unknown',
+        'unknown',
+        'not_applicable'
       ];
 
       return (
-        processingStatuses.includes(deliveryStatus) ||
-        processingStatuses.includes(paymentStatus) ||
+        processingStatuses.includes(delivery) ||
+        processingStatuses.includes(payment) ||
         processingStatuses.includes(status) ||
         data.paymentVerified === true ||
         data.payment_verified === true ||
-        data.success === true
-      );
-    }
-
-    function isDefinitivelyFailed(data){
-      const deliveryStatus = getDeliveryStatus(data);
-      const paymentStatus = getPaymentStatus(data);
-      const status = getGeneralStatus(data);
-
-      const failedStatuses = [
-        'failed',
-        'failure',
-        'cancelled',
-        'canceled',
-        'rejected'
-      ];
-
-      return (
-        failedStatuses.includes(deliveryStatus) ||
-        failedStatuses.includes(paymentStatus) ||
-        failedStatuses.includes(status)
+        (
+          data.success === true &&
+          !isDelivered(data) &&
+          !isDeliveryFailed(data)
+        )
       );
     }
 
@@ -489,7 +588,11 @@
 
       checking = true;
 
-      $('retryButton')?.setAttribute('disabled', 'disabled');
+      const retryButton = $('retryButton');
+      const failRetryButton = $('failRetryButton');
+
+      if(retryButton) retryButton.disabled = true;
+      if(failRetryButton) failRetryButton.disabled = true;
 
       try{
         const res = await fetch(
@@ -505,7 +608,7 @@
 
         const data = await res.json().catch(() => ({}));
 
-        if(!res.ok && !data.status && !data.success){
+        if(!res.ok && !data.status && data.success !== true){
           throw new Error(
             data.message ||
             data.error ||
@@ -514,9 +617,8 @@
         }
 
         /*
-          IMPORTANT:
-          Payment confirmation and delivery confirmation
-          are treated as separate events.
+          Payment and delivery are separate events.
+          Check delivery success/failure before generic processing.
         */
 
         if(isDelivered(data)){
@@ -524,20 +626,43 @@
           return;
         }
 
-        if(isProcessing(data)){
-          showProcessing(
+        if(isDeliveryFailed(data)){
+          showDeliveryFailed(
             data.message ||
-            'Your payment has been confirmed or is being checked. Your order is still being processed. Please check again shortly.'
+            data.error ||
+            'Your payment was confirmed, but the provider could not complete your order. Please contact AMG support with your payment reference.'
           );
           return;
         }
 
-        if(isDefinitivelyFailed(data)){
+        if(isPaymentFailed(data)){
           showFailure(
             data.message ||
             data.error ||
-            'The payment or order could not be completed. If money was deducted, contact AMG support with your reference.'
+            'Paystack could not confirm this payment. If money was taken, contact AMG support with your reference.'
           );
+          return;
+        }
+
+        if(isProcessing(data)){
+          const delivery = getDeliveryStatus(data);
+
+          if(delivery === 'delivery_unknown' || delivery === 'unknown'){
+            showProcessing(
+              data.message ||
+              'Your payment has been confirmed, but the provider has not yet confirmed delivery. Please check again later. Do not make another payment.'
+            );
+
+            $('processingTitle').textContent =
+              'Delivery Confirmation Pending';
+
+          }else{
+            showProcessing(
+              data.message ||
+              'Your payment is being checked or your order is still processing. Please check again shortly. Do not pay again for this order.'
+            );
+          }
+
           return;
         }
 
@@ -552,7 +677,7 @@
 
         showProcessing(
           data.message ||
-          'We received your request, but the final payment or delivery status is not yet available. Please check again shortly.'
+          'The final payment or delivery status is not yet available. Please check again shortly.'
         );
 
       }catch(error){
@@ -564,7 +689,8 @@
       }finally{
         checking = false;
 
-        $('retryButton')?.removeAttribute('disabled');
+        if(retryButton) retryButton.disabled = false;
+        if(failRetryButton) failRetryButton.disabled = false;
       }
     }
 
@@ -583,7 +709,7 @@
       }
     }
 
-    // Start verification when Paystack redirects here.
+    // Start verification after Paystack redirects.
     if(!ref){
       showFailure(
         'No payment reference was received. Please return to AMG and check your transaction.'
