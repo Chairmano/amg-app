@@ -67,7 +67,7 @@ button{cursor:pointer}
 a{color:inherit;text-decoration:none}
 .app{min-height:100vh}
 
-/* FIXED HEADER - MATCHING TRANSACTION PAGE */
+/* FIXED HEADER */
 .topbar{
   position:fixed;
   top:0;
@@ -296,7 +296,7 @@ a{color:inherit;text-decoration:none}
   min-width:0;
 }
 
-/* WALLET CARD WITH PERSONAL WELCOME */
+/* WALLET CARD */
 .wallet-card{
   position:relative;
   overflow:hidden;
@@ -632,7 +632,7 @@ a{color:inherit;text-decoration:none}
   font-weight:900;
 }
 
-/* WHATSAPP SUPPORT */
+/* WHATSAPP */
 .whatsapp-button{
   position:fixed;
   right:22px;
@@ -1068,9 +1068,7 @@ body.light .qp-tabs button.active{
 
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-<!-- FIXED HEADER -->
 <header class="topbar">
-
   <div class="topbar-left">
     <div class="header-brand" onclick="navigateTo('dashboard')" role="button" aria-label="Go to dashboard">
       <div class="header-logo">
@@ -1094,7 +1092,6 @@ body.light .qp-tabs button.active{
       <i class="fa-solid fa-bars"></i>
     </button>
   </div>
-
 </header>
 
 <main class="main-content">
@@ -1102,7 +1099,6 @@ body.light .qp-tabs button.active{
 <div id="mainDashboard">
 
   <section class="wallet-card">
-
     <div class="wallet-welcome">
       Welcome, <span id="welcomeName">there</span>!
     </div>
@@ -1121,7 +1117,6 @@ body.light .qp-tabs button.active{
       <button class="wallet-btn primary" onclick="addMoney()"><i class="fa-solid fa-plus"></i> Add Money</button>
       <button class="wallet-btn" onclick="withdrawMoney()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button>
     </div>
-
   </section>
 
   <div class="section-header">
@@ -1402,7 +1397,6 @@ function isDemoUser(u){
   return String(u.email||'').toLowerCase().trim()==='demo@amg.com'||u.id==='demo-user';
 }
 
-
 /* PERSONALISE THE WALLET GREETING AND SHORTEN AMG ID */
 function renderUser(user){
   if(!user || isDemoUser(user)) return;
@@ -1422,7 +1416,6 @@ function renderUser(user){
     document.getElementById('welcomeName').textContent = firstName;
   }
 
-  // Keep the original AMG ID intact; shorten only its display.
   const walletId = String(
     user.amgId ||
     user.amg_id ||
@@ -1439,7 +1432,6 @@ function renderUser(user){
       ? `AMG Wallet • ${shortWalletId}`
       : 'AMG Wallet';
 }
-
 
 async function loadUser(){
   try{
@@ -1467,33 +1459,84 @@ async function loadUser(){
   }
 }
 
+/*
+  WALLET BALANCE CORRECTION
+
+  This now uses the same endpoint as wallet.html:
+  GET /api/wallet/balance
+
+  The API response is expected to contain:
+  { balance: number }
+
+  Both the main wallet card and the purchase form
+  are updated from this same balance.
+*/
+async function refreshWalletBalance(){
+  const token=localStorage.getItem('amg_token');
+
+  if(!token){
+    location.replace('login.html');
+    throw new Error('Your session has expired. Please log in again.');
+  }
+
+  const res=await fetch(`${API_BASE}/wallet/balance`,{
+    method:'GET',
+    headers:{
+      'Authorization':'Bearer '+token
+    },
+    cache:'no-store'
+  });
+
+  if(handleUnauthorized(res)){
+    throw new Error('Your session has expired. Please log in again.');
+  }
+
+  const data=await res.json().catch(()=>({}));
+
+  if(!res.ok){
+    throw new Error(data.message||data.error||'Could not retrieve wallet balance.');
+  }
+
+  if(data.balance===undefined||data.balance===null){
+    throw new Error('The wallet server did not return a balance.');
+  }
+
+  const balance=Number(data.balance);
+
+  if(!Number.isFinite(balance)){
+    throw new Error('The wallet server returned an invalid balance.');
+  }
+
+  realBalance=balance;
+
+  // Update the dashboard wallet card.
+  if(balanceVisible){
+    document.getElementById('walletBalance').textContent=
+      `GH₵ ${money(realBalance)}`;
+  }
+
+  // Update the purchase form wallet display.
+  const purchaseBalance=document.getElementById('walletBal2');
+
+  if(purchaseBalance){
+    purchaseBalance.textContent=`GH₵ ${money(realBalance)}`;
+  }
+
+  // Keep total-spent figures if the API provides them.
+  if(data.totalSpent!==undefined){
+    document.getElementById('statSpent').textContent=
+      `GH₵ ${money(data.totalSpent)}`;
+
+    document.getElementById('statSpent2').textContent=
+      `GH₵ ${money(data.totalSpent)}`;
+  }
+
+  return realBalance;
+}
+
 async function loadWallet(){
   try{
-    const res=await fetch(`${API_BASE}/wallet/me`,{
-      headers:authHeaders()
-    });
-
-    if(handleUnauthorized(res))return;
-    if(!res.ok)throw new Error('Wallet request failed');
-
-    const data=await res.json();
-
-    if(data.balance!==undefined){
-      realBalance=Number(data.balance)||0;
-
-      if(balanceVisible){
-        document.getElementById('walletBalance').textContent=
-          `GH₵ ${money(realBalance)}`;
-      }
-    }
-
-    if(data.totalSpent!==undefined){
-      document.getElementById('statSpent').textContent=
-        `GH₵ ${money(data.totalSpent)}`;
-
-      document.getElementById('statSpent2').textContent=
-        `GH₵ ${money(data.totalSpent)}`;
-    }
+    await refreshWalletBalance();
   }catch(e){
     console.error('Could not load wallet:',e);
   }
@@ -1788,6 +1831,9 @@ function openService(service,network){
   closeSidebar();
   renderBundles();
 
+  // Refresh the balance when entering the purchase screen.
+  loadWallet();
+
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -1824,11 +1870,12 @@ function showBuyForm(){
   });
 }
 
-/* PURCHASE */
+/* PURCHASE USING AMG WALLET */
 async function doBuy(){
   const msg=document.getElementById('buyMsg');
   const btn=document.getElementById('buyBtn');
   const phone=document.getElementById('phoneInput').value.trim();
+  const topUpBtn=document.getElementById('topUpBtn');
 
   if(!selected){
     msg.textContent='Choose a bundle first';
@@ -1840,23 +1887,45 @@ async function doBuy(){
     return;
   }
 
-  if(realBalance<Number(selected.price)){
-    msg.textContent=
-      'Insufficient balance. Wallet: GH₵ '+
-      money(realBalance)+
-      ' — Need GH₵ '+
-      money(selected.price)+
-      '. Top up first.';
-
-    document.getElementById('topUpBtn').style.display='block';
-    return;
-  }
+  // Prevent duplicate clicks while checking or processing.
+  if(btn.disabled)return;
 
   btn.disabled=true;
-  btn.textContent='Processing...';
-  msg.textContent='Sending order...';
+  btn.textContent='Checking wallet...';
+  msg.textContent='Checking your latest wallet balance...';
+  topUpBtn.style.display='none';
 
   try{
+    /*
+      IMPORTANT:
+      Fetch the live wallet balance immediately before
+      checking affordability. Do not use an old balance.
+    */
+    await refreshWalletBalance();
+
+    const purchaseAmount=Number(selected.price);
+
+    if(!Number.isFinite(purchaseAmount)||purchaseAmount<=0){
+      throw new Error('Invalid purchase amount.');
+    }
+
+    if(realBalance<purchaseAmount){
+      msg.textContent=
+        'Insufficient balance. Wallet: GH₵ '+
+        money(realBalance)+
+        ' — Need GH₵ '+
+        money(purchaseAmount)+
+        '. Please top up first.';
+
+      topUpBtn.style.display='block';
+      btn.disabled=false;
+      btn.textContent='Pay & Deliver';
+      return;
+    }
+
+    btn.textContent='Processing...';
+    msg.textContent='Balance confirmed. Sending your order...';
+
     const r=await fetch(`${API_BASE}/transactions/buy`,{
       method:'POST',
       headers:{
@@ -1868,7 +1937,7 @@ async function doBuy(){
         tab:currentTab,
         title:selected.gb+' '+META[currentNet].title,
         phone,
-        amount:Number(selected.price),
+        amount:purchaseAmount,
         network:currentNet,
         bundle:selected.gb
       })
@@ -1881,7 +1950,9 @@ async function doBuy(){
       d=JSON.parse(responseText);
     }catch(e){}
 
-    if(handleUnauthorized(r))return;
+    if(handleUnauthorized(r)){
+      throw new Error('Your session has expired. Please log in again.');
+    }
 
     if(!r.ok){
       throw new Error(
@@ -1894,7 +1965,26 @@ async function doBuy(){
     msg.textContent='✅ Order placed successfully!';
     btn.textContent='Done';
 
-    setTimeout(()=>closeService(),1200);
+    /*
+      Refresh the balance and transactions after a successful
+      purchase. A refresh error must not turn a successful order
+      into a reported failed order.
+    */
+    try{
+      await refreshWalletBalance();
+    }catch(balanceError){
+      console.error('Order succeeded but wallet refresh failed:',balanceError);
+    }
+
+    try{
+      await loadTransactions();
+    }catch(transactionError){
+      console.error('Could not refresh transactions:',transactionError);
+    }
+
+    setTimeout(()=>{
+      closeService();
+    },1200);
 
   }catch(e){
     msg.textContent='❌ '+e.message;
