@@ -111,7 +111,7 @@ export async function initDB() {
       await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS total_sales NUMERIC DEFAULT 0;`);
 
       // Admin from env, NOT hardcoded
-      const adminEmail = process.env.ADMIN_EMAIL?.trim();
+  const adminEmail = process.env.ADMIN_EMAIL?.trim();
 
 if (adminEmail) {
   const result = await client.query(
