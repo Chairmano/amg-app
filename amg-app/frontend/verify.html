@@ -1,92 +1,599 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07042a">
   <title>Verifying Payment | AMG</title>
+
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:"Inter",sans-serif;background:linear-gradient(180deg,#07042a,#050318);color:#fff;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
-    .card{width:100%;max-width:420px;background:linear-gradient(180deg,rgba(28,22,68,.95),rgba(10,8,32,.95));border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:28px 22px;text-align:center}
-    .icon{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(124,60,255,.15);color:#a36bff}
-    .icon.success{background:rgba(32,232,155,.12);color:#20e89b}
-    .icon.fail{background:rgba(255,85,119,.12);color:#ff5577}
-    h2{font-size:22px;margin-bottom:8px}.sub{color:#9d98b8;font-size:13px;line-height:1.6;margin-bottom:16px}
-    .pin-box{display:flex;justify-content:space-between;padding:12px;background:rgba(0,0,0,.25);border-radius:10px;margin-top:8px;font-size:13px;text-align:left}
-    .pin-box b{letter-spacing:1px}
-    .btn{width:100%;padding:14px;border:none;border-radius:12px;background:#2563ff;color:#fff;font-size:14px;font-weight:700;margin-top:16px;cursor:pointer}
-    .btn2{width:100%;padding:12px;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:transparent;color:#fff;font-size:13px;margin-top:8px;cursor:pointer}
-    .spinner{width:32px;height:32px;border:3px solid rgba(255,255,255,.15);border-top-color:#2563ff;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto}
-    @keyframes spin{to{transform:rotate(360deg)}}
+
+    body{
+      font-family:"Inter",sans-serif;
+      background:linear-gradient(180deg,#07042a,#050318);
+      color:#fff;
+      min-height:100dvh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    .card{
+      width:100%;
+      max-width:420px;
+      background:linear-gradient(180deg,rgba(28,22,68,.95),rgba(10,8,32,.95));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:22px;
+      padding:28px 22px;
+      text-align:center;
+      box-shadow:0 20px 60px rgba(0,0,0,.25);
+    }
+
+    .icon{
+      width:64px;
+      height:64px;
+      margin:0 auto 16px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:26px;
+      background:rgba(124,60,255,.15);
+      color:#a36bff;
+    }
+
+    .icon.success{
+      background:rgba(32,232,155,.12);
+      color:#20e89b;
+    }
+
+    .icon.fail{
+      background:rgba(255,85,119,.12);
+      color:#ff5577;
+    }
+
+    .icon.warning{
+      background:rgba(255,190,70,.12);
+      color:#ffca65;
+    }
+
+    h2{
+      font-size:22px;
+      margin-bottom:8px;
+    }
+
+    .sub{
+      color:#9d98b8;
+      font-size:13px;
+      line-height:1.7;
+      margin-bottom:16px;
+    }
+
+    .reference{
+      background:rgba(0,0,0,.22);
+      border:1px solid rgba(255,255,255,.06);
+      padding:12px;
+      border-radius:10px;
+      margin-top:14px;
+      font-size:12px;
+      color:#aaa4c5;
+      word-break:break-all;
+    }
+
+    .reference b{
+      display:block;
+      color:#fff;
+      margin-top:5px;
+      font-size:12px;
+    }
+
+    .pin-box{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:13px;
+      background:rgba(0,0,0,.25);
+      border-radius:10px;
+      margin-top:8px;
+      font-size:13px;
+      text-align:left;
+    }
+
+    .pin-box span{
+      color:#aaa4c5;
+    }
+
+    .pin-box b{
+      letter-spacing:1px;
+      text-align:right;
+      word-break:break-all;
+    }
+
+    .btn{
+      width:100%;
+      padding:14px;
+      border:none;
+      border-radius:12px;
+      background:#2563ff;
+      color:#fff;
+      font-size:14px;
+      font-weight:700;
+      margin-top:16px;
+      cursor:pointer;
+      transition:.2s;
+    }
+
+    .btn:hover{
+      background:#174fe0;
+    }
+
+    .btn2{
+      width:100%;
+      padding:12px;
+      border:1px solid rgba(255,255,255,.15);
+      border-radius:12px;
+      background:transparent;
+      color:#fff;
+      font-size:13px;
+      margin-top:8px;
+      cursor:pointer;
+    }
+
+    .btn2:hover{
+      background:rgba(255,255,255,.06);
+    }
+
+    .spinner{
+      width:34px;
+      height:34px;
+      border:3px solid rgba(255,255,255,.15);
+      border-top-color:#2563ff;
+      border-radius:50%;
+      animation:spin 1s linear infinite;
+      margin:0 auto 16px;
+    }
+
+    .small-note{
+      color:#77718f;
+      font-size:11px;
+      line-height:1.6;
+      margin-top:14px;
+    }
+
+    .hidden{
+      display:none!important;
+    }
+
+    @keyframes spin{
+      to{transform:rotate(360deg)}
+    }
   </style>
 </head>
+
 <body>
+
   <div class="card">
-    <div id="stateLoading"><div class="spinner" style="margin-bottom:16px;"></div><h2>Verifying payment...</h2><p class="sub">Please wait. Do not close this page.<br>AMG is confirming your payment with Paystack.</p></div>
 
-    <div id="stateSuccess" style="display:none;">
-      <div class="icon success"><i class="fa-solid fa-check"></i></div>
-      <h2>Payment Successful!</h2>
-      <p class="sub" id="successText">Your bundle has been delivered.</p>
-      <div id="checkerBox" style="display:none;">
-        <div class="pin-box"><span>Serial</span><b id="vSerial">-</b></div>
-        <div class="pin-box"><span>PIN</span><b id="vPin">-</b></div>
-        <button class="btn2" onclick="copyPins()">Copy Serial + PIN</button>
+    <!-- VERIFYING -->
+    <div id="stateLoading">
+      <div class="spinner"></div>
+      <h2>Verifying Payment...</h2>
+      <p class="sub">
+        Please wait. Do not close this page.<br>
+        AMG is confirming your payment with Paystack.
+      </p>
+    </div>
+
+    <!-- PAYMENT CONFIRMED, DELIVERY PROCESSING -->
+    <div id="stateProcessing" class="hidden">
+      <div class="icon warning">
+        <i class="fa-solid fa-clock"></i>
       </div>
-      <p class="sub" style="margin-top:14px;">Ref: <b id="vRef">-</b></p>
-      <button class="btn" onclick="location.href='dashboard.html'">Go to Dashboard</button>
-      <button class="btn2" onclick="location.href='index.html'">Back Home</button>
+
+      <h2 id="processingTitle">Payment Confirmed</h2>
+
+      <p class="sub" id="processingText">
+        Your payment has been confirmed. Your order is being processed.
+        Please do not make another payment for this order.
+      </p>
+
+      <div class="reference">
+        Payment reference
+        <b id="processingRef">-</b>
+      </div>
+
+      <button class="btn" id="retryButton" onclick="checkStatus()">
+        <i class="fa-solid fa-rotate"></i>
+        Check Order Status
+      </button>
+
+      <button class="btn2" onclick="location.href='index.html'">
+        Back Home
+      </button>
+
+      <p class="small-note">
+        If your order remains pending, contact AMG support and provide
+        your payment reference. Do not pay again for the same order.
+      </p>
     </div>
 
-    <div id="stateFail" style="display:none;">
-      <div class="icon fail"><i class="fa-solid fa-xmark"></i></div>
-      <h2>Payment Not Confirmed</h2>
-      <p class="sub" id="failText">We could not confirm your payment. If money was taken, contact AMG support with your reference.</p>
-      <button class="btn" onclick="location.href='index.html'">Try Again</button>
-      <button class="btn2" onclick="window.open('https://wa.me/2330000000000','_blank')">WhatsApp Support</button>
+    <!-- SUCCESS -->
+    <div id="stateSuccess" class="hidden">
+      <div class="icon success">
+        <i class="fa-solid fa-check"></i>
+      </div>
+
+      <h2 id="successTitle">Order Completed!</h2>
+
+      <p class="sub" id="successText">
+        Your order has been completed successfully.
+      </p>
+
+      <div id="checkerBox" class="hidden">
+        <div class="pin-box">
+          <span>Serial Number</span>
+          <b id="vSerial">-</b>
+        </div>
+
+        <div class="pin-box">
+          <span>PIN</span>
+          <b id="vPin">-</b>
+        </div>
+
+        <button class="btn2" onclick="copyPins()">
+          <i class="fa-regular fa-copy"></i>
+          Copy Serial + PIN
+        </button>
+      </div>
+
+      <div class="reference">
+        Reference
+        <b id="vRef">-</b>
+      </div>
+
+      <button class="btn" onclick="location.href='quick-purchase.html'">
+        Make Another Purchase
+      </button>
+
+      <button class="btn2" onclick="location.href='index.html'">
+        Back Home
+      </button>
     </div>
+
+    <!-- FAILED -->
+    <div id="stateFail" class="hidden">
+      <div class="icon fail">
+        <i class="fa-solid fa-xmark"></i>
+      </div>
+
+      <h2 id="failTitle">Payment Not Confirmed</h2>
+
+      <p class="sub" id="failText">
+        We could not confirm your payment.
+        If money was taken, contact AMG support with your reference.
+      </p>
+
+      <div class="reference" id="failReferenceBox">
+        Reference
+        <b id="failRef">-</b>
+      </div>
+
+      <button class="btn" onclick="checkStatus()">
+        Check Again
+      </button>
+
+      <button class="btn2" onclick="location.href='index.html'">
+        Back Home
+      </button>
+    </div>
+
   </div>
 
   <script>
     const API_BASE = 'https://amg-app-1.onrender.com/api';
-    // When deployed, change to: const API_BASE = 'https://your-backend.onrender.com/api';
-    const ref = new URLSearchParams(location.search).get('ref') || new URLSearchParams(location.search).get('reference');
-    async function verify(){
-      if(!ref){ document.getElementById('stateLoading').style.display='none'; document.getElementById('stateFail').style.display='block'; return; }
-      document.getElementById('vRef').textContent = ref;
-      try{
-        const res = await fetch(`${API_BASE}/paystack/verify/${ref}`);
-        const data = await res.json();
-        document.getElementById('stateLoading').style.display='none';
-        if(data.success){
-          document.getElementById('stateSuccess').style.display='block';
-          if(data.serialNumber){
-            document.getElementById('checkerBox').style.display='block';
-            document.getElementById('vSerial').textContent = data.serialNumber;
-            document.getElementById('vPin').textContent = data.pin;
-            document.getElementById('successText').textContent = 'Your Exam Checker is ready. Save your Serial + PIN.';
-          } else if(data.type === 'wallet-topup'){
-            document.getElementById('successText').textContent = `Wallet funded with GH₵ ${data.amount}. Balance updated.`;
-          } else {
-            document.getElementById('successText').textContent = 'Your bundle has been delivered to your phone.';
-          }
-        } else {
-          document.getElementById('stateFail').style.display='block';
-          document.getElementById('failText').textContent = data.message || data.error || 'Payment not confirmed.';
+
+    const params = new URLSearchParams(location.search);
+
+    const ref =
+      params.get('ref') ||
+      params.get('reference');
+
+    let checking = false;
+
+    const $ = id => document.getElementById(id);
+
+    function hideAllStates(){
+      $('stateLoading').classList.add('hidden');
+      $('stateProcessing').classList.add('hidden');
+      $('stateSuccess').classList.add('hidden');
+      $('stateFail').classList.add('hidden');
+    }
+
+    function showState(state){
+      hideAllStates();
+      $(state).classList.remove('hidden');
+    }
+
+    function showProcessing(message, title){
+      showState('stateProcessing');
+
+      $('processingTitle').textContent =
+        title || 'Payment Confirmed';
+
+      $('processingText').textContent =
+        message ||
+        'Your payment has been confirmed. Your order is being processed.';
+
+      $('processingRef').textContent = ref || '-';
+    }
+
+    function showFailure(message, title){
+      showState('stateFail');
+
+      $('failTitle').textContent =
+        title || 'Payment Not Confirmed';
+
+      $('failText').textContent =
+        message ||
+        'We could not confirm your payment. If money was taken, contact AMG support with your reference.';
+
+      $('failRef').textContent = ref || '-';
+
+      $('failReferenceBox').style.display =
+        ref ? 'block' : 'none';
+    }
+
+    function showSuccess(data){
+      showState('stateSuccess');
+
+      $('vRef').textContent = ref || '-';
+
+      const serial =
+        data.serialNumber ||
+        data.serial_number ||
+        '';
+
+      const pin =
+        data.pin ||
+        data.PIN ||
+        '';
+
+      if(serial && pin){
+        $('checkerBox').classList.remove('hidden');
+
+        $('vSerial').textContent = serial;
+        $('vPin').textContent = pin;
+
+        $('successTitle').textContent =
+          'Exam Checker Ready!';
+
+        $('successText').textContent =
+          'Your checker has been delivered successfully. Save your Serial Number and PIN.';
+      }else{
+        $('checkerBox').classList.add('hidden');
+
+        if(data.type === 'wallet-topup'){
+          $('successTitle').textContent =
+            'Wallet Funded Successfully!';
+
+          $('successText').textContent =
+            `Your wallet has been funded with GH₵ ${data.amount || ''}.`;
+        }else{
+          $('successTitle').textContent =
+            'Order Completed!';
+
+          $('successText').textContent =
+            'Your order has been confirmed as successfully delivered.';
         }
-      }catch(e){
-        document.getElementById('stateLoading').style.display='none';
-        document.getElementById('stateFail').style.display='block';
-        document.getElementById('failText').textContent = 'Could not reach backend. Check if backend is running.';
       }
     }
-    function copyPins(){
-      const t = `Serial: ${document.getElementById('vSerial').textContent}\nPIN: ${document.getElementById('vPin').textContent}`;
-      navigator.clipboard?.writeText(t).then(()=>alert('Copied!'));
+
+    function getDeliveryStatus(data){
+      return String(
+        data.deliveryStatus ||
+        data.delivery_status ||
+        ''
+      ).toLowerCase();
     }
-    verify();
+
+    function getPaymentStatus(data){
+      return String(
+        data.paymentStatus ||
+        data.payment_status ||
+        ''
+      ).toLowerCase();
+    }
+
+    function getGeneralStatus(data){
+      return String(data.status || '').toLowerCase();
+    }
+
+    function isDelivered(data){
+      const deliveryStatus = getDeliveryStatus(data);
+
+      return (
+        data.delivered === true ||
+        deliveryStatus === 'delivered' ||
+        deliveryStatus === 'completed' ||
+        deliveryStatus === 'success' ||
+        deliveryStatus === 'successful' ||
+        (
+          Boolean(data.serialNumber || data.serial_number) &&
+          Boolean(data.pin || data.PIN)
+        ) ||
+        data.type === 'wallet-topup'
+      );
+    }
+
+    function isProcessing(data){
+      const deliveryStatus = getDeliveryStatus(data);
+      const paymentStatus = getPaymentStatus(data);
+      const status = getGeneralStatus(data);
+
+      const processingStatuses = [
+        'processing',
+        'pending',
+        'payment_verified',
+        'payment-verified',
+        'queued',
+        'in_progress',
+        'in-progress'
+      ];
+
+      return (
+        processingStatuses.includes(deliveryStatus) ||
+        processingStatuses.includes(paymentStatus) ||
+        processingStatuses.includes(status) ||
+        data.paymentVerified === true ||
+        data.payment_verified === true ||
+        data.success === true
+      );
+    }
+
+    function isDefinitivelyFailed(data){
+      const deliveryStatus = getDeliveryStatus(data);
+      const paymentStatus = getPaymentStatus(data);
+      const status = getGeneralStatus(data);
+
+      const failedStatuses = [
+        'failed',
+        'failure',
+        'cancelled',
+        'canceled',
+        'rejected'
+      ];
+
+      return (
+        failedStatuses.includes(deliveryStatus) ||
+        failedStatuses.includes(paymentStatus) ||
+        failedStatuses.includes(status)
+      );
+    }
+
+    async function checkStatus(){
+      if(checking) return;
+
+      if(!ref){
+        showFailure(
+          'The payment reference is missing. Please return to AMG and check your transaction.'
+        );
+        return;
+      }
+
+      checking = true;
+
+      $('retryButton')?.setAttribute('disabled', 'disabled');
+
+      try{
+        const res = await fetch(
+          `${API_BASE}/paystack/verify/${encodeURIComponent(ref)}`,
+          {
+            method:'GET',
+            headers:{
+              'Accept':'application/json'
+            },
+            cache:'no-store'
+          }
+        );
+
+        const data = await res.json().catch(() => ({}));
+
+        if(!res.ok && !data.status && !data.success){
+          throw new Error(
+            data.message ||
+            data.error ||
+            'The server could not verify this transaction.'
+          );
+        }
+
+        /*
+          IMPORTANT:
+          Payment confirmation and delivery confirmation
+          are treated as separate events.
+        */
+
+        if(isDelivered(data)){
+          showSuccess(data);
+          return;
+        }
+
+        if(isProcessing(data)){
+          showProcessing(
+            data.message ||
+            'Your payment has been confirmed or is being checked. Your order is still being processed. Please check again shortly.'
+          );
+          return;
+        }
+
+        if(isDefinitivelyFailed(data)){
+          showFailure(
+            data.message ||
+            data.error ||
+            'The payment or order could not be completed. If money was deducted, contact AMG support with your reference.'
+          );
+          return;
+        }
+
+        if(data.success === false){
+          showFailure(
+            data.message ||
+            data.error ||
+            'Payment has not been confirmed. If money was taken, contact AMG support with your reference.'
+          );
+          return;
+        }
+
+        showProcessing(
+          data.message ||
+          'We received your request, but the final payment or delivery status is not yet available. Please check again shortly.'
+        );
+
+      }catch(error){
+        showFailure(
+          error.message ||
+          'Could not reach the AMG server. Please check your internet connection and try again.',
+          'Unable to Check Payment'
+        );
+      }finally{
+        checking = false;
+
+        $('retryButton')?.removeAttribute('disabled');
+      }
+    }
+
+    async function copyPins(){
+      const serial = $('vSerial').textContent;
+      const pin = $('vPin').textContent;
+
+      const text =
+        `Serial: ${serial}\nPIN: ${pin}`;
+
+      try{
+        await navigator.clipboard.writeText(text);
+        alert('Serial Number and PIN copied!');
+      }catch(error){
+        alert('Copy failed. Please copy the Serial Number and PIN manually.');
+      }
+    }
+
+    // Start verification when Paystack redirects here.
+    if(!ref){
+      showFailure(
+        'No payment reference was received. Please return to AMG and check your transaction.'
+      );
+    }else{
+      $('processingRef').textContent = ref;
+      $('vRef').textContent = ref;
+      checkStatus();
+    }
   </script>
+
 </body>
 </html>
