@@ -159,7 +159,13 @@ async function dataMartRequest(path, options = {}) {
 }
 
 // --------------------------------------------------
-// AMG PRICING
+// AMG QUICK-PURCHASE PRICING
+//
+// IMPORTANT:
+// This pricing is exclusively for guest Quick Purchase.
+// It uses quick_price, NOT agent_price.
+//
+// Dashboard pricing and wallet purchases remain separate.
 // --------------------------------------------------
 
 function validateAMGPrice(product) {
@@ -243,12 +249,15 @@ async function getAMGCheckerPrice(checkerType) {
 }
 
 // --------------------------------------------------
-// PUBLIC AMG PRICE ENDPOINT
+// PUBLIC AMG QUICK-PURCHASE PRICE ENDPOINT
 //
 // GET /api/paystack/prices?service=data&network=YELLO
 // GET /api/paystack/prices?service=checker
 //
-// Only AMG selling prices are returned.
+// Uses quick_price only.
+// Returns both "products" and "prices" for frontend
+// compatibility.
+//
 // Provider wholesale prices are never exposed.
 // --------------------------------------------------
 
@@ -283,22 +292,28 @@ router.get('/prices', async (req, res) => {
            AND is_active = true
            AND provider_available = true
            AND quick_price > 0
+           AND provider_price IS NOT NULL
+           AND quick_price >= provider_price
          ORDER BY capacity ASC`,
         [network]
       );
+
+      const products = result.rows.map(row => ({
+        id: row.id,
+        name: row.bundle_name,
+        bundleName: row.bundle_name,
+        network: row.network,
+        capacity: Number(row.capacity),
+        price: Number(row.quick_price),
+        currency: 'GHS',
+      }));
 
       return res.json({
         success: true,
         service: 'data',
         network,
-        products: result.rows.map(product => ({
-          id: product.id,
-          name: product.bundle_name,
-          network: product.network,
-          capacity: Number(product.capacity),
-          price: Number(product.quick_price),
-          currency: 'GHS',
-        })),
+        products,
+        prices: products,
       });
     }
 
@@ -314,33 +329,39 @@ router.get('/prices', async (req, res) => {
            AND is_active = true
            AND provider_available = true
            AND quick_price > 0
+           AND provider_price IS NOT NULL
+           AND quick_price >= provider_price
          ORDER BY checker_type ASC`
       );
+
+      const products = result.rows.map(row => ({
+        id: row.id,
+        name: row.bundle_name,
+        bundleName: row.bundle_name,
+        checkerType: row.checker_type,
+        price: Number(row.quick_price),
+        currency: 'GHS',
+      }));
 
       return res.json({
         success: true,
         service: 'checker',
-        products: result.rows.map(product => ({
-          id: product.id,
-          name: product.bundle_name,
-          checkerType: product.checker_type,
-          price: Number(product.quick_price),
-          currency: 'GHS',
-        })),
+        products,
+        prices: products,
       });
     }
 
     return res.status(400).json({
       success: false,
-      message: 'Unsupported pricing category.',
+      message: 'Unsupported pricing service.',
     });
 
   } catch (error) {
-    console.error('AMG pricing endpoint error:', error);
+    console.error('AMG quick pricing error:', error);
 
     return res.status(500).json({
       success: false,
-      message: 'Could not retrieve AMG prices.',
+      message: 'Could not load AMG prices.',
     });
   }
 });
@@ -487,104 +508,13 @@ async function purchaseChecker({
 
   return result.body;
 }
-// --------------------------------------------------
-// PUBLIC AMG QUICK-PURCHASE PRICES
-// Returns AMG selling prices, never provider prices.
-// --------------------------------------------------
-
-router.get('/prices', async (req, res) => {
-  try {
-    const service = String(req.query.service || '')
-      .trim()
-      .toLowerCase();
-
-    if (service === 'data') {
-      const network = String(req.query.network || '')
-        .trim()
-        .toUpperCase();
-
-      if (!ALLOWED_NETWORKS.includes(network)) {
-        return res.status(400).json({
-          success: false,
-          message: 'Select a supported network.'
-        });
-      }
-
-      const result = await query(
-        `SELECT
-           id,
-           bundle_name,
-           network,
-           capacity,
-           quick_price
-         FROM service_prices
-         WHERE LOWER(service) = 'data'
-           AND UPPER(network) = $1
-           AND is_active = true
-           AND provider_available = true
-           AND quick_price > 0
-         ORDER BY capacity ASC`,
-        [network]
-      );
-
-      return res.json({
-        success: true,
-        service: 'data',
-        network,
-        prices: result.rows.map(row => ({
-          id: row.id,
-          bundleName: row.bundle_name,
-          network: row.network,
-          capacity: Number(row.capacity),
-          price: Number(row.quick_price)
-        }))
-      });
-    }
-
-    if (service === 'checker') {
-      const result = await query(
-        `SELECT
-           id,
-           bundle_name,
-           checker_type,
-           quick_price
-         FROM service_prices
-         WHERE LOWER(service) = 'checker'
-           AND is_active = true
-           AND provider_available = true
-           AND quick_price > 0
-         ORDER BY checker_type ASC`
-      );
-
-      return res.json({
-        success: true,
-        service: 'checker',
-        prices: result.rows.map(row => ({
-          id: row.id,
-          bundleName: row.bundle_name,
-          checkerType: row.checker_type,
-          price: Number(row.quick_price)
-        }))
-      });
-    }
-
-    return res.status(400).json({
-      success: false,
-      message: 'Unsupported pricing service.'
-    });
-
-  } catch (error) {
-    console.error('AMG quick pricing error:', error);
-
-    return res.status(500).json({
-      success: false,
-      message: 'Could not load AMG prices.'
-    });
-  }
-});
 
 // --------------------------------------------------
-// INITIALIZE GUEST PAYMENT
+// INITIALIZE GUEST PAYSTACK PAYMENT
+//
+// This is for direct Quick Purchase payments.
+// It does not deduct from the customer's AMG wallet.
+// The amount is calculated using quick_price.
 // --------------------------------------------------
 
 router.post('/init', async (req, res) => {
@@ -896,7 +826,7 @@ async function saveDeliveredOrder(reference, providerResult, service) {
 }
 
 // --------------------------------------------------
-// VERIFY PAYMENT AND PROCESS DELIVERY
+// VERIFY PAYSTACK PAYMENT AND PROCESS DELIVERY
 // --------------------------------------------------
 
 async function handleVerify(req, res) {
@@ -1069,6 +999,7 @@ async function handleVerify(req, res) {
 
     // ----------------------------------------------
     // LEGACY WALLET PAYMENT SUPPORT
+    // New wallet top-ups use wallet.js /topup.
     // ----------------------------------------------
 
     if (service === 'wallet') {
@@ -1165,6 +1096,7 @@ async function handleVerify(req, res) {
 
     // ----------------------------------------------
     // CLAIM ORDER
+    // Prevent duplicate provider purchases.
     // ----------------------------------------------
 
     const claim = await withTransaction(async client => {
@@ -1217,19 +1149,34 @@ async function handleVerify(req, res) {
 
     if (claim.alreadyDelivered) {
       return res.json(
-        paymentResponse(reference, 'paid', 'delivered', 'Your order has already been delivered.')
+        paymentResponse(
+          reference,
+          'paid',
+          'delivered',
+          'Your order has already been delivered.'
+        )
       );
     }
 
     if (claim.processing) {
       return res.json(
-        paymentResponse(reference, 'paid', 'processing', 'Your order is already being processed.')
+        paymentResponse(
+          reference,
+          'paid',
+          'processing',
+          'Your order is already being processed.'
+        )
       );
     }
 
     if (claim.needsReconciliation) {
       return res.json(
-        paymentResponse(reference, 'paid', 'processing', 'Your order needs provider reconciliation before another purchase attempt.')
+        paymentResponse(
+          reference,
+          'paid',
+          'processing',
+          'Your order needs provider reconciliation before another purchase attempt.'
+        )
       );
     }
 
