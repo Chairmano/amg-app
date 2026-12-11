@@ -1469,6 +1469,7 @@ async function fundWallet(){
   button.disabled = false;
   button.innerHTML = 'Continue to Payment <i class="fa-solid fa-arrow-right"></i>';
 }
+
 /* WITHDRAW WALLET */
 async function withdrawWallet(){
   const message = document.getElementById('withdrawMsg');
@@ -1476,58 +1477,135 @@ async function withdrawWallet(){
   const amount = Number(document.getElementById('withdrawAmount').value);
   const phone = document.getElementById('withdrawPhone').value.trim();
   const token = localStorage.getItem('amg_token');
-  if(!amount || amount < 1 || !Number.isFinite(amount)){
-    message.style.color = '#ef4444';
+
+  message.style.color = '#ef4444';
+
+  if(!Number.isFinite(amount) || amount < 1){
     message.textContent = 'Enter an amount of at least GH₵ 1.00.';
     return;
   }
-  if(amount > currentBalance){
-    message.style.color = '#ef4444';
-    message.textContent =
-      `Insufficient balance. Available: GH₵ ${currentBalance.toFixed(2)}`;
+
+  if(amount > 50000){
+    message.textContent = 'Maximum withdrawal is GH₵ 50,000.';
     return;
   }
-  if(phone.replace(/\D/g,'').length < 9){
-    message.style.color = '#ef4444';
-    message.textContent = 'Enter a valid Mobile Money number.';
+
+  if(Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001){
+    message.textContent = 'Amount cannot have more than 2 decimal places.';
     return;
   }
+
+  const normalizedPhone = phone.replace(/[\s-]/g,'');
+
+  if(!/^(?:\+233|0)\d{9}$/.test(normalizedPhone)){
+    message.textContent = 'Enter a valid Ghana MoMo number, e.g. 024XXXXXXX.';
+    return;
+  }
+
   if(!token){
     window.location.href = 'login.html';
     return;
   }
-  if(!confirm(`Withdraw GH₵ ${amount.toFixed(2)} to ${phone}?`)) return;
+
   button.disabled = true;
-  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
+  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking balance...';
   message.style.color = 'var(--muted)';
-  message.textContent = 'Sending withdrawal request...';
+  message.textContent = 'Checking your latest wallet balance...';
+
   try{
+    // Always retrieve the latest balance before allowing withdrawal.
+    const balanceResponse = await fetch(`${API_BASE}/wallet/balance`,{
+      headers:{
+        'Authorization':'Bearer '+token
+      }
+    });
+
+    if(handleUnauthorized(balanceResponse)) return;
+
+    const balanceData = await balanceResponse.json().catch(()=>({}));
+
+    if(!balanceResponse.ok){
+      throw new Error(balanceData.message || 'Could not verify wallet balance.');
+    }
+
+    if(balanceData.balance === undefined || balanceData.balance === null){
+      throw new Error('Wallet balance was not returned by the server.');
+    }
+
+    currentBalance = Number(balanceData.balance);
+
+    if(!Number.isFinite(currentBalance)){
+      throw new Error('Invalid wallet balance received.');
+    }
+
+    // Update the visible wallet balance.
+    document.getElementById('walletBalance').textContent = balanceVisible
+      ? `GH₵ ${currentBalance.toFixed(2)}`
+      : 'GH₵ ••••••';
+
+    // Check affordability using the freshly retrieved balance.
+    if(amount > currentBalance){
+      message.style.color = '#ef4444';
+      message.textContent =
+        `Insufficient balance. Available: GH₵ ${currentBalance.toFixed(2)}`;
+      return;
+    }
+
+    if(!confirm(`Withdraw GH₵ ${amount.toFixed(2)} to ${phone}?`)){
+      message.style.color = 'var(--muted)';
+      message.textContent = 'Withdrawal cancelled.';
+      return;
+    }
+
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
+    message.style.color = 'var(--muted)';
+    message.textContent = 'Submitting your withdrawal request...';
+
     const response = await fetch(`${API_BASE}/wallet/withdraw`,{
       method:'POST',
       headers:{
         'Content-Type':'application/json',
         'Authorization':'Bearer '+token
       },
-      body:JSON.stringify({amount,phone})
+      body:JSON.stringify({
+        amount,
+        phone:normalizedPhone
+      })
     });
+
     if(handleUnauthorized(response)) return;
+
     const data = await response.json().catch(()=>({}));
-    if(!response.ok){
-      throw new Error(data.error || data.message || 'Withdrawal failed.');
+
+    if(!response.ok || data.success === false){
+      throw new Error(
+        data.message ||
+        data.error ||
+        'Withdrawal request failed.'
+      );
     }
+
     message.style.color = '#22c55e';
-    message.textContent = data.message || 'Withdrawal requested successfully!';
+    message.textContent =
+      '✓ ' + (data.message || 'Withdrawal request received - pending approval.');
+
     document.getElementById('withdrawAmount').value = '';
+    document.getElementById('withdrawPhone').value = '';
+
+    // Refresh the wallet and transaction history after success.
     await loadWalletData();
     await loadTransactions();
+
   }catch(error){
     console.error('Withdrawal error:',error);
     message.style.color = '#ef4444';
-    message.textContent = error.message;
+    message.textContent = error.message || 'Withdrawal failed. Please try again.';
+  }finally{
+    button.disabled = false;
+    button.innerHTML = 'Request Withdrawal <i class="fa-solid fa-arrow-right"></i>';
   }
-  button.disabled = false;
-  button.innerHTML = 'Request Withdrawal <i class="fa-solid fa-arrow-right"></i>';
 }
+
 /* NOTIFICATIONS */
 function showNotification(){
   alert('You have 1 new AMG notification.');
