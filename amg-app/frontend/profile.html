@@ -4,199 +4,1005 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#050318">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="AMG Multi-Digital Services Profile">
 <title>My Profile | AMG Multi-Digital Services</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{
-min-height:100vh;font-family:"Inter",sans-serif;color:#f8f7ff;
-background:radial-gradient(circle at 10% 0%,rgba(91,44,255,.16),transparent 28%),linear-gradient(145deg,#050318,#08052a,#050318);
-padding:18px 16px 110px;overflow-x:hidden;transition:.25s
+:root{
+--bg:#080d18;
+--bg2:#0c1423;
+--panel:#111a2b;
+--panel2:#172238;
+--text:#f4f7ff;
+--muted:#93a2ba;
+--line:#26344d;
+--gold:#eab308;
+--gold2:#f8cf54;
+--gold-soft:rgba(234,179,8,.12);
+--input:#0b1424;
+--green:#22c55e;
+--red:#ef4444;
+--shadow:0 18px 50px rgba(0,0,0,.25);
 }
-.top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
-.top h1{font-size:26px;font-weight:800}
-.top p{color:#9d98b8;font-size:12px;margin-top:4px}
-.top-actions{display:flex;gap:10px;align-items:center}
-.icon-btn{width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:#9d98b8;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.mini,.avatar{background:linear-gradient(135deg,#773cff,#287eff);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
-.mini{width:42px;height:42px;border-radius:50%;border:none;cursor:pointer}
-.card{background:linear-gradient(145deg,rgba(53,25,133,.5),rgba(15,10,49,.7));border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px 20px;text-align:center}
-.avatar{width:72px;height:72px;margin:0 auto;border-radius:50%;font-size:22px;border:2px solid rgba(255,255,255,.2)}
-.card h2{font-size:20px;margin-top:14px}
-.amg-id{color:#9d98b8;font-size:12px;margin-top:6px}
-.edit-btn{width:100%;margin-top:16px;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.06);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
-.info,.wallet-box,.sec-box{background:rgba(17,13,53,.72);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:20px;margin-top:16px}
-.info h3,.wallet-box h3,.sec-box h3{font-size:15px;margin-bottom:8px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-.row:last-child{border-bottom:none}
-.row span{color:#9d98b8;font-size:12px}
-.row b{font-size:12px;text-align:right;max-width:60%;word-break:break-all}
-.edit-form{display:none;margin-top:14px}
-.edit-form input,.password-input{width:100%;padding:13px;margin-bottom:10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-family:inherit;outline:none}
-.save-btn{width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-weight:700;cursor:pointer}
-.balance-card{padding:16px 18px;border-radius:16px;background:linear-gradient(100deg,#5b2bd6,#1656b9);display:flex;justify-content:space-between;align-items:center}
-.balance-card small{font-size:11px;opacity:.8}
-.balance-card strong{font-size:22px;display:block;margin-top:4px}
-.balance-card i{font-size:28px}
-.wallet-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;text-align:center}
-.wallet-stats b{font-size:13px;display:block;overflow-wrap:anywhere}
-.wallet-stats span{font-size:10px;color:#9d98b8}
-.sec-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.05);gap:10px}
-.sec-row:last-child{border-bottom:none}
-.sec-row b{font-size:13px}
-.sec-row p{font-size:11px;color:#9d98b8;margin-top:3px}
-.sec-btn{padding:8px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#c8c4dd;font-size:11px;cursor:pointer}
-.toggle{width:48px;height:26px;flex-shrink:0;border-radius:20px;background:#2a2560;position:relative;cursor:pointer;border:none}
-.toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
-.toggle.on{background:#5b2bd6}
-.toggle.on::after{left:25px}
-.status-note{font-size:11px;color:#9d98b8;line-height:1.6;padding:10px 0}
-.logout-btn{width:100%;margin-top:16px;padding:13px;border:1px solid rgba(255,85,119,.3);border-radius:12px;background:rgba(255,85,119,.1);color:#ff8ba0;font-weight:600;cursor:pointer}
-.mobile-nav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;height:68px;padding:7px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(9,6,39,.92);backdrop-filter:blur(20px);z-index:400}
-.mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#77718f;border:none;background:none;font-size:8px;cursor:pointer;text-decoration:none}
-.mobile-nav-item i{font-size:16px}
-.mobile-nav-item.active{color:#a875ff}
-#message{display:none;margin-top:12px;padding:12px;border-radius:10px;font-size:12px;line-height:1.5}
-#message.show{display:block}
-#message.error{background:rgba(255,85,119,.12);color:#ff8ba0}
-#message.success{background:rgba(32,232,155,.12);color:#20e89b}
 
-/* Light theme */
-body.light{background:#f3f4fb;color:#211b39}
-body.light .card,body.light .info,body.light .wallet-box,body.light .sec-box{background:#fff;border-color:#e4e0f0;box-shadow:0 5px 20px rgba(30,20,70,.05)}
-body.light .top p,body.light .amg-id,body.light .row span,body.light .sec-row p,body.light .wallet-stats span{color:#77718f}
-body.light .edit-btn,body.light .sec-btn{background:#f1eef9;color:#39276a;border-color:#ded7ef}
-body.light .edit-form input,body.light .password-input{background:#f6f4fa;color:#211b39;border-color:#ddd6eb}
-body.light .mobile-nav{background:rgba(255,255,255,.95);border-color:#e1dced}
-body.light .mobile-nav-item{color:#77718f}
-body.light .mobile-nav-item.active{color:#7135f5}
-body.light .icon-btn{background:#fff;color:#7135f5;border-color:#e4e0f0}
-body.light .sec-row{border-color:#eeeaf5}
-body.light .status-note{color:#77718f}
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+min-height:100vh;
+font-family:"Inter",sans-serif;
+color:var(--text);
+background:
+radial-gradient(circle at 10% 0%,rgba(234,179,8,.09),transparent 28%),
+radial-gradient(circle at 100% 30%,rgba(234,179,8,.045),transparent 25%),
+linear-gradient(145deg,var(--bg),var(--bg2),var(--bg));
+padding:18px 16px 110px;
+overflow-x:hidden;
+transition:background .25s,color .25s;
+}
+
+button,input{
+font-family:inherit;
+}
+
+button{
+-webkit-tap-highlight-color:transparent;
+}
+
+.page{
+width:100%;
+max-width:520px;
+margin:0 auto;
+}
+
+/* TOP BAR */
+
+.top-bar{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+margin-bottom:23px;
+min-height:48px;
+}
+
+.top-left{
+display:flex;
+align-items:center;
+gap:12px;
+min-width:0;
+}
+
+.top-heading h1{
+font-size:25px;
+font-weight:800;
+letter-spacing:-.7px;
+}
+
+.top-heading p{
+font-size:11px;
+color:var(--muted);
+margin-top:5px;
+}
+
+.top-actions{
+display:flex;
+align-items:center;
+gap:9px;
+flex-shrink:0;
+}
+
+.icon-btn{
+width:44px;
+height:44px;
+border-radius:13px;
+border:1px solid var(--line);
+background:var(--panel);
+color:var(--muted);
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+font-size:15px;
+transition:.2s;
+}
+
+.icon-btn:hover{
+border-color:var(--gold);
+color:var(--gold2);
+}
+
+.theme-btn{
+color:var(--gold2);
+}
+
+/* DRAGGABLE WHATSAPP */
+
+.wa-btn{
+width:46px;
+height:46px;
+flex-shrink:0;
+border-radius:14px;
+background:#20c66b;
+color:#fff;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:24px;
+text-decoration:none;
+box-shadow:0 6px 20px rgba(32,198,107,.22);
+cursor:grab;
+touch-action:none;
+user-select:none;
+-webkit-user-select:none;
+position:relative;
+z-index:1000;
+}
+
+.wa-btn:active{
+cursor:grabbing;
+}
+
+.wa-btn.dragging{
+position:fixed;
+z-index:9999;
+box-shadow:0 10px 30px rgba(32,198,107,.4);
+}
+
+/* PROFILE CARD */
+
+.profile-card{
+position:relative;
+overflow:hidden;
+background:linear-gradient(145deg,#172238,#101a2b);
+border:1px solid rgba(234,179,8,.22);
+border-radius:24px;
+padding:25px 20px;
+text-align:center;
+box-shadow:var(--shadow);
+}
+
+.profile-card:before{
+content:"";
+position:absolute;
+width:210px;
+height:210px;
+border-radius:50%;
+background:rgba(234,179,8,.055);
+top:-125px;
+right:-70px;
+pointer-events:none;
+}
+
+.avatar{
+width:78px;
+height:78px;
+margin:0 auto;
+border-radius:24px;
+background:linear-gradient(145deg,#d99e00,#f8cf54);
+color:#111827;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:25px;
+font-weight:800;
+border:3px solid rgba(248,207,84,.35);
+box-shadow:0 8px 24px rgba(234,179,8,.2);
+position:relative;
+}
+
+.profile-card h2{
+font-size:20px;
+font-weight:800;
+margin-top:15px;
+}
+
+.amg-id{
+color:var(--muted);
+font-size:11px;
+margin-top:7px;
+}
+
+.amg-id span{
+color:var(--gold2);
+font-weight:700;
+}
+
+.edit-btn{
+width:100%;
+margin-top:19px;
+padding:13px;
+border:1px solid rgba(234,179,8,.25);
+border-radius:13px;
+background:var(--gold-soft);
+color:var(--gold2);
+font-size:12px;
+font-weight:700;
+cursor:pointer;
+transition:.2s;
+}
+
+.edit-btn:hover{
+background:rgba(234,179,8,.2);
+}
+
+/* GENERAL CARDS */
+
+.info,
+.wallet-box,
+.sec-box{
+background:var(--panel);
+border:1px solid var(--line);
+border-radius:22px;
+padding:20px;
+margin-top:16px;
+box-shadow:0 10px 30px rgba(0,0,0,.12);
+}
+
+.info h3,
+.wallet-box h3,
+.sec-box h3{
+font-size:15px;
+font-weight:800;
+margin-bottom:9px;
+display:flex;
+align-items:center;
+gap:9px;
+}
+
+.info h3:before,
+.wallet-box h3:before,
+.sec-box h3:before{
+content:"";
+width:4px;
+height:17px;
+border-radius:5px;
+background:var(--gold);
+}
+
+/* INFORMATION ROWS */
+
+.row{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:12px;
+padding:14px 0;
+border-bottom:1px solid rgba(147,162,186,.12);
+}
+
+.row:last-child{
+border-bottom:none;
+}
+
+.row span{
+color:var(--muted);
+font-size:11px;
+}
+
+.row b{
+font-size:12px;
+font-weight:700;
+text-align:right;
+max-width:62%;
+overflow-wrap:anywhere;
+}
+
+/* EDIT PROFILE */
+
+.edit-form{
+display:none;
+margin-top:15px;
+text-align:left;
+}
+
+.edit-form input,
+.password-input{
+width:100%;
+padding:14px;
+margin-bottom:11px;
+border:1px solid var(--line);
+border-radius:13px;
+background:var(--input);
+color:var(--text);
+font-size:13px;
+font-family:inherit;
+outline:none;
+transition:.2s;
+}
+
+.edit-form input:focus,
+.password-input:focus{
+border-color:var(--gold);
+box-shadow:0 0 0 3px rgba(234,179,8,.08);
+}
+
+.edit-form input::placeholder,
+.password-input::placeholder{
+color:var(--muted);
+}
+
+.save-btn{
+width:100%;
+padding:14px;
+border:none;
+border-radius:13px;
+background:linear-gradient(100deg,#d99e00,#f3c735);
+color:#171717;
+font-size:13px;
+font-weight:800;
+cursor:pointer;
+transition:.2s;
+}
+
+.save-btn:hover{
+filter:brightness(1.06);
+}
+
+.save-btn:disabled{
+opacity:.65;
+cursor:not-allowed;
+}
+
+/* WALLET */
+
+.balance-card{
+padding:19px;
+border-radius:17px;
+background:linear-gradient(110deg,#a87500,#eab308,#f3c735);
+color:#171717;
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:12px;
+box-shadow:0 9px 24px rgba(234,179,8,.12);
+}
+
+.balance-card small{
+font-size:11px;
+font-weight:600;
+opacity:.8;
+}
+
+.balance-card strong{
+font-size:24px;
+font-weight:800;
+display:block;
+margin-top:6px;
+}
+
+.balance-card i{
+font-size:30px;
+opacity:.8;
+}
+
+.wallet-stats{
+display:grid;
+grid-template-columns:repeat(3,minmax(0,1fr));
+gap:9px;
+margin-top:16px;
+text-align:center;
+}
+
+.wallet-stats div{
+min-width:0;
+padding:13px 5px;
+border:1px solid var(--line);
+border-radius:13px;
+background:var(--panel2);
+}
+
+.wallet-stats b{
+font-size:12px;
+font-weight:800;
+display:block;
+overflow-wrap:anywhere;
+}
+
+.wallet-stats span{
+font-size:9px;
+color:var(--muted);
+display:block;
+margin-top:6px;
+}
+
+/* SECURITY AND PREFERENCES */
+
+.sec-row{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:15px 0;
+border-bottom:1px solid rgba(147,162,186,.12);
+gap:12px;
+}
+
+.sec-row:last-child{
+border-bottom:none;
+}
+
+.sec-row>div{
+min-width:0;
+}
+
+.sec-row b{
+font-size:12px;
+font-weight:700;
+}
+
+.sec-row p{
+font-size:10px;
+color:var(--muted);
+margin-top:5px;
+line-height:1.5;
+}
+
+.sec-btn{
+flex-shrink:0;
+padding:9px 15px;
+border-radius:11px;
+border:1px solid rgba(234,179,8,.25);
+background:var(--gold-soft);
+color:var(--gold2);
+font-size:10px;
+font-weight:700;
+cursor:pointer;
+}
+
+.toggle{
+width:47px;
+height:26px;
+flex-shrink:0;
+border-radius:20px;
+background:#344258;
+position:relative;
+cursor:pointer;
+border:none;
+transition:.2s;
+}
+
+.toggle:after{
+content:"";
+position:absolute;
+top:3px;
+left:3px;
+width:20px;
+height:20px;
+border-radius:50%;
+background:#fff;
+transition:.2s;
+}
+
+.toggle.on{
+background:var(--gold);
+}
+
+.toggle.on:after{
+left:24px;
+}
+
+.status-note{
+font-size:10px;
+color:var(--muted);
+line-height:1.7;
+padding-top:13px;
+}
+
+/* MESSAGE */
+
+#message{
+display:none;
+margin-top:13px;
+padding:13px 14px;
+border-radius:12px;
+font-size:12px;
+line-height:1.6;
+}
+
+#message.show{
+display:block;
+}
+
+#message.error{
+background:rgba(239,68,68,.12);
+border:1px solid rgba(239,68,68,.2);
+color:#ff8b8b;
+}
+
+#message.success{
+background:rgba(34,197,94,.12);
+border:1px solid rgba(34,197,94,.2);
+color:#6ee7a0;
+}
+
+/* LOGOUT */
+
+.logout-btn{
+width:100%;
+margin-top:17px;
+padding:14px;
+border:1px solid rgba(239,68,68,.3);
+border-radius:13px;
+background:rgba(239,68,68,.09);
+color:#ff8585;
+font-size:13px;
+font-weight:700;
+cursor:pointer;
+transition:.2s;
+}
+
+.logout-btn:hover{
+background:rgba(239,68,68,.15);
+}
+
+/* BOTTOM NAVIGATION */
+
+.mobile-nav{
+display:flex;
+position:fixed;
+left:10px;
+right:10px;
+bottom:10px;
+height:68px;
+max-width:520px;
+margin:auto;
+padding:7px;
+border:1px solid rgba(147,162,186,.18);
+border-radius:20px;
+background:rgba(12,20,35,.96);
+backdrop-filter:blur(20px);
+-webkit-backdrop-filter:blur(20px);
+z-index:400;
+box-shadow:0 10px 35px rgba(0,0,0,.3);
+}
+
+.mobile-nav-item{
+flex:1;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:5px;
+color:#8491a8;
+border:none;
+background:none;
+font-size:8px;
+font-weight:600;
+cursor:pointer;
+text-decoration:none;
+transition:.2s;
+}
+
+.mobile-nav-item i{
+font-size:16px;
+}
+
+.mobile-nav-item.active{
+color:var(--gold2);
+}
+
+.mobile-nav-item.active i{
+filter:drop-shadow(0 0 6px rgba(234,179,8,.3));
+}
+
+/* LIGHT THEME */
+
+body.light{
+--bg:#f3f5fa;
+--bg2:#ffffff;
+--panel:#ffffff;
+--panel2:#f1f4fa;
+--text:#172238;
+--muted:#68758a;
+--line:#dce2ec;
+--gold:#bd8900;
+--gold2:#d39c0a;
+--gold-soft:rgba(189,137,0,.10);
+--input:#f5f7fb;
+--shadow:0 15px 40px rgba(20,35,60,.09);
+
+background:
+radial-gradient(circle at 10% 0%,rgba(189,137,0,.07),transparent 28%),
+linear-gradient(145deg,#f3f5fa,#fff);
+color:var(--text);
+}
+
+body.light .profile-card{
+background:linear-gradient(145deg,#fff,#f7f8fc);
+border-color:#e5d9b6;
+}
+
+body.light .info,
+body.light .wallet-box,
+body.light .sec-box{
+background:#fff;
+border-color:var(--line);
+box-shadow:var(--shadow);
+}
+
+body.light .wallet-stats div{
+background:#f5f7fb;
+}
+
+body.light .icon-btn{
+background:#fff;
+}
+
+body.light .mobile-nav{
+background:rgba(255,255,255,.96);
+border-color:#dce2ec;
+}
+
+body.light .mobile-nav-item{
+color:#68758a;
+}
+
+body.light .mobile-nav-item.active{
+color:#bd8900;
+}
+
+body.light .edit-form input,
+body.light .password-input{
+background:#f5f7fb;
+color:#172238;
+}
+
+body.light .row,
+body.light .sec-row{
+border-color:#e9edf3;
+}
+
+/* SMALL SCREENS */
+
+@media(max-width:360px){
+body{
+padding-left:12px;
+padding-right:12px;
+}
+
+.top-heading h1{
+font-size:22px;
+}
+
+.top-heading p{
+font-size:10px;
+}
+
+.wallet-stats{
+gap:5px;
+}
+
+.wallet-stats b{
+font-size:10px;
+}
+
+.wallet-stats span{
+font-size:8px;
+}
+
+.balance-card strong{
+font-size:21px;
+}
+}
 </style>
 </head>
 
 <body>
 
-<div class="top">
-<div>
+<div class="page">
+
+<!-- TOP HEADER -->
+<header class="top-bar">
+
+<div class="top-left">
+<a class="wa-btn" id="waTopButton"
+href="https://wa.me/2330000000000"
+target="_blank"
+rel="noopener noreferrer"
+aria-label="Contact AMG on WhatsApp">
+<i class="fa-brands fa-whatsapp"></i>
+</a>
+
+<div class="top-heading">
 <h1>My Profile</h1>
 <p>Manage your AMG account settings.</p>
 </div>
+</div>
+
 <div class="top-actions">
+
 <button class="icon-btn" onclick="location.href='dashboard.html'" aria-label="Dashboard">
 <i class="fa-solid fa-house"></i>
 </button>
-<button class="mini" id="topMini">--</button>
-</div>
-</div>
 
-<section class="card">
+<button class="icon-btn theme-btn" id="themeButton" onclick="toggleTheme()" aria-label="Toggle theme">
+<i class="fa-solid fa-moon" id="themeIcon"></i>
+</button>
+
+<button class="icon-btn" id="topMini" aria-label="Your profile">
+<i class="fa-solid fa-user"></i>
+</button>
+
+</div>
+</header>
+
+<!-- PROFILE CARD -->
+<section class="profile-card">
+
 <div class="avatar" id="avatar">--</div>
+
 <h2 id="profileName">Loading...</h2>
-<p class="amg-id">AMG ID: <span id="profileAmgId">Loading...</span></p>
+
+<p class="amg-id">
+AMG ID: <span id="profileAmgId">Loading...</span>
+</p>
 
 <button class="edit-btn" onclick="toggleEdit()">
-<i class="fa-solid fa-pen"></i> Edit Profile
+<i class="fa-solid fa-pen"></i>
+&nbsp; Edit Profile
 </button>
 
 <div class="edit-form" id="editForm">
-<input id="editName" placeholder="Full name" maxlength="100">
-<input id="editPhone" placeholder="Phone number" maxlength="25">
-<button class="save-btn" id="saveBtn" onclick="saveProfile()">Save Changes</button>
+
+<input id="editName" placeholder="Full name" maxlength="100" autocomplete="name">
+
+<input id="editPhone" placeholder="Phone number" maxlength="25" autocomplete="tel">
+
+<button class="save-btn" id="saveBtn" onclick="saveProfile()">
+Save Changes
+</button>
+
 </div>
+
 </section>
 
 <div id="message"></div>
 
+<!-- PERSONAL INFORMATION -->
 <section class="info">
+
 <h3>Personal Information</h3>
-<div class="row"><span>Full Name</span><b id="infoName">Loading...</b></div>
-<div class="row"><span>Email</span><b id="infoEmail">Loading...</b></div>
-<div class="row"><span>Phone Number</span><b id="infoPhone">Loading...</b></div>
-<div class="row"><span>Country</span><b>Ghana</b></div>
-<div class="row"><span>Member Since</span><b id="infoSince">Loading...</b></div>
+
+<div class="row">
+<span>Full Name</span>
+<b id="infoName">Loading...</b>
+</div>
+
+<div class="row">
+<span>Email</span>
+<b id="infoEmail">Loading...</b>
+</div>
+
+<div class="row">
+<span>Phone Number</span>
+<b id="infoPhone">Loading...</b>
+</div>
+
+<div class="row">
+<span>Country</span>
+<b>Ghana</b>
+</div>
+
+<div class="row">
+<span>Member Since</span>
+<b id="infoSince">Loading...</b>
+</div>
+
 </section>
 
+<!-- WALLET SUMMARY -->
 <section class="wallet-box">
+
 <h3>Wallet Summary</h3>
+
 <div class="balance-card">
-<div><small>Available Balance</small><strong id="walletBalance">GH₵ 0.00</strong></div>
+
+<div>
+<small>Available Balance</small>
+<strong id="walletBalance">GH₵ 0.00</strong>
+</div>
+
 <i class="fa-solid fa-wallet"></i>
+
 </div>
+
 <div class="wallet-stats">
-<div><b id="walletDeposits">GH₵ 0.00</b><span>Total Deposits</span></div>
-<div><b id="walletSpent">GH₵ 0.00</b><span>Total Spending</span></div>
-<div><b id="walletTxns">0</b><span>Transactions returned</span></div>
+
+<div>
+<b id="walletDeposits">GH₵ 0.00</b>
+<span>Total Deposits</span>
 </div>
+
+<div>
+<b id="walletSpent">GH₵ 0.00</b>
+<span>Total Spending</span>
+</div>
+
+<div>
+<b id="walletTxns">0</b>
+<span>Transactions returned</span>
+</div>
+
+</div>
+
 </section>
 
+<!-- SECURITY SETTINGS -->
 <section class="sec-box">
+
 <h3>Security Settings</h3>
 
 <div class="sec-row">
-<div><b>Password</b><p>Change your account password</p></div>
-<button class="sec-btn" onclick="togglePassForm()">Change</button>
+
+<div>
+<b>Password</b>
+<p>Change your account password</p>
 </div>
 
-<div id="passForm" style="display:none;margin:10px 0 14px">
-<input class="password-input" id="curPass" type="password" placeholder="Current password" autocomplete="current-password">
-<input class="password-input" id="newPass" type="password" placeholder="New password (min 8 characters)" autocomplete="new-password">
-<input class="password-input" id="confirmPass" type="password" placeholder="Confirm new password" autocomplete="new-password">
-<button class="save-btn" id="passwordBtn" onclick="changePassword()">Update Password</button>
+<button class="sec-btn" onclick="togglePassForm()">
+Change
+</button>
+
+</div>
+
+<div id="passForm" style="display:none;margin:12px 0 14px">
+
+<input class="password-input" id="curPass"
+type="password"
+placeholder="Current password"
+autocomplete="current-password">
+
+<input class="password-input" id="newPass"
+type="password"
+placeholder="New password (min 8 characters)"
+autocomplete="new-password">
+
+<input class="password-input" id="confirmPass"
+type="password"
+placeholder="Confirm new password"
+autocomplete="new-password">
+
+<button class="save-btn" id="passwordBtn" onclick="changePassword()">
+Update Password
+</button>
+
 </div>
 
 <div class="sec-row">
-<div><b>Transaction PIN</b><p>Secure wallet transactions</p></div>
-<button class="sec-btn" onclick="showMessage('Transaction PIN setup is not available yet. It will be connected to secure server-side PIN verification before activation.','error')">Not set up</button>
+
+<div>
+<b>Transaction PIN</b>
+<p>Secure wallet transactions</p>
+</div>
+
+<button class="sec-btn"
+onclick="showMessage('Transaction PIN setup is not available yet. It will be connected to secure server-side PIN verification before activation.','error')">
+Not set up
+</button>
+
 </div>
 
 <div class="sec-row">
-<div><b>Biometric Login</b><p>Fingerprint / Face ID</p></div>
+
+<div>
+<b>Biometric Login</b>
+<p>Fingerprint / Face ID</p>
+</div>
+
 <span class="sec-btn">Not configured</span>
+
 </div>
 
 <div class="sec-row">
-<div><b>Two Factor Authentication</b><p>Extra account protection</p></div>
-<span class="sec-btn">Not configured</span>
+
+<div>
+<b>Two Factor Authentication</b>
+<p>Extra account protection</p>
 </div>
 
-<p class="status-note">Biometric login and two-factor authentication are not activated. We won't show them as enabled until their security setup is implemented.</p>
+<span class="sec-btn">Not configured</span>
+
+</div>
+
+<p class="status-note">
+Biometric login and two-factor authentication are not activated. We won't show them as enabled until their security setup is implemented.
+</p>
+
 </section>
 
+<!-- PREFERENCES -->
 <section class="sec-box">
+
 <h3>Preferences</h3>
 
 <div class="sec-row">
-<div><b>Dark Mode</b><p>Change the appearance of AMG</p></div>
-<button class="toggle" id="themeToggle" aria-label="Toggle dark mode" onclick="toggleTheme()"></button>
+
+<div>
+<b>Dark Mode</b>
+<p>Change the appearance of AMG</p>
+</div>
+
+<button class="toggle"
+id="themeToggle"
+aria-label="Toggle dark mode"
+onclick="toggleTheme()">
+</button>
+
 </div>
 
 <div class="sec-row">
-<div><b>Notifications Preference</b><p>Save your notification preference on this device</p></div>
-<button class="toggle" id="notificationToggle" aria-label="Toggle notification preference" onclick="toggleNotifications()"></button>
+
+<div>
+<b>Notifications Preference</b>
+<p>Save your notification preference on this device</p>
 </div>
 
-<p class="status-note">The notification setting currently saves your preference on this device. It does not activate push notifications or SMS alerts.</p>
+<button class="toggle"
+id="notificationToggle"
+aria-label="Toggle notification preference"
+onclick="toggleNotifications()">
+</button>
+
+</div>
+
+<p class="status-note">
+The notification setting currently saves your preference on this device. It does not activate push notifications or SMS alerts.
+</p>
+
 </section>
 
-<button class="logout-btn" onclick="logout()">Logout</button>
+<!-- LOGOUT -->
+<button class="logout-btn" onclick="logout()">
+<i class="fa-solid fa-right-from-bracket"></i>
+&nbsp; Logout
+</button>
 
+</div>
+
+<!-- BOTTOM NAVIGATION -->
 <nav class="mobile-nav">
-<a class="mobile-nav-item" href="dashboard.html"><i class="fa-solid fa-house"></i>Home</a>
-<a class="mobile-nav-item" href="services.html"><i class="fa-solid fa-grid-2"></i>Services</a>
-<a class="mobile-nav-item" href="wallet.html"><i class="fa-solid fa-wallet"></i>Wallet</a>
-<a class="mobile-nav-item" href="transactions.html"><i class="fa-solid fa-clock-rotate-left"></i>History</a>
-<a class="mobile-nav-item active" href="profile.html"><i class="fa-solid fa-user"></i>Profile</a>
+
+<a class="mobile-nav-item" href="dashboard.html">
+<i class="fa-solid fa-house"></i>
+Home
+</a>
+
+<a class="mobile-nav-item" href="services.html">
+<i class="fa-solid fa-grid-2"></i>
+Services
+</a>
+
+<a class="mobile-nav-item" href="wallet.html">
+<i class="fa-solid fa-wallet"></i>
+Wallet
+</a>
+
+<a class="mobile-nav-item" href="transactions.html">
+<i class="fa-solid fa-clock-rotate-left"></i>
+History
+</a>
+
+<a class="mobile-nav-item active" href="profile.html">
+<i class="fa-solid fa-user"></i>
+Profile
+</a>
+
 </nav>
 
 <script>
 const API_BASE='https://amg-app-1.onrender.com/api';
+
 let currentUser=null;
+
+/* AUTHENTICATION HEADERS */
 
 function authHeaders(extra={}){
 return {
@@ -205,25 +1011,54 @@ Authorization:'Bearer '+localStorage.getItem('amg_token')
 };
 }
 
+/* MESSAGE DISPLAY */
+
 function showMessage(message,type='success'){
 const box=document.getElementById('message');
+
 box.textContent=message;
 box.className='show '+type;
+
+box.scrollIntoView({
+behavior:'smooth',
+block:'nearest'
+});
 }
 
+/* USER INITIALS */
+
 function initials(name){
-return String(name||'').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()||'--';
+return String(name||'')
+.trim()
+.split(/\s+/)
+.map(w=>w[0])
+.join('')
+.slice(0,2)
+.toUpperCase()||'--';
 }
+
+/* MONEY FORMAT */
 
 function formatMoney(value){
 return 'GH₵ '+Number(value||0).toFixed(2);
 }
 
+/* DISPLAY USER INFORMATION */
+
 function renderUser(user){
-const name=user.fullName||user.full_name||user.name||'AMG User';
+
+const name=
+user.fullName||
+user.full_name||
+user.name||
+'AMG User';
+
 const set=(id,value)=>{
 const el=document.getElementById(id);
-if(el)el.textContent=value;
+
+if(el){
+el.textContent=value;
+}
 };
 
 set('profileName',name);
@@ -231,80 +1066,188 @@ set('infoName',name);
 set('infoEmail',user.email||'');
 set('infoPhone',user.phone||'');
 set('profileAmgId',user.amgId||user.amg_id||user.id||'');
+
 set('avatar',initials(name));
-set('topMini',initials(name));
+
+const mini=document.getElementById('topMini');
+
+if(mini){
+mini.innerHTML=initials(name);
+mini.style.background='var(--gold-soft)';
+mini.style.color='var(--gold2)';
+mini.style.fontWeight='800';
+}
 
 const since=user.createdAt||user.created_at;
+
 if(since){
+
 const date=new Date(since);
+
 if(!isNaN(date.getTime())){
-set('infoSince',date.toLocaleDateString('en-GB',{month:'long',year:'numeric'}));
+set(
+'infoSince',
+date.toLocaleDateString('en-GB',{
+month:'long',
+year:'numeric'
+})
+);
 }
+
 }
 
 document.getElementById('editName').value=name;
 document.getElementById('editPhone').value=user.phone||'';
+
 }
 
+/* THEME */
+
 function applyTheme(){
+
 const dark=localStorage.getItem('amg_theme')!=='light';
+
 document.body.classList.toggle('light',!dark);
-document.getElementById('themeToggle').classList.toggle('on',dark);
+
+const toggle=document.getElementById('themeToggle');
+
+if(toggle){
+toggle.classList.toggle('on',dark);
+}
+
+const icon=document.getElementById('themeIcon');
+
+if(icon){
+icon.className=dark
+?'fa-solid fa-moon'
+:'fa-solid fa-sun';
+}
+
+const meta=document.querySelector('meta[name="theme-color"]');
+
+if(meta){
+meta.content=dark?'#080d18':'#f3f5fa';
+}
+
 }
 
 function toggleTheme(){
-const currentlyDark=localStorage.getItem('amg_theme')!=='light';
-localStorage.setItem('amg_theme',currentlyDark?'light':'dark');
+
+const currentlyDark=
+localStorage.getItem('amg_theme')!=='light';
+
+localStorage.setItem(
+'amg_theme',
+currentlyDark?'light':'dark'
+);
+
 applyTheme();
+
 }
 
+/* NOTIFICATION PREFERENCE */
+
 function applyNotifications(){
-const enabled=localStorage.getItem('amg_notifications')!=='off';
-document.getElementById('notificationToggle').classList.toggle('on',enabled);
+
+const enabled=
+localStorage.getItem('amg_notifications')!=='off';
+
+const toggle=document.getElementById('notificationToggle');
+
+if(toggle){
+toggle.classList.toggle('on',enabled);
+}
+
 }
 
 function toggleNotifications(){
-const enabled=localStorage.getItem('amg_notifications')!=='off';
-localStorage.setItem('amg_notifications',enabled?'off':'on');
+
+const enabled=
+localStorage.getItem('amg_notifications')!=='off';
+
+localStorage.setItem(
+'amg_notifications',
+enabled?'off':'on'
+);
+
 applyNotifications();
+
 }
 
+/* LOAD WALLET */
+
 async function loadWallet(){
+
 const headers=authHeaders();
 
 try{
-const response=await fetch(`${API_BASE}/wallet/me`,{headers});
+
+const response=await fetch(
+`${API_BASE}/wallet/me`,
+{headers}
+);
+
 if(response.status===401){
 logoutNow();
 return;
 }
+
 if(response.ok){
+
 const data=await response.json();
-document.getElementById('walletBalance').textContent=formatMoney(data.balance);
-document.getElementById('walletDeposits').textContent=formatMoney(data.totalDeposits);
-document.getElementById('walletSpent').textContent=formatMoney(data.totalSpent);
+
+document.getElementById('walletBalance').textContent=
+formatMoney(data.balance);
+
+document.getElementById('walletDeposits').textContent=
+formatMoney(data.totalDeposits);
+
+document.getElementById('walletSpent').textContent=
+formatMoney(data.totalSpent);
+
 }
+
 }catch(error){
+
 console.error('Wallet loading error:',error);
+
 }
 
 try{
-const response=await fetch(`${API_BASE}/transactions/me`,{headers});
+
+const response=await fetch(
+`${API_BASE}/transactions/me`,
+{headers}
+);
+
 if(response.status===401){
 logoutNow();
 return;
 }
+
 if(response.ok){
+
 const data=await response.json();
+
 const transactions=data.transactions||[];
-document.getElementById('walletTxns').textContent=transactions.length;
-}
-}catch(error){
-console.error('Transaction loading error:',error);
-}
+
+document.getElementById('walletTxns').textContent=
+transactions.length;
+
 }
 
+}catch(error){
+
+console.error('Transaction loading error:',error);
+
+}
+
+}
+
+/* LOAD PROFILE */
+
 async function loadProfile(){
+
 const token=localStorage.getItem('amg_token');
 
 if(!token){
@@ -313,9 +1256,13 @@ return;
 }
 
 try{
-const response=await fetch(`${API_BASE}/profile/me`,{
+
+const response=await fetch(
+`${API_BASE}/profile/me`,
+{
 headers:authHeaders()
-});
+}
+);
 
 if(response.status===401){
 logoutNow();
@@ -323,50 +1270,95 @@ return;
 }
 
 if(!response.ok){
-throw new Error('Unable to verify your account. Please try again.');
+throw new Error(
+'Unable to verify your account. Please try again.'
+);
 }
 
 const data=await response.json();
+
 const user=data.user||data;
 
 if(!user||!user.id){
-throw new Error('Account information could not be verified.');
+throw new Error(
+'Account information could not be verified.'
+);
 }
 
-// Role is checked using the authenticated server response.
+/* CHECK ADMIN ROLE */
+
 if(String(user.role||'').toLowerCase()==='admin'){
 location.replace('admin/profile.html');
 return;
 }
 
 currentUser=user;
-localStorage.setItem('amg_user',JSON.stringify(user));
+
+localStorage.setItem(
+'amg_user',
+JSON.stringify(user)
+);
+
 renderUser(user);
 
 await loadWallet();
 
 }catch(error){
-showMessage(error.message||'Could not load your profile. Please refresh.','error');
+
+showMessage(
+error.message||'Could not load your profile. Please refresh.',
+'error'
+);
+
 }
+
 }
+
+/* EDIT PROFILE FORM */
 
 function toggleEdit(){
+
 const form=document.getElementById('editForm');
-form.style.display=form.style.display==='block'?'none':'block';
+
+form.style.display=
+form.style.display==='block'
+?'none'
+:'block';
+
 }
+
+/* PASSWORD FORM */
 
 function togglePassForm(){
+
 const form=document.getElementById('passForm');
-form.style.display=form.style.display==='block'?'none':'block';
+
+form.style.display=
+form.style.display==='block'
+?'none'
+:'block';
+
 }
 
+/* SAVE PROFILE */
+
 async function saveProfile(){
-const fullName=document.getElementById('editName').value.trim();
-const phone=document.getElementById('editPhone').value.trim();
+
+const fullName=
+document.getElementById('editName').value.trim();
+
+const phone=
+document.getElementById('editPhone').value.trim();
+
 const button=document.getElementById('saveBtn');
 
 if(!fullName||!phone){
-showMessage('Enter your full name and phone number.','error');
+
+showMessage(
+'Enter your full name and phone number.',
+'error'
+);
+
 return;
 }
 
@@ -374,49 +1366,100 @@ button.disabled=true;
 button.textContent='Saving...';
 
 try{
-const response=await fetch(`${API_BASE}/profile/me`,{
+
+const response=await fetch(
+`${API_BASE}/profile/me`,
+{
 method:'PUT',
-headers:authHeaders({'Content-Type':'application/json'}),
-body:JSON.stringify({fullName,phone})
-});
+headers:authHeaders({
+'Content-Type':'application/json'
+}),
+body:JSON.stringify({
+fullName,
+phone
+})
+}
+);
 
 const data=await response.json();
 
-if(!response.ok)throw new Error(data.error||'Profile update failed.');
+if(!response.ok){
+throw new Error(
+data.error||'Profile update failed.'
+);
+}
 
-currentUser=data.user;
-localStorage.setItem('amg_user',JSON.stringify(currentUser));
+currentUser=data.user||data;
+
+localStorage.setItem(
+'amg_user',
+JSON.stringify(currentUser)
+);
+
 renderUser(currentUser);
 
 document.getElementById('editForm').style.display='none';
-showMessage('Your profile has been updated successfully.','success');
+
+showMessage(
+'Your profile has been updated successfully.',
+'success'
+);
 
 }catch(error){
+
 showMessage(error.message,'error');
+
 }finally{
+
 button.disabled=false;
 button.textContent='Save Changes';
-}
+
 }
 
+}
+
+/* CHANGE PASSWORD */
+
 async function changePassword(){
-const currentPassword=document.getElementById('curPass').value;
-const newPassword=document.getElementById('newPass').value;
-const confirmPassword=document.getElementById('confirmPass').value;
+
+const currentPassword=
+document.getElementById('curPass').value;
+
+const newPassword=
+document.getElementById('newPass').value;
+
+const confirmPassword=
+document.getElementById('confirmPass').value;
+
 const button=document.getElementById('passwordBtn');
 
 if(!currentPassword||!newPassword||!confirmPassword){
-showMessage('Please complete all three password fields.','error');
+
+showMessage(
+'Please complete all three password fields.',
+'error'
+);
+
 return;
 }
 
 if(newPassword.length<8){
-showMessage('Your new password must have at least 8 characters.','error');
+
+showMessage(
+'Your new password must have at least 8 characters.',
+'error'
+);
+
 return;
 }
 
 if(newPassword!==confirmPassword){
-showMessage('The new passwords do not match.','error');
+
+showMessage(
+'The new passwords do not match.',
+'error'
+);
+
 return;
 }
 
@@ -424,45 +1467,217 @@ button.disabled=true;
 button.textContent='Updating...';
 
 try{
-const response=await fetch(`${API_BASE}/profile/password`,{
+
+const response=await fetch(
+`${API_BASE}/profile/password`,
+{
 method:'PUT',
-headers:authHeaders({'Content-Type':'application/json'}),
-body:JSON.stringify({currentPassword,newPassword})
-});
+headers:authHeaders({
+'Content-Type':'application/json'
+}),
+body:JSON.stringify({
+currentPassword,
+newPassword
+})
+}
+);
 
 const data=await response.json();
 
-if(!response.ok)throw new Error(data.error||'Password update failed.');
+if(!response.ok){
+throw new Error(
+data.error||'Password update failed.'
+);
+}
 
-showMessage('Password changed. Please sign in again.','success');
+showMessage(
+'Password changed. Please sign in again.',
+'success'
+);
 
 setTimeout(()=>{
 logoutNow();
 },1200);
 
 }catch(error){
+
 showMessage(error.message,'error');
+
 }finally{
+
 button.disabled=false;
 button.textContent='Update Password';
-}
+
 }
 
+}
+
+/* LOGOUT */
+
 function logoutNow(){
+
 localStorage.removeItem('amg_token');
 localStorage.removeItem('amg_user');
+
 location.replace('login.html');
+
 }
 
 function logout(){
+
 if(confirm('Are you sure you want to log out?')){
 logoutNow();
 }
+
 }
+
+/* DRAGGABLE WHATSAPP BUTTON */
+
+(function(){
+
+const button=document.getElementById('waTopButton');
+
+if(!button)return;
+
+let startX=0;
+let startY=0;
+let originalLeft=0;
+let originalTop=0;
+let dragging=false;
+let moved=false;
+let pointerId=null;
+
+const dragThreshold=6;
+
+button.addEventListener('pointerdown',function(event){
+
+if(event.button!==0&&event.pointerType==='mouse'){
+return;
+}
+
+startX=event.clientX;
+startY=event.clientY;
+
+const rect=button.getBoundingClientRect();
+
+originalLeft=rect.left;
+originalTop=rect.top;
+
+dragging=true;
+moved=false;
+pointerId=event.pointerId;
+
+button.setPointerCapture(pointerId);
+
+});
+
+button.addEventListener('pointermove',function(event){
+
+if(!dragging||event.pointerId!==pointerId)return;
+
+const dx=event.clientX-startX;
+const dy=event.clientY-startY;
+
+if(!moved){
+
+if(Math.abs(dx)<dragThreshold&&Math.abs(dy)<dragThreshold){
+return;
+}
+
+moved=true;
+
+button.classList.add('dragging');
+
+button.style.left=originalLeft+'px';
+button.style.top=originalTop+'px';
+button.style.right='auto';
+button.style.bottom='auto';
+
+}
+
+const width=button.offsetWidth;
+const height=button.offsetHeight;
+
+const maxLeft=window.innerWidth-width-5;
+const maxTop=window.innerHeight-height-5;
+
+const newLeft=Math.max(
+5,
+Math.min(maxLeft,originalLeft+dx)
+);
+
+const newTop=Math.max(
+5,
+Math.min(maxTop,originalTop+dy)
+);
+
+button.style.left=newLeft+'px';
+button.style.top=newTop+'px';
+
+});
+
+function finishDrag(event){
+
+if(!dragging)return;
+
+dragging=false;
+
+if(button.hasPointerCapture(pointerId)){
+button.releasePointerCapture(pointerId);
+}
+
+pointerId=null;
+
+if(moved){
+
+event.preventDefault();
+
+button.dataset.dragged='true';
+
+setTimeout(()=>{
+button.dataset.dragged='false';
+},350);
+
+}
+
+}
+
+button.addEventListener('pointerup',finishDrag);
+button.addEventListener('pointercancel',finishDrag);
+
+button.addEventListener('click',function(event){
+
+if(button.dataset.dragged==='true'){
+event.preventDefault();
+event.stopPropagation();
+}
+
+});
+
+window.addEventListener('resize',function(){
+
+if(!button.classList.contains('dragging'))return;
+
+const maxLeft=window.innerWidth-button.offsetWidth-5;
+const maxTop=window.innerHeight-button.offsetHeight-5;
+
+const left=parseFloat(button.style.left)||5;
+const top=parseFloat(button.style.top)||5;
+
+button.style.left=Math.max(5,Math.min(maxLeft,left))+'px';
+button.style.top=Math.max(5,Math.min(maxTop,top))+'px';
+
+});
+
+})();
+
+/* INITIALISE PAGE */
 
 applyTheme();
 applyNotifications();
 loadProfile();
+
 </script>
+
 </body>
 </html>
