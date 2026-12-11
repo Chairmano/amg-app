@@ -1,4 +1,4 @@
-=// backend/lib/db.js
+// backend/lib/db.js
 // ONLY job: connect to PostgreSQL + create tables + transactions
 
 import pg from 'pg';
