@@ -487,6 +487,101 @@ async function purchaseChecker({
 
   return result.body;
 }
+// --------------------------------------------------
+// PUBLIC AMG QUICK-PURCHASE PRICES
+// Returns AMG selling prices, never provider prices.
+// --------------------------------------------------
+
+router.get('/prices', async (req, res) => {
+  try {
+    const service = String(req.query.service || '')
+      .trim()
+      .toLowerCase();
+
+    if (service === 'data') {
+      const network = String(req.query.network || '')
+        .trim()
+        .toUpperCase();
+
+      if (!ALLOWED_NETWORKS.includes(network)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Select a supported network.'
+        });
+      }
+
+      const result = await query(
+        `SELECT
+           id,
+           bundle_name,
+           network,
+           capacity,
+           quick_price
+         FROM service_prices
+         WHERE LOWER(service) = 'data'
+           AND UPPER(network) = $1
+           AND is_active = true
+           AND provider_available = true
+           AND quick_price > 0
+         ORDER BY capacity ASC`,
+        [network]
+      );
+
+      return res.json({
+        success: true,
+        service: 'data',
+        network,
+        prices: result.rows.map(row => ({
+          id: row.id,
+          bundleName: row.bundle_name,
+          network: row.network,
+          capacity: Number(row.capacity),
+          price: Number(row.quick_price)
+        }))
+      });
+    }
+
+    if (service === 'checker') {
+      const result = await query(
+        `SELECT
+           id,
+           bundle_name,
+           checker_type,
+           quick_price
+         FROM service_prices
+         WHERE LOWER(service) = 'checker'
+           AND is_active = true
+           AND provider_available = true
+           AND quick_price > 0
+         ORDER BY checker_type ASC`
+      );
+
+      return res.json({
+        success: true,
+        service: 'checker',
+        prices: result.rows.map(row => ({
+          id: row.id,
+          bundleName: row.bundle_name,
+          checkerType: row.checker_type,
+          price: Number(row.quick_price)
+        }))
+      });
+    }
+
+    return res.status(400).json({
+      success: false,
+      message: 'Unsupported pricing service.'
+    });
+
+  } catch (error) {
+    console.error('AMG quick pricing error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Could not load AMG prices.'
+    });
+  }
+});
 
 // --------------------------------------------------
 // INITIALIZE GUEST PAYMENT
