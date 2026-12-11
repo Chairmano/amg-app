@@ -1,4 +1,4 @@
-// backend/lib/db.js
+=// backend/lib/db.js
 // ONLY job: connect to PostgreSQL + create tables + transactions
 
 import pg from 'pg';
@@ -111,13 +111,28 @@ export async function initDB() {
       await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS total_sales NUMERIC DEFAULT 0;`);
 
       // Admin from env, NOT hardcoded
-      const adminEmail = process.env.ADMIN_EMAIL;
-      if (adminEmail) {
-        await client.query(
-          `UPDATE users SET role = 'admin' WHERE LOWER(email) = LOWER($1);`,
-          [adminEmail]
-        );
-      }
+      const adminEmail = process.env.ADMIN_EMAIL?.trim();
+
+if (adminEmail) {
+  const result = await client.query(
+    `UPDATE users
+     SET role = 'admin'
+     WHERE LOWER(TRIM(email)) = LOWER($1)
+     RETURNING id, email, role;`,
+    [adminEmail]
+  );
+
+  console.log(
+    'ADMIN PROMOTION RESULT:',
+    result.rows.length,
+    result.rows.map(user => ({
+      email: user.email,
+      role: user.role
+    }))
+  );
+} else {
+  console.log('ADMIN PROMOTION SKIPPED: ADMIN_EMAIL is missing');
+}
 
       await client.query(`
         CREATE TABLE IF NOT EXISTS service_prices (
