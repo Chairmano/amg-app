@@ -66,11 +66,115 @@ button{cursor:pointer}
 a{color:inherit;text-decoration:none}
 .app{min-height:100vh}
 
+/* FIXED HEADER */
+.topbar{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:72px;
+  padding:0 25px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  background:rgba(11,20,36,.97);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  z-index:800;
+}
+.topbar-left{
+  display:flex;
+  align-items:center;
+  gap:15px;
+  min-width:0;
+}
+.header-brand{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+  cursor:pointer;
+}
+.header-logo{
+  width:43px;
+  height:43px;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:13px;
+  background:linear-gradient(135deg,#29375c,#111a2b);
+  border:1px solid rgba(234,179,8,.4);
+  color:var(--gold2);
+  font-size:19px;
+  box-shadow:0 5px 18px rgba(0,0,0,.2);
+}
+.header-brand-name{
+  font-size:14px;
+  font-weight:800;
+  letter-spacing:.1px;
+  color:#f4f7ff;
+  white-space:nowrap;
+}
+.menu-toggle{
+  width:42px;
+  height:42px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:var(--panel);
+  color:var(--gold2);
+  font-size:16px;
+  transition:all .2s;
+}
+.menu-toggle:hover{
+  border-color:var(--gold);
+  background:var(--gold-soft);
+}
+.topbar-actions{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.icon-button{
+  width:42px;
+  height:42px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:var(--panel);
+  color:#c5cfda;
+  position:relative;
+  transition:all .2s;
+}
+.icon-button:hover{
+  color:var(--gold2);
+  border-color:var(--gold);
+}
+.notification-dot{
+  position:absolute;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  top:8px;
+  right:9px;
+  background:var(--red);
+  border:2px solid var(--panel);
+}
+
 /* SIDEBAR */
 .sidebar{
   width:260px;
   position:fixed;
-  inset:0 auto 0 0;
+  top:72px;
+  bottom:0;
+  left:0;
   padding:23px 17px;
   display:flex;
   flex-direction:column;
@@ -127,50 +231,19 @@ a{color:inherit;text-decoration:none}
 .sidebar-bottom{border-top:1px solid var(--line);padding-top:15px}
 .logout-btn,.logout-btn i{color:#f07882}
 .sidebar-overlay{
-  display:none;position:fixed;inset:0;
+  display:none;position:fixed;inset:72px 0 0;
   background:rgba(0,0,0,.65);z-index:550;
 }
 
 /* MAIN */
 .main-content{
   margin-left:260px;
+  margin-top:72px;
   padding:25px 34px 60px;
   max-width:1700px;
   min-width:0;
 }
-.topbar{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:15px;margin-bottom:27px;
-}
-.topbar-left{display:flex;align-items:center;gap:13px;min-width:0}
-.menu-toggle{
-  width:42px;height:42px;display:none;
-  align-items:center;justify-content:center;
-  border-radius:12px;border:1px solid var(--line);
-  background:var(--panel);color:var(--gold);
-}
-.welcome-area h1{font-size:22px;font-weight:800;margin-bottom:5px;letter-spacing:-.5px}
-.welcome-area p{color:var(--muted);font-size:10px;line-height:1.6}
-.topbar-actions{display:flex;align-items:center;gap:10px}
-.icon-button{
-  width:42px;height:42px;display:flex;align-items:center;
-  justify-content:center;border-radius:12px;
-  border:1px solid var(--line);background:var(--panel);
-  color:#c5cfda;position:relative;transition:all .2s;
-}
-.icon-button:hover{color:var(--gold2);border-color:var(--gold)}
-.notification-dot{
-  position:absolute;width:7px;height:7px;border-radius:50%;
-  top:8px;right:9px;background:var(--red);
-  border:2px solid var(--panel);
-}
-.profile-mini{
-  width:42px;height:42px;border-radius:13px;
-  display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(135deg,var(--gold2),#b88b25);
-  font-size:12px;font-weight:900;color:#172337;
-  border:1px solid rgba(248,207,84,.4);
-}
+.welcome-area{display:none}
 
 /* WALLET */
 .wallet-card{
@@ -417,15 +490,25 @@ body.light{
   --shadow:0 12px 35px rgba(25,40,60,.08);
   background:linear-gradient(145deg,#f4f6f9,#e9edf2);
 }
+body.light .topbar{
+  background:rgba(255,255,255,.97);
+  border-color:#dfe4eb;
+}
+body.light .header-brand-name{color:#172337}
+body.light .header-logo{
+  background:linear-gradient(135deg,#f4f6f9,#fff);
+  color:#a47b2f;
+}
+body.light .menu-toggle{
+  background:#fff;color:#a47b2f;border-color:#dfe4eb;
+}
 body.light .brand-info h2{color:#172337}
 body.light .nav-link{color:#627187}
 body.light .nav-link i{color:#7e8da1}
 body.light .nav-link:hover{color:#172337;background:var(--gold-soft)}
 body.light .nav-link.active{color:#8b6828;background:rgba(214,173,85,.15)}
 body.light .nav-link.active i{color:#a47b2f}
-body.light .welcome-area h1{color:#172337}
 body.light .icon-button{background:#fff;color:#53647a}
-body.light .profile-mini{color:#172337}
 body.light .stat-card,body.light .transactions-card,body.light .order-card{background:#fff;color:#172337}
 body.light .stat-card h4,body.light .section-header h2,body.light .order-card h3{color:#172337}
 body.light .daily-card{background:linear-gradient(145deg,#fff,#f4f6f8);color:#172337}
@@ -449,20 +532,41 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
   .bottom-grid{grid-template-columns:1fr}
 }
 @media(max-width:760px){
+  .topbar{
+    height:64px;
+    padding:0 13px;
+    gap:8px;
+  }
+  .topbar-left{gap:9px}
+  .header-brand{gap:8px}
+  .header-logo{
+    width:37px;height:37px;
+    border-radius:11px;font-size:16px;
+  }
+  .header-brand-name{font-size:12px}
+  .menu-toggle{
+    width:37px;height:37px;
+    border-radius:10px;
+  }
+  .topbar-actions{gap:6px}
+  .icon-button{
+    width:36px;height:36px;
+    border-radius:10px;
+  }
   .sidebar{
-    width:275px;transform:translateX(-105%);
+    width:275px;
+    top:64px;
+    transform:translateX(-105%);
     box-shadow:10px 0 35px rgba(0,0,0,.25);
   }
   .sidebar.open{transform:translateX(0)}
+  .sidebar-overlay{inset:64px 0 0}
   .sidebar-overlay.show{display:block}
-  .main-content{margin-left:0;padding:17px 15px 100px}
-  .menu-toggle{display:flex}
-  .topbar{margin-bottom:21px}
-  .topbar-left{gap:10px}
-  .welcome-area h1{font-size:17px}
-  .welcome-area p{font-size:9px}
-  .topbar-actions{gap:7px}
-  .icon-button,.profile-mini{width:37px;height:37px}
+  .main-content{
+    margin-left:0;
+    margin-top:64px;
+    padding:17px 15px 100px;
+  }
   .wallet-card{min-height:185px;padding:20px}
   .wallet-balance{font-size:28px}
   .order-grid{grid-template-columns:repeat(2,1fr);gap:9px}
@@ -496,10 +600,12 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
   .transactions-card{padding:13px}
 }
 @media(max-width:380px){
-  .welcome-area h1{font-size:15px}
-  .welcome-area p{max-width:180px}
+  .header-brand-name{font-size:11px}
+  .topbar{padding:0 9px}
+  .topbar-left{gap:7px}
   .topbar-actions{gap:5px}
-  .icon-button,.profile-mini{width:34px;height:34px}
+  .icon-button,.menu-toggle{width:34px;height:34px}
+  .header-logo{width:35px;height:35px}
   .wallet-actions{gap:7px}
   .wallet-btn{padding:9px 11px;font-size:9px}
   .daily-grid div b{font-size:12px}
@@ -509,6 +615,7 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
 
 <body>
 <div class="app">
+
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
     <div class="brand-orb"><i class="fa-solid fa-shield-halved"></i></div>
@@ -538,25 +645,34 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
 
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-<main class="main-content">
+<!-- FIXED HEADER -->
 <header class="topbar">
   <div class="topbar-left">
-    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
-    <div class="welcome-area">
-      <h1 id="welcomeName">Hello... 👋</h1>
-      <p>Good to see you again. Here's what's happening with your account.</p>
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Open menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <div class="header-brand" onclick="navigateTo('dashboard')" role="button" aria-label="Go to dashboard">
+      <div class="header-logo">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <div class="header-brand-name">AMG Multi Digital Services</div>
     </div>
   </div>
+
   <div class="topbar-actions">
-    <button class="icon-button" id="themeBtn" onclick="toggleTheme()" title="Dark / Light">
-      <i id="themeIcon" class="fa-solid fa-sun"></i>
+    <button class="icon-button" id="themeBtn" onclick="toggleTheme()" title="Dark / Light" aria-label="Toggle theme">
+      <i id="themeIcon" class="fa-solid fa-moon"></i>
     </button>
-    <button class="icon-button" onclick="showNotifications()" title="Notifications">
-      <i class="fa-regular fa-bell"></i><span class="notification-dot"></span>
+
+    <button class="icon-button" onclick="showNotifications()" title="Notifications" aria-label="Notifications">
+      <i class="fa-regular fa-bell"></i>
+      <span class="notification-dot"></span>
     </button>
-    <button class="profile-mini" id="profileMini" onclick="navigateTo('profile')">--</button>
   </div>
 </header>
+
+<main class="main-content">
 
 <div id="mainDashboard">
   <section class="wallet-card">
@@ -690,6 +806,7 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
   </div>
   <div class="qp-list" id="bundleList"></div>
 </div>
+
 </main>
 </div>
 
@@ -848,10 +965,6 @@ function renderUser(user){
   if(!user||isDemoUser(user))return;
   const name=String(user.fullName||user.full_name||user.name||'').trim();
   if(!name)return;
-  const firstName=name.split(' ')[0];
-  document.getElementById('welcomeName').textContent=`Hello, ${firstName}! 👋`;
-  document.getElementById('profileMini').textContent=
-    name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
   document.getElementById('walletAccount').textContent=
     `AMG Wallet • ${user.amgId||user.id||''}`;
 }
