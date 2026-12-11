@@ -346,8 +346,7 @@
 
     try {
       const [catalogue, amgPrices] = await Promise.all([
-        fetchJSON(
-          `${API_BASE}/data-packages?network=${encodeURIComponent(currentNet)}`
+        `${API_BASE}/paystack/data-packages?network=${encodeURIComponent(currentNet)}`
         ),
         loadAMGPrices('data', currentNet)
       ]);
@@ -413,7 +412,7 @@
 
     try {
       const [catalogue, amgPrices] = await Promise.all([
-        fetchJSON(`${API_BASE}/checkers/products`),
+        `${API_BASE}/paystack/checkers/products`,
         loadAMGPrices('checker')
       ]);
 
