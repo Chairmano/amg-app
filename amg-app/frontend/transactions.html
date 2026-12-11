@@ -1,193 +1,1196 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#050318">
-  <title>Transactions | AMG</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{min-height:100vh;font-family:"Inter",sans-serif;color:#f8f7ff;background:radial-gradient(circle at 10% 0%,rgba(91,44,255,.16),transparent 28%),radial-gradient(circle at 100% 30%,rgba(0,180,255,.08),transparent 30%),linear-gradient(145deg,#050318,#08052a,#050318);overflow-x:hidden}
-    button,input,select{font-family:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
-    .app{min-height:100vh;display:flex}
-    .sidebar{width:250px;min-height:100vh;position:fixed;left:0;top:0;bottom:0;padding:25px 16px;display:flex;flex-direction:column;background:rgba(7,5,29,.94);border-right:1px solid rgba(255,255,255,.08);z-index:100}
-    .sidebar-brand{display:flex;align-items:center;gap:12px;padding:0 10px 25px;border-bottom:1px solid rgba(255,255,255,.08)}
-    .brand-orb{width:45px;height:45px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:radial-gradient(circle,#21165f,#07051f);border:1px solid rgba(125,75,255,.7)}
-    .brand-info h2{font-size:13px}.brand-info p{margin-top:3px;font-size:8px;letter-spacing:2px;color:#9d98b8}
-    .sidebar-nav{padding-top:25px;flex:1}.nav-label{font-size:9px;color:#66617f;text-transform:uppercase;letter-spacing:1.5px;padding:0 12px 10px}
-    .nav-link{width:100%;display:flex;align-items:center;gap:13px;padding:12px;margin-bottom:5px;border:none;border-radius:12px;background:transparent;color:#9d98b8;font-size:11px;text-align:left}
-    .nav-link i{width:20px}.nav-link:hover{color:#fff;background:rgba(124,60,255,.1)}.nav-link.active{color:#fff;background:linear-gradient(100deg,rgba(108,48,245,.8),rgba(52,103,255,.7))}
-    .sidebar-bottom{border-top:1px solid rgba(255,255,255,.08);padding-top:15px}.logout-btn{color:#ff5577}
-    .main-content{width:100%;margin-left:250px;padding:25px 35px 70px}
-    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
-    .page-title h1{font-size:24px;margin-bottom:6px}.page-title p{color:#9d98b8;font-size:11px}
-    .topbar-actions{display:flex;align-items:center;gap:10px}.icon-button{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.035);color:#9d98b8}
-    .profile-mini{width:42px;height:42px;border:none;border-radius:50%;background:linear-gradient(135deg,#773cff,#287eff);color:#fff;font-size:12px;font-weight:700}
-    .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:20px}
-    .summary-card{padding:20px;border:1px solid rgba(255,255,255,.08);border-radius:18px;background:rgba(17,13,53,.72)}
-    .summary-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
-    .summary-icon{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:11px}
-    .summary-icon.green{color:#20e89b;background:rgba(32,232,155,.1)}.summary-icon.purple{color:#a36bff;background:rgba(163,107,255,.1)}.summary-icon.blue{color:#16d9ff;background:rgba(22,217,255,.1)}
-    .summary-label{color:#9d98b8;font-size:9px;margin-bottom:7px}.summary-card h3{font-size:19px}
-    .transactions-card{border:1px solid rgba(255,255,255,.08);border-radius:20px;background:rgba(17,13,53,.72);overflow:hidden}
-    .transactions-header{padding:22px;border-bottom:1px solid rgba(255,255,255,.08)}
-    .transactions-title{margin-bottom:20px}.transactions-title h2{font-size:15px}.transactions-title p{margin-top:4px;color:#9d98b8;font-size:9px}
-    .filters{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:10px}
-    .search-box{position:relative}.search-box i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#9d98b8;font-size:11px}
-    .search-box input,.filter-select{width:100%;height:42px;padding:0 13px;border:1px solid rgba(255,255,255,.08);border-radius:10px;outline:none;background:rgba(0,0,0,.18);color:#fff;font-size:9px}
-    .search-box input{padding-left:36px}.filter-select option{background:#0b082d}
-    .table-wrapper{overflow-x:auto}.transaction-table{width:100%;min-width:750px;border-collapse:collapse}
-    .transaction-table th{padding:15px 22px;text-align:left;color:#77718f;font-size:8px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;background:rgba(0,0,0,.1)}
-    .transaction-table td{padding:16px 22px;border-top:1px solid rgba(255,255,255,.045);font-size:9px}
-    .transaction-row:hover{background:rgba(124,60,255,.04)}
-    .service-cell{display:flex;align-items:center;gap:10px}.service-icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:10px}
-    .service-icon.data{color:#a36bff;background:rgba(163,107,255,.1)}.service-icon.airtime{color:#16d9ff;background:rgba(22,217,255,.1)}.service-icon.electricity{color:#ffd45c;background:rgba(255,212,92,.1)}.service-icon.deposit{color:#20e89b;background:rgba(32,232,155,.1)}.service-icon.results{color:#ff8ca5;background:rgba(255,85,119,.1)}
-    .service-name strong{display:block;margin-bottom:4px;font-size:9px}.service-name span{color:#9d98b8;font-size:7px}
-    .reference{color:#aaa5bd;font-size:8px}.amount{font-weight:700}.amount.positive{color:#20e89b}.amount.negative{color:#ff7592}
-    .status{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:20px;font-size:7px}
-    .status.success{color:#20e89b;background:rgba(32,232,155,.08)}.status.pending{color:#ffd45c;background:rgba(255,212,92,.08)}.status.failed{color:#ff5577;background:rgba(255,85,119,.08)}
-    .details-button{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:transparent;color:#9d98b8}
-    .pagination{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-top:1px solid rgba(255,255,255,.08)}
-    .pagination-info{color:#9d98b8;font-size:8px}.pagination-buttons{display:flex;gap:5px}.page-button{width:30px;height:30px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:transparent;color:#9d98b8;font-size:9px}.page-button.active{color:#fff;background:rgba(124,60,255,.25);border-color:#7c3cff}
-    .modal-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.7);z-index:1000}.modal-overlay.show{display:flex}
-    .modal{width:100%;max-width:440px;padding:25px;border:1px solid rgba(255,255,255,.08);border-radius:22px;background:linear-gradient(145deg,#110d35,#080522)}
-    .modal-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.08)}.modal-header h2{font-size:15px}
-    .close-modal{width:34px;height:34px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:transparent;color:#9d98b8}
-    .detail-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-    .detail-row span{color:#9d98b8;font-size:9px}.detail-row strong{text-align:right;font-size:9px}
-    .modal-footer{margin-top:20px}.receipt-button{width:100%;padding:13px;border:none;border-radius:10px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-size:9px;font-weight:700}
-    .whatsapp-button{position:fixed;right:22px;bottom:25px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25D366;color:#fff;font-size:26px;z-index:500}
-    .mobile-nav{display:none}
-    @media(max-width:900px){.filters{grid-template-columns:1fr 1fr}}
-    @media(max-width:700px){
-      .sidebar{display:none}.main-content{margin-left:0;padding:18px 15px 100px}
-      .summary-grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr}.pagination{flex-direction:column;gap:15px;align-items:flex-start}
-      .whatsapp-button{width:48px;height:48px;right:17px;bottom:88px;font-size:22px}
-      .mobile-nav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;height:68px;padding:7px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(9,6,39,.94);z-index:400}
-      .mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:none;background:none;color:#77718f;font-size:8px}
-      .mobile-nav-item i{font-size:16px}.mobile-nav-item.active{color:#a875ff}
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#080e1c">
+<title>Transactions | AMG Multi-Digital Services</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<style>
+:root{
+  --bg:#080d19;
+  --bg2:#0d1628;
+  --card:#101b30;
+  --card2:#121f35;
+  --gold:#f5bd22;
+  --gold2:#ffda65;
+  --text:#f7f8fc;
+  --muted:#929eb3;
+  --border:#263650;
+  --green:#20d99a;
+  --red:#ff6680;
+  --blue:#54b9ff;
+  --shadow:0 12px 35px rgba(0,0,0,.2);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  min-height:100vh;
+  font-family:"Inter",sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(circle at 10% 0%,rgba(245,189,34,.055),transparent 28%),
+    linear-gradient(145deg,#080d19,#0b1425,#080d19);
+  overflow-x:hidden;
+  padding-top:100px;
+  padding-bottom:105px;
+}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* FIXED HEADER */
+.top-header{
+  position:fixed;
+  top:0;left:0;right:0;
+  height:88px;
+  padding:12px 4%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:rgba(8,14,28,.97);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(18px);
+  z-index:900;
+}
+.brand-link{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  min-width:0;
+}
+.brand-shield{
+  width:58px;height:58px;
+  border-radius:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--gold2);
+  font-size:34px;
+  background:linear-gradient(145deg,#17233b,#0e1729);
+  border:2px solid rgba(245,189,34,.55);
+  box-shadow:inset 0 0 15px rgba(245,189,34,.06);
+  flex-shrink:0;
+}
+.brand-name{
+  font-size:21px;
+  font-weight:800;
+  letter-spacing:-.5px;
+  white-space:nowrap;
+}
+.brand-name span{color:var(--gold)}
+.brand-tagline{
+  margin-top:5px;
+  color:var(--muted);
+  font-size:11px;
+  letter-spacing:4px;
+  font-weight:500;
+}
+.header-actions{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.header-btn{
+  width:54px;height:54px;
+  border:2px solid var(--border);
+  border-radius:19px;
+  background:var(--card);
+  color:var(--muted);
+  font-size:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:.2s;
+}
+.header-btn:hover{
+  border-color:var(--gold);
+  color:var(--gold);
+}
+.menu-btn{color:var(--muted)}
+.notification-btn{position:relative}
+.notification-dot{
+  position:absolute;
+  width:8px;height:8px;
+  background:var(--gold);
+  border-radius:50%;
+  top:11px;right:12px;
+  border:2px solid var(--card);
+}
+
+/* DESKTOP SIDEBAR */
+.sidebar{
+  width:245px;
+  position:fixed;
+  left:0;top:88px;bottom:0;
+  padding:25px 15px;
+  display:flex;
+  flex-direction:column;
+  background:rgba(9,16,31,.98);
+  border-right:1px solid var(--border);
+  z-index:700;
+}
+.sidebar-nav{flex:1}
+.nav-label{
+  padding:10px 12px;
+  color:#697891;
+  font-size:10px;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+.nav-link{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:13px;
+  padding:14px 13px;
+  margin-bottom:6px;
+  border:1px solid transparent;
+  border-radius:12px;
+  background:transparent;
+  color:var(--muted);
+  font-size:12px;
+  text-align:left;
+}
+.nav-link i{width:20px;font-size:15px}
+.nav-link:hover{
+  color:var(--gold);
+  background:rgba(245,189,34,.06);
+}
+.nav-link.active{
+  color:var(--gold);
+  background:rgba(245,189,34,.10);
+  border-color:rgba(245,189,34,.22);
+}
+.sidebar-bottom{
+  border-top:1px solid var(--border);
+  padding-top:15px;
+}
+.logout-btn{color:var(--red)}
+.sidebar-overlay{display:none}
+
+/* MAIN CONTENT */
+.main-content{
+  width:calc(100% - 245px);
+  margin-left:245px;
+  padding:28px 35px 50px;
+}
+.page-heading{margin-bottom:25px}
+.page-heading h1{
+  font-size:25px;
+  font-weight:800;
+  margin-bottom:7px;
+}
+.page-heading p{
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+}
+
+/* SUMMARY CARDS */
+.summary-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+  margin-bottom:22px;
+}
+.summary-card{
+  padding:21px;
+  border:1px solid var(--border);
+  border-radius:18px;
+  background:linear-gradient(145deg,var(--card2),var(--card));
+  box-shadow:var(--shadow);
+}
+.summary-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:17px;
+}
+.summary-icon{
+  width:43px;height:43px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:13px;
+  font-size:17px;
+}
+.summary-icon.green{color:var(--green);background:rgba(32,217,154,.1)}
+.summary-icon.purple{color:#b69aff;background:rgba(182,154,255,.1)}
+.summary-icon.blue{color:var(--blue);background:rgba(84,185,255,.1)}
+.summary-label{
+  color:var(--muted);
+  font-size:11px;
+  margin-bottom:8px;
+}
+.summary-card h3{font-size:22px;font-weight:800}
+
+/* TRANSACTION CARD */
+.transactions-card{
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:linear-gradient(145deg,var(--card2),var(--card));
+  overflow:hidden;
+  box-shadow:var(--shadow);
+}
+.transactions-header{
+  padding:23px;
+  border-bottom:1px solid var(--border);
+}
+.transactions-title{margin-bottom:20px}
+.transactions-title h2{font-size:17px;font-weight:800}
+.transactions-title p{
+  margin-top:6px;
+  color:var(--muted);
+  font-size:11px;
+}
+.filters{
+  display:grid;
+  grid-template-columns:1.5fr 1fr 1fr 1fr;
+  gap:10px;
+}
+.search-box{position:relative}
+.search-box i{
+  position:absolute;
+  left:14px;top:50%;
+  transform:translateY(-50%);
+  color:var(--muted);
+  font-size:12px;
+}
+.search-box input,.filter-select{
+  width:100%;
+  height:44px;
+  padding:0 13px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  outline:none;
+  background:#0b1425;
+  color:var(--text);
+  font-size:10px;
+}
+.search-box input{padding-left:38px}
+.search-box input:focus,.filter-select:focus{
+  border-color:var(--gold);
+}
+.filter-select option{background:#0d1628;color:white}
+
+/* TABLE */
+.table-wrapper{overflow-x:auto}
+.transaction-table{
+  width:100%;
+  min-width:750px;
+  border-collapse:collapse;
+}
+.transaction-table th{
+  padding:16px 20px;
+  text-align:left;
+  color:#8390a7;
+  font-size:9px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.8px;
+  background:rgba(0,0,0,.12);
+}
+.transaction-table td{
+  padding:17px 20px;
+  border-top:1px solid rgba(255,255,255,.045);
+  font-size:10px;
+}
+.transaction-row:hover{background:rgba(245,189,34,.035)}
+.service-cell{display:flex;align-items:center;gap:11px}
+.service-icon{
+  width:38px;height:38px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:11px;
+}
+.service-icon.data{color:#b69aff;background:rgba(182,154,255,.1)}
+.service-icon.airtime{color:var(--blue);background:rgba(84,185,255,.1)}
+.service-icon.electricity{color:var(--gold);background:rgba(245,189,34,.1)}
+.service-icon.deposit{color:var(--green);background:rgba(32,217,154,.1)}
+.service-icon.results{color:#ff91aa;background:rgba(255,102,128,.1)}
+.service-name strong{
+  display:block;
+  margin-bottom:4px;
+  font-size:10px;
+}
+.service-name span{color:var(--muted);font-size:8px}
+.reference{color:#aab5c7;font-size:9px}
+.amount{font-weight:800;white-space:nowrap}
+.amount.positive{color:var(--green)}
+.amount.negative{color:var(--red)}
+.status{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:7px 10px;
+  border-radius:20px;
+  font-size:8px;
+  white-space:nowrap;
+}
+.status.success{color:var(--green);background:rgba(32,217,154,.09)}
+.status.pending{color:var(--gold);background:rgba(245,189,34,.09)}
+.status.failed{color:var(--red);background:rgba(255,102,128,.09)}
+.details-button{
+  width:34px;height:34px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:transparent;
+  color:var(--gold);
+}
+.details-button:hover{
+  background:rgba(245,189,34,.1);
+  border-color:var(--gold);
+}
+
+/* PAGINATION */
+.pagination{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px 22px;
+  border-top:1px solid var(--border);
+}
+.pagination-info{color:var(--muted);font-size:9px}
+.pagination-buttons{display:flex;gap:6px}
+.page-button{
+  width:32px;height:32px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:transparent;
+  color:var(--muted);
+  font-size:10px;
+}
+.page-button.active{
+  color:#101725;
+  background:var(--gold);
+  border-color:var(--gold);
+}
+
+/* DETAILS MODAL */
+.modal-overlay{
+  position:fixed;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:rgba(0,0,0,.75);
+  z-index:1200;
+}
+.modal-overlay.show{display:flex}
+.modal{
+  width:100%;
+  max-width:440px;
+  padding:24px;
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:linear-gradient(145deg,#142139,#0b1425);
+  box-shadow:var(--shadow);
+}
+.modal-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding-bottom:17px;
+  border-bottom:1px solid var(--border);
+}
+.modal-header h2{font-size:16px}
+.close-modal{
+  width:35px;height:35px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:transparent;
+  color:var(--muted);
+}
+.detail-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  padding:14px 0;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.detail-row span{color:var(--muted);font-size:10px}
+.detail-row strong{text-align:right;font-size:10px;overflow-wrap:anywhere}
+.modal-footer{margin-top:20px}
+.receipt-button{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:11px;
+  background:linear-gradient(100deg,#e5a900,#ffda65);
+  color:#111827;
+  font-size:11px;
+  font-weight:800;
+}
+
+/* FIXED BOTTOM NAVIGATION */
+.mobile-nav{
+  position:fixed;
+  left:18px;right:18px;bottom:15px;
+  height:78px;
+  padding:8px;
+  display:flex;
+  align-items:center;
+  justify-content:space-around;
+  border:2px solid var(--border);
+  border-radius:24px;
+  background:rgba(10,19,35,.97);
+  backdrop-filter:blur(18px);
+  box-shadow:0 10px 35px rgba(0,0,0,.35);
+  z-index:950;
+}
+.mobile-nav-item{
+  flex:1;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  border:none;
+  background:none;
+  color:#8491a7;
+  font-size:11px;
+  font-weight:700;
+}
+.mobile-nav-item i{font-size:21px}
+.mobile-nav-item.active{color:var(--gold)}
+.mobile-nav-item.active i{color:var(--gold)}
+
+/* LIGHT THEME */
+body.light-theme{
+  --bg:#f3f5f9;
+  --bg2:#fff;
+  --card:#fff;
+  --card2:#fff;
+  --text:#172238;
+  --muted:#69778e;
+  --border:#dce2eb;
+  background:#f3f5f9;
+  color:var(--text);
+}
+body.light-theme .top-header,
+body.light-theme .sidebar,
+body.light-theme .mobile-nav{
+  background:rgba(255,255,255,.97);
+}
+body.light-theme .header-btn,
+body.light-theme .summary-card,
+body.light-theme .transactions-card{
+  background:#fff;
+}
+body.light-theme .search-box input,
+body.light-theme .filter-select{
+  background:#f5f7fa;
+  color:#172238;
+}
+body.light-theme .filter-select option{background:white;color:#172238}
+body.light-theme .modal{background:#fff}
+body.light-theme .transaction-table th{background:#f0f3f8}
+
+/* RESPONSIVE */
+@media(max-width:1000px){
+  .filters{grid-template-columns:1fr 1fr}
+}
+@media(min-width:701px){
+  .mobile-nav{left:calc(245px + 25px);right:25px}
+}
+@media(max-width:700px){
+  body{padding-top:88px;padding-bottom:110px}
+  .top-header{
+    height:82px;
+    padding:10px 13px;
+  }
+  .brand-link{gap:10px}
+  .brand-shield{
+    width:49px;height:49px;
+    border-radius:15px;
+    font-size:27px;
+  }
+  .brand-name{font-size:16px}
+  .brand-tagline{
+    font-size:8px;
+    letter-spacing:3px;
+    margin-top:4px;
+  }
+  .header-actions{gap:7px}
+  .header-btn{
+    width:42px;height:42px;
+    border-radius:15px;
+    font-size:16px;
+  }
+  .notification-dot{top:7px;right:8px}
+  .sidebar{
+    display:none;
+    width:270px;
+    top:82px;
+    z-index:1100;
+    box-shadow:15px 0 35px rgba(0,0,0,.4);
+  }
+  .sidebar.open{display:flex}
+  .sidebar-overlay{
+    position:fixed;
+    inset:82px 0 0;
+    background:rgba(0,0,0,.55);
+    z-index:1050;
+  }
+  .sidebar-overlay.show{display:block}
+  .main-content{
+    width:100%;
+    margin-left:0;
+    padding:22px 14px 30px;
+  }
+  .page-heading h1{font-size:22px}
+  .page-heading p{font-size:11px}
+  .summary-grid{
+    grid-template-columns:1fr;
+    gap:11px;
+  }
+  .summary-card{padding:17px}
+  .summary-card h3{font-size:20px}
+  .transactions-header{padding:17px}
+  .filters{grid-template-columns:1fr}
+  .transactions-title h2{font-size:15px}
+  .pagination{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:13px;
+  }
+  .mobile-nav{
+    left:9px;right:9px;bottom:9px;
+    height:76px;
+    border-radius:22px;
+    padding:5px;
+  }
+  .mobile-nav-item{font-size:9px;gap:6px}
+  .mobile-nav-item i{font-size:19px}
+}
+@media(max-width:370px){
+  .brand-name{font-size:14px}
+  .brand-tagline{font-size:7px;letter-spacing:2px}
+  .brand-shield{width:43px;height:43px}
+  .header-btn{width:37px;height:39px}
+  .header-actions{gap:5px}
+}
+</style>
 </head>
+
 <body>
+
+<!-- FIXED SHARED HEADER -->
+<header class="top-header">
+  <a href="dashboard.html" class="brand-link" aria-label="AMG Dashboard">
+    <div class="brand-shield">
+      <i class="fa-solid fa-shield-halved"></i>
+    </div>
+    <div>
+      <div class="brand-name">AMG <span>HISTORY</span></div>
+      <div class="brand-tagline">MULTI-DIGITAL SERVICES</div>
+    </div>
+  </a>
+
+  <div class="header-actions">
+    <button class="header-btn" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark mode">
+      <i class="fa-solid fa-moon"></i>
+    </button>
+    <button class="header-btn notification-btn" onclick="showNotification()" aria-label="Notifications">
+      <i class="fa-regular fa-bell"></i>
+      <span class="notification-dot"></span>
+    </button>
+    <button class="header-btn menu-btn" onclick="toggleMenu()" aria-label="Open menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+  </div>
+</header>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMenu()"></div>
+
 <div class="app">
-  <aside class="sidebar">
-    <div class="sidebar-brand"><div class="brand-orb">AMG</div><div class="brand-info"><h2>AMG Multi-Digital</h2><p>SERVICES</p></div></div>
+
+  <!-- SIDEBAR MENU -->
+  <aside class="sidebar" id="sidebar">
     <nav class="sidebar-nav">
       <div class="nav-label">Main Menu</div>
-      <button class="nav-link" onclick="goTo('dashboard.html')"><i class="fa-solid fa-house"></i> Dashboard</button>
-      <button class="nav-link" onclick="goTo('services.html')"><i class="fa-solid fa-grid-2"></i> All Services</button>
-      <button class="nav-link" onclick="goTo('wallet.html')"><i class="fa-solid fa-wallet"></i> Wallet</button>
-      <button class="nav-link active"><i class="fa-solid fa-clock-rotate-left"></i> Transactions</button>
-      <div class="nav-label" style="margin-top:25px;">Account</div>
-      <button class="nav-link" onclick="goTo('profile.html')"><i class="fa-solid fa-user"></i> My Profile</button>
-      <button class="nav-link" onclick="showNotification()"><i class="fa-solid fa-bell"></i> Notifications</button>
-      <button class="nav-link" onclick="openWhatsApp()"><i class="fa-solid fa-headset"></i> Support Center</button>
+
+      <button class="nav-link" onclick="goTo('dashboard.html')">
+        <i class="fa-solid fa-house"></i> Home
+      </button>
+
+      <button class="nav-link" onclick="goTo('services.html')">
+        <i class="fa-solid fa-layer-group"></i> Services
+      </button>
+
+      <button class="nav-link" onclick="goTo('wallet.html')">
+        <i class="fa-solid fa-wallet"></i> Wallet
+      </button>
+
+      <button class="nav-link active">
+        <i class="fa-solid fa-clock-rotate-left"></i> Transaction History
+      </button>
+
+      <div class="nav-label" style="margin-top:20px">Account</div>
+
+      <button class="nav-link" onclick="goTo('profile.html')">
+        <i class="fa-solid fa-user"></i> My Profile
+      </button>
+
+      <button class="nav-link" onclick="showNotification()">
+        <i class="fa-solid fa-bell"></i> Notifications
+      </button>
     </nav>
-    <div class="sidebar-bottom"><button class="nav-link logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button></div>
+
+    <div class="sidebar-bottom">
+      <button class="nav-link logout-btn" onclick="logout()">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+    </div>
   </aside>
+
+  <!-- MAIN TRANSACTIONS CONTENT -->
   <main class="main-content">
-    <header class="topbar"><div class="page-title"><h1>Transactions</h1><p>View and manage all your AMG account activities.</p></div><div class="topbar-actions"><button class="icon-button" onclick="showNotification()"><i class="fa-regular fa-bell"></i></button><button class="profile-mini" onclick="goTo('profile.html')">KM</button></div></header>
+
+    <div class="page-heading">
+      <h1>Transaction History</h1>
+      <p>View and manage all your AMG account activities.</p>
+    </div>
+
     <section class="summary-grid">
-      <!-- FIXED: was fake GH₵ 1,850 / 1,600 / 48. Now starts at 0 until real API loads -->
-      <div class="summary-card"><div class="summary-top"><div class="summary-icon green"><i class="fa-solid fa-arrow-down"></i></div></div><div class="summary-label">Total Money In</div><h3 id="summaryIn">GH₵ 0.00</h3></div>
-      <div class="summary-card"><div class="summary-top"><div class="summary-icon purple"><i class="fa-solid fa-arrow-up"></i></div></div><div class="summary-label">Total Money Out</div><h3 id="summaryOut">GH₵ 0.00</h3></div>
-      <div class="summary-card"><div class="summary-top"><div class="summary-icon blue"><i class="fa-solid fa-receipt"></i></div></div><div class="summary-label">Total Transactions</div><h3 id="summaryCount">0</h3></div>
+
+      <div class="summary-card">
+        <div class="summary-top">
+          <div class="summary-icon green">
+            <i class="fa-solid fa-arrow-down"></i>
+          </div>
+        </div>
+        <div class="summary-label">Total Money In</div>
+        <h3 id="summaryIn">GH₵ 0.00</h3>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-top">
+          <div class="summary-icon purple">
+            <i class="fa-solid fa-arrow-up"></i>
+          </div>
+        </div>
+        <div class="summary-label">Total Money Out</div>
+        <h3 id="summaryOut">GH₵ 0.00</h3>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-top">
+          <div class="summary-icon blue">
+            <i class="fa-solid fa-receipt"></i>
+          </div>
+        </div>
+        <div class="summary-label">Total Transactions</div>
+        <h3 id="summaryCount">0</h3>
+      </div>
+
     </section>
+
     <section class="transactions-card">
+
       <div class="transactions-header">
-        <div class="transactions-title"><div><h2>Transaction History</h2><p>Search, filter and view your transaction details.</p></div></div>
+        <div class="transactions-title">
+          <h2>All Transactions</h2>
+          <p>Search, filter and view your transaction details.</p>
+        </div>
+
         <div class="filters">
-          <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="Search by service or reference..." oninput="filterTransactions()"></div>
-          <select class="filter-select" id="typeFilter" onchange="filterTransactions()"><option value="all">All Types</option><option value="deposit">Wallet Funding</option><option value="data">Data</option><option value="airtime">Airtime</option><option value="electricity">Electricity</option><option value="results">Results Checker</option></select>
-          <select class="filter-select" id="statusFilter" onchange="filterTransactions()"><option value="all">All Status</option><option value="success">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option></select>
-          <select class="filter-select" id="dateFilter" onchange="filterTransactions()"><option value="all">All Dates</option><option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option></select>
+
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput"
+              placeholder="Search by service or reference..."
+              oninput="filterTransactions()">
+          </div>
+
+          <select class="filter-select" id="typeFilter" onchange="filterTransactions()">
+            <option value="all">All Types</option>
+            <option value="deposit">Wallet Funding</option>
+            <option value="data">Data</option>
+            <option value="airtime">Airtime</option>
+            <option value="electricity">Electricity</option>
+            <option value="results">Results Checker</option>
+          </select>
+
+          <select class="filter-select" id="statusFilter" onchange="filterTransactions()">
+            <option value="all">All Status</option>
+            <option value="success">Successful</option>
+            <option value="pending">Pending</option>
+            <option value="failed">Failed</option>
+          </select>
+
+          <select class="filter-select" id="dateFilter" onchange="filterTransactions()">
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
+          </select>
+
         </div>
       </div>
-      <div class="table-wrapper"><table class="transaction-table"><thead><tr><th>Service</th><th>Reference</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody id="transactionBody">
-          <!-- FIXED: fake hardcoded rows DELETED. JS fills this from real API. Empty = "No transactions yet" -->
-          <tr><td colspan="6" style="text-align:center;color:#9d98b8;padding:30px;">Loading transactions...</td></tr>
-        </tbody></table></div>
-      <div class="pagination"><div class="pagination-info" id="resultCount">Showing 0 transactions</div><div class="pagination-buttons"><button class="page-button">‹</button><button class="page-button active">1</button><button class="page-button">2</button><button class="page-button">3</button><button class="page-button">›</button></div></div>
+
+      <div class="table-wrapper">
+        <table class="transaction-table">
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Reference</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody id="transactionBody">
+            <tr>
+              <td colspan="6" style="text-align:center;color:#929eb3;padding:30px">
+                Loading transactions...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div class="pagination-info" id="resultCount">
+          Showing 0 transactions
+        </div>
+
+        <div class="pagination-buttons">
+          <button class="page-button">‹</button>
+          <button class="page-button active">1</button>
+          <button class="page-button">2</button>
+          <button class="page-button">3</button>
+          <button class="page-button">›</button>
+        </div>
+      </div>
+
     </section>
   </main>
 </div>
-<div class="modal-overlay" id="transactionModal"><div class="modal"><div class="modal-header"><h2>Transaction Details</h2><button class="close-modal" onclick="closeDetails()"><i class="fa-solid fa-xmark"></i></button></div><div><div class="detail-row"><span>Service</span><strong id="detailService">-</strong></div><div class="detail-row"><span>Description</span><strong id="detailDescription">-</strong></div><div class="detail-row"><span>Reference</span><strong id="detailReference">-</strong></div><div class="detail-row"><span>Date</span><strong id="detailDate">-</strong></div><div class="detail-row"><span>Amount</span><strong id="detailAmount">-</strong></div><div class="detail-row"><span>Status</span><strong id="detailStatus">-</strong></div></div><div class="modal-footer"><button class="receipt-button" onclick="downloadReceipt()">Download Receipt</button></div></div></div>
+
+<!-- TRANSACTION DETAILS MODAL -->
+<div class="modal-overlay" id="transactionModal">
+  <div class="modal">
+
+    <div class="modal-header">
+      <h2>Transaction Details</h2>
+      <button class="close-modal" onclick="closeDetails()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div>
+      <div class="detail-row">
+        <span>Service</span>
+        <strong id="detailService">-</strong>
+      </div>
+      <div class="detail-row">
+        <span>Description</span>
+        <strong id="detailDescription">-</strong>
+      </div>
+      <div class="detail-row">
+        <span>Reference</span>
+        <strong id="detailReference">-</strong>
+      </div>
+      <div class="detail-row">
+        <span>Date</span>
+        <strong id="detailDate">-</strong>
+      </div>
+      <div class="detail-row">
+        <span>Amount</span>
+        <strong id="detailAmount">-</strong>
+      </div>
+      <div class="detail-row">
+        <span>Status</span>
+        <strong id="detailStatus">-</strong>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="receipt-button" onclick="downloadReceipt()">
+        <i class="fa-solid fa-download"></i> Download Receipt
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- FIXED BOTTOM NAVIGATION -->
 <nav class="mobile-nav">
-  <button class="mobile-nav-item" onclick="goTo('dashboard.html')"><i class="fa-solid fa-house"></i> Home</button>
-  <button class="mobile-nav-item" onclick="goTo('services.html')"><i class="fa-solid fa-grid-2"></i> Services</button>
-  <button class="mobile-nav-item active"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
-  <button class="mobile-nav-item" onclick="goTo('wallet.html')"><i class="fa-solid fa-wallet"></i> Wallet</button>
-  <button class="mobile-nav-item" onclick="goTo('profile.html')"><i class="fa-solid fa-user"></i> Profile</button>
+
+  <button class="mobile-nav-item" onclick="goTo('dashboard.html')">
+    <i class="fa-solid fa-house"></i>
+    <span>Home</span>
+  </button>
+
+  <button class="mobile-nav-item" onclick="goTo('services.html')">
+    <i class="fa-solid fa-layer-group"></i>
+    <span>Services</span>
+  </button>
+
+  <button class="mobile-nav-item active">
+    <i class="fa-solid fa-clock-rotate-left"></i>
+    <span>History</span>
+  </button>
+
+  <button class="mobile-nav-item" onclick="goTo('wallet.html')">
+    <i class="fa-solid fa-wallet"></i>
+    <span>Wallet</span>
+  </button>
+
+  <button class="mobile-nav-item" onclick="goTo('profile.html')">
+    <i class="fa-solid fa-user"></i>
+    <span>Profile</span>
+  </button>
+
 </nav>
-<a href="https://wa.me/2330000000000" target="_blank" class="whatsapp-button"><i class="fa-brands fa-whatsapp"></i></a>
+
 <script>
-  const API_BASE = 'https://amg-app-1.onrender.com/api';
-  document.addEventListener('DOMContentLoaded', loadTransactions);
-  async function loadTransactions(){
-    try{
-      const res = await fetch(`${API_BASE}/transactions/me`, { headers:{ 'Authorization':'Bearer '+localStorage.getItem('amg_token') } });
-      const data = await res.json();
-      if(data.summary){
-        document.getElementById('summaryIn').textContent = `GH₵ ${Number(data.summary.totalIn).toFixed(2)}`;
-        document.getElementById('summaryOut').textContent = `GH₵ ${Number(data.summary.totalOut).toFixed(2)}`;
-        document.getElementById('summaryCount').textContent = data.summary.count;
+const API_BASE = 'https://amg-app-1.onrender.com/api';
+
+/* LOAD THEME */
+function applySavedTheme(){
+  const savedTheme = localStorage.getItem('amg_theme');
+  const isLight = savedTheme === 'light';
+
+  document.body.classList.toggle('light-theme', isLight);
+
+  const icon = document.querySelector('#themeToggle i');
+  if(icon){
+    icon.className = isLight
+      ? 'fa-solid fa-sun'
+      : 'fa-solid fa-moon';
+  }
+}
+
+function toggleTheme(){
+  const isLight = document.body.classList.toggle('light-theme');
+
+  localStorage.setItem('amg_theme', isLight ? 'light' : 'dark');
+
+  const icon = document.querySelector('#themeToggle i');
+  if(icon){
+    icon.className = isLight
+      ? 'fa-solid fa-sun'
+      : 'fa-solid fa-moon';
+  }
+}
+
+/* HAMBURGER MENU */
+function toggleMenu(){
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('show');
+}
+
+function closeMenu(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+/* NAVIGATION */
+function goTo(page){
+  window.location.href = page;
+}
+
+/* NOTIFICATIONS */
+function showNotification(){
+  alert("You have 1 new AMG notification.");
+}
+
+/* LOAD TRANSACTIONS */
+document.addEventListener('DOMContentLoaded',()=>{
+  applySavedTheme();
+  loadTransactions();
+});
+
+async function loadTransactions(){
+  try{
+    const res = await fetch(`${API_BASE}/transactions/me`,{
+      headers:{
+        'Authorization':'Bearer '+localStorage.getItem('amg_token')
       }
-      // FIXED: even if API returns 0 rows, we now show empty state, not fake rows
-      renderTransactions(data.transactions || []);
-    }catch(e){
-      document.getElementById('transactionBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#ff8ba0;padding:30px;">Failed to load transactions. Check internet and refresh.</td></tr>';
+    });
+
+    if(!res.ok){
+      throw new Error('Unable to load transactions');
     }
-  }
-  function renderTransactions(list){
-    const tbody = document.getElementById('transactionBody');
-    if(!list.length){
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#9d98b8;padding:30px;">No transactions yet. Your real purchases will show here.</td></tr>';
-      updateCount(0);
-      return;
+
+    const data = await res.json();
+
+    if(data.summary){
+      document.getElementById('summaryIn').textContent =
+        `GH₵ ${Number(data.summary.totalIn || 0).toFixed(2)}`;
+
+      document.getElementById('summaryOut').textContent =
+        `GH₵ ${Number(data.summary.totalOut || 0).toFixed(2)}`;
+
+      document.getElementById('summaryCount').textContent =
+        data.summary.count || 0;
     }
-    const map = { deposit:['arrow-down','deposit'], data:['database','data'], airtime:['phone','airtime'], electricity:['bolt','electricity'], results:['graduation-cap','results'], checker:['graduation-cap','results'] };
-    tbody.innerHTML = list.map(t=>{
-      const [icon, cls] = map[t.type] || ['database','data'];
-      const pos = t.amount > 0;
-      const label = t.status === 'success' ? 'Successful' : t.status;
-      return `<tr class="transaction-row" data-type="${t.type}" data-status="${t.status}" data-date="month"><td><div class="service-cell"><div class="service-icon ${cls}"><i class="fa-solid fa-${icon}"></i></div><div class="service-name"><strong>${t.title}</strong><span>${t.subtitle||''}</span></div></div></td><td><span class="reference">${t.reference}</span></td><td>${t.date}<br><span style="color:#77718f;font-size:7px;">${t.time||''}</span></td><td><span class="amount ${pos?'positive':'negative'}">${pos?'+':'-'}GH₵ ${Math.abs(t.amount).toFixed(2)}</span></td><td><span class="status ${t.status}">${label}</span></td><td><button class="details-button" onclick="openDetails('${t.title}','${t.subtitle||''}','${t.reference}','${t.date} ${t.time||''}','${pos?'+':'-'}GH₵ ${Math.abs(t.amount).toFixed(2)}','${label}')"><i class="fa-solid fa-eye"></i></button></td></tr>`;
-    }).join('');
-    updateCount(list.length);
+
+    renderTransactions(data.transactions || []);
+
+  }catch(e){
+    document.getElementById('transactionBody').innerHTML =
+      '<tr><td colspan="6" style="text-align:center;color:#ff6680;padding:30px">Failed to load transactions. Check your internet connection and refresh.</td></tr>';
   }
-  function updateCount(n){ const el=document.getElementById('resultCount'); if(el) el.textContent=`Showing ${n} transaction${n!==1?'s':''}`; }
-  function goTo(p){ window.location.href = p; }
-  function filterTransactions(){
-    const search=document.getElementById("searchInput").value.toLowerCase();
-    const type=document.getElementById("typeFilter").value;
-    const status=document.getElementById("statusFilter").value;
-    const date=document.getElementById("dateFilter").value;
-    let n=0; document.querySelectorAll(".transaction-row").forEach(row=>{
-      const visible = row.innerText.toLowerCase().includes(search) && (type==="all"||row.dataset.type===type) && (status==="all"||row.dataset.status===status) && (date==="all"||row.dataset.date===date);
-      row.style.display = visible ? "" : "none"; if(visible) n++;
-    }); updateCount(n);
+}
+
+/* RENDER TRANSACTIONS */
+function renderTransactions(list){
+  const tbody = document.getElementById('transactionBody');
+
+  if(!list.length){
+    tbody.innerHTML =
+      '<tr><td colspan="6" style="text-align:center;color:#929eb3;padding:30px">No transactions yet. Your real purchases will show here.</td></tr>';
+
+    updateCount(0);
+    return;
   }
-  function openDetails(service, description, reference, date, amount, status){
-    document.getElementById("detailService").textContent=service; document.getElementById("detailDescription").textContent=description;
-    document.getElementById("detailReference").textContent=reference; document.getElementById("detailDate").textContent=date;
-    document.getElementById("detailAmount").textContent=amount; document.getElementById("detailStatus").textContent=status;
-    document.getElementById("transactionModal").classList.add("show");
-    window._currentReceipt={service,description,reference,date,amount,status};
+
+  const map = {
+    deposit:['arrow-down','deposit'],
+    data:['database','data'],
+    airtime:['phone','airtime'],
+    electricity:['bolt','electricity'],
+    results:['graduation-cap','results'],
+    checker:['graduation-cap','results']
+  };
+
+  tbody.innerHTML = list.map((t,index)=>{
+    const [icon,cls] = map[t.type] || ['database','data'];
+    const amount = Number(t.amount || 0);
+    const pos = amount > 0;
+
+    const label = t.status === 'success'
+      ? 'Successful'
+      : (t.status || 'Unknown');
+
+    const safeTitle = escapeHTML(t.title || 'Transaction');
+    const safeSubtitle = escapeHTML(t.subtitle || '');
+    const safeReference = escapeHTML(t.reference || '');
+    const safeDate = escapeHTML(t.date || '');
+    const safeTime = escapeHTML(t.time || '');
+
+    return `
+      <tr class="transaction-row"
+          data-type="${escapeHTML(t.type || '')}"
+          data-status="${escapeHTML(t.status || '')}"
+          data-date="${getDateCategory(t.date)}">
+
+        <td>
+          <div class="service-cell">
+            <div class="service-icon ${cls}">
+              <i class="fa-solid fa-${icon}"></i>
+            </div>
+            <div class="service-name">
+              <strong>${safeTitle}</strong>
+              <span>${safeSubtitle}</span>
+            </div>
+          </div>
+        </td>
+
+        <td><span class="reference">${safeReference}</span></td>
+
+        <td>
+          ${safeDate}<br>
+          <span style="color:#929eb3;font-size:8px">${safeTime}</span>
+        </td>
+
+        <td>
+          <span class="amount ${pos?'positive':'negative'}">
+            ${pos?'+':'-'}GH₵ ${Math.abs(amount).toFixed(2)}
+          </span>
+        </td>
+
+        <td>
+          <span class="status ${escapeHTML(t.status || '')}">
+            ${escapeHTML(label)}
+          </span>
+        </td>
+
+        <td>
+          <button class="details-button" onclick="openDetailsByIndex(${index})">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  window._transactions = list;
+  updateCount(list.length);
+}
+
+/* ESCAPE API TEXT */
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[char]);
+}
+
+/* DATE CATEGORY */
+function getDateCategory(dateValue){
+  if(!dateValue) return 'month';
+
+  const date = new Date(dateValue);
+  if(isNaN(date.getTime())) return 'month';
+
+  const now = new Date();
+
+  if(date.toDateString() === now.toDateString()){
+    return 'today';
   }
-  function closeDetails(){ document.getElementById("transactionModal").classList.remove("show"); }
-  document.getElementById("transactionModal")?.addEventListener("click", function(e){ if(e.target===this) closeDetails(); });
-  function downloadReceipt(){
-    const r=window._currentReceipt; if(!r) return;
-    const text=`AMG MULTI-DIGITAL SERVICES\nRECEIPT\n------------------------\nService: ${r.service}\nDescription: ${r.description}\nReference: ${r.reference}\nDate: ${r.date}\nAmount: ${r.amount}\nStatus: ${r.status}\n------------------------\nThank you for using AMG!`;
-    const blob=new Blob([text],{type:'text/plain'}); const url=URL.createObjectURL(blob);
-    const a=document.createElement('a'); a.href=url; a.download=`AMG-Receipt-${r.reference}.txt`; a.click(); URL.revokeObjectURL(url);
+
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay());
+  startOfWeek.setHours(0,0,0,0);
+
+  if(date >= startOfWeek && date <= now){
+    return 'week';
   }
-  function showNotification(){ alert("You have 1 new AMG notification."); }
-  function openWhatsApp(){ window.open("https://wa.me/2330000000000","_blank"); }
-  function logout(){ if(confirm("Are you sure you want to logout?")){ localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user'); window.location.href="index.html"; } }
+
+  if(date.getMonth() === now.getMonth() &&
+     date.getFullYear() === now.getFullYear()){
+    return 'month';
+  }
+
+  return 'older';
+}
+
+/* TRANSACTION COUNT */
+function updateCount(n){
+  const el = document.getElementById('resultCount');
+  if(el){
+    el.textContent = `Showing ${n} transaction${n!==1?'s':''}`;
+  }
+}
+
+/* FILTER TRANSACTIONS */
+function filterTransactions(){
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const type = document.getElementById('typeFilter').value;
+  const status = document.getElementById('statusFilter').value;
+  const date = document.getElementById('dateFilter').value;
+
+  let count = 0;
+
+  document.querySelectorAll('.transaction-row').forEach(row=>{
+    const visible =
+      row.innerText.toLowerCase().includes(search) &&
+      (type === 'all' || row.dataset.type === type) &&
+      (status === 'all' || row.dataset.status === status) &&
+      (date === 'all' || row.dataset.date === date);
+
+    row.style.display = visible ? '' : 'none';
+
+    if(visible) count++;
+  });
+
+  updateCount(count);
+}
+
+/* TRANSACTION DETAILS */
+function openDetailsByIndex(index){
+  const t = window._transactions?.[index];
+  if(!t) return;
+
+  const amount = Number(t.amount || 0);
+  const label = t.status === 'success'
+    ? 'Successful'
+    : (t.status || 'Unknown');
+
+  openDetails(
+    t.title || 'Transaction',
+    t.subtitle || '',
+    t.reference || '',
+    `${t.date || ''} ${t.time || ''}`,
+    `${amount > 0 ? '+' : '-'}GH₵ ${Math.abs(amount).toFixed(2)}`,
+    label
+  );
+}
+
+function openDetails(service,description,reference,date,amount,status){
+  document.getElementById('detailService').textContent = service;
+  document.getElementById('detailDescription').textContent = description;
+  document.getElementById('detailReference').textContent = reference;
+  document.getElementById('detailDate').textContent = date;
+  document.getElementById('detailAmount').textContent = amount;
+  document.getElementById('detailStatus').textContent = status;
+
+  document.getElementById('transactionModal').classList.add('show');
+
+  window._currentReceipt = {
+    service,description,reference,date,amount,status
+  };
+}
+
+function closeDetails(){
+  document.getElementById('transactionModal').classList.remove('show');
+}
+
+document.getElementById('transactionModal').addEventListener('click',function(e){
+  if(e.target === this) closeDetails();
+});
+
+/* DOWNLOAD RECEIPT */
+function downloadReceipt(){
+  const r = window._currentReceipt;
+  if(!r) return;
+
+  const text =
+`AMG MULTI-DIGITAL SERVICES
+TRANSACTION RECEIPT
+------------------------
+Service: ${r.service}
+Description: ${r.description}
+Reference: ${r.reference}
+Date: ${r.date}
+Amount: ${r.amount}
+Status: ${r.status}
+------------------------
+Thank you for using AMG!`;
+
+  const blob = new Blob([text],{type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `AMG-Receipt-${r.reference || 'Transaction'}.txt`;
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
+/* LOGOUT */
+function logout(){
+  if(confirm('Are you sure you want to logout?')){
+    localStorage.removeItem('amg_token');
+    localStorage.removeItem('amg_user');
+    window.location.href = 'index.html';
+  }
+}
 </script>
+
 </body>
 </html>
