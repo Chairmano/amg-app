@@ -124,39 +124,6 @@ color:var(--gold2);
 color:var(--gold2);
 }
 
-/* DRAGGABLE WHATSAPP */
-
-.wa-btn{
-width:46px;
-height:46px;
-flex-shrink:0;
-border-radius:14px;
-background:#20c66b;
-color:#fff;
-display:flex;
-align-items:center;
-justify-content:center;
-font-size:24px;
-text-decoration:none;
-box-shadow:0 6px 20px rgba(32,198,107,.22);
-cursor:grab;
-touch-action:none;
-user-select:none;
--webkit-user-select:none;
-position:relative;
-z-index:1000;
-}
-
-.wa-btn:active{
-cursor:grabbing;
-}
-
-.wa-btn.dragging{
-position:fixed;
-z-index:9999;
-box-shadow:0 10px 30px rgba(32,198,107,.4);
-}
-
 /* PROFILE CARD */
 
 .profile-card{
@@ -703,14 +670,6 @@ font-size:21px;
 <header class="top-bar">
 
 <div class="top-left">
-<a class="wa-btn" id="waTopButton"
-href="https://wa.me/2330000000000"
-target="_blank"
-rel="noopener noreferrer"
-aria-label="Contact AMG on WhatsApp">
-<i class="fa-brands fa-whatsapp"></i>
-</a>
-
 <div class="top-heading">
 <h1>My Profile</h1>
 <p>Manage your AMG account settings.</p>
@@ -1530,146 +1489,6 @@ logoutNow();
 }
 
 }
-
-/* DRAGGABLE WHATSAPP BUTTON */
-
-(function(){
-
-const button=document.getElementById('waTopButton');
-
-if(!button)return;
-
-let startX=0;
-let startY=0;
-let originalLeft=0;
-let originalTop=0;
-let dragging=false;
-let moved=false;
-let pointerId=null;
-
-const dragThreshold=6;
-
-button.addEventListener('pointerdown',function(event){
-
-if(event.button!==0&&event.pointerType==='mouse'){
-return;
-}
-
-startX=event.clientX;
-startY=event.clientY;
-
-const rect=button.getBoundingClientRect();
-
-originalLeft=rect.left;
-originalTop=rect.top;
-
-dragging=true;
-moved=false;
-pointerId=event.pointerId;
-
-button.setPointerCapture(pointerId);
-
-});
-
-button.addEventListener('pointermove',function(event){
-
-if(!dragging||event.pointerId!==pointerId)return;
-
-const dx=event.clientX-startX;
-const dy=event.clientY-startY;
-
-if(!moved){
-
-if(Math.abs(dx)<dragThreshold&&Math.abs(dy)<dragThreshold){
-return;
-}
-
-moved=true;
-
-button.classList.add('dragging');
-
-button.style.left=originalLeft+'px';
-button.style.top=originalTop+'px';
-button.style.right='auto';
-button.style.bottom='auto';
-
-}
-
-const width=button.offsetWidth;
-const height=button.offsetHeight;
-
-const maxLeft=window.innerWidth-width-5;
-const maxTop=window.innerHeight-height-5;
-
-const newLeft=Math.max(
-5,
-Math.min(maxLeft,originalLeft+dx)
-);
-
-const newTop=Math.max(
-5,
-Math.min(maxTop,originalTop+dy)
-);
-
-button.style.left=newLeft+'px';
-button.style.top=newTop+'px';
-
-});
-
-function finishDrag(event){
-
-if(!dragging)return;
-
-dragging=false;
-
-if(button.hasPointerCapture(pointerId)){
-button.releasePointerCapture(pointerId);
-}
-
-pointerId=null;
-
-if(moved){
-
-event.preventDefault();
-
-button.dataset.dragged='true';
-
-setTimeout(()=>{
-button.dataset.dragged='false';
-},350);
-
-}
-
-}
-
-button.addEventListener('pointerup',finishDrag);
-button.addEventListener('pointercancel',finishDrag);
-
-button.addEventListener('click',function(event){
-
-if(button.dataset.dragged==='true'){
-event.preventDefault();
-event.stopPropagation();
-}
-
-});
-
-window.addEventListener('resize',function(){
-
-if(!button.classList.contains('dragging'))return;
-
-const maxLeft=window.innerWidth-button.offsetWidth-5;
-const maxTop=window.innerHeight-button.offsetHeight-5;
-
-const left=parseFloat(button.style.left)||5;
-const top=parseFloat(button.style.top)||5;
-
-button.style.left=Math.max(5,Math.min(maxLeft,left))+'px';
-button.style.top=Math.max(5,Math.min(maxTop,top))+'px';
-
-});
-
-})();
 
 /* INITIALISE PAGE */
 
