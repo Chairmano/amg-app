@@ -112,9 +112,17 @@ function greeting(){const h=new Date().getHours(); if(h<12) return 'Good morning
 let currentTab='dashboard'; let dashData=null; let myUser=null;
 function openMenu(){document.getElementById('sidemenu').classList.add('open'); document.getElementById('overlay').classList.add('open');}
 function closeMenu(){document.getElementById('sidemenu').classList.remove('open'); document.getElementById('overlay').classList.remove('open');}
-function applyTheme(){const s=localStorage.getItem('amg_admin_theme')||'dark'; document.body.classList.toggle('light',s==='light'); const t=document.getElementById('darkToggle'); if(t) t.classList.toggle('on',s==='dark');}
-function toggleTheme(){const isLight=document.body.classList.contains('light'); localStorage.setItem('amg_admin_theme',isLight?'dark':'light'); applyTheme();}
-applyTheme();
+function applyTheme(){
+  const s=localStorage.getItem('amg_theme')||'dark';
+  document.body.classList.toggle('light',s==='light');
+  const t=document.getElementById('darkToggle');
+  if(t) t.classList.toggle('on',s==='dark');
+}
+function toggleTheme(){
+  const isLight=document.body.classList.contains('light');
+  localStorage.setItem('amg_theme',isLight?'dark':'light');
+  applyTheme();
+}
 async function checkAdmin(){
   if(!token()){location.href='../index.html';return false;}
   try{
