@@ -1402,29 +1402,44 @@ function isDemoUser(u){
   return String(u.email||'').toLowerCase().trim()==='demo@amg.com'||u.id==='demo-user';
 }
 
-/* PERSONALISE THE WALLET GREETING */
-function renderUser(user){
-  if(!user||isDemoUser(user))return;
 
-  const fullName=String(
-    user.fullName||
-    user.full_name||
-    user.name||
-    user.firstName||
-    user.first_name||
-    user.username||
+/* PERSONALISE THE WALLET GREETING AND SHORTEN AMG ID */
+function renderUser(user){
+  if(!user || isDemoUser(user)) return;
+
+  const fullName = String(
+    user.fullName ||
+    user.full_name ||
+    user.name ||
+    user.firstName ||
+    user.first_name ||
+    user.username ||
     ''
   ).trim();
 
   if(fullName){
-    const firstName=fullName.split(/\s+/)[0];
-    document.getElementById('welcomeName').textContent=firstName;
+    const firstName = fullName.split(/\s+/)[0];
+    document.getElementById('welcomeName').textContent = firstName;
   }
 
-  const walletId=user.amgId||user.amg_id||user.id||'';
-  document.getElementById('walletAccount').textContent=
-    walletId?`AMG Wallet • ${walletId}`:'AMG Wallet';
+  // Keep the original AMG ID intact; shorten only its display.
+  const walletId = String(
+    user.amgId ||
+    user.amg_id ||
+    user.id ||
+    ''
+  ).trim();
+
+  const shortWalletId = walletId.length > 8
+    ? walletId.substring(0, 8) + '...'
+    : walletId;
+
+  document.getElementById('walletAccount').textContent =
+    shortWalletId
+      ? `AMG Wallet • ${shortWalletId}`
+      : 'AMG Wallet';
 }
+
 
 async function loadUser(){
   try{
