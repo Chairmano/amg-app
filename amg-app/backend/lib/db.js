@@ -2,6 +2,13 @@
 // backend/lib/db.js
 // ONLY job: connect to PostgreSQL, create tables,
 // safely migrate existing tables and manage transactions.
+//
+// Includes:
+// - Existing AMG database tables and migrations
+// - Withdrawal fee tracking
+// - Dedicated AMG withdrawal revenue ledger
+// - Duplicate revenue protection
+// - Paystack payout cost tracking
 
 import pg from 'pg';
 
@@ -149,44 +156,105 @@ export async function initDB() {
       // WITHDRAWAL TRACKING
       // ==============================================
 
-      // Mobile Money network selected by the customer.
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS withdrawal_network TEXT;
       `);
 
-      // Paystack recipient code for the withdrawal.
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS payout_recipient_code TEXT;
       `);
-      // Paystack transfer code, needed if OTP confirmation is required.
+
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS payout_transfer_code TEXT;
       `);
-      // Stable reference used to track the Paystack transfer.
+
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS payout_reference TEXT;
       `);
 
-      // Admin who approved or rejected the request.
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS processed_by TEXT;
       `);
 
-      // Time the withdrawal was processed.
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS processed_at TIMESTAMPTZ;
       `);
 
-      // Optional explanation for rejection or payout issues.
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS admin_note TEXT;
+      `);
+
+      // AMG withdrawal service fee.
+      // Existing transactions remain NULL and are treated
+      // as legacy withdrawals with no recorded service fee.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS withdrawal_fee NUMERIC;
+      `);
+
+      // Total amount debited from the customer's wallet.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS withdrawal_total_debit NUMERIC;
+      `);
+
+      // ==============================================
+      // AMG WITHDRAWAL REVENUE LEDGER
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS withdrawal_revenue (
+          id TEXT PRIMARY KEY,
+
+          transaction_id TEXT NOT NULL UNIQUE
+            REFERENCES transactions(id),
+
+          user_id TEXT REFERENCES users(id),
+
+          withdrawal_reference TEXT,
+
+          payout_reference TEXT,
+
+          withdrawal_amount NUMERIC(14,2)
+            NOT NULL DEFAULT 0,
+
+          service_fee NUMERIC(14,2)
+            NOT NULL DEFAULT 0,
+
+          paystack_fee NUMERIC(14,2)
+            NOT NULL DEFAULT 0,
+
+          net_profit NUMERIC(14,2)
+            NOT NULL DEFAULT 0,
+
+          paystack_fee_status TEXT
+            NOT NULL DEFAULT 'estimated',
+
+          status TEXT NOT NULL DEFAULT 'pending',
+
+          created_at TIMESTAMPTZ DEFAULT NOW(),
+
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+        );
+      `);
+
+      // Track when the payout cost is confirmed.
+      await client.query(`
+        ALTER TABLE withdrawal_revenue
+        ADD COLUMN IF NOT EXISTS paystack_fee_confirmed_at TIMESTAMPTZ;
+      `);
+
+      // Optional audit information from Paystack.
+      await client.query(`
+        ALTER TABLE withdrawal_revenue
+        ADD COLUMN IF NOT EXISTS paystack_response JSONB;
       `);
 
       // ==============================================
@@ -418,6 +486,30 @@ export async function initDB() {
       `);
 
       // ==============================================
+      // REVENUE LEDGER INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_status
+        ON withdrawal_revenue(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_user
+        ON withdrawal_revenue(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_created
+        ON withdrawal_revenue(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_payout
+        ON withdrawal_revenue(payout_reference);
+      `);
+
+      // ==============================================
       // COMPLETE
       // ==============================================
 
@@ -425,7 +517,9 @@ export async function initDB() {
 
       initialized = true;
 
-      console.log('✅ DB tables and AMG pricing migrations ready');
+      console.log(
+        '✅ DB tables, withdrawal revenue ledger and migrations ready'
+      );
 
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
