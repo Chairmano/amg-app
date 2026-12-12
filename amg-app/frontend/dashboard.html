@@ -32,650 +32,151 @@
 
 <style>
 :root{
-  --bg:#080d18;
-  --bg2:#0c1423;
-  --panel:#111a2b;
-  --panel2:#172238;
-  --text:#f4f7ff;
-  --muted:#93a2ba;
-  --line:#26344d;
-  --gold:#eab308;
-  --gold2:#f8cf54;
-  --gold-soft:rgba(234,179,8,.12);
-  --input:#0b1424;
-  --green:#22c55e;
-  --red:#ef4444;
-  --blue:#60a5fa;
-  --sidebar:#0b1424;
-  --shadow:0 12px 35px rgba(0,0,0,.18);
-  --radius:16px;
+  --bg:#080d18;--bg2:#0c1423;--panel:#111a2b;--panel2:#172238;
+  --text:#f4f7ff;--muted:#93a2ba;--line:#26344d;
+  --gold:#eab308;--gold2:#f8cf54;--gold-soft:rgba(234,179,8,.12);
+  --input:#0b1424;--green:#22c55e;--red:#ef4444;--blue:#60a5fa;
+  --sidebar:#0b1424;--shadow:0 12px 35px rgba(0,0,0,.18);--radius:16px;
 }
-
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
-  min-height:100vh;
-  font-family:Inter,sans-serif;
-  color:var(--text);
-  background:
-    radial-gradient(circle at 90% 0%,rgba(234,179,8,.055),transparent 28%),
-    var(--bg);
+  min-height:100vh;font-family:Inter,sans-serif;color:var(--text);
+  background:radial-gradient(circle at 90% 0%,rgba(234,179,8,.055),transparent 28%),var(--bg);
   overflow-x:hidden;
 }
 button,input{font-family:inherit}
 button{cursor:pointer}
 a{color:inherit;text-decoration:none}
 .app{min-height:100vh}
-
-/* FIXED HEADER */
 .topbar{
-  position:fixed;
-  top:0;
-  left:0;
-  right:0;
-  height:72px;
-  padding:0 25px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  background:rgba(11,20,36,.97);
-  border-bottom:1px solid var(--line);
-  backdrop-filter:blur(18px);
-  -webkit-backdrop-filter:blur(18px);
-  z-index:800;
+  position:fixed;top:0;left:0;right:0;height:72px;padding:0 25px;
+  display:flex;align-items:center;justify-content:space-between;gap:15px;
+  background:rgba(11,20,36,.97);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:800;
 }
-
-.topbar-left{
-  display:flex;
-  align-items:center;
-  gap:15px;
-  min-width:0;
-}
-
-.header-brand{
-  display:flex;
-  align-items:center;
-  gap:11px;
-  min-width:0;
-  cursor:pointer;
-}
-
+.topbar-left{display:flex;align-items:center;gap:15px;min-width:0}
+.header-brand{display:flex;align-items:center;gap:11px;min-width:0;cursor:pointer}
 .header-logo{
-  width:43px;
-  height:43px;
-  flex-shrink:0;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:13px;
-  background:linear-gradient(135deg,#29375c,#111a2b);
-  border:1px solid rgba(234,179,8,.4);
-  color:var(--gold2);
-  font-size:19px;
+  width:43px;height:43px;flex-shrink:0;display:flex;align-items:center;
+  justify-content:center;border-radius:13px;background:linear-gradient(135deg,#29375c,#111a2b);
+  border:1px solid rgba(234,179,8,.4);color:var(--gold2);font-size:19px;
   box-shadow:0 5px 18px rgba(0,0,0,.2);
 }
-
-.header-brand-name{
-  font-size:13px;
-  font-weight:800;
-  letter-spacing:.7px;
-  color:#f4f7ff;
-  white-space:nowrap;
-  text-transform:uppercase;
-}
-
-.topbar-actions{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-left:auto;
-}
-
+.header-brand-name{font-size:13px;font-weight:800;letter-spacing:.7px;color:#f4f7ff;white-space:nowrap;text-transform:uppercase}
+.topbar-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
 .icon-button,.menu-toggle{
-  width:42px;
-  height:42px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:12px;
-  border:1px solid var(--line);
-  background:var(--panel);
-  color:#c5cfda;
-  position:relative;
-  transition:all .2s;
-  flex-shrink:0;
+  width:42px;height:42px;display:flex;align-items:center;justify-content:center;
+  border-radius:12px;border:1px solid var(--line);background:var(--panel);
+  color:#c5cfda;position:relative;transition:all .2s;flex-shrink:0;
 }
-
-.icon-button:hover,.menu-toggle:hover{
-  color:var(--gold2);
-  border-color:var(--gold);
-  background:var(--gold-soft);
-}
-
-.menu-toggle{
-  color:var(--gold2);
-  font-size:16px;
-}
-
-.notification-dot{
-  position:absolute;
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  top:8px;
-  right:9px;
-  background:var(--red);
-  border:2px solid var(--panel);
-}
-
-/* SIDEBAR */
+.icon-button:hover,.menu-toggle:hover{color:var(--gold2);border-color:var(--gold);background:var(--gold-soft)}
+.menu-toggle{color:var(--gold2);font-size:16px}
+.notification-dot{position:absolute;width:7px;height:7px;border-radius:50%;top:8px;right:9px;background:var(--red);border:2px solid var(--panel)}
 .sidebar{
-  width:260px;
-  position:fixed;
-  top:72px;
-  bottom:0;
-  left:0;
-  padding:23px 17px;
-  display:flex;
-  flex-direction:column;
-  background:var(--sidebar);
-  border-right:1px solid var(--line);
-  z-index:600;
-  transition:transform .3s ease;
+  width:260px;position:fixed;top:72px;bottom:0;left:0;padding:23px 17px;
+  display:flex;flex-direction:column;background:var(--sidebar);
+  border-right:1px solid var(--line);z-index:600;transition:transform .3s ease;
 }
-
-.sidebar-brand{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:0 9px 23px;
-  border-bottom:1px solid var(--line);
-}
-
+.sidebar-brand{display:flex;align-items:center;gap:12px;padding:0 9px 23px;border-bottom:1px solid var(--line)}
 .brand-orb{
-  width:48px;
-  height:48px;
-  flex-shrink:0;
-  border-radius:15px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:linear-gradient(135deg,#29375c,#111a2b);
-  border:1px solid rgba(234,179,8,.35);
-  color:var(--gold2);
-  font-size:14px;
-  font-weight:900;
-  box-shadow:0 5px 18px rgba(0,0,0,.2);
+  width:48px;height:48px;flex-shrink:0;border-radius:15px;display:flex;
+  align-items:center;justify-content:center;background:linear-gradient(135deg,#29375c,#111a2b);
+  border:1px solid rgba(234,179,8,.35);color:var(--gold2);font-size:14px;
+  font-weight:900;box-shadow:0 5px 18px rgba(0,0,0,.2);
 }
-
 .brand-info h2{font-size:13px;font-weight:800}
-.brand-info p{
-  margin-top:4px;
-  font-size:9px;
-  letter-spacing:2.5px;
-  color:var(--gold);
-  font-weight:800;
-}
-
-.sidebar-nav{
-  padding-top:23px;
-  flex:1;
-  overflow-y:auto;
-}
-
-.nav-label{
-  font-size:9px;
-  color:var(--muted);
-  text-transform:uppercase;
-  letter-spacing:1.7px;
-  padding:0 12px 11px;
-  font-weight:800;
-}
-
+.brand-info p{margin-top:4px;font-size:9px;letter-spacing:2.5px;color:var(--gold);font-weight:800}
+.sidebar-nav{padding-top:23px;flex:1;overflow-y:auto}
+.nav-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1.7px;padding:0 12px 11px;font-weight:800}
 .nav-link{
-  width:100%;
-  display:flex;
-  align-items:center;
-  gap:13px;
-  padding:12px 13px;
-  margin-bottom:5px;
-  border-radius:10px;
-  border:1px solid transparent;
-  background:transparent;
-  color:#a7b3c3;
-  font-size:11px;
-  font-weight:600;
-  text-align:left;
-  transition:all .2s ease;
+  width:100%;display:flex;align-items:center;gap:13px;padding:12px 13px;
+  margin-bottom:5px;border-radius:10px;border:1px solid transparent;
+  background:transparent;color:#a7b3c3;font-size:11px;font-weight:600;
+  text-align:left;transition:all .2s ease;
 }
-
-.nav-link i{
-  width:19px;
-  text-align:center;
-  font-size:14px;
-  color:#8e9caf;
-}
-
-.nav-link:hover{
-  color:var(--text);
-  background:var(--gold-soft);
-}
-
+.nav-link i{width:19px;text-align:center;font-size:14px;color:#8e9caf}
+.nav-link:hover{color:var(--text);background:var(--gold-soft)}
 .nav-link:hover i{color:var(--gold2)}
-
-.nav-link.active{
-  color:var(--gold2);
-  background:linear-gradient(100deg,rgba(234,179,8,.17),rgba(234,179,8,.045));
-  border-color:rgba(234,179,8,.2);
-}
-
+.nav-link.active{color:var(--gold2);background:linear-gradient(100deg,rgba(234,179,8,.17),rgba(234,179,8,.045));border-color:rgba(234,179,8,.2)}
 .nav-link.active i{color:var(--gold)}
-
-.sidebar-bottom{
-  border-top:1px solid var(--line);
-  padding-top:15px;
-}
-
+.sidebar-bottom{border-top:1px solid var(--line);padding-top:15px}
 .logout-btn,.logout-btn i{color:#f07882}
-
-.sidebar-overlay{
-  display:none;
-  position:fixed;
-  inset:72px 0 0;
-  background:rgba(0,0,0,.65);
-  z-index:550;
-}
-
-/* MAIN CONTENT */
-.main-content{
-  margin-left:260px;
-  margin-top:72px;
-  padding:25px 34px 60px;
-  max-width:1700px;
-  min-width:0;
-}
-
-/* WALLET CARD */
+.sidebar-overlay{display:none;position:fixed;inset:72px 0 0;background:rgba(0,0,0,.65);z-index:550}
+.main-content{margin-left:260px;margin-top:72px;padding:25px 34px 60px;max-width:1700px;min-width:0}
 .wallet-card{
-  position:relative;
-  overflow:hidden;
-  padding:21px 24px;
-  min-height:174px;
-  border-radius:20px;
-  border:1px solid rgba(234,179,8,.25);
-  background:
-    radial-gradient(circle at 90% 10%,rgba(248,207,84,.18),transparent 32%),
-    linear-gradient(115deg,#111b30,#172640 55%,#202d43);
+  position:relative;overflow:hidden;padding:21px 24px;min-height:174px;
+  border-radius:20px;border:1px solid rgba(234,179,8,.25);
+  background:radial-gradient(circle at 90% 10%,rgba(248,207,84,.18),transparent 32%),linear-gradient(115deg,#111b30,#172640 55%,#202d43);
   box-shadow:var(--shadow);
 }
-
 .wallet-card:after{
-  content:"";
-  position:absolute;
-  width:220px;
-  height:220px;
-  right:-75px;
-  bottom:-135px;
-  border:1px solid rgba(248,207,84,.2);
-  border-radius:50%;
-  box-shadow:0 0 0 22px rgba(248,207,84,.035),0 0 0 45px rgba(248,207,84,.025);
-  pointer-events:none;
+  content:"";position:absolute;width:220px;height:220px;right:-75px;bottom:-135px;
+  border:1px solid rgba(248,207,84,.2);border-radius:50%;
+  box-shadow:0 0 0 22px rgba(248,207,84,.035),0 0 0 45px rgba(248,207,84,.025);pointer-events:none;
 }
-
-.wallet-top,.wallet-balance,.wallet-account,.wallet-actions,.wallet-welcome{
-  position:relative;
-  z-index:2;
-}
-
-.wallet-welcome{
-  font-size:15px;
-  font-weight:800;
-  color:#fff;
-  margin-bottom:13px;
-  letter-spacing:-.2px;
-}
-
+.wallet-top,.wallet-balance,.wallet-account,.wallet-actions,.wallet-welcome{position:relative;z-index:2}
+.wallet-welcome{font-size:15px;font-weight:800;color:#fff;margin-bottom:13px;letter-spacing:-.2px}
 .wallet-welcome span{color:var(--gold2)}
-
-.wallet-top{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-}
-
-.wallet-label{
-  font-size:11px;
-  color:#cbd5e1;
-  font-weight:600;
-}
-
-.wallet-eye{
-  border:0;
-  background:none;
-  color:var(--gold2);
-  font-size:16px;
-}
-
-.wallet-balance{
-  margin-top:11px;
-  font-size:30px;
-  font-weight:800;
-  letter-spacing:-1px;
-}
-
-.wallet-account{
-  margin-top:5px;
-  font-size:10px;
-  color:#b9c5d4;
-}
-
-.wallet-actions{
-  display:flex;
-  gap:10px;
-  margin-top:16px;
-}
-
-.wallet-btn{
-  padding:10px 16px;
-  border-radius:9px;
-  border:1px solid rgba(255,255,255,.17);
-  background:rgba(255,255,255,.07);
-  color:#fff;
-  font-size:10px;
-  font-weight:800;
-  transition:all .2s;
-}
-
+.wallet-top{display:flex;justify-content:space-between;align-items:center}
+.wallet-label{font-size:11px;color:#cbd5e1;font-weight:600}
+.wallet-eye{border:0;background:none;color:var(--gold2);font-size:16px}
+.wallet-balance{margin-top:11px;font-size:30px;font-weight:800;letter-spacing:-1px}
+.wallet-account{margin-top:5px;font-size:10px;color:#b9c5d4}
+.wallet-actions{display:flex;gap:10px;margin-top:16px}
+.wallet-btn{padding:10px 16px;border-radius:9px;border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.07);color:#fff;font-size:10px;font-weight:800;transition:all .2s}
 .wallet-btn:hover{transform:translateY(-2px)}
-
-.wallet-btn.primary{
-  background:linear-gradient(135deg,var(--gold2),#d49b13);
-  color:#172337;
-  border-color:transparent;
-}
-
-/* SECTIONS */
-.section-header{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin:28px 0 14px;
-}
-
+.wallet-btn.primary{background:linear-gradient(135deg,var(--gold2),#d49b13);color:#172337;border-color:transparent}
+.section-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:28px 0 14px}
 .section-header h2{font-size:15px;font-weight:800}
-
-.view-all{
-  border:0;
-  background:none;
-  color:var(--gold2);
-  font-size:10px;
-  font-weight:800;
-}
-
-.order-grid{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:12px;
-}
-
-.order-card{
-  padding:17px 12px;
-  min-height:112px;
-  border-radius:15px;
-  border:1px solid var(--line);
-  background:linear-gradient(145deg,var(--panel),var(--bg2));
-  cursor:pointer;
-  text-align:center;
-  transition:all .2s;
-}
-
-.order-card:hover{
-  transform:translateY(-3px);
-  border-color:rgba(234,179,8,.45);
-  box-shadow:var(--shadow);
-}
-
-.order-logo{
-  width:48px;
-  height:48px;
-  margin:0 auto;
-  border-radius:14px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-weight:900;
-  font-size:12px;
-  color:#fff;
-}
-
+.view-all{border:0;background:none;color:var(--gold2);font-size:10px;font-weight:800}
+.order-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.order-card{padding:17px 12px;min-height:112px;border-radius:15px;border:1px solid var(--line);background:linear-gradient(145deg,var(--panel),var(--bg2));cursor:pointer;text-align:center;transition:all .2s}
+.order-card:hover{transform:translateY(-3px);border-color:rgba(234,179,8,.45);box-shadow:var(--shadow)}
+.order-logo{width:48px;height:48px;margin:0 auto;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff}
 .order-logo.mtn{background:#ffcc00;color:#111}
 .order-logo.at{background:linear-gradient(135deg,#e60000,#0057b8)}
 .order-logo.telecel{background:#e60000}
 .order-logo.checker{background:linear-gradient(135deg,#b18a3c,#e4c574);color:#172337}
-
 .order-card h3{margin-top:10px;font-size:11px}
 .order-card p{margin-top:4px;font-size:9px;color:var(--muted)}
-
-/* DAILY ACTIVITY */
-.daily-card{
-  margin-top:18px;
-  padding:20px;
-  border-radius:17px;
-  background:linear-gradient(145deg,var(--panel),var(--bg2));
-  border:1px solid var(--line);
-  position:relative;
-  overflow:hidden;
-}
-
-.daily-top{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:10px;
-}
-
+.daily-card{margin-top:18px;padding:20px;border-radius:17px;background:linear-gradient(145deg,var(--panel),var(--bg2));border:1px solid var(--line);position:relative;overflow:hidden}
+.daily-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .daily-top small{color:var(--muted);font-size:10px}
 .daily-top b{font-size:25px;display:block;margin-top:6px}
 .daily-top p{font-size:9px;color:var(--muted);margin-top:4px}
-
-.deposit-btn{
-  padding:10px 17px;
-  border-radius:9px;
-  border:1px solid rgba(234,179,8,.25);
-  background:var(--gold-soft);
-  color:var(--gold2);
-  font-weight:800;
-  font-size:10px;
-}
-
-.daily-grid{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:12px;
-  margin-top:18px;
-  padding-top:17px;
-  border-top:1px solid var(--line);
-}
-
-.daily-grid div small{
-  color:var(--muted);
-  font-size:9px;
-  display:block;
-}
-
-.daily-grid div b{
-  font-size:16px;
-  display:block;
-  margin-top:5px;
-}
-
-/* TRANSACTIONS */
-.transactions-card{
-  padding:17px 20px;
-  border:1px solid var(--line);
-  border-radius:16px;
-  background:var(--panel);
-}
-
-.order-row{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:13px 0;
-  border-bottom:1px solid rgba(255,255,255,.055);
-}
-
+.deposit-btn{padding:10px 17px;border-radius:9px;border:1px solid rgba(234,179,8,.25);background:var(--gold-soft);color:var(--gold2);font-weight:800;font-size:10px}
+.daily-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px;padding-top:17px;border-top:1px solid var(--line)}
+.daily-grid div small{color:var(--muted);font-size:9px;display:block}
+.daily-grid div b{font-size:16px;display:block;margin-top:5px}
+.transactions-card{padding:17px 20px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.order-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.055)}
 .order-row:last-child{border-bottom:none}
-
-.o-logo{
-  width:38px;
-  height:38px;
-  border-radius:11px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:10px;
-  font-weight:900;
-  color:#fff;
-  flex-shrink:0;
-}
-
+.o-logo{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff;flex-shrink:0}
 .o-info{flex:1;min-width:0}
 .o-info h4{font-size:10px;overflow-wrap:anywhere}
 .o-info p{font-size:8px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
 .o-amt{text-align:right;flex-shrink:0}
 .o-amt b{font-size:10px;display:block}
 .o-amt span{font-size:8px;color:var(--green)}
-
-.empty-orders{
-  text-align:center;
-  padding:20px;
-  color:var(--muted);
-  font-size:11px;
-}
-
-.empty-orders i{
-  display:block;
-  font-size:23px;
-  margin-bottom:9px;
-  color:var(--gold);
-}
-
-/* STATS */
-.stats-grid{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:13px;
-  margin-top:17px;
-}
-
-.stat-card{
-  padding:17px;
-  border-radius:15px;
-  border:1px solid var(--line);
-  background:var(--panel);
-}
-
-.stat-icon{
-  width:36px;
-  height:36px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:11px;
-  background:var(--gold-soft);
-  color:var(--gold);
-  font-size:13px;
-}
-
+.empty-orders{text-align:center;padding:20px;color:var(--muted);font-size:11px}
+.empty-orders i{display:block;font-size:23px;margin-bottom:9px;color:var(--gold)}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:17px}
+.stat-card{padding:17px;border-radius:15px;border:1px solid var(--line);background:var(--panel)}
+.stat-icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:var(--gold-soft);color:var(--gold);font-size:13px}
 .stat-card h4{margin-top:12px;font-size:18px}
 .stat-card p{margin-top:4px;color:var(--muted);font-size:9px;line-height:1.5}
-
-.bottom-grid{
-  display:grid;
-  grid-template-columns:1.5fr 1fr;
-  gap:18px;
-}
-
-.announcement-card{
-  padding:20px;
-  border:1px solid rgba(234,179,8,.18);
-  border-radius:16px;
-  background:linear-gradient(145deg,#172238,#111a2b);
-}
-
-.announcement-icon{
-  width:42px;
-  height:42px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:12px;
-  background:var(--gold-soft);
-  color:var(--gold2);
-  margin-bottom:14px;
-}
-
+.bottom-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
+.announcement-card{padding:20px;border:1px solid rgba(234,179,8,.18);border-radius:16px;background:linear-gradient(145deg,#172238,#111a2b)}
+.announcement-icon{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--gold-soft);color:var(--gold2);margin-bottom:14px}
 .announcement-card h3{font-size:14px;margin-bottom:8px}
 .announcement-card p{color:var(--muted);font-size:10px;line-height:1.8}
-
-.announcement-btn{
-  margin-top:17px;
-  padding:11px 15px;
-  border-radius:9px;
-  border:0;
-  background:linear-gradient(135deg,var(--gold2),#d49b13);
-  color:#172337;
-  font-size:10px;
-  font-weight:900;
-}
-
-/* WHATSAPP */
-.whatsapp-button{
-  position:fixed;
-  right:22px;
-  bottom:25px;
-  width:52px;
-  height:52px;
-  border-radius:50%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:#25d366;
-  color:#fff;
-  font-size:25px;
-  z-index:500;
-  box-shadow:0 5px 18px rgba(0,0,0,.25);
-  touch-action:none;
-  cursor:grab;
-  user-select:none;
-  -webkit-user-select:none;
-}
-
-.whatsapp-button.dragging{
-  cursor:grabbing;
-  transition:none;
-}
-
-/* MOBILE NAV */
+.announcement-btn{margin-top:17px;padding:11px 15px;border-radius:9px;border:0;background:linear-gradient(135deg,var(--gold2),#d49b13);color:#172337;font-size:10px;font-weight:900}
+.whatsapp-button{position:fixed;right:22px;bottom:25px;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#25d366;color:#fff;font-size:25px;z-index:500;box-shadow:0 5px 18px rgba(0,0,0,.25);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.whatsapp-button.dragging{cursor:grabbing;transition:none}
 .mobile-nav{display:none}
-
-/* SERVICE / BUNDLE VIEW */
 #serviceView{display:none}
-
-.service-back{
-  padding:11px 15px;
-  border-radius:10px;
-  border:1px solid var(--line);
-  background:var(--panel);
-  color:var(--text);
-  font-weight:700;
-  margin-bottom:14px;
-  font-size:11px;
-}
-
+.service-back{padding:11px 15px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:700;margin-bottom:14px;font-size:11px}
 .qp-header{padding:18px;border-radius:15px;margin-bottom:12px}
 .qp-header.yello{background:#ffcc00;color:#111}
 .qp-header.telecel{background:#e60000;color:#fff}
@@ -684,287 +185,81 @@ a{color:inherit;text-decoration:none}
 .qp-header h1{font-size:23px;font-weight:900}
 .qp-header p{font-size:12px;opacity:.85;margin-top:3px}
 .qp-pills{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-
-.qp-pills span{
-  padding:6px 11px;
-  border-radius:20px;
-  background:rgba(255,255,255,.85);
-  font-size:11px;
-  font-weight:700;
-  color:#111;
-}
-
-.qp-warn{
-  margin:12px 0;
-  background:var(--panel2);
-  border:1px solid rgba(234,179,8,.2);
-  border-radius:12px;
-  padding:15px;
-  font-size:12px;
-  line-height:1.6;
-  color:#f5e5bd;
-}
-
-.qp-netpills,.qp-tabs{
-  display:flex;
-  gap:8px;
-  overflow-x:auto;
-  padding:8px 0;
-}
-
-.qp-netpills button,.qp-tabs button{
-  flex-shrink:0;
-  padding:10px 16px;
-  border-radius:9px;
-  border:1px solid var(--line);
-  background:var(--panel2);
-  color:var(--text);
-  font-size:11px;
-  font-weight:700;
-}
-
-.qp-netpills button.active,.qp-tabs button.active{
-  background:var(--gold);
-  color:#172337;
-  border-color:var(--gold);
-}
-
+.qp-pills span{padding:6px 11px;border-radius:20px;background:rgba(255,255,255,.85);font-size:11px;font-weight:700;color:#111}
+.qp-warn{margin:12px 0;background:var(--panel2);border:1px solid rgba(234,179,8,.2);border-radius:12px;padding:15px;font-size:12px;line-height:1.6;color:#f5e5bd}
+.qp-netpills,.qp-tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.qp-netpills button,.qp-tabs button{flex-shrink:0;padding:10px 16px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:11px;font-weight:700}
+.qp-netpills button.active,.qp-tabs button.active{background:var(--gold);color:#172337;border-color:var(--gold)}
 .qp-tabs button{border-radius:20px}
 .qp-list{display:flex;flex-direction:column;gap:11px;padding-bottom:20px}
-
-.qp-card{
-  background:var(--panel2);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:15px;
-  color:var(--text);
-}
-
+.qp-card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:15px;color:var(--text)}
 .qp-card-top{display:flex;justify-content:space-between;gap:10px}
 .qp-card-top h2{font-size:23px;font-weight:900}
 .qp-card-top p{font-size:10px;color:var(--muted);margin-top:4px}
 .qp-price{text-align:right}
 .qp-price b{font-size:20px;font-weight:900;color:var(--gold2)}
-
-.qp-meta{
-  display:grid;
-  grid-template-columns:1fr 1fr 1fr;
-  gap:8px;
-  margin-top:14px;
-  padding-top:12px;
-  border-top:1px solid var(--line);
-}
-
-.qp-meta small{
-  font-size:8px;
-  letter-spacing:.5px;
-  color:var(--muted);
-  display:block;
-}
-
+.qp-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.qp-meta small{font-size:8px;letter-spacing:.5px;color:var(--muted);display:block}
 .qp-meta b{font-size:12px}
-
-.qp-choose{
-  margin-top:13px;
-  width:100%;
-  padding:12px;
-  border:0;
-  border-radius:9px;
-  font-weight:900;
-  font-size:12px;
-  color:#172337;
-  background:linear-gradient(135deg,var(--gold2),#d49b13);
-}
-
+.qp-choose{margin-top:13px;width:100%;padding:12px;border:0;border-radius:9px;font-weight:900;font-size:12px;color:#172337;background:linear-gradient(135deg,var(--gold2),#d49b13)}
 .qp-choose.telecel{background:#fff;color:#e60000}
-
-.qp-form{
-  background:#fff;
-  border:1px solid #e5e0ff;
-  border-radius:14px;
-  padding:16px;
-  margin-bottom:16px;
-  display:none;
-  color:#111;
-}
-
+.qp-form{background:#fff;border:1px solid #e5e0ff;border-radius:14px;padding:16px;margin-bottom:16px;display:none;color:#111}
 .qp-form.show{display:block}
 .qp-form h3{font-size:14px;margin-bottom:12px;color:#111}
-
-.qp-form input{
-  width:100%;
-  padding:13px;
-  border:1px solid #ddd;
-  border-radius:9px;
-  font-size:13px;
-  margin-bottom:10px;
-  outline:none;
-  background:#f8f7ff;
-  color:#111;
-}
-
-.qp-buy{
-  width:100%;
-  padding:13px;
-  border:0;
-  border-radius:9px;
-  background:linear-gradient(135deg,#eab308,#c28d15);
-  color:#172337;
-  font-weight:900;
-  font-size:13px;
-}
-
+.qp-form input{width:100%;padding:13px;border:1px solid #ddd;border-radius:9px;font-size:13px;margin-bottom:10px;outline:none;background:#f8f7ff;color:#111}
+.qp-buy{width:100%;padding:13px;border:0;border-radius:9px;background:linear-gradient(135deg,#eab308,#c28d15);color:#172337;font-weight:900;font-size:13px}
 .qp-buy:disabled{opacity:.6;cursor:not-allowed}
-
-/* LIGHT THEME */
+#checkerDetails{margin-top:12px;font-size:12px;color:#222;overflow-wrap:anywhere}
+#checkerDetails button{padding:10px 12px;border:0;border-radius:8px;background:#172337;color:#fff;font-weight:800}
 body.light{
-  --bg:#f2f4f7;
-  --bg2:#edf0f4;
-  --panel:#fff;
-  --panel2:#f7f8fa;
-  --text:#172337;
-  --muted:#718096;
-  --line:#dfe4eb;
-  --gold-soft:rgba(180,132,35,.12);
-  --input:#fff;
-  --sidebar:#fff;
+  --bg:#f2f4f7;--bg2:#edf0f4;--panel:#fff;--panel2:#f7f8fa;
+  --text:#172337;--muted:#718096;--line:#dfe4eb;
+  --gold-soft:rgba(180,132,35,.12);--input:#fff;--sidebar:#fff;
   --shadow:0 12px 35px rgba(25,40,60,.08);
   background:linear-gradient(145deg,#f4f6f9,#e9edf2);
 }
-
-body.light .topbar{
-  background:rgba(255,255,255,.97);
-  border-color:#dfe4eb;
-}
-
+body.light .topbar{background:rgba(255,255,255,.97);border-color:#dfe4eb}
 body.light .header-brand-name{color:#172337}
-
-body.light .header-logo{
-  background:linear-gradient(135deg,#f4f6f9,#fff);
-  color:#a47b2f;
-}
-
-body.light .menu-toggle,body.light .icon-button{
-  background:#fff;
-  color:#a47b2f;
-  border-color:#dfe4eb;
-}
-
+body.light .header-logo{background:linear-gradient(135deg,#f4f6f9,#fff);color:#a47b2f}
+body.light .menu-toggle,body.light .icon-button{background:#fff;color:#a47b2f;border-color:#dfe4eb}
 body.light .brand-info h2{color:#172337}
 body.light .nav-link{color:#627187}
 body.light .nav-link i{color:#7e8da1}
 body.light .nav-link:hover{color:#172337;background:var(--gold-soft)}
 body.light .nav-link.active{color:#8b6828;background:rgba(214,173,85,.15)}
 body.light .nav-link.active i{color:#a47b2f}
-
-body.light .stat-card,
-body.light .transactions-card,
-body.light .order-card{
-  background:#fff;
-  color:#172337;
-}
-
-body.light .stat-card h4,
-body.light .section-header h2,
-body.light .order-card h3{color:#172337}
-
-body.light .daily-card{
-  background:linear-gradient(145deg,#fff,#f4f6f8);
-  color:#172337;
-}
-
-body.light .daily-card small,
-body.light .daily-card p,
-body.light .daily-grid small{color:#718096}
-
+body.light .stat-card,body.light .transactions-card,body.light .order-card{background:#fff;color:#172337}
+body.light .stat-card h4,body.light .section-header h2,body.light .order-card h3{color:#172337}
+body.light .daily-card{background:linear-gradient(145deg,#fff,#f4f6f8);color:#172337}
+body.light .daily-card small,body.light .daily-card p,body.light .daily-grid small{color:#718096}
 body.light .announcement-card{background:linear-gradient(145deg,#fff,#f8f5ed)}
 body.light .announcement-card h3{color:#172337}
-
-body.light .mobile-nav{
-  background:rgba(255,255,255,.96);
-  border-color:#dfe4eb;
-}
-
+body.light .mobile-nav{background:rgba(255,255,255,.96);border-color:#dfe4eb}
 body.light .mobile-nav-item{color:#7d8a9d}
 body.light .mobile-nav-item.active{color:#a47b2f}
 body.light .service-back{background:#fff;color:#172337}
 body.light .qp-card{background:#fff;color:#172337}
-body.light .qp-card-top p,
-body.light .qp-meta small{color:#718096}
+body.light .qp-card-top p,body.light .qp-meta small{color:#718096}
 body.light .qp-price b{color:#a47b2f}
 body.light .qp-warn{background:#fff8e9;color:#705522;border-color:#ead8ad}
-
-body.light .qp-netpills button,
-body.light .qp-tabs button{
-  background:#fff;
-  color:#172337;
-  border-color:#dfe4eb;
-}
-
-body.light .qp-netpills button.active,
-body.light .qp-tabs button.active{
-  background:#eab308;
-  color:#172337;
-  border-color:#eab308;
-}
-
-/* RESPONSIVE */
-@media(max-width:1000px){
-  .main-content{padding:22px 24px 50px}
-  .bottom-grid{grid-template-columns:1fr}
-}
-
+body.light .qp-netpills button,body.light .qp-tabs button{background:#fff;color:#172337;border-color:#dfe4eb}
+body.light .qp-netpills button.active,body.light .qp-tabs button.active{background:#eab308;color:#172337;border-color:#eab308}
+@media(max-width:1000px){.main-content{padding:22px 24px 50px}.bottom-grid{grid-template-columns:1fr}}
 @media(max-width:760px){
-  .topbar{
-    height:64px;
-    padding:0 13px;
-    gap:8px;
-  }
-
-  .topbar-left{gap:9px}
-  .header-brand{gap:8px}
-
-  .header-logo{
-    width:37px;
-    height:37px;
-    border-radius:11px;
-    font-size:16px;
-  }
-
-  .header-brand-name{
-    font-size:11px;
-    letter-spacing:.3px;
-  }
-
+  .topbar{height:64px;padding:0 13px;gap:8px}
+  .topbar-left{gap:9px}.header-brand{gap:8px}
+  .header-logo{width:37px;height:37px;border-radius:11px;font-size:16px}
+  .header-brand-name{font-size:11px;letter-spacing:.3px}
   .topbar-actions{gap:6px}
-
-  .icon-button,.menu-toggle{
-    width:36px;
-    height:36px;
-    border-radius:10px;
-  }
-
-  .sidebar{
-    width:275px;
-    top:64px;
-    transform:translateX(-105%);
-    box-shadow:10px 0 35px rgba(0,0,0,.25);
-  }
-
+  .icon-button,.menu-toggle{width:36px;height:36px;border-radius:10px}
+  .sidebar{width:275px;top:64px;transform:translateX(-105%);box-shadow:10px 0 35px rgba(0,0,0,.25)}
   .sidebar.open{transform:translateX(0)}
   .sidebar-overlay{inset:64px 0 0}
   .sidebar-overlay.show{display:block}
-
-  .main-content{
-    margin-left:0;
-    margin-top:64px;
-    padding:17px 15px 100px;
-  }
-
+  .main-content{margin-left:0;margin-top:64px;padding:17px 15px 100px}
   .wallet-card{min-height:170px;padding:18px}
   .wallet-welcome{font-size:14px;margin-bottom:11px}
   .wallet-balance{font-size:27px}
-
   .order-grid{grid-template-columns:repeat(2,1fr);gap:9px}
   .order-card{min-height:100px;padding:13px 8px}
   .daily-grid{gap:8px}
@@ -975,53 +270,20 @@ body.light .qp-tabs button.active{
   .stat-card p{font-size:7px}
   .stat-icon{width:30px;height:30px;font-size:11px}
   .bottom-grid{display:block}
-
   .mobile-nav{
-    display:flex;
-    position:fixed;
-    left:9px;
-    right:9px;
-    bottom:9px;
-    height:65px;
-    padding:6px;
-    border:1px solid var(--line);
-    border-radius:15px;
-    background:rgba(11,20,36,.96);
-    backdrop-filter:blur(18px);
-    z-index:400;
+    display:flex;position:fixed;left:9px;right:9px;bottom:9px;height:65px;
+    padding:6px;border:1px solid var(--line);border-radius:15px;
+    background:rgba(11,20,36,.96);backdrop-filter:blur(18px);z-index:400;
     box-shadow:0 8px 25px rgba(0,0,0,.2);
   }
-
-  .mobile-nav-item{
-    flex:1;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:5px;
-    color:#8d9bad;
-    border:0;
-    background:none;
-    font-size:8px;
-    font-weight:700;
-  }
-
+  .mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#8d9bad;border:0;background:none;font-size:8px;font-weight:700}
   .mobile-nav-item i{font-size:15px}
   .mobile-nav-item.active{color:var(--gold2)}
-
-  .whatsapp-button{
-    right:16px;
-    bottom:84px;
-    width:45px;
-    height:45px;
-    font-size:21px;
-  }
-
+  .whatsapp-button{right:16px;bottom:84px;width:45px;height:45px;font-size:21px}
   .section-header{margin:23px 0 13px}
   .section-header h2{font-size:14px}
   .transactions-card{padding:13px}
 }
-
 @media(max-width:380px){
   .header-brand-name{font-size:10px}
   .topbar{padding:0 9px}
@@ -1042,25 +304,19 @@ body.light .qp-tabs button.active{
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
     <div class="brand-orb"><i class="fa-solid fa-shield-halved"></i></div>
-    <div class="brand-info">
-      <h2>AMG Multi-Digital</h2>
-      <p>SERVICES</p>
-    </div>
+    <div class="brand-info"><h2>AMG Multi-Digital</h2><p>SERVICES</p></div>
   </div>
-
   <nav class="sidebar-nav">
     <div class="nav-label">Main Menu</div>
     <button class="nav-link active" onclick="navigateTo('dashboard')"><i class="fa-solid fa-house"></i> Dashboard</button>
     <button class="nav-link" onclick="navigateTo('services')"><i class="fa-solid fa-layer-group"></i> All Services</button>
     <button class="nav-link" onclick="navigateTo('wallet')"><i class="fa-solid fa-wallet"></i> Wallet</button>
     <button class="nav-link" onclick="navigateTo('transactions')"><i class="fa-solid fa-clock-rotate-left"></i> Transactions</button>
-
     <div class="nav-label" style="margin-top:25px">Account</div>
     <button class="nav-link" onclick="navigateTo('profile')"><i class="fa-solid fa-user"></i> My Profile</button>
     <button class="nav-link" onclick="navigateTo('notifications')"><i class="fa-solid fa-bell"></i> Notifications</button>
     <button class="nav-link" onclick="navigateTo('support')"><i class="fa-solid fa-headset"></i> Support Center</button>
   </nav>
-
   <div class="sidebar-bottom">
     <button class="nav-link logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
   </div>
@@ -1071,84 +327,46 @@ body.light .qp-tabs button.active{
 <header class="topbar">
   <div class="topbar-left">
     <div class="header-brand" onclick="navigateTo('dashboard')" role="button" aria-label="Go to dashboard">
-      <div class="header-logo">
-        <i class="fa-solid fa-shield-halved"></i>
-      </div>
+      <div class="header-logo"><i class="fa-solid fa-shield-halved"></i></div>
       <div class="header-brand-name">AMG MULTI DIGITAL SERVICES</div>
     </div>
   </div>
-
   <div class="topbar-actions">
-    <button class="icon-button" id="themeBtn" onclick="toggleTheme()" title="Dark / Light" aria-label="Toggle theme">
-      <i id="themeIcon" class="fa-solid fa-moon"></i>
-    </button>
-
-    <button class="icon-button" onclick="showNotifications()" title="Notifications" aria-label="Notifications">
-      <i class="fa-regular fa-bell"></i>
-      <span class="notification-dot"></span>
-    </button>
-
-    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Open menu" title="Menu">
-      <i class="fa-solid fa-bars"></i>
-    </button>
+    <button class="icon-button" id="themeBtn" onclick="toggleTheme()" title="Dark / Light" aria-label="Toggle theme"><i id="themeIcon" class="fa-solid fa-moon"></i></button>
+    <button class="icon-button" onclick="showNotifications()" title="Notifications" aria-label="Notifications"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Open menu" title="Menu"><i class="fa-solid fa-bars"></i></button>
   </div>
 </header>
 
 <main class="main-content">
-
 <div id="mainDashboard">
-
   <section class="wallet-card">
-    <div class="wallet-welcome">
-      Welcome, <span id="welcomeName">there</span>!
-    </div>
-
+    <div class="wallet-welcome">Welcome, <span id="welcomeName">there</span>!</div>
     <div class="wallet-top">
       <span class="wallet-label"><i class="fa-solid fa-wallet"></i> &nbsp;Wallet Balance</span>
-      <button class="wallet-eye" onclick="toggleBalance()" aria-label="Show or hide balance">
-        <i id="balanceEye" class="fa-solid fa-eye"></i>
-      </button>
+      <button class="wallet-eye" onclick="toggleBalance()" aria-label="Show or hide balance"><i id="balanceEye" class="fa-solid fa-eye"></i></button>
     </div>
-
     <div class="wallet-balance" id="walletBalance">GH₵ 0.00</div>
     <div class="wallet-account" id="walletAccount">AMG Wallet</div>
-
     <div class="wallet-actions">
       <button class="wallet-btn primary" onclick="addMoney()"><i class="fa-solid fa-plus"></i> Add Money</button>
       <button class="wallet-btn" onclick="withdrawMoney()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button>
     </div>
   </section>
 
-  <div class="section-header">
-    <h2>Place New Order</h2>
-    <button class="view-all" onclick="navigateTo('services')">View All <i class="fa-solid fa-arrow-right"></i></button>
-  </div>
-
+  <div class="section-header"><h2>Place New Order</h2><button class="view-all" onclick="navigateTo('services')">View All <i class="fa-solid fa-arrow-right"></i></button></div>
   <section class="order-grid">
-    <div class="order-card" onclick="openService('data','YELLO')">
-      <div class="order-logo mtn">MTN</div><h3>MTN</h3><p>Data • Airtime</p>
-    </div>
-    <div class="order-card" onclick="openService('data','AT_PREMIUM')">
-      <div class="order-logo at">AT</div><h3>ATigo</h3><p>Data • Airtime</p>
-    </div>
-    <div class="order-card" onclick="openService('data','TELECEL')">
-      <div class="order-logo telecel">T</div><h3>Telecel</h3><p>Data • Airtime</p>
-    </div>
-    <div class="order-card" onclick="openService('checker','CHECKER')">
-      <div class="order-logo checker">🎓</div><h3>Checkers</h3><p>WASSCE / BECE</p>
-    </div>
+    <div class="order-card" onclick="openService('data','YELLO')"><div class="order-logo mtn">MTN</div><h3>MTN</h3><p>Data Bundles</p></div>
+    <div class="order-card" onclick="openService('data','AT_PREMIUM')"><div class="order-logo at">AT</div><h3>ATigo</h3><p>Data Bundles</p></div>
+    <div class="order-card" onclick="openService('data','TELECEL')"><div class="order-logo telecel">T</div><h3>Telecel</h3><p>Data Bundles</p></div>
+    <div class="order-card" onclick="openService('checker','CHECKER')"><div class="order-logo checker">🎓</div><h3>Checkers</h3><p>Available exam checkers</p></div>
   </section>
 
   <section class="daily-card">
     <div class="daily-top">
-      <div>
-        <small>Today's Activity</small>
-        <b id="dailySpent">GH₵ 0.00</b>
-        <p>Spent Today</p>
-      </div>
+      <div><small>Today's Activity</small><b id="dailySpent">GH₵ 0.00</b><p>Spent Today</p></div>
       <button class="deposit-btn" onclick="addMoney()">+ Deposit</button>
     </div>
-
     <div class="daily-grid">
       <div><small>Orders Today</small><b id="dailyOrders">0</b></div>
       <div><small>GB Bought Today</small><b id="dailyGB">0 GB</b></div>
@@ -1156,28 +374,15 @@ body.light .qp-tabs button.active{
     </div>
   </section>
 
-  <div class="section-header">
-    <h2>Recent Orders</h2>
-    <button class="view-all" onclick="navigateTo('transactions')">View All</button>
-  </div>
-
+  <div class="section-header"><h2>Recent Orders</h2><button class="view-all" onclick="navigateTo('transactions')">View All</button></div>
   <section class="transactions-card" id="transactionsList">
     <div class="empty-orders"><i class="fa-solid fa-receipt"></i>No orders yet. Your purchases will show here.</div>
   </section>
 
   <section class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
-      <h4 id="statTxns">0</h4><p>Transactions This Month</p>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon"><i class="fa-solid fa-check"></i></div>
-      <h4 id="statSuccess">—</h4><p>Successful Transactions</p>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon"><i class="fa-solid fa-coins"></i></div>
-      <h4 id="statSpent2">GH₵ 0.00</h4><p>Total Spent</p>
-    </div>
+    <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-arrow-trend-up"></i></div><h4 id="statTxns">0</h4><p>Transactions This Month</p></div>
+    <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-check"></i></div><h4 id="statSuccess">—</h4><p>Successful Transactions</p></div>
+    <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-coins"></i></div><h4 id="statSpent2">GH₵ 0.00</h4><p>Total Spent</p></div>
   </section>
 
   <div class="bottom-grid">
@@ -1191,55 +396,39 @@ body.light .qp-tabs button.active{
       </div>
     </section>
   </div>
-
 </div>
 
-<!-- SERVICE / BUNDLE VIEW -->
 <div id="serviceView">
-
   <button class="service-back" onclick="closeService()">← Back to Dashboard</button>
-
   <div id="qpHeader" class="qp-header yello">
     <h1 id="qpTitle">MTN Data Bundles</h1>
-    <p id="qpSub">Non-Expiry • Instant Delivery • Agent Price</p>
-    <div class="qp-pills">
-      <span id="qpPricePill">GH₵ 4.80</span>
-      <span>● In Stock</span>
-      <span>How to buy?</span>
-    </div>
+    <p id="qpSub">Prices loaded from AMG catalogue</p>
+    <div class="qp-pills"><span id="qpPricePill">Loading prices...</span><span>● Available products</span></div>
   </div>
-
-  <div class="qp-warn"><b>⚡ Instant Delivery.</b><br>Always check client balance before placing. SMS may not be received after delivery.</div>
-
+  <div class="qp-warn"><b>Important purchase information.</b><br>Check the recipient's number carefully. Do not repeat an order while its delivery status is pending. Prices are retrieved from the AMG catalogue.</div>
   <div class="qp-netpills" id="qpPills">
     <button data-net="YELLO" onclick="setNet('YELLO')">MTN</button>
     <button data-net="TELECEL" onclick="setNet('TELECEL')">Telecel</button>
     <button data-net="AT_PREMIUM" onclick="setNet('AT_PREMIUM')">ATigo</button>
     <button data-net="CHECKER" onclick="setNet('CHECKER')">Checkers</button>
   </div>
-
   <div class="qp-tabs" id="qpTabs">
     <button data-tab="data" class="active" onclick="setTab('data',this)">Data Bundles</button>
     <button data-tab="mashup" onclick="setTab('mashup',this)">MTN MashUp</button>
     <button data-tab="890" onclick="setTab('890',this)">890MB Pack</button>
     <button data-tab="airtime" onclick="setTab('airtime',this)">Airtime</button>
   </div>
-
   <div class="qp-form" id="buyForm">
-    <h3 id="buyTitle">Buy 1GB</h3>
-    <div style="font-size:12px;color:#666;margin-bottom:10px">
-      Wallet: <b id="walletBal2" style="color:#111">GH₵ 0.00</b>
-      • <span id="buyPrice">GH₵ 0.00</span> • Agent Price
-    </div>
+    <h3 id="buyTitle">Buy bundle</h3>
+    <div style="font-size:12px;color:#666;margin-bottom:10px">Wallet: <b id="walletBal2" style="color:#111">GH₵ 0.00</b> • <span id="buyPrice">GH₵ 0.00</span></div>
     <input id="phoneInput" placeholder="Recipient Number e.g. 0241234567" inputmode="numeric" autocomplete="tel">
     <button class="qp-buy" id="buyBtn" onclick="doBuy()">Pay & Deliver</button>
     <p id="buyMsg" style="font-size:12px;margin-top:10px;color:#666"></p>
+    <div id="checkerDetails"></div>
     <button id="topUpBtn" onclick="addMoney()" style="display:none;width:100%;padding:12px;margin-top:8px;border:0;border-radius:9px;background:#eab308;color:#172337;font-weight:800">+ Top Up Wallet First</button>
   </div>
-
   <div class="qp-list" id="bundleList"></div>
 </div>
-
 </main>
 </div>
 
@@ -1251,9 +440,7 @@ body.light .qp-tabs button.active{
   <button class="mobile-nav-item" onclick="navigateTo('profile')"><i class="fa-solid fa-user"></i>Profile</button>
 </nav>
 
-<a href="https://wa.me/233241895999" target="_blank" rel="noopener noreferrer" class="whatsapp-button" id="whatsappButton" aria-label="Contact AMG Support">
-  <i class="fa-brands fa-whatsapp"></i>
-</a>
+<a href="https://wa.me/233241895999" target="_blank" rel="noopener noreferrer" class="whatsapp-button" id="whatsappButton" aria-label="Contact AMG Support"><i class="fa-brands fa-whatsapp"></i></a>
 
 <script>
 const API_BASE='https://amg-app-1.onrender.com/api';
@@ -1263,98 +450,15 @@ let realBalance=0;
 let currentNet='YELLO';
 let currentTab='data';
 let selected=null;
-
-const AGENT={
-  YELLO:[
-    {gb:'1GB',price:'4.80'},{gb:'2GB',price:'9.50'},
-    {gb:'3GB',price:'13.80'},{gb:'4GB',price:'18.50'},
-    {gb:'5GB',price:'22.50'},{gb:'6GB',price:'26.50'},
-    {gb:'8GB',price:'35.50'},{gb:'10GB',price:'43.50'},
-    {gb:'15GB',price:'64.00'},{gb:'20GB',price:'85.00'},
-    {gb:'25GB',price:'102.00'},{gb:'30GB',price:'125.00'},
-    {gb:'40GB',price:'168.00'},{gb:'50GB',price:'210.00'}
-  ],
-  TELECEL:[
-    {gb:'10GB',price:'42.00'},{gb:'15GB',price:'62.00'},
-    {gb:'20GB',price:'82.00'},{gb:'25GB',price:'102.00'},
-    {gb:'30GB',price:'122.00'},{gb:'35GB',price:'142.00'},
-    {gb:'40GB',price:'162.00'},{gb:'45GB',price:'182.00'},
-    {gb:'50GB',price:'202.00'},{gb:'100GB',price:'400.00'}
-  ],
-  AT_PREMIUM:[
-    {gb:'1GB',price:'4.50'},{gb:'2GB',price:'9.30'},
-    {gb:'3GB',price:'14.50'},{gb:'4GB',price:'18.00'},
-    {gb:'5GB',price:'21.50'},{gb:'6GB',price:'25.50'},
-    {gb:'8GB',price:'33.50'},{gb:'10GB',price:'42.00'},
-    {gb:'12GB',price:'49.50'},{gb:'15GB',price:'62.00'},
-    {gb:'25GB',price:'101.00'},{gb:'30GB',price:'122.00'},
-    {gb:'40GB',price:'160.00'},{gb:'50GB',price:'200.00'}
-  ],
-  CHECKER:[
-    {gb:'WASSCE',price:'23.00'},
-    {gb:'BECE',price:'23.00'}
-  ]
-};
-
-const AIRTIME_AGENT={
-  YELLO:[
-    {gb:'GH₵ 5 Airtime',price:'5.00'},
-    {gb:'GH₵ 10 Airtime',price:'10.00'},
-    {gb:'GH₵ 20 Airtime',price:'20.00'},
-    {gb:'GH₵ 50 Airtime',price:'50.00'},
-    {gb:'GH₵ 100 Airtime',price:'100.00'}
-  ],
-  TELECEL:[
-    {gb:'GH₵ 5 Airtime',price:'5.00'},
-    {gb:'GH₵ 10 Airtime',price:'10.00'},
-    {gb:'GH₵ 20 Airtime',price:'20.00'},
-    {gb:'GH₵ 50 Airtime',price:'50.00'}
-  ],
-  AT_PREMIUM:[
-    {gb:'GH₵ 5 Airtime',price:'5.00'},
-    {gb:'GH₵ 10 Airtime',price:'10.00'},
-    {gb:'GH₵ 20 Airtime',price:'20.00'},
-    {gb:'GH₵ 50 Airtime',price:'50.00'}
-  ]
-};
-
-const MASHUP_AGENT=[
-  {gb:'MashUp ₵10',price:'15.00',desc:'0.5GB • 90 mins MTN • 22 mins Other • 45 SMS'},
-  {gb:'MashUp ₵20',price:'24.00',desc:'1.1GB • 180 mins MTN • 40 mins Other • 80 SMS'},
-  {gb:'MashUp ₵40',price:'44.00',desc:'1.8GB • 400 mins MTN • 80 mins Other • 150 SMS'},
-  {gb:'MashUp ₵50',price:'54.00',desc:'1.2GB • 500 mins MTN • 120 mins Other • 200 SMS'},
-  {gb:'MashUp ₵100',price:'105.00',desc:'7.9GB • 900 mins MTN • 200 mins Other • 300 SMS'}
-];
-
-const PACK890_AGENT=[
-  {gb:'890MB Pack',price:'5.50',desc:'MTN • 3 Days'}
-];
+let catalogue=[];
+let catalogueRequest=0;
+let purchaseInProgress=false;
 
 const META={
-  YELLO:{
-    cls:'yello',title:'MTN Data Bundles',
-    sub:'Non-Expiry • Instant Delivery • Agent Price',
-    label:'MTN Bundle • No Expiry',btn:'',
-    m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'No Expiry'
-  },
-  TELECEL:{
-    cls:'telecel',title:'Telecel Data Bundles',
-    sub:'Non-Expiry • Auto Delivery • Agent Price',
-    label:'Telecel Bundle • No Expiry',btn:'telecel',
-    m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'60 Days'
-  },
-  AT_PREMIUM:{
-    cls:'at',title:'AT iShare Bundles',
-    sub:'Non-Expiry • Instant Delivery • Agent Price',
-    label:'ATigo Bundle • No Expiry',btn:'',
-    m1:'EXPIRY',m1v:'No Expiry',m2:'DELIVERY',m2v:'Auto'
-  },
-  CHECKER:{
-    cls:'checker',title:'Exam Checkers',
-    sub:'WASSCE / BECE • Instant • Agent Price',
-    label:'Checker • Instant',btn:'checker',
-    m1:'TYPE',m1v:'WASSCE / BECE',m2:'DELIVERY',m2v:'Instant'
-  }
+  YELLO:{cls:'yello',title:'MTN Data Bundles',sub:'Non-Expiry • Prices from AMG catalogue',label:'MTN Bundle',btn:'',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'No Expiry'},
+  TELECEL:{cls:'telecel',title:'Telecel Data Bundles',sub:'Prices from AMG catalogue',label:'Telecel Bundle',btn:'telecel',m1:'ROLLOVER',m1v:'Yes',m2:'DURATION',m2v:'60 Days'},
+  AT_PREMIUM:{cls:'at',title:'AT iShare Bundles',sub:'Prices from AMG catalogue',label:'ATigo Bundle',btn:'',m1:'EXPIRY',m1v:'No Expiry',m2:'DELIVERY',m2v:'Auto'},
+  CHECKER:{cls:'checker',title:'Exam Checkers',sub:'Available examination checker products',label:'Exam Checker',btn:'checker',m1:'TYPE',m1v:'WAEC',m2:'DELIVERY',m2v:'Secure'}
 };
 
 function authHeaders(){
@@ -1397,40 +501,13 @@ function isDemoUser(u){
   return String(u.email||'').toLowerCase().trim()==='demo@amg.com'||u.id==='demo-user';
 }
 
-/* PERSONALISE THE WALLET GREETING AND SHORTEN AMG ID */
 function renderUser(user){
-  if(!user || isDemoUser(user)) return;
-
-  const fullName = String(
-    user.fullName ||
-    user.full_name ||
-    user.name ||
-    user.firstName ||
-    user.first_name ||
-    user.username ||
-    ''
-  ).trim();
-
-  if(fullName){
-    const firstName = fullName.split(/\s+/)[0];
-    document.getElementById('welcomeName').textContent = firstName;
-  }
-
-  const walletId = String(
-    user.amgId ||
-    user.amg_id ||
-    user.id ||
-    ''
-  ).trim();
-
-  const shortWalletId = walletId.length > 8
-    ? walletId.substring(0, 8) + '...'
-    : walletId;
-
-  document.getElementById('walletAccount').textContent =
-    shortWalletId
-      ? `AMG Wallet • ${shortWalletId}`
-      : 'AMG Wallet';
+  if(!user||isDemoUser(user))return;
+  const fullName=String(user.fullName||user.full_name||user.name||user.firstName||user.first_name||user.username||'').trim();
+  if(fullName)document.getElementById('welcomeName').textContent=fullName.split(/\s+/)[0];
+  const walletId=String(user.amgId||user.amg_id||user.id||'').trim();
+  const shortWalletId=walletId.length>8?walletId.substring(0,8)+'...':walletId;
+  document.getElementById('walletAccount').textContent=shortWalletId?'AMG Wallet • '+shortWalletId:'AMG Wallet';
 }
 
 async function loadUser(){
@@ -1438,108 +515,55 @@ async function loadUser(){
     const cached=JSON.parse(localStorage.getItem('amg_user')||'null');
     if(cached&&!isDemoUser(cached))renderUser(cached);
   }catch(e){}
-
   try{
-    const res=await fetch(`${API_BASE}/auth/me`,{
-      headers:authHeaders()
-    });
-
+    const res=await fetch(`${API_BASE}/auth/me`,{headers:authHeaders(),cache:'no-store'});
     if(handleUnauthorized(res))return;
     if(!res.ok)return;
-
     const data=await res.json();
     const user=data.user||data;
-
     if(user&&!isDemoUser(user)){
       localStorage.setItem('amg_user',JSON.stringify(user));
       renderUser(user);
     }
-  }catch(e){
-    console.error('Could not load user profile:',e);
-  }
+  }catch(e){console.error('Could not load user profile:',e);}
 }
 
-/*
-  WALLET BALANCE CORRECTION
-
-  This now uses the same endpoint as wallet.html:
-  GET /api/wallet/balance
-
-  The API response is expected to contain:
-  { balance: number }
-
-  Both the main wallet card and the purchase form
-  are updated from this same balance.
-*/
 async function refreshWalletBalance(){
   const token=localStorage.getItem('amg_token');
-
   if(!token){
     location.replace('login.html');
     throw new Error('Your session has expired. Please log in again.');
   }
 
   const res=await fetch(`${API_BASE}/wallet/balance`,{
-    method:'GET',
-    headers:{
-      'Authorization':'Bearer '+token
-    },
-    cache:'no-store'
+    method:'GET',headers:authHeaders(),cache:'no-store'
   });
 
-  if(handleUnauthorized(res)){
-    throw new Error('Your session has expired. Please log in again.');
-  }
+  if(handleUnauthorized(res))throw new Error('Your session has expired. Please log in again.');
 
   const data=await res.json().catch(()=>({}));
-
-  if(!res.ok){
-    throw new Error(data.message||data.error||'Could not retrieve wallet balance.');
-  }
-
-  if(data.balance===undefined||data.balance===null){
-    throw new Error('The wallet server did not return a balance.');
-  }
+  if(!res.ok)throw new Error(data.message||data.error||'Could not retrieve wallet balance.');
+  if(data.balance===undefined||data.balance===null)throw new Error('The wallet server did not return a balance.');
 
   const balance=Number(data.balance);
-
-  if(!Number.isFinite(balance)){
-    throw new Error('The wallet server returned an invalid balance.');
-  }
+  if(!Number.isFinite(balance))throw new Error('The wallet server returned an invalid balance.');
 
   realBalance=balance;
 
-  // Update the dashboard wallet card.
-  if(balanceVisible){
-    document.getElementById('walletBalance').textContent=
-      `GH₵ ${money(realBalance)}`;
-  }
-
-  // Update the purchase form wallet display.
+  if(balanceVisible)document.getElementById('walletBalance').textContent=`GH₵ ${money(realBalance)}`;
   const purchaseBalance=document.getElementById('walletBal2');
+  if(purchaseBalance)purchaseBalance.textContent=`GH₵ ${money(realBalance)}`;
 
-  if(purchaseBalance){
-    purchaseBalance.textContent=`GH₵ ${money(realBalance)}`;
-  }
-
-  // Keep total-spent figures if the API provides them.
   if(data.totalSpent!==undefined){
-    document.getElementById('statSpent').textContent=
-      `GH₵ ${money(data.totalSpent)}`;
-
-    document.getElementById('statSpent2').textContent=
-      `GH₵ ${money(data.totalSpent)}`;
+    document.getElementById('statSpent').textContent=`GH₵ ${money(data.totalSpent)}`;
+    document.getElementById('statSpent2').textContent=`GH₵ ${money(data.totalSpent)}`;
   }
-
   return realBalance;
 }
 
 async function loadWallet(){
-  try{
-    await refreshWalletBalance();
-  }catch(e){
-    console.error('Could not load wallet:',e);
-  }
+  try{await refreshWalletBalance();}
+  catch(e){console.error('Could not load wallet:',e);}
 }
 
 function transactionDate(t){
@@ -1550,67 +574,49 @@ function transactionDate(t){
 
 function logoFor(t){
   const s=String(t.service||t.title||'').toLowerCase();
-
-  if(s.includes('mtn')||s.includes('yello')){
-    return '<div class="o-logo" style="background:#ffcc00;color:#000">MTN</div>';
-  }
-
-  if(s.includes('telecel')){
-    return '<div class="o-logo" style="background:#e60000">T</div>';
-  }
-
-  if(s.includes('at')||s.includes('airteltigo')){
-    return '<div class="o-logo" style="background:linear-gradient(135deg,#e60000,#0057b8)">AT</div>';
-  }
-
+  if(s.includes('mtn')||s.includes('yello'))return '<div class="o-logo" style="background:#ffcc00;color:#000">MTN</div>';
+  if(s.includes('telecel'))return '<div class="o-logo" style="background:#e60000">T</div>';
+  if(s.includes('at')||s.includes('airteltigo'))return '<div class="o-logo" style="background:linear-gradient(135deg,#e60000,#0057b8)">AT</div>';
   return '<div class="o-logo" style="background:linear-gradient(135deg,#b18a3c,#e4c574);color:#172337">🎓</div>';
+}
+
+function isSuccessful(status){
+  return ['success','successful','completed','complete','delivered'].includes(String(status||'').toLowerCase());
 }
 
 async function loadTransactions(){
   try{
-    const res=await fetch(`${API_BASE}/transactions/me`,{
-      headers:authHeaders()
-    });
-
+    const res=await fetch(`${API_BASE}/transactions/me`,{headers:authHeaders(),cache:'no-store'});
     if(handleUnauthorized(res))return;
     if(!res.ok)throw new Error('Transactions request failed');
 
     const data=await res.json();
-
-    const list=Array.isArray(data.transactions)?
-      data.transactions:
-      (Array.isArray(data)?data:[]);
-
+    const list=Array.isArray(data.transactions)?data.transactions:(Array.isArray(data)?data:[]);
     const container=document.getElementById('transactionsList');
     const today=new Date();
     const month=today.getMonth();
     const year=today.getFullYear();
 
-    let todayCount=0;
-    let todaySpent=0;
-    let todayGB=0;
-    let monthCount=0;
-    let successful=0;
+    let todayCount=0,todaySpent=0,todayGB=0,monthCount=0,successful=0,totalSpent=0;
 
     list.forEach(t=>{
       const d=transactionDate(t);
-      const status=String(t.status||'successful').toLowerCase();
+      const status=String(t.status||'').toLowerCase();
       const amount=Math.abs(Number(t.amount)||0);
+      const success=isSuccessful(status);
 
-      if(d&&d.getFullYear()===year&&d.getMonth()===month){
-        monthCount++;
-      }
-
-      if(['success','successful','completed','complete'].includes(status)){
+      if(d&&d.getFullYear()===year&&d.getMonth()===month)monthCount++;
+      if(success){
         successful++;
+        totalSpent+=amount;
       }
-
       if(d&&d.toDateString()===today.toDateString()){
         todayCount++;
-        todaySpent+=amount;
-
-        const match=String(t.title||t.bundle||'').match(/([\d.]+)\s*GB/i);
-        if(match)todayGB+=Number(match[1])||0;
+        if(success){
+          todaySpent+=amount;
+          const match=String(t.title||t.bundle||'').match(/([\d.]+)\s*GB/i);
+          if(match)todayGB+=Number(match[1])||0;
+        }
       }
     });
 
@@ -1619,6 +625,8 @@ async function loadTransactions(){
     document.getElementById('dailyGB').textContent=`${Number(todayGB.toFixed(2))} GB`;
     document.getElementById('statTxns').textContent=monthCount;
     document.getElementById('statSuccess').textContent=successful;
+    document.getElementById('statSpent').textContent=`GH₵ ${money(totalSpent)}`;
+    document.getElementById('statSpent2').textContent=`GH₵ ${money(totalSpent)}`;
 
     if(!list.length){
       container.innerHTML='<div class="empty-orders"><i class="fa-solid fa-receipt"></i>No orders yet. Your purchases will show here.</div>';
@@ -1627,35 +635,22 @@ async function loadTransactions(){
 
     container.innerHTML=list.slice(0,5).map(t=>{
       const d=transactionDate(t);
-
-      const dateText=d?d.toLocaleString('en-GB',{
-        day:'numeric',
-        month:'short',
-        hour:'numeric',
-        minute:'2-digit'
-      }):'Date unavailable';
-
+      const dateText=d?d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Date unavailable';
       const title=escapeHTML(t.title||t.service||'Transaction');
       const phone=escapeHTML(t.phone||'');
-      const status=escapeHTML(t.status||'Successful');
+      const status=String(t.status||'Pending');
       const amount=money(Math.abs(Number(t.amount)||0));
+      const success=isSuccessful(status);
+      const statusLabel=success?'Successful':status.toLowerCase()==='refunded'?'Refunded':status.toLowerCase()==='pending'?'Pending':'Failed';
+      const statusColor=success?'var(--green)':statusLabel==='Refunded'?'#60a5fa':'#eab308';
 
       return `<div class="order-row">
         ${logoFor(t)}
-        <div class="o-info">
-          <h4>${title}</h4>
-          <p>${phone}${phone?' • ':''}${dateText}</p>
-        </div>
-        <div class="o-amt">
-          <b>GH₵ ${amount}</b>
-          <span>${status}</span>
-        </div>
+        <div class="o-info"><h4>${title}</h4><p>${phone}${phone?' • ':''}${dateText}</p></div>
+        <div class="o-amt"><b>GH₵ ${amount}</b><span style="color:${statusColor}">${escapeHTML(statusLabel)}</span></div>
       </div>`;
     }).join('');
-
-  }catch(e){
-    console.error('Could not load transactions:',e);
-  }
+  }catch(e){console.error('Could not load transactions:',e);}
 }
 
 document.addEventListener('DOMContentLoaded',async()=>{
@@ -1666,11 +661,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
   initDraggableWhatsApp();
 });
 
-/* WALLET BALANCE VISIBILITY */
 function toggleBalance(){
   const balance=document.getElementById('walletBalance');
   const icon=document.getElementById('balanceEye');
-
   if(balanceVisible){
     balance.textContent='GH₵ ••••••';
     icon.className='fa-solid fa-eye-slash';
@@ -1682,203 +675,310 @@ function toggleBalance(){
   }
 }
 
-/* THEME */
 function applyTheme(){
   const t=localStorage.getItem('amg_theme')||'dark';
-
   document.body.classList.toggle('light',t==='light');
-
   const icon=document.getElementById('themeIcon');
-
-  if(icon){
-    icon.className=t==='light'?
-      'fa-solid fa-sun':
-      'fa-solid fa-moon';
-  }
+  if(icon)icon.className=t==='light'?'fa-solid fa-sun':'fa-solid fa-moon';
 }
 
 function toggleTheme(){
   const isLight=document.body.classList.contains('light');
-
   localStorage.setItem('amg_theme',isLight?'dark':'light');
   applyTheme();
 }
 
-/* WALLET ACTIONS */
-function addMoney(){
-  location.href='wallet.html';
+function addMoney(){location.href='wallet.html';}
+function withdrawMoney(){location.href='wallet.html';}
+
+/* LIVE DATABASE PRODUCT CATALOGUE */
+function normalizeProduct(product){
+  const capacity=Number(product.capacity);
+  const checkerType=String(product.checkerType||product.checker_type||'').toUpperCase();
+  const name=String(product.name||product.bundleName||product.bundle_name||product.id||'Product');
+  const price=Number(product.price);
+
+  return {
+    id:product.id,
+    name,
+    bundleName:product.bundleName||product.bundle_name||name,
+    capacity:Number.isFinite(capacity)&&capacity>0?capacity:null,
+    checkerType,
+    price
+  };
 }
 
-function withdrawMoney(){
-  location.href='wallet.html';
+async function fetchCatalogue(){
+  const requestId=++catalogueRequest;
+  const service=currentNet==='CHECKER'?'checker':'data';
+  const url=new URL(`${API_BASE}/transactions/prices`);
+  url.searchParams.set('service',service);
+  if(service==='data')url.searchParams.set('network',currentNet);
+
+  const list=document.getElementById('bundleList');
+  list.innerHTML='<div class="qp-card">Loading current prices from AMG...</div>';
+  document.getElementById('qpPricePill').textContent='Loading prices...';
+
+  try{
+    const res=await fetch(url.toString(),{headers:authHeaders(),cache:'no-store'});
+    if(handleUnauthorized(res))return;
+
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok||data.success===false){
+      throw new Error(data.message||data.error||'Could not load product prices.');
+    }
+
+    if(requestId!==catalogueRequest)return;
+
+    const products=Array.isArray(data.products)?data.products:[];
+    catalogue=products.map(normalizeProduct).filter(p=>
+      Number.isFinite(p.price)&&p.price>0&&
+      (service==='checker'?Boolean(p.checkerType):Boolean(p.capacity))
+    );
+
+    if(!catalogue.length){
+      list.innerHTML='<div class="qp-card">There are currently no available products for this selection. Please check again later.</div>';
+      document.getElementById('qpPricePill').textContent='Currently unavailable';
+      return;
+    }
+
+    document.getElementById('qpPricePill').textContent=`From GH₵ ${money(catalogue[0].price)}`;
+    renderCatalogueProducts();
+  }catch(e){
+    if(requestId!==catalogueRequest)return;
+    catalogue=[];
+    list.innerHTML=`<div class="qp-card">Unable to load prices: ${escapeHTML(e.message)}<br><br>Please try selecting this network again.</div>`;
+    document.getElementById('qpPricePill').textContent='Prices unavailable';
+    console.error('Catalogue error:',e);
+  }
 }
 
-/* BUNDLE SELECTION */
-function setNet(net){
-  currentNet=net;
-  currentTab='data';
+function renderCatalogueProducts(){
+  const m=META[currentNet]||META.YELLO;
+  const list=document.getElementById('bundleList');
 
-  document.querySelectorAll('#qpTabs button').forEach(b=>{
-    b.classList.toggle('active',b.dataset.tab==='data');
+  if(!catalogue.length){
+    list.innerHTML='<div class="qp-card">No available products were returned.</div>';
+    return;
+  }
+
+  list.innerHTML=catalogue.map((p,i)=>{
+    const label=currentNet==='CHECKER'?(p.checkerType==='WAEC'?'WASSCE Checker':p.checkerType+' Checker'):`${p.capacity}GB`;
+    const detail=currentNet==='CHECKER'?'Examination checker product':m.label+' • Catalogue price';
+
+    return `<div class="qp-card">
+      <div class="qp-card-top">
+        <div><h2>${escapeHTML(label)}</h2><p>${escapeHTML(detail)}</p></div>
+        <div class="qp-price"><b>GH₵ ${money(p.price)}</b></div>
+      </div>
+      <div class="qp-meta">
+        <div><small>PRICE</small><b>GH₵ ${money(p.price)}</b></div>
+        <div><small>${m.m1}</small><b>${escapeHTML(currentNet==='CHECKER'?p.checkerType:m.m1v)}</b></div>
+        <div><small>${m.m2}</small><b>${escapeHTML(currentNet==='CHECKER'?'Secure':m.m2v)}</b></div>
+      </div>
+      <button class="qp-choose ${m.btn}" onclick="chooseBundleByIndex(${i})">Choose</button>
+    </div>`;
+  }).join('');
+}
+
+function updateNetworkControls(){
+  document.querySelectorAll('#qpPills button').forEach(b=>{
+    const isChecker=b.dataset.net==='CHECKER';
+    b.style.display=(currentNet==='CHECKER'?!isChecker:isChecker)?'none':'';
+    b.classList.toggle('active',b.dataset.net===currentNet);
   });
 
+  const tabs=document.getElementById('qpTabs');
+  tabs.style.display=currentNet==='CHECKER'?'none':'flex';
+
+  document.querySelectorAll('#qpTabs button').forEach(b=>{
+    const supported=b.dataset.tab==='data';
+    b.style.display=supported?'':'none';
+    b.classList.toggle('active',supported);
+  });
+}
+
+function setNet(net){
+  if(!['YELLO','TELECEL','AT_PREMIUM','CHECKER'].includes(net))return;
+  currentNet=net;
+  currentTab='data';
+  selected=null;
+  document.getElementById('buyForm').classList.remove('show');
+  updateNetworkControls();
   renderBundles();
 }
 
 function setTab(tab,el){
-  currentTab=tab;
-
-  document.querySelectorAll('#qpTabs button').forEach(b=>{
-    b.classList.remove('active');
-  });
-
-  if(el)el.classList.add('active');
-
+  if(tab!=='data')return;
+  currentTab='data';
+  document.querySelectorAll('#qpTabs button').forEach(b=>b.classList.toggle('active',b===el));
   renderBundles();
 }
 
 function renderBundles(){
   const m=META[currentNet]||META.YELLO;
-
   document.getElementById('qpHeader').className='qp-header '+m.cls;
   document.getElementById('qpTitle').textContent=m.title;
   document.getElementById('qpSub').textContent=m.sub;
-
-  document.querySelectorAll('#qpPills button').forEach(b=>{
-    b.classList.toggle('active',b.dataset.net===currentNet);
-  });
-
-  let items=[];
-
-  if(currentNet==='CHECKER'){
-    items=AGENT.CHECKER;
-  }else if(currentTab==='mashup'){
-    items=currentNet==='YELLO'?MASHUP_AGENT:[];
-  }else if(currentTab==='890'){
-    items=currentNet==='YELLO'?PACK890_AGENT:[];
-  }else if(currentTab==='airtime'){
-    items=AIRTIME_AGENT[currentNet]||[];
-  }else{
-    items=AGENT[currentNet]||[];
-  }
-
-  document.getElementById('qpPricePill').textContent=
-    items.length?'GH₵ '+items[0].price:'Currently unavailable';
-
-  const list=document.getElementById('bundleList');
-
-  if(!items.length){
-    list.innerHTML='<div class="qp-card">These bundles are not available for this network.</div>';
-  }else{
-    list.innerHTML=items.map((b,i)=>`
-      <div class="qp-card">
-        <div class="qp-card-top">
-          <div>
-            <h2>${escapeHTML(b.gb)}</h2>
-            <p>${escapeHTML(b.desc||m.label)}</p>
-          </div>
-          <div class="qp-price">
-            <b>GH₵ ${money(b.price)}</b>
-          </div>
-        </div>
-
-        <div class="qp-meta">
-          <div><small>PRICE</small><b>GH₵ ${money(b.price)}</b></div>
-          <div><small>${m.m1}</small><b>${m.m1v}</b></div>
-          <div><small>${m.m2}</small><b>${m.m2v}</b></div>
-        </div>
-
-        <button class="qp-choose ${m.btn}" onclick="chooseBundleByIndex(${i})">Choose</button>
-      </div>
-    `).join('');
-  }
-
   document.getElementById('buyForm').classList.remove('show');
+  document.getElementById('checkerDetails').replaceChildren();
   selected=null;
-}
-
-function currentItems(){
-  if(currentNet==='CHECKER')return AGENT.CHECKER;
-  if(currentTab==='mashup')return currentNet==='YELLO'?MASHUP_AGENT:[];
-  if(currentTab==='890')return currentNet==='YELLO'?PACK890_AGENT:[];
-  if(currentTab==='airtime')return AIRTIME_AGENT[currentNet]||[];
-  return AGENT[currentNet]||[];
+  updateNetworkControls();
+  fetchCatalogue();
 }
 
 function chooseBundleByIndex(i){
-  const item=currentItems()[i];
+  const item=catalogue[i];
   if(!item)return;
 
   selected={
-    gb:item.gb,
+    id:item.id,
+    name:item.name,
+    bundleName:item.bundleName,
+    capacity:item.capacity,
+    checkerType:item.checkerType,
     price:item.price
   };
-
   showBuyForm();
 }
 
 function openService(service,network){
-  currentNet=network||'YELLO';
+  currentNet=service==='checker'?'CHECKER':(network||'YELLO');
   currentTab='data';
-
-  document.querySelectorAll('#qpTabs button').forEach(b=>{
-    b.classList.toggle('active',b.dataset.tab==='data');
-  });
 
   document.getElementById('mainDashboard').style.display='none';
   document.getElementById('serviceView').style.display='block';
 
   closeSidebar();
   renderBundles();
-
-  // Refresh the balance when entering the purchase screen.
   loadWallet();
-
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function closeService(){
   document.getElementById('serviceView').style.display='none';
   document.getElementById('mainDashboard').style.display='block';
-
   window.scrollTo({top:0,behavior:'smooth'});
-
   loadWallet();
   loadTransactions();
 }
 
 function showBuyForm(){
+  if(!selected)return;
+
+  const label=currentNet==='CHECKER'
+    ?(selected.checkerType==='WAEC'?'WASSCE Checker':selected.checkerType+' Checker')
+    :`${selected.capacity}GB`;
+
   document.getElementById('buyForm').classList.add('show');
-
-  document.getElementById('buyTitle').textContent=
-    `Buy ${selected.gb} - GH₵ ${money(selected.price)}`;
-
-  document.getElementById('buyPrice').textContent=
-    `GH₵ ${money(selected.price)}`;
-
-  document.getElementById('walletBal2').textContent=
-    `GH₵ ${money(realBalance)}`;
-
+  document.getElementById('buyTitle').textContent=`Buy ${label} - GH₵ ${money(selected.price)}`;
+  document.getElementById('buyPrice').textContent=`GH₵ ${money(selected.price)}`;
+  document.getElementById('walletBal2').textContent=`GH₵ ${money(realBalance)}`;
   document.getElementById('buyMsg').textContent='';
+  document.getElementById('checkerDetails').replaceChildren();
   document.getElementById('topUpBtn').style.display='none';
-  document.getElementById('buyBtn').disabled=false;
-  document.getElementById('buyBtn').textContent='Pay & Deliver';
 
-  document.getElementById('buyForm').scrollIntoView({
-    behavior:'smooth',
-    block:'center'
+  const btn=document.getElementById('buyBtn');
+  btn.disabled=false;
+  btn.textContent='Pay & Deliver';
+  document.getElementById('phoneInput').value='';
+
+  document.getElementById('buyForm').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+/* SECURE CHECKER DETAILS: PIN IS FETCHED ONLY FROM THE OWNER-ONLY DETAILS ENDPOINT */
+async function showCheckerDetails(reference){
+  const box=document.getElementById('checkerDetails');
+  box.replaceChildren();
+
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent='View checker PIN';
+  box.appendChild(button);
+
+  button.addEventListener('click',async()=>{
+    button.disabled=true;
+    button.textContent='Retrieving checker details...';
+
+    try{
+      const res=await fetch(`${API_BASE}/transactions/${encodeURIComponent(reference)}/details`,{
+        method:'GET',headers:authHeaders(),cache:'no-store'
+      });
+
+      if(handleUnauthorized(res))return;
+
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||data.success===false){
+        throw new Error(data.message||'Checker details are not available yet.');
+      }
+
+      const details=data.transaction||data.details||data;
+      const serial=details.serialNumber||details.serial_number||details.serial||'';
+      const pin=details.pin||details.pinCode||details.pin_code||'';
+
+      if(!serial&&!pin)throw new Error('The checker details have not been released yet. Please try again later.');
+
+      box.replaceChildren();
+
+      const heading=document.createElement('p');
+      heading.textContent='Your checker details';
+      heading.style.fontWeight='800';
+      heading.style.marginBottom='8px';
+      box.appendChild(heading);
+
+      if(serial){
+        const serialLine=document.createElement('p');
+        serialLine.textContent='Serial Number: '+serial;
+        serialLine.style.marginBottom='6px';
+        box.appendChild(serialLine);
+      }
+
+      if(pin){
+        const pinLine=document.createElement('p');
+        pinLine.textContent='PIN: '+pin;
+        pinLine.style.fontWeight='800';
+        pinLine.style.marginBottom='8px';
+        box.appendChild(pinLine);
+      }
+
+      const copyButton=document.createElement('button');
+      copyButton.type='button';
+      copyButton.textContent='Copy checker details';
+      copyButton.style.marginTop='8px';
+      copyButton.addEventListener('click',async()=>{
+        const text='Serial Number: '+serial+'\nPIN: '+pin;
+        try{
+          await navigator.clipboard.writeText(text);
+          copyButton.textContent='Copied';
+        }catch(e){
+          copyButton.textContent='Copy unavailable';
+        }
+      });
+      box.appendChild(copyButton);
+
+    }catch(e){
+      button.disabled=false;
+      button.textContent='Try again to view checker PIN';
+      const error=document.createElement('p');
+      error.textContent=e.message;
+      error.style.marginTop='8px';
+      error.style.color='#b91c1c';
+      box.appendChild(error);
+    }
   });
 }
 
-/* PURCHASE USING AMG WALLET */
+/* WALLET PURCHASE */
 async function doBuy(){
   const msg=document.getElementById('buyMsg');
   const btn=document.getElementById('buyBtn');
   const phone=document.getElementById('phoneInput').value.trim();
   const topUpBtn=document.getElementById('topUpBtn');
 
+  if(purchaseInProgress)return;
+
   if(!selected){
-    msg.textContent='Choose a bundle first';
+    msg.textContent='Choose a product first.';
     return;
   }
 
@@ -1887,109 +987,115 @@ async function doBuy(){
     return;
   }
 
-  // Prevent duplicate clicks while checking or processing.
-  if(btn.disabled)return;
-
+  purchaseInProgress=true;
   btn.disabled=true;
   btn.textContent='Checking wallet...';
   msg.textContent='Checking your latest wallet balance...';
   topUpBtn.style.display='none';
 
   try{
-    /*
-      IMPORTANT:
-      Fetch the live wallet balance immediately before
-      checking affordability. Do not use an old balance.
-    */
+    /* Always check the current server balance immediately before purchase. */
     await refreshWalletBalance();
 
     const purchaseAmount=Number(selected.price);
-
     if(!Number.isFinite(purchaseAmount)||purchaseAmount<=0){
-      throw new Error('Invalid purchase amount.');
+      throw new Error('Invalid product price.');
     }
 
     if(realBalance<purchaseAmount){
-      msg.textContent=
-        'Insufficient balance. Wallet: GH₵ '+
-        money(realBalance)+
-        ' — Need GH₵ '+
-        money(purchaseAmount)+
-        '. Please top up first.';
-
+      msg.textContent='Insufficient balance. Wallet: GH₵ '+money(realBalance)+' — Required: GH₵ '+money(purchaseAmount)+'. Please top up first.';
       topUpBtn.style.display='block';
-      btn.disabled=false;
-      btn.textContent='Pay & Deliver';
       return;
     }
 
     btn.textContent='Processing...';
     msg.textContent='Balance confirmed. Sending your order...';
 
+    const isChecker=currentNet==='CHECKER';
+    const payload={
+      service:isChecker?'checker':'data',
+      network:isChecker?'CHECKER':currentNet,
+      phone,
+      bundle:isChecker?selected.checkerType:String(selected.capacity)
+    };
+
     const r=await fetch(`${API_BASE}/transactions/buy`,{
       method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        ...authHeaders()
-      },
-      body:JSON.stringify({
-        service:currentNet,
-        tab:currentTab,
-        title:selected.gb+' '+META[currentNet].title,
-        phone,
-        amount:purchaseAmount,
-        network:currentNet,
-        bundle:selected.gb
-      })
+      headers:{'Content-Type':'application/json',...authHeaders()},
+      body:JSON.stringify(payload)
     });
 
-    const responseText=await r.text();
-
-    let d={};
-    try{
-      d=JSON.parse(responseText);
-    }catch(e){}
+    const d=await r.json().catch(()=>({}));
 
     if(handleUnauthorized(r)){
       throw new Error('Your session has expired. Please log in again.');
     }
 
     if(!r.ok){
-      throw new Error(
-        d.message||
-        d.error||
-        ('Failed - '+r.status+' '+responseText.slice(0,100))
-      );
+      throw new Error(d.message||d.error||'Purchase request failed. Please check your transaction history.');
     }
 
-    msg.textContent='✅ Order placed successfully!';
-    btn.textContent='Done';
+    const deliveryStatus=String(d.deliveryStatus||'').toLowerCase();
+    const status=String(d.status||'').toLowerCase();
+    const reference=d.reference||d.transaction?.reference||d.order?.reference||'';
 
-    /*
-      Refresh the balance and transactions after a successful
-      purchase. A refresh error must not turn a successful order
-      into a reported failed order.
-    */
-    try{
-      await refreshWalletBalance();
-    }catch(balanceError){
-      console.error('Order succeeded but wallet refresh failed:',balanceError);
+    /* A purchase is successful only when the backend confirms delivery. */
+    if(deliveryStatus==='delivered'||status==='success'||status==='successful'){
+      msg.textContent='Your order has been confirmed as delivered.';
+      btn.textContent='Delivered';
+
+      try{await refreshWalletBalance();}catch(e){console.error('Wallet refresh after purchase:',e);}
+      try{await loadTransactions();}catch(e){console.error('Transaction refresh:',e);}
+
+      if(isChecker){
+        if(reference){
+          showCheckerDetails(reference);
+          msg.textContent='Checker purchase successful. Use the button below to retrieve your PIN securely.';
+        }else{
+          msg.textContent='Checker purchase successful, but the transaction reference was not returned. Please check your transaction history.';
+        }
+        return;
+      }
+
+      setTimeout(()=>closeService(),1500);
+      return;
     }
 
-    try{
-      await loadTransactions();
-    }catch(transactionError){
-      console.error('Could not refresh transactions:',transactionError);
+    /* Uncertain delivery: never automatically retry or claim success. */
+    if(deliveryStatus==='unknown'||status==='pending'||deliveryStatus==='pending'){
+      msg.textContent=(d.message||'Your order is pending confirmation.')+' Do not place the same order again while it is being checked.';
+      btn.textContent='Order Pending';
+      try{await refreshWalletBalance();}catch(e){console.error(e);}
+      try{await loadTransactions();}catch(e){console.error(e);}
+      return;
     }
 
-    setTimeout(()=>{
-      closeService();
-    },1200);
+    /* Definite failure: backend has already refunded the wallet. */
+    if(deliveryStatus==='failed'||status==='refunded'||d.refunded===true){
+      msg.textContent=(d.message||'The order failed. Your wallet has been refunded.')+' Please check your updated wallet balance.';
+      btn.textContent='Refunded';
+      try{await refreshWalletBalance();}catch(e){console.error(e);}
+      try{await loadTransactions();}catch(e){console.error(e);}
+      return;
+    }
+
+    throw new Error(d.message||'The order status could not be confirmed. Check your transaction history before trying again.');
 
   }catch(e){
-    msg.textContent='❌ '+e.message;
+    msg.textContent='Unable to complete purchase: '+e.message;
     btn.disabled=false;
     btn.textContent='Pay & Deliver';
+  }finally{
+    purchaseInProgress=false;
+
+    /* Keep the button locked for completed, pending or refunded orders. */
+    const text=btn.textContent;
+    if(['Delivered','Order Pending','Refunded'].includes(text)){
+      btn.disabled=true;
+    }else{
+      btn.disabled=false;
+      if(text==='Processing...'||text==='Checking wallet...')btn.textContent='Pay & Deliver';
+    }
   }
 }
 
@@ -2016,9 +1122,7 @@ function navigateTo(page){
     return;
   }
 
-  if(pages[page]){
-    location.href=pages[page];
-  }
+  if(pages[page])location.href=pages[page];
 }
 
 function showNotifications(){
@@ -2027,24 +1131,19 @@ function showNotifications(){
 
 /* LOGOUT */
 async function logout(){
-  if(!confirm('Are you sure you want to logout?')) return;
+  if(!confirm('Are you sure you want to logout?'))return;
 
-  const token = localStorage.getItem('amg_token');
-
-  // Clear the browser session immediately.
+  const token=localStorage.getItem('amg_token');
   localStorage.removeItem('amg_token');
   localStorage.removeItem('amg_user');
 
-  // Notify the backend to clear its authentication cookie.
   try{
-    await fetch(`${API_BASE}/auth/logout`, {
+    await fetch(`${API_BASE}/auth/logout`,{
       method:'POST',
-      headers:{
-        'Authorization':'Bearer ' + (token || '')
-      }
+      headers:{'Authorization':'Bearer '+(token||'')}
     });
   }catch(e){
-    console.error('Server logout request failed:', e);
+    console.error('Server logout request failed:',e);
   }
 
   window.location.replace('login.html');
@@ -2055,25 +1154,17 @@ function initDraggableWhatsApp(){
   const button=document.getElementById('whatsappButton');
   if(!button)return;
 
-  let startX=0;
-  let startY=0;
-  let initialX=0;
-  let initialY=0;
-  let moved=false;
-  let dragging=false;
+  let startX=0,startY=0,initialX=0,initialY=0,moved=false,dragging=false;
 
   function startDrag(e){
     if(e.button!==undefined&&e.button!==0)return;
-
     const rect=button.getBoundingClientRect();
-
     startX=e.clientX;
     startY=e.clientY;
     initialX=rect.left;
     initialY=rect.top;
     moved=false;
     dragging=true;
-
     button.classList.add('dragging');
 
     if(button.setPointerCapture&&e.pointerId!==undefined){
@@ -2083,19 +1174,14 @@ function initDraggableWhatsApp(){
 
   function moveDrag(e){
     if(!dragging)return;
-
     const dx=e.clientX-startX;
     const dy=e.clientY-startY;
 
-    if(Math.abs(dx)>4||Math.abs(dy)>4){
-      moved=true;
-    }
-
+    if(Math.abs(dx)>4||Math.abs(dy)>4)moved=true;
     if(!moved)return;
 
     const maxX=window.innerWidth-button.offsetWidth;
     const maxY=window.innerHeight-button.offsetHeight;
-
     const newX=Math.max(5,Math.min(maxX,initialX+dx));
     const newY=Math.max(5,Math.min(maxY,initialY+dy));
 
@@ -2103,21 +1189,17 @@ function initDraggableWhatsApp(){
     button.style.top=newY+'px';
     button.style.right='auto';
     button.style.bottom='auto';
-
     e.preventDefault();
   }
 
   function endDrag(){
     if(!dragging)return;
-
     dragging=false;
     button.classList.remove('dragging');
 
     if(moved){
       button.dataset.dragged='true';
-      setTimeout(()=>{
-        button.dataset.dragged='false';
-      },300);
+      setTimeout(()=>{button.dataset.dragged='false';},300);
     }
   }
 
@@ -2138,13 +1220,11 @@ function initDraggableWhatsApp(){
       const rect=button.getBoundingClientRect();
       const maxX=window.innerWidth-button.offsetWidth;
       const maxY=window.innerHeight-button.offsetHeight;
-
       button.style.left=Math.max(5,Math.min(maxX,rect.left))+'px';
       button.style.top=Math.max(5,Math.min(maxY,rect.top))+'px';
     }
   });
 }
 </script>
-
 </body>
 </html>
