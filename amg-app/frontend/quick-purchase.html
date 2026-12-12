@@ -171,6 +171,9 @@
   let checkerProducts = [];
   let currentPricingTier = '';
 
+  // Prevent an older network request from replacing newer results.
+  let catalogueRequestId = 0;
+
   const bundleList = document.getElementById('bundleList');
   const statusMsg = document.getElementById('statusMsg');
 
@@ -284,7 +287,7 @@
       currentPricingTier ? 'Pricing: ' + currentPricingTier : '';
   }
 
-  function updateHeaderPrice() {
+  function updateHeaderPrice(state = 'loaded') {
     const prices = currentNet === 'CHECKER'
       ? checkerProducts.map(item => Number(item.price))
       : dataPackages.map(item => Number(item.price));
@@ -294,14 +297,25 @@
     );
 
     document.getElementById('headerPrice').textContent =
-      validPrices.length
-        ? 'From ' + formatMoney(Math.min(...validPrices))
-        : 'Prices unavailable';
+      state === 'loading'
+        ? 'Loading AMG prices...'
+        : state === 'unavailable'
+          ? 'Prices unavailable'
+          : validPrices.length
+            ? 'From ' + formatMoney(Math.min(...validPrices))
+            : 'Prices unavailable';
 
-    const available = validPrices.length > 0;
+    const stockLabel = document.getElementById('stockLabel');
 
-    document.getElementById('stockLabel').textContent =
-      available ? '● Packages available' : '● No priced packages';
+    if (state === 'loading') {
+      stockLabel.textContent = '● Checking availability';
+    } else if (state === 'unavailable') {
+      stockLabel.textContent = '● Availability unavailable';
+    } else {
+      stockLabel.textContent = validPrices.length
+        ? '● Packages available'
+        : '● No priced packages';
+    }
   }
 
   function showLoading(message) {
@@ -338,17 +352,27 @@
   }
 
   async function loadDataPackages() {
+    const requestId = ++catalogueRequestId;
+
     showLoading('Loading available bundles and AMG prices...');
 
     selectedBundle = null;
     dataPackages = [];
     currentPricingTier = '';
 
+    updateHeader();
+    updateHeaderPrice('loading');
+
     try {
       const [catalogue, amgPrices] = await Promise.all([
-  fetchJSON(`${API_BASE}/paystack/data-packages?network=${encodeURIComponent(currentNet)}`),
-  loadAMGPrices('data', currentNet)
-]);
+        fetchJSON(
+          `${API_BASE}/paystack/data-packages?network=${encodeURIComponent(currentNet)}`
+        ),
+        loadAMGPrices('data', currentNet)
+      ]);
+
+      // Ignore results from a previous network selection.
+      if (requestId !== catalogueRequestId) return;
 
       if (catalogue.status !== 'success') {
         throw new Error(catalogue.message || 'Could not load data packages.');
@@ -369,11 +393,13 @@
             item.name
           );
 
+          if (!capacity) return null;
+
           const priceRow = amgPrices.find(price =>
             normalizeCapacity(price.capacity) === capacity
           );
 
-          if (!capacity || !priceRow) return null;
+          if (!priceRow) return null;
 
           const sellingPrice = Number(priceRow.price);
 
@@ -396,24 +422,34 @@
       renderDataPackages();
 
     } catch (error) {
+      if (requestId !== catalogueRequestId) return;
+
       console.error('Data package loading error:', error);
-      updateHeaderPrice();
+      updateHeaderPrice('unavailable');
       showEmpty(error.message || 'Could not load packages. Please try again.');
     }
   }
 
   async function loadCheckerProducts() {
+    const requestId = ++catalogueRequestId;
+
     showLoading('Checking WAEC and BECE availability and AMG prices...');
 
     selectedBundle = null;
     checkerProducts = [];
     currentPricingTier = '';
 
+    updateHeader();
+    updateHeaderPrice('loading');
+
     try {
       const [catalogue, amgPrices] = await Promise.all([
-  fetchJSON(`${API_BASE}/paystack/checkers/products`),
-  loadAMGPrices('checker')
-]);
+        fetchJSON(`${API_BASE}/paystack/checkers/products`),
+        loadAMGPrices('checker')
+      ]);
+
+      // Ignore results from a previous network selection.
+      if (requestId !== catalogueRequestId) return;
 
       if (catalogue.status !== 'success') {
         throw new Error(catalogue.message || 'Could not load checker products.');
@@ -469,8 +505,10 @@
       renderCheckerProducts();
 
     } catch (error) {
+      if (requestId !== catalogueRequestId) return;
+
       console.error('Checker products loading error:', error);
-      updateHeaderPrice();
+      updateHeaderPrice('unavailable');
       showEmpty(error.message || 'Could not load checker products.');
     }
   }
@@ -799,6 +837,7 @@
   });
 
   updateHeader();
+  updateHeaderPrice('loading');
 
   if (selectedService === 'checker') {
     loadCheckerProducts();
