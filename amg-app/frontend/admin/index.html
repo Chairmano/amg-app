@@ -92,7 +92,7 @@ body.light .theme-btn .moon-icon{display:inline}
 .card b{font-size:13px}
 .card p{font-size:11px;color:var(--muted);margin-top:7px;word-break:break-word;line-height:1.6}
 .badge{display:inline-block;padding:4px 9px;border-radius:20px;font-size:9px;font-weight:800;margin-top:5px}
-.badge.admin,.badge.gold,.badge.pending,.badge.processing,.badge.payout_failed{background:rgba(255,200,0,.15);color:#eab308}
+.badge.admin,.badge.gold,.badge.pending,.badge.processing,.badge.payout_failed,.badge.estimated{background:rgba(255,200,0,.15);color:#eab308}
 .badge.blocked,.badge.suspended,.badge.rejected{background:rgba(255,85,119,.15);color:#ff8ba0}
 .badge.completed,.badge.success{background:rgba(32,232,155,.15);color:#20c989}
 .badge.diamond{background:rgba(0,200,255,.15);color:#00c8ef}
@@ -109,6 +109,13 @@ h3{font-size:14px;margin:18px 0 10px}
 .price-row input{width:110px;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--input);color:var(--text)}
 .empty-state{background:var(--panel);border:1px dashed var(--line);border-radius:15px;padding:30px 18px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
 .empty-state i{display:block;color:var(--gold);font-size:25px;margin-bottom:12px}
+.revenue-note{font-size:10px;color:var(--muted);line-height:1.6;margin:-4px 0 14px}
+.revenue-card{border-left:3px solid var(--gold)}
+.revenue-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.revenue-metric{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.revenue-metric small{display:block;color:var(--muted);font-size:9px;font-weight:700}
+.revenue-metric strong{display:block;font-size:13px;margin-top:5px;overflow-wrap:anywhere}
+.revenue-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
 @media(max-width:760px){body{padding:17px 12px 35px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{padding:14px}.stat b{font-size:17px}.greet{padding:21px}.greet h2{font-size:20px}.greet b{font-size:27px}.tab{padding:10px 11px;font-size:10px}}
 @media(max-width:430px){.brand-name{font-size:17px}.top-subtitle{font-size:9px}.brand-icon{width:42px;height:42px}.menu-btn,.theme-btn{width:41px;height:41px}.stats{gap:8px}.stat small{font-size:9px}.stat b{font-size:15px}.stat-icon{width:33px;height:33px}.secure-label{font-size:9px}}
 </style>
@@ -188,6 +195,63 @@ h3{font-size:14px;margin:18px 0 10px}
   <div class="stat"><div class="stat-top"><div><small>PENDING WITHDRAWALS</small><b id="sPending">-</b></div><div class="stat-icon"><i class="fa-solid fa-clock"></i></div></div><div class="stat-foot">Awaiting admin review</div></div>
   <div class="stat"><div class="stat-top"><div><small>SUSPENDED USERS</small><b id="sBlocked">-</b></div><div class="stat-icon"><i class="fa-solid fa-user-slash"></i></div></div><div class="stat-foot">Restricted accounts</div></div>
 </section>
+
+<!-- WITHDRAWAL REVENUE -->
+<div class="section-heading">
+  <div>
+    <h3><i class="fa-solid fa-coins"></i> Withdrawal Revenue</h3>
+    <p>AMG service fees, estimated payout costs and withdrawal profit</p>
+  </div>
+</div>
+<p class="revenue-note">
+  Revenue is recorded for successful payouts only. Paystack fees and net profit are estimates until actual Paystack charges are confirmed.
+</p>
+<section class="stats" id="withdrawalRevenueStats">
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>WITHDRAWAL SERVICE FEES</small><b id="rServiceFees">GH₵ 0.00</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+    </div>
+    <div class="stat-foot">Total AMG fees collected</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>ESTIMATED PAYSTACK FEES</small><b id="rPaystackFees">GH₵ 0.00</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-building-columns"></i></div>
+    </div>
+    <div class="stat-foot">Estimated payout processing costs</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>ESTIMATED WITHDRAWAL PROFIT</small><b id="rNetProfit">GH₵ 0.00</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-chart-line"></i></div>
+    </div>
+    <div class="stat-foot">Service fees less estimated Paystack costs</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>SUCCESSFUL PAYOUTS</small><b id="rSuccessfulPayouts">0</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+    </div>
+    <div class="stat-foot">Completed customer withdrawals</div>
+  </div>
+</section>
+
+<div class="section-heading">
+  <div>
+    <h3><i class="fa-solid fa-clock-rotate-left"></i> Withdrawal Revenue History</h3>
+    <p>Details of completed payouts and their revenue breakdown</p>
+  </div>
+</div>
+<div class="revenue-actions">
+  <span class="revenue-note" style="margin:0">Only successfully completed payouts appear here.</span>
+  <button class="btn blue" type="button" onclick="loadWithdrawalRevenue()">
+    <i class="fa-solid fa-rotate"></i> Refresh Revenue
+  </button>
+</div>
+<div id="revenueHistory">
+  <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawal revenue...</div>
+</div>
 
 <div class="section-heading"><div><h3><i class="fa-solid fa-screwdriver-wrench"></i> Management Centre</h3><p>Manage users, agents, pricing and transactions</p></div></div>
 <div class="tabs">
@@ -318,7 +382,85 @@ async function loadStats(){
     document.getElementById('sSales').textContent=fmt(s.totalSpent);
     document.getElementById('sPending').textContent=s.pendingWithdrawals??'-';
     document.getElementById('sBlocked').textContent=s.blockedUsers??'-';
+
+    // Revenue summary is also supplied by the stats endpoint.
+    document.getElementById('rServiceFees').textContent=fmt(s.withdrawalServiceFees);
+    document.getElementById('rPaystackFees').textContent=fmt(s.estimatedPaystackFees);
+    document.getElementById('rNetProfit').textContent=fmt(s.estimatedWithdrawalProfit);
+    document.getElementById('rSuccessfulPayouts').textContent=s.successfulPayouts??0;
   }catch(e){console.error('Stats loading error:',e);}
+}
+
+/* WITHDRAWAL REVENUE */
+async function loadWithdrawalRevenue(){
+  const history=document.getElementById('revenueHistory');
+  history.innerHTML='<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawal revenue...</div>';
+
+  try{
+    const res=await fetch(`${API_BASE}/admin/withdrawal-revenue`,{
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    const d=await readResponse(res);
+    const summary=d.summary||{};
+    const entries=Array.isArray(d.entries)?d.entries:[];
+
+    document.getElementById('rServiceFees').textContent=fmt(summary.service_fees);
+    document.getElementById('rPaystackFees').textContent=fmt(summary.paystack_fees);
+    document.getElementById('rNetProfit').textContent=fmt(summary.net_profit);
+    document.getElementById('rSuccessfulPayouts').textContent=summary.successful_payouts??0;
+
+    if(!entries.length){
+      history.innerHTML='<div class="empty-state"><i class="fa-solid fa-chart-line"></i>No completed withdrawal revenue has been recorded yet.<br>Revenue will appear here after a payout is successfully completed.</div>';
+      return;
+    }
+
+    history.innerHTML=entries.map(entry=>{
+      const feeStatus=String(entry.paystack_fee_status||'estimated').toLowerCase();
+      const status=String(entry.status||'completed').toLowerCase();
+      const date=entry.created_at?new Date(entry.created_at).toLocaleString('en-GB'):'Not available';
+
+      return `
+        <div class="card revenue-card">
+          <div class="stat-top">
+            <div>
+              <b>${escapeHtml(entry.full_name||'Customer')} • ${fmt(entry.withdrawal_amount)}</b>
+              <p>${escapeHtml(entry.email||'Email not available')}</p>
+            </div>
+            <span class="badge ${escapeHtml(status)}">${escapeHtml(status.toUpperCase())}</span>
+          </div>
+
+          <div class="revenue-grid">
+            <div class="revenue-metric">
+              <small>WITHDRAWAL PRINCIPAL</small>
+              <strong>${fmt(entry.withdrawal_amount)}</strong>
+            </div>
+            <div class="revenue-metric">
+              <small>AMG SERVICE FEE</small>
+              <strong>${fmt(entry.service_fee)}</strong>
+            </div>
+            <div class="revenue-metric">
+              <small>PAYSTACK FEE</small>
+              <strong>${fmt(entry.paystack_fee)}</strong>
+              <span class="badge ${feeStatus==='actual'?'success':'estimated'}">${escapeHtml(feeStatus.toUpperCase())}</span>
+            </div>
+            <div class="revenue-metric">
+              <small>NET PROFIT</small>
+              <strong>${fmt(entry.net_profit)}</strong>
+            </div>
+          </div>
+
+          <p>
+            Withdrawal reference: ${escapeHtml(entry.withdrawal_reference||'Not available')}<br>
+            Payout reference: ${escapeHtml(entry.payout_reference||'Not available')}<br>
+            Completed / recorded: ${escapeHtml(date)}
+          </p>
+        </div>
+      `;
+    }).join('');
+  }catch(e){
+    console.error('Withdrawal revenue loading error:',e);
+    history.innerHTML=`<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i>Unable to load withdrawal revenue.<br>${escapeHtml(e.message)}</div>`;
+  }
 }
 
 async function loadDashboard(){
@@ -595,7 +737,6 @@ async function approveW(id){
     const d=await withdrawalRequest(id,'approve');
     alert(d.message||'Payout request submitted.');
 
-    // If Paystack immediately requires an OTP, request it now.
     if(d.status==='otp_required'||d.otp_required===true){
       const otp=prompt('Paystack requires OTP confirmation. Enter the OTP sent for this transfer:');
       if(otp){
@@ -609,6 +750,7 @@ async function approveW(id){
   }finally{
     withdrawalActionRunning=false;
     await loadStats();
+    await loadWithdrawalRevenue();
     await loadWithdrawals();
   }
 }
@@ -625,6 +767,7 @@ async function rejectW(id){
   finally{
     withdrawalActionRunning=false;
     await loadStats();
+    await loadWithdrawalRevenue();
     await loadWithdrawals();
   }
 }
@@ -641,6 +784,7 @@ async function verifyW(id){
   finally{
     withdrawalActionRunning=false;
     await loadStats();
+    await loadWithdrawalRevenue();
     await loadWithdrawals();
   }
 }
@@ -678,6 +822,7 @@ async function finalizeW(id){
   }finally{
     withdrawalActionRunning=false;
     await loadStats();
+    await loadWithdrawalRevenue();
     await loadWithdrawals();
   }
 }
@@ -806,7 +951,12 @@ function logout(){
 (async()=>{
   const ok=await checkAdmin();
   if(!ok)return;
-  await loadStats();
+
+  await Promise.all([
+    loadStats(),
+    loadWithdrawalRevenue()
+  ]);
+
   await loadDashboard();
 })();
 </script>
