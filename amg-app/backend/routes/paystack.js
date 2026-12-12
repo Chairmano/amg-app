@@ -185,8 +185,8 @@ router.get('/data-packages', async (req, res) => {
     }
 
     const path = network
-      ? `/api/data-packages?network=${encodeURIComponent(network)}`
-      : '/api/data-packages';
+  ? `/data-packages?network=${encodeURIComponent(network)}`
+  : '/data-packages';
 
     const result = await dataMartRequest(path, {
       method: 'GET',
