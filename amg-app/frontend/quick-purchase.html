@@ -346,10 +346,9 @@
 
     try {
       const [catalogue, amgPrices] = await Promise.all([
-        `${API_BASE}/paystack/data-packages?network=${encodeURIComponent(currentNet)}`
-        ),
-        loadAMGPrices('data', currentNet)
-      ]);
+  fetchJSON(`${API_BASE}/paystack/data-packages?network=${encodeURIComponent(currentNet)}`),
+  loadAMGPrices('data', currentNet)
+]);
 
       if (catalogue.status !== 'success') {
         throw new Error(catalogue.message || 'Could not load data packages.');
@@ -412,9 +411,9 @@
 
     try {
       const [catalogue, amgPrices] = await Promise.all([
-        `${API_BASE}/paystack/checkers/products`,
-        loadAMGPrices('checker')
-      ]);
+  fetchJSON(`${API_BASE}/paystack/checkers/products`),
+  loadAMGPrices('checker')
+]);
 
       if (catalogue.status !== 'success') {
         throw new Error(catalogue.message || 'Could not load checker products.');
