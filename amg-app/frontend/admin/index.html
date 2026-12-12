@@ -1,14 +1,11 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AMG | Admin Command Centre</title>
-
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-
 <style>
 :root{
   --bg:#080d18;
@@ -28,7 +25,6 @@
   --sidebar:#0b1424;
   --shadow:0 12px 35px rgba(0,0,0,.18);
 }
-
 body.light{
   --bg:#f3f6fb;
   --bg2:#edf2f9;
@@ -42,9 +38,7 @@ body.light{
   --sidebar:#ffffff;
   --shadow:0 12px 35px rgba(31,45,75,.07);
 }
-
 *{margin:0;padding:0;box-sizing:border-box}
-
 body{
   font-family:Inter,Arial,sans-serif;
   background:var(--bg);
@@ -53,17 +47,12 @@ body{
   padding:25px;
   transition:background .25s,color .25s;
 }
-
 button,input{font:inherit}
 button{cursor:pointer}
-
 .app{
   max-width:1500px;
   margin:auto;
 }
-
-/* HEADER */
-
 .top{
   display:flex;
   align-items:center;
@@ -71,13 +60,11 @@ button{cursor:pointer}
   gap:16px;
   margin-bottom:25px;
 }
-
 .top-left{
   display:flex;
   align-items:center;
   gap:14px;
 }
-
 .brand-icon{
   width:49px;
   height:49px;
@@ -90,28 +77,23 @@ button{cursor:pointer}
   box-shadow:0 5px 20px rgba(91,43,214,.15);
   font-size:22px;
 }
-
 .brand-name{
   font-size:20px;
   font-weight:900;
   letter-spacing:.5px;
 }
-
 .brand-name span{color:var(--gold)}
-
 .top-subtitle{
   color:var(--muted);
   font-size:11px;
   margin-top:4px;
   letter-spacing:.3px;
 }
-
 .top-right{
   display:flex;
   align-items:center;
   gap:11px;
 }
-
 .menu-btn,.theme-btn{
   width:46px;
   height:46px;
@@ -126,21 +108,15 @@ button{cursor:pointer}
   transition:.25s;
   box-shadow:var(--shadow);
 }
-
 .menu-btn:hover,.theme-btn:hover{
   transform:translateY(-3px);
   border-color:var(--gold);
   color:var(--gold);
 }
-
 .theme-btn{color:var(--gold)}
-
 .theme-btn .moon-icon{display:none}
 body.light .theme-btn .sun-icon{display:none}
 body.light .theme-btn .moon-icon{display:inline}
-
-/* SIDEBAR */
-
 .overlay{
   display:none;
   position:fixed;
@@ -149,9 +125,7 @@ body.light .theme-btn .moon-icon{display:inline}
   backdrop-filter:blur(3px);
   z-index:900;
 }
-
 .overlay.open{display:block}
-
 .sidemenu{
   position:fixed;
   top:0;
@@ -168,16 +142,13 @@ body.light .theme-btn .moon-icon{display:inline}
   overflow-y:auto;
   box-shadow:15px 0 50px rgba(0,0,0,.2);
 }
-
 .sidemenu.open{left:0}
-
 .sidebar-head{
   display:flex;
   align-items:center;
   justify-content:space-between;
   margin-bottom:22px;
 }
-
 .sidebar-brand{
   display:flex;
   align-items:center;
@@ -185,9 +156,7 @@ body.light .theme-btn .moon-icon{display:inline}
   font-size:17px;
   font-weight:900;
 }
-
 .sidebar-brand i{color:var(--gold)}
-
 .close{
   width:36px;
   height:36px;
@@ -197,7 +166,6 @@ body.light .theme-btn .moon-icon{display:inline}
   color:var(--text);
   font-size:15px;
 }
-
 .menu-profile{
   display:flex;
   align-items:center;
@@ -208,7 +176,6 @@ body.light .theme-btn .moon-icon{display:inline}
   background:var(--panel2);
   margin-bottom:23px;
 }
-
 .menu-avatar{
   width:48px;
   height:48px;
@@ -222,20 +189,17 @@ body.light .theme-btn .moon-icon{display:inline}
   font-size:17px;
   font-weight:900;
 }
-
 .menu-profile b{
   font-size:13px;
   display:block;
   overflow-wrap:anywhere;
 }
-
 .menu-profile p{
   font-size:10px;
   color:var(--muted);
   margin-top:4px;
   overflow-wrap:anywhere;
 }
-
 .admin-tag{
   display:inline-flex;
   align-items:center;
@@ -246,7 +210,6 @@ body.light .theme-btn .moon-icon{display:inline}
   letter-spacing:.5px;
   margin-top:6px;
 }
-
 .menu-label{
   color:var(--muted);
   font-size:10px;
@@ -255,7 +218,6 @@ body.light .theme-btn .moon-icon{display:inline}
   padding:0 11px;
   margin:21px 0 8px;
 }
-
 .menu-item{
   display:flex;
   align-items:center;
@@ -273,42 +235,34 @@ body.light .theme-btn .moon-icon{display:inline}
   margin-bottom:4px;
   transition:.2s;
 }
-
 .menu-item i{
   width:20px;
   text-align:center;
   font-size:15px;
   color:var(--gold);
 }
-
 .menu-item:hover{
   background:var(--panel2);
   color:var(--text);
   border-color:var(--line);
   transform:translateX(3px);
 }
-
 .menu-item.active{
   background:var(--gold-soft);
   border-color:rgba(234,179,8,.25);
   color:var(--gold);
 }
-
 .menu-item.active i{color:var(--gold)}
-
 .menu-item.danger{
   color:#fb8585;
   margin-top:7px;
 }
-
 .menu-item.danger i{color:#fb8585}
-
 .sidebar-divider{
   height:1px;
   background:var(--line);
   margin:17px 4px;
 }
-
 .toggle-row{
   display:flex;
   justify-content:space-between;
@@ -318,18 +272,15 @@ body.light .theme-btn .moon-icon{display:inline}
   font-size:12px;
   font-weight:600;
 }
-
 .toggle-row span{
   display:flex;
   align-items:center;
   gap:10px;
 }
-
 .toggle-row span i{
   color:var(--gold);
   width:17px;
 }
-
 .toggle{
   width:43px;
   height:24px;
@@ -339,7 +290,6 @@ body.light .theme-btn .moon-icon{display:inline}
   border:none;
   transition:.2s;
 }
-
 .toggle::after{
   content:"";
   position:absolute;
@@ -351,12 +301,8 @@ body.light .theme-btn .moon-icon{display:inline}
   background:#fff;
   transition:.2s;
 }
-
 .toggle.on{background:#b88908}
 .toggle.on::after{left:22px}
-
-/* GREETING */
-
 .greet{
   position:relative;
   overflow:hidden;
@@ -368,7 +314,6 @@ body.light .theme-btn .moon-icon{display:inline}
   color:#fff;
   box-shadow:var(--shadow);
 }
-
 .greet::after{
   content:"";
   position:absolute;
@@ -380,20 +325,16 @@ body.light .theme-btn .moon-icon{display:inline}
   background:rgba(234,179,8,.1);
   pointer-events:none;
 }
-
 .greet-content{position:relative;z-index:1}
-
 .greet h2{
   font-size:23px;
   font-weight:800;
 }
-
 .greet p{
   color:#c2cce0;
   font-size:12px;
   margin-top:7px;
 }
-
 .balance-label{
   color:#d9c58a!important;
   font-size:11px!important;
@@ -401,7 +342,6 @@ body.light .theme-btn .moon-icon{display:inline}
   letter-spacing:.4px;
   margin-top:22px!important;
 }
-
 .greet b{
   display:block;
   font-size:32px;
@@ -409,7 +349,6 @@ body.light .theme-btn .moon-icon{display:inline}
   margin-top:5px;
   color:#f8d66b;
 }
-
 .greet-bottom{
   display:flex;
   align-items:center;
@@ -417,7 +356,6 @@ body.light .theme-btn .moon-icon{display:inline}
   gap:15px;
   flex-wrap:wrap;
 }
-
 .secure-label{
   display:flex;
   align-items:center;
@@ -428,16 +366,12 @@ body.light .theme-btn .moon-icon{display:inline}
   padding:9px 12px;
   border-radius:30px;
 }
-
-/* STATS */
-
 .stats{
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:13px;
   margin-bottom:22px;
 }
-
 .stat{
   position:relative;
   overflow:hidden;
@@ -449,12 +383,10 @@ body.light .theme-btn .moon-icon{display:inline}
   box-shadow:var(--shadow);
   transition:.2s;
 }
-
 .stat:hover{
   transform:translateY(-3px);
   border-color:rgba(234,179,8,.4);
 }
-
 .stat-top{
   display:flex;
   align-items:center;
@@ -462,7 +394,6 @@ body.light .theme-btn .moon-icon{display:inline}
   gap:8px;
   margin-bottom:15px;
 }
-
 .stat-icon{
   width:38px;
   height:38px;
@@ -473,7 +404,6 @@ body.light .theme-btn .moon-icon{display:inline}
   background:var(--gold-soft);
   font-size:15px;
 }
-
 .stat small{
   display:block;
   color:var(--muted);
@@ -481,7 +411,6 @@ body.light .theme-btn .moon-icon{display:inline}
   font-weight:600;
   line-height:1.5;
 }
-
 .stat b{
   display:block;
   font-size:20px;
@@ -489,15 +418,11 @@ body.light .theme-btn .moon-icon{display:inline}
   margin-top:5px;
   overflow-wrap:anywhere;
 }
-
 .stat-foot{
   font-size:9px;
   color:var(--muted);
   margin-top:8px;
 }
-
-/* DASHBOARD CONTENT */
-
 .section-heading{
   display:flex;
   align-items:center;
@@ -505,27 +430,22 @@ body.light .theme-btn .moon-icon{display:inline}
   gap:12px;
   margin:24px 0 13px;
 }
-
 .section-heading h3{
   font-size:15px;
   font-weight:800;
 }
-
 .section-heading p{
   font-size:10px;
   color:var(--muted);
   margin-top:4px;
 }
-
 .section-heading i{color:var(--gold)}
-
 .tabs{
   display:flex;
   gap:8px;
   margin-bottom:14px;
   flex-wrap:wrap;
 }
-
 .tab{
   display:flex;
   align-items:center;
@@ -540,26 +460,21 @@ body.light .theme-btn .moon-icon{display:inline}
   font-weight:700;
   transition:.2s;
 }
-
 .tab i{font-size:12px}
-
 .tab:hover{
   border-color:var(--gold);
   color:var(--gold);
 }
-
 .tab.active{
   background:linear-gradient(110deg,#eab308,#c48b08);
   border-color:#eab308;
   color:#211600;
   box-shadow:0 5px 15px rgba(234,179,8,.15);
 }
-
 .search-wrap{
   position:relative;
   margin-bottom:15px;
 }
-
 .search-wrap i{
   position:absolute;
   left:15px;
@@ -568,7 +483,6 @@ body.light .theme-btn .moon-icon{display:inline}
   color:var(--muted);
   font-size:13px;
 }
-
 .search{
   width:100%;
   padding:14px 15px 14px 42px;
@@ -579,11 +493,8 @@ body.light .theme-btn .moon-icon{display:inline}
   outline:none;
   font-size:12px;
 }
-
 .search:focus{border-color:var(--gold)}
-
 #list{min-height:120px}
-
 .card{
   background:var(--panel);
   border:1px solid var(--line);
@@ -593,11 +504,8 @@ body.light .theme-btn .moon-icon{display:inline}
   box-shadow:var(--shadow);
   transition:.2s;
 }
-
 .card:hover{border-color:rgba(234,179,8,.3)}
-
 .card b{font-size:13px}
-
 .card p{
   font-size:11px;
   color:var(--muted);
@@ -605,7 +513,6 @@ body.light .theme-btn .moon-icon{display:inline}
   word-break:break-word;
   line-height:1.5;
 }
-
 .badge{
   display:inline-block;
   padding:4px 9px;
@@ -614,39 +521,32 @@ body.light .theme-btn .moon-icon{display:inline}
   font-weight:800;
   margin-top:5px;
 }
-
-.badge.admin,.badge.gold,.badge.pending{
+.badge.admin,.badge.gold,.badge.pending,.badge.processing,.badge.payout_failed{
   background:rgba(255,200,0,.15);
   color:#eab308;
 }
-
 .badge.blocked,.badge.suspended,.badge.rejected{
   background:rgba(255,85,119,.15);
   color:#ff8ba0;
 }
-
 .badge.completed,.badge.success{
   background:rgba(32,232,155,.15);
   color:#20c989;
 }
-
 .badge.diamond{
   background:rgba(0,200,255,.15);
   color:#00c8ef;
 }
-
 .badge.bronze{
   background:rgba(205,127,50,.2);
   color:#e8a87c;
 }
-
 .btn-row{
   display:flex;
   gap:8px;
   margin-top:13px;
   flex-wrap:wrap;
 }
-
 .btn{
   padding:9px 13px;
   border-radius:9px;
@@ -658,37 +558,30 @@ body.light .theme-btn .moon-icon{display:inline}
   cursor:pointer;
   transition:.2s;
 }
-
 .btn:hover{transform:translateY(-2px)}
-
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
 body.light .btn{background:var(--panel2)}
-
 .btn.green{
   background:rgba(32,232,155,.12);
   color:#20c989;
   border-color:rgba(32,232,155,.3);
 }
-
 .btn.red{
   background:rgba(255,85,119,.12);
   color:#ff8ba0;
   border-color:rgba(255,85,119,.3);
 }
-
 .btn.yellow{
   background:rgba(255,200,0,.12);
   color:#d5a000;
   border-color:rgba(255,200,0,.3);
 }
-
 .btn.blue{
   background:rgba(0,150,255,.12);
   color:#60a5fa;
   border-color:rgba(0,150,255,.3);
 }
-
 h3{font-size:14px;margin:18px 0 10px}
-
 .price-row{
   display:flex;
   justify-content:space-between;
@@ -697,7 +590,6 @@ h3{font-size:14px;margin:18px 0 10px}
   font-size:11px;
   color:var(--muted);
 }
-
 .price-row input{
   width:110px;
   padding:9px;
@@ -706,7 +598,6 @@ h3{font-size:14px;margin:18px 0 10px}
   background:var(--input);
   color:var(--text);
 }
-
 .empty-state{
   background:var(--panel);
   border:1px dashed var(--line);
@@ -717,18 +608,15 @@ h3{font-size:14px;margin:18px 0 10px}
   font-size:12px;
   line-height:1.7;
 }
-
 .empty-state i{
   display:block;
   color:var(--gold);
   font-size:25px;
   margin-bottom:12px;
 }
-
 @media(min-width:1100px){
   .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-
 @media(max-width:760px){
   body{padding:17px 12px 35px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -739,7 +627,6 @@ h3{font-size:14px;margin:18px 0 10px}
   .greet b{font-size:27px}
   .tab{padding:10px 11px;font-size:10px}
 }
-
 @media(max-width:430px){
   .brand-name{font-size:17px}
   .top-subtitle{font-size:9px}
@@ -753,894 +640,222 @@ h3{font-size:14px;margin:18px 0 10px}
 }
 </style>
 </head>
-
 <body>
 <div class="app">
-
-  <!-- HEADER -->
-  <header class="top">
-    <div class="top-left">
-      <div class="brand-icon">
-        <i class="fa-solid fa-shield-halved"></i>
-      </div>
-      <div>
-        <div class="brand-name">AMG <span>ADMIN</span></div>
-        <div class="top-subtitle">COMMAND CENTRE · <span id="adminEmail">Loading...</span></div>
-      </div>
+<header class="top">
+  <div class="top-left">
+    <div class="brand-icon">
+      <i class="fa-solid fa-shield-halved"></i>
     </div>
-
-    <div class="top-right">
-      <button class="theme-btn" id="headerThemeBtn" type="button" title="Switch theme" aria-label="Switch theme">
-        <i class="fa-regular fa-sun sun-icon"></i>
-        <i class="fa-regular fa-moon moon-icon"></i>
-      </button>
-
-      <button class="menu-btn" onclick="openMenu()" type="button" title="Open navigation" aria-label="Open navigation">
-        <i class="fa-solid fa-bars-staggered"></i>
-      </button>
-    </div>
-  </header>
-
-  <!-- SIDEBAR OVERLAY -->
-  <div class="overlay" id="overlay" onclick="closeMenu()"></div>
-
-  <!-- SIDEBAR -->
-  <aside class="sidemenu" id="sidemenu">
-
-    <div class="sidebar-head">
-      <div class="sidebar-brand">
-        <i class="fa-solid fa-shield-halved"></i>
-        AMG ADMIN
-      </div>
-      <button class="close" onclick="closeMenu()" aria-label="Close navigation">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-
-    <div class="menu-profile">
-      <div class="menu-avatar" id="menuAvatar">A</div>
-      <div>
-        <b id="menuName">Administrator</b>
-        <p id="menuEmail">Loading...</p>
-        <span class="admin-tag"><i class="fa-solid fa-circle-check"></i> ADMINISTRATOR</span>
-      </div>
-    </div>
-
-    <div class="menu-label">MAIN MENU</div>
-
-    <button class="menu-item active" data-page="dashboard" onclick="goTab('dashboard')">
-      <i class="fa-solid fa-chart-pie"></i> Dashboard
-    </button>
-
-    <button class="menu-item" onclick="navigateMenu('users.html')">
-      <i class="fa-solid fa-users"></i> User Management
-    </button>
-
-    <button class="menu-item" onclick="navigateMenu('agents.html')">
-      <i class="fa-solid fa-medal"></i> Agent Management
-    </button>
-
-    <button class="menu-item" onclick="navigateMenu('prices.html')">
-      <i class="fa-solid fa-tags"></i> Pricing Control
-    </button>
-
-    <button class="menu-item" onclick="navigateMenu('withdrawals.html')">
-      <i class="fa-solid fa-money-bill-transfer"></i> Withdrawals
-    </button>
-
-    <button class="menu-item" onclick="navigateMenu('transactions.html')">
-      <i class="fa-solid fa-receipt"></i> All Transactions
-    </button>
-
-    <div class="menu-label">ACCOUNT & SECURITY</div>
-
-    <button class="menu-item" onclick="navigateMenu('profile.html')">
-      <i class="fa-solid fa-user-circle"></i> My Profile
-    </button>
-
-    <button class="menu-item" onclick="navigateMenu('security.html')">
-      <i class="fa-solid fa-lock"></i> Security & Password
-    </button>
-
-    <button class="menu-item" onclick="navigateMenu('settings.html')">
-      <i class="fa-solid fa-sliders"></i> Settings
-    </button>
-
-    <div class="sidebar-divider"></div>
-
-    <div class="menu-label">PREFERENCES</div>
-
-    <div class="toggle-row">
-      <span><i class="fa-solid fa-moon"></i> Dark Appearance</span>
-      <button class="toggle on" id="darkToggle" onclick="toggleTheme()" aria-label="Toggle dark appearance"></button>
-    </div>
-
-    <div class="toggle-row">
-      <span><i class="fa-regular fa-bell"></i> Notifications</span>
-      <button class="toggle on" id="notificationToggle" onclick="toggleNotifications()" aria-label="Toggle notification preference"></button>
-    </div>
-
-    <div class="sidebar-divider"></div>
-
-    <div class="menu-label">MORE</div>
-
-    <button class="menu-item" onclick="navigateMenu('help.html')">
-      <i class="fa-regular fa-circle-question"></i> Help & Support
-    </button>
-
-    <button class="menu-item" onclick="navigateMenu('about.html')">
-      <i class="fa-solid fa-circle-info"></i> About AMG
-    </button>
-
-    <button class="menu-item danger" onclick="logout()">
-      <i class="fa-solid fa-right-from-bracket"></i> Logout
-    </button>
-
-  </aside>
-
-  <!-- WELCOME PANEL -->
-  <section class="greet">
-    <div class="greet-content">
-      <h2 id="greetText">Welcome, Administrator</h2>
-      <p>Here's what's happening across AMG today.</p>
-
-      <div class="greet-bottom">
-        <div>
-          <p class="balance-label">YOUR ADMIN BALANCE</p>
-          <b id="adminBalance">GH₵ 0.00</b>
-        </div>
-
-        <div class="secure-label">
-          <i class="fa-solid fa-shield-halved"></i>
-          Secure Admin Access
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- STATISTICS -->
-  <div class="section-heading">
     <div>
-      <h3><i class="fa-solid fa-chart-line"></i> Platform Overview</h3>
-      <p>Key figures from your AMG platform</p>
+      <div class="brand-name">AMG <span>ADMIN</span></div>
+      <div class="top-subtitle">COMMAND CENTRE · <span id="adminEmail">Loading...</span></div>
     </div>
   </div>
-
-  <section class="stats">
-
-    <div class="stat">
-      <div class="stat-top">
-        <div><small>TOTAL USERS</small><b id="sUsers">-</b></div>
-        <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
-      </div>
-      <div class="stat-foot">Registered accounts</div>
+  <div class="top-right">
+    <button class="theme-btn" id="headerThemeBtn" type="button" title="Switch theme" aria-label="Switch theme">
+      <i class="fa-regular fa-sun sun-icon"></i>
+      <i class="fa-regular fa-moon moon-icon"></i>
+    </button>
+    <button class="menu-btn" onclick="openMenu()" type="button" title="Open navigation" aria-label="Open navigation">
+      <i class="fa-solid fa-bars-staggered"></i>
+    </button>
+  </div>
+</header>
+<div class="overlay" id="overlay" onclick="closeMenu()"></div>
+<aside class="sidemenu" id="sidemenu">
+  <div class="sidebar-head">
+    <div class="sidebar-brand">
+      <i class="fa-solid fa-shield-halved"></i>
+      AMG ADMIN
     </div>
-
-    <div class="stat">
-      <div class="stat-top">
-        <div><small>TOTAL WALLET BALANCE</small><b id="sBalance">-</b></div>
-        <div class="stat-icon"><i class="fa-solid fa-wallet"></i></div>
-      </div>
-      <div class="stat-foot">Combined user balances</div>
-    </div>
-
-    <div class="stat">
-      <div class="stat-top">
-        <div><small>TOTAL DEPOSITS</small><b id="sDeposits">-</b></div>
-        <div class="stat-icon"><i class="fa-solid fa-arrow-down-to-wallet"></i></div>
-      </div>
-      <div class="stat-foot">Platform deposits</div>
-    </div>
-
-    <div class="stat">
-      <div class="stat-top">
-        <div><small>TOTAL SALES</small><b id="sSales">-</b></div>
-        <div class="stat-icon"><i class="fa-solid fa-chart-column"></i></div>
-      </div>
-      <div class="stat-foot">Total sales value</div>
-    </div>
-
-    <div class="stat">
-      <div class="stat-top">
-        <div><small>PENDING WITHDRAWALS</small><b id="sPending">-</b></div>
-        <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
-      </div>
-      <div class="stat-foot">Awaiting admin review</div>
-    </div>
-
-    <div class="stat">
-      <div class="stat-top">
-        <div><small>SUSPENDED USERS</small><b id="sBlocked">-</b></div>
-        <div class="stat-icon"><i class="fa-solid fa-user-slash"></i></div>
-      </div>
-      <div class="stat-foot">Restricted accounts</div>
-    </div>
-
-  </section>
-
-  <!-- MANAGEMENT -->
-  <div class="section-heading">
+    <button class="close" onclick="closeMenu()" aria-label="Close navigation">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+  <div class="menu-profile">
+    <div class="menu-avatar" id="menuAvatar">A</div>
     <div>
-      <h3><i class="fa-solid fa-screwdriver-wrench"></i> Management Centre</h3>
-      <p>Manage users, agents, pricing and transactions</p>
+      <b id="menuName">Administrator</b>
+      <p id="menuEmail">Loading...</p>
+      <span class="admin-tag"><i class="fa-solid fa-circle-check"></i> ADMINISTRATOR</span>
     </div>
   </div>
-
-  <div class="tabs">
-    <button class="tab active" id="tab-dashboard" onclick="showTab('dashboard',this)">
-      <i class="fa-solid fa-chart-pie"></i> Dashboard
-    </button>
-
-    <button class="tab" id="tab-users" onclick="showTab('users',this)">
-      <i class="fa-solid fa-users"></i> Users
-    </button>
-
-    <button class="tab" id="tab-agents" onclick="showTab('agents',this)">
-      <i class="fa-solid fa-medal"></i> Agents
-    </button>
-
-    <button class="tab" id="tab-prices" onclick="showTab('prices',this)">
-      <i class="fa-solid fa-tags"></i> Prices
-    </button>
-
-    <button class="tab" id="tab-withdraw" onclick="showTab('withdraw',this)">
-      <i class="fa-solid fa-money-bill-transfer"></i> Withdrawals
-    </button>
-
-    <button class="tab" id="tab-txns" onclick="showTab('txns',this)">
-      <i class="fa-solid fa-receipt"></i> All Transactions
-    </button>
+  <div class="menu-label">MAIN MENU</div>
+  <button class="menu-item active" data-page="dashboard" onclick="goTab('dashboard')">
+    <i class="fa-solid fa-chart-pie"></i> Dashboard
+  </button>
+  <button class="menu-item" onclick="navigateMenu('users.html')">
+    <i class="fa-solid fa-users"></i> User Management
+  </button>
+  <button class="menu-item" onclick="navigateMenu('agents.html')">
+    <i class="fa-solid fa-medal"></i> Agent Management
+  </button>
+  <button class="menu-item" onclick="navigateMenu('prices.html')">
+    <i class="fa-solid fa-tags"></i> Pricing Control
+  </button>
+  <button class="menu-item" onclick="goTab('withdraw')">
+    <i class="fa-solid fa-money-bill-transfer"></i> Withdrawals
+  </button>
+  <button class="menu-item" onclick="navigateMenu('transactions.html')">
+    <i class="fa-solid fa-receipt"></i> All Transactions
+  </button>
+  <div class="menu-label">ACCOUNT & SECURITY</div>
+  <button class="menu-item" onclick="navigateMenu('profile.html')">
+    <i class="fa-solid fa-user-circle"></i> My Profile
+  </button>
+  <button class="menu-item" onclick="navigateMenu('security.html')">
+    <i class="fa-solid fa-lock"></i> Security & Password
+  </button>
+  <button class="menu-item" onclick="navigateMenu('settings.html')">
+    <i class="fa-solid fa-sliders"></i> Settings
+  </button>
+  <div class="sidebar-divider"></div>
+  <div class="menu-label">PREFERENCES</div>
+  <div class="toggle-row">
+    <span><i class="fa-solid fa-moon"></i> Dark Appearance</span>
+    <button class="toggle on" id="darkToggle" onclick="toggleTheme()" aria-label="Toggle dark appearance"></button>
   </div>
-
-  <div class="search-wrap">
-    <i class="fa-solid fa-magnifying-glass"></i>
-    <input class="search" id="search" placeholder="Search by name, email, phone, AMG ID..." oninput="onSearch()">
+  <div class="toggle-row">
+    <span><i class="fa-regular fa-bell"></i> Notifications</span>
+    <button class="toggle on" id="notificationToggle" onclick="toggleNotifications()" aria-label="Toggle notification preference"></button>
   </div>
-
-  <div id="list">
-    <div class="empty-state">
-      <i class="fa-solid fa-spinner fa-spin"></i>
-      Loading your administration dashboard...
+  <div class="sidebar-divider"></div>
+  <div class="menu-label">MORE</div>
+  <button class="menu-item" onclick="navigateMenu('help.html')">
+    <i class="fa-regular fa-circle-question"></i> Help & Support
+  </button>
+  <button class="menu-item" onclick="navigateMenu('about.html')">
+    <i class="fa-solid fa-circle-info"></i> About AMG
+  </button>
+  <button class="menu-item danger" onclick="logout()">
+    <i class="fa-solid fa-right-from-bracket"></i> Logout
+  </button>
+</aside>
+<section class="greet">
+  <div class="greet-content">
+    <h2 id="greetText">Welcome, Administrator</h2>
+    <p>Here's what's happening across AMG today.</p>
+    <div class="greet-bottom">
+      <div>
+        <p class="balance-label">YOUR ADMIN BALANCE</p>
+        <b id="adminBalance">GH₵ 0.00</b>
+      </div>
+      <div class="secure-label">
+        <i class="fa-solid fa-shield-halved"></i>
+        Secure Admin Access
+      </div>
     </div>
   </div>
-
+</section>
+<div class="section-heading">
+  <div>
+    <h3><i class="fa-solid fa-chart-line"></i> Platform Overview</h3>
+    <p>Key figures from your AMG platform</p>
+  </div>
 </div>
-
+<section class="stats">
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>TOTAL USERS</small><b id="sUsers">-</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+    </div>
+    <div class="stat-foot">Registered accounts</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>TOTAL WALLET BALANCE</small><b id="sBalance">-</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-wallet"></i></div>
+    </div>
+    <div class="stat-foot">Combined user balances</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>TOTAL DEPOSITS</small><b id="sDeposits">-</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-arrow-down-to-wallet"></i></div>
+    </div>
+    <div class="stat-foot">Platform deposits</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>TOTAL SALES</small><b id="sSales">-</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-chart-column"></i></div>
+    </div>
+    <div class="stat-foot">Total sales value</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>PENDING WITHDRAWALS</small><b id="sPending">-</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
+    </div>
+    <div class="stat-foot">Awaiting admin review</div>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <div><small>SUSPENDED USERS</small><b id="sBlocked">-</b></div>
+      <div class="stat-icon"><i class="fa-solid fa-user-slash"></i></div>
+    </div>
+    <div class="stat-foot">Restricted accounts</div>
+  </div>
+</section>
+<div class="section-heading">
+  <div>
+    <h3><i class="fa-solid fa-screwdriver-wrench"></i> Management Centre</h3>
+    <p>Manage users, agents, pricing and transactions</p>
+  </div>
+</div>
+<div class="tabs">
+  <button class="tab active" id="tab-dashboard" onclick="showTab('dashboard',this)">
+    <i class="fa-solid fa-chart-pie"></i> Dashboard
+  </button>
+  <button class="tab" id="tab-users" onclick="showTab('users',this)">
+    <i class="fa-solid fa-users"></i> Users
+  </button>
+  <button class="tab" id="tab-agents" onclick="showTab('agents',this)">
+    <i class="fa-solid fa-medal"></i> Agents
+  </button>
+  <button class="tab" id="tab-prices" onclick="showTab('prices',this)">
+    <i class="fa-solid fa-tags"></i> Prices
+  </button>
+  <button class="tab" id="tab-withdraw" onclick="showTab('withdraw',this)">
+    <i class="fa-solid fa-money-bill-transfer"></i> Withdrawals
+  </button>
+  <button class="tab" id="tab-txns" onclick="showTab('txns',this)">
+    <i class="fa-solid fa-receipt"></i> All Transactions
+  </button>
+</div>
+<div class="search-wrap">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input class="search" id="search" placeholder="Search by name, email, phone, AMG ID..." oninput="onSearch()">
+</div>
+<div id="list">
+  <div class="empty-state">
+    <i class="fa-solid fa-spinner fa-spin"></i>
+    Loading your administration dashboard...
+  </div>
+</div>
+</div>
 <script>
 const API_BASE='https://amg-app-1.onrender.com/api';
-
 function token(){
   return localStorage.getItem('amg_token');
 }
-
 function fmt(n){
   return `GH₵ ${Number(n||0).toFixed(2)}`;
 }
-
 function greeting(){
   const h=new Date().getHours();
   if(h<12) return 'Good morning';
   if(h<17) return 'Good afternoon';
   return 'Good evening';
 }
-
 let currentTab='dashboard';
 let dashData=null;
 let myUser=null;
-
-/* SIDEBAR */
-function openMenu(){
-  document.getElementById('sidemenu').classList.add('open');
-  document.getElementById('overlay').classList.add('open');
-}
-
-function closeMenu(){
-  document.getElementById('sidemenu').classList.remove('open');
-  document.getElementById('overlay').classList.remove('open');
-}
-
-function navigateMenu(page){
-  closeMenu();
-  location.href=page;
-}
-
-function goTab(tab){
-  closeMenu();
-  const button=document.getElementById('tab-'+(tab==='withdraw'?'withdraw':tab));
-  showTab(tab,button);
-}
-
-/* THEME */
-function applyTheme(){
-  const s=localStorage.getItem('amg_theme')||'dark';
-  const light=s==='light';
-
-  document.body.classList.toggle('light',light);
-
-  const toggle=document.getElementById('darkToggle');
-  if(toggle) toggle.classList.toggle('on',!light);
-}
-
-function toggleTheme(){
-  const isLight=document.body.classList.contains('light');
-  localStorage.setItem('amg_theme',isLight?'dark':'light');
-  applyTheme();
-}
-
-document.getElementById('headerThemeBtn').addEventListener('click',toggleTheme);
-
-applyTheme();
-
-/* LOCAL NOTIFICATION PREFERENCE */
-function applyNotifications(){
-  const enabled=localStorage.getItem('amg_admin_notifications')!=='off';
-  document.getElementById('notificationToggle').classList.toggle('on',enabled);
-}
-
-function toggleNotifications(){
-  const currentlyEnabled=localStorage.getItem('amg_admin_notifications')!=='off';
-  localStorage.setItem('amg_admin_notifications',currentlyEnabled?'off':'on');
-  applyNotifications();
-}
-
-applyNotifications();
-
-/* ACTIVE SIDEBAR ITEM */
-function setSidebarActive(page){
-  document.querySelectorAll('.menu-item').forEach(item=>{
-    item.classList.remove('active');
-  });
-
-  const active=document.querySelector(`.menu-item[data-page="${page}"]`);
-  if(active) active.classList.add('active');
-}
-
-/* ADMIN VERIFICATION */
-async function checkAdmin(){
-  if(!token()){
-    location.href='../index.html';
-    return false;
-  }
-
-  try{
-    const res=await fetch(`${API_BASE}/admin/stats`,{
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    if(res.status===403){
-      alert('Admin only');
-      location.href='../dashboard.html';
-      return false;
-    }
-
-    if(!res.ok) throw new Error('Unable to verify admin account.');
-
-    try{
-      const r2=await fetch(`${API_BASE}/profile/me`,{
-        headers:{'Authorization':'Bearer '+token()}
-      });
-
-      if(r2.ok){
-        const d2=await r2.json();
-        const u=d2.user||d2;
-        myUser=u;
-
-        document.getElementById('adminEmail').textContent=(u.email||'')+' • admin';
-        document.getElementById('menuEmail').textContent=u.email||'';
-
-        const name=u.fullName||u.full_name||u.name||'Administrator';
-
-        document.getElementById('menuName').textContent=name;
-
-        const initials=String(name).trim().split(/\s+/)
-          .map(w=>w[0])
-          .join('')
-          .slice(0,2)
-          .toUpperCase();
-
-        document.getElementById('menuAvatar').textContent=initials||'A';
-      }
-    }catch(e){}
-
-    return true;
-
-  }catch(e){
-    location.href='../index.html';
-    return false;
-  }
-}
-
-/* STATS */
-async function loadStats(){
-  try{
-    const res=await fetch(`${API_BASE}/admin/stats`,{
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    if(!res.ok) return;
-
-    const d=await res.json();
-    const s=d.stats;
-
-    document.getElementById('sUsers').textContent=s.totalUsers;
-    document.getElementById('sBalance').textContent=fmt(s.totalWalletBalance);
-    document.getElementById('sDeposits').textContent=fmt(s.totalDeposits);
-    document.getElementById('sSales').textContent=fmt(s.totalSpent);
-    document.getElementById('sPending').textContent=s.pendingWithdrawals;
-    document.getElementById('sBlocked').textContent=s.blockedUsers;
-
-  }catch(e){}
-}
-
-/* DASHBOARD */
-async function loadDashboard(){
-  const res=await fetch(`${API_BASE}/admin/dashboard`,{
-    headers:{'Authorization':'Bearer '+token()}
-  });
-
-  if(!res.ok){
-    document.getElementById('list').innerHTML=
-      `<h3>Recent Orders</h3><p style="color:var(--muted)">Dashboard summary unavailable. Showing transactions instead.</p>`;
-
-    await loadTxns();
-    return;
-  }
-
-  const d=await res.json();
-  dashData=d;
-
-  document.getElementById('greetText').textContent=
-    `${greeting()}, ${escapeHtml(d.greeting||'Admin')} 👋`;
-
-  document.getElementById('adminBalance').textContent=fmt(d.adminBalance);
-
-  document.getElementById('sUsers').textContent=d.totalUsers;
-  document.getElementById('sSales').textContent=fmt(d.totalSales);
-
-  let html=`
-    <div class="section-heading">
-      <div>
-        <h3><i class="fa-solid fa-box"></i> Recent Orders</h3>
-        <p>Latest activity on your platform</p>
-      </div>
-    </div>
-  `;
-
-  if(!d.recentOrders.length){
-    html+=`<div class="empty-state"><i class="fa-solid fa-inbox"></i>No orders yet.</div>`;
-  }
-
-  html+=d.recentOrders.map(t=>`
-    <div class="card">
-      <b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b>
-      <span class="badge ${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
-      <p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p>
-      <p>${new Date(t.created_at).toLocaleString('en-GB')}</p>
-    </div>
-  `).join('');
-
-  html+=`
-    <div class="section-heading">
-      <div>
-        <h3><i class="fa-solid fa-fire"></i> Most Purchased Products</h3>
-        <p>Your best-selling products</p>
-      </div>
-    </div>
-  `;
-
-  if(!d.topProducts.length){
-    html+=`<div class="empty-state"><i class="fa-solid fa-chart-simple"></i>No sales yet.</div>`;
-  }
-
-  html+=d.topProducts.map((p,i)=>`
-    <div class="card">
-      <b>#${i+1} ${escapeHtml(p.name)}</b>
-      <p>${p.count} orders • ${fmt(p.total)} total</p>
-    </div>
-  `).join('');
-
-  document.getElementById('list').innerHTML=html;
-}
-
-/* TABS */
-function showTab(tab,btn){
-  currentTab=tab;
-
-  document.querySelectorAll('.tab').forEach(t=>{
-    t.classList.remove('active');
-  });
-
-  if(btn) btn.classList.add('active');
-
-  document.querySelectorAll('.menu-item').forEach(item=>{
-    item.classList.remove('active');
-  });
-
-  const menuItem=document.querySelector(`.menu-item[data-page="${tab}"]`);
-  if(menuItem) menuItem.classList.add('active');
-
-  if(tab==='dashboard') loadDashboard();
-  if(tab==='users') loadUsers();
-  if(tab==='agents') loadAgents();
-  if(tab==='prices') loadPrices();
-  if(tab==='withdraw') loadWithdrawals();
-  if(tab==='txns') loadTxns();
-}
-
-function onSearch(){
-  if(currentTab==='users') loadUsers();
-  if(currentTab==='agents') loadAgents();
-}
-
-/* USERS */
-async function loadUsers(){
-  const q=document.getElementById('search').value;
-
-  const res=await fetch(
-    `${API_BASE}/admin/users?search=${encodeURIComponent(q)}`,
-    {headers:{'Authorization':'Bearer '+token()}}
-  );
-
-  if(!res.ok){
-    document.getElementById('list').innerHTML=
-      '<div class="empty-state">Failed to load users.</div>';
-    return;
-  }
-
-  const d=await res.json();
-
-  if(!d.users.length){
-    document.getElementById('list').innerHTML=
-      '<div class="empty-state"><i class="fa-solid fa-users"></i>No users found.</div>';
-    return;
-  }
-
-  document.getElementById('list').innerHTML=d.users.map(u=>`
-    <div class="card">
-      <b>
-        ${escapeHtml(u.fullName||'No name')}
-        ${u.role==='admin'?'<span class="badge admin">ADMIN</span>':''}
-        ${u.blocked?'<span class="badge blocked">SUSPENDED</span>':''}
-      </b>
-
-      <p>${escapeHtml(u.email)} • ${escapeHtml(u.phone||'')} • AMG: ${escapeHtml(u.amgId||'')}</p>
-      <p>Balance: ${fmt(u.balance)} • Joined: ${new Date(u.createdAt).toLocaleDateString('en-GB')}</p>
-
-      <div class="btn-row">
-        <button class="btn yellow" onclick="resetPass('${u.id}','${escapeHtml(u.email)}')">
-          <i class="fa-solid fa-key"></i> Reset Password
-        </button>
-
-        <button class="btn blue" onclick="adjustBalance('${u.id}','${escapeHtml(u.email)}')">
-          <i class="fa-solid fa-wallet"></i> Adjust Balance
-        </button>
-
-        ${u.blocked
-          ? `<button class="btn green" onclick="unblockUser('${u.id}')">Unblock</button>`
-          : `<button class="btn red" onclick="blockUser('${u.id}')">Suspend</button>`}
-
-        <button class="btn red" onclick="deleteUser('${u.id}','${escapeHtml(u.email)}')">
-          <i class="fa-solid fa-trash"></i> Delete
-        </button>
-      </div>
-    </div>
-  `).join('');
-}
-
-/* AGENTS */
-async function loadAgents(){
-  if(!dashData) await loadDashboard();
-
-  let list=dashData.agents||[];
-
-  const q=document.getElementById('search').value.toLowerCase();
-
-  if(q){
-    list=list.filter(a=>
-      (a.email||'').toLowerCase().includes(q)||
-      (a.fullName||'').toLowerCase().includes(q)
-    );
-  }
-
-  if(!list.length){
-    document.getElementById('list').innerHTML=
-      '<div class="empty-state"><i class="fa-solid fa-medal"></i>No agents found.</div>';
-    return;
-  }
-
-  document.getElementById('list').innerHTML=list.map(a=>`
-    <div class="card">
-      <b>
-        ${escapeHtml(a.fullName||'No name')}
-        <span class="badge ${escapeHtml(a.tier)}">${escapeHtml(a.tier.toUpperCase())}</span>
-        ${a.blocked?'<span class="badge blocked">SUSPENDED</span>':''}
-      </b>
-
-      <p>${escapeHtml(a.email)} • Sales: ${fmt(a.totalSales)} • Balance: ${fmt(a.balance)}</p>
-      <p>Auto: Bronze &lt; GH₵1,000 • Gold GH₵1,000-10,000 • Diamond &gt; GH₵10,000</p>
-
-      <div class="btn-row">
-        <button class="btn" onclick="promote('${a.id}','bronze')">Bronze</button>
-        <button class="btn yellow" onclick="promote('${a.id}','gold')">Gold</button>
-        <button class="btn blue" onclick="promote('${a.id}','diamond')">Diamond</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-/* PRICES */
-async function loadPrices(){
-  const res=await fetch(`${API_BASE}/admin/prices`,{
-    headers:{'Authorization':'Bearer '+token()}
-  });
-
-  if(!res.ok){
-    document.getElementById('list').innerHTML=
-      '<div class="empty-state">Prices failed to load. Please check the backend.</div>';
-    return;
-  }
-
-  const d=await res.json();
-
-  document.getElementById('list').innerHTML=`
-    <h3><i class="fa-solid fa-tags"></i> Set Prices - Agent vs Quick Purchase</h3>
-  `+d.prices.map(p=>`
-    <div class="card">
-      <b>${escapeHtml(p.bundle_name)} (${escapeHtml(p.service)})</b>
-
-      <div class="price-row" style="margin-top:12px">
-        <span>Agent Price</span>
-        <input id="agent-${p.id}" type="number" step="0.01" value="${p.agent_price}">
-      </div>
-
-      <div class="price-row" style="margin-top:10px">
-        <span>Quick Price</span>
-        <input id="quick-${p.id}" type="number" step="0.01" value="${p.quick_price}">
-      </div>
-
-      <div class="btn-row">
-        <button class="btn green" onclick="savePrice('${p.id}')">
-          <i class="fa-solid fa-floppy-disk"></i> Save Price
-        </button>
-      </div>
-    </div>
-  `).join('');
-}
-
-async function savePrice(id){
-  const agentPrice=document.getElementById('agent-'+id).value;
-  const quickPrice=document.getElementById('quick-'+id).value;
-
-  const res=await fetch(`${API_BASE}/admin/prices`,{
-    method:'POST',
-    headers:{
-      'Content-Type':'application/json',
-      'Authorization':'Bearer '+token()
-    },
-    body:JSON.stringify({id,agentPrice,quickPrice})
-  });
-
-  const d=await res.json();
-  alert(d.message||d.error);
-}
-
-/* WITHDRAWALS */
-async function loadWithdrawals(){
-  const res=await fetch(`${API_BASE}/admin/transactions?status=pending`,{
-    headers:{'Authorization':'Bearer '+token()}
-  });
-
-  const d=await res.json();
-
-  const list=(d.transactions||[]).filter(t=>t.type==='withdrawal');
-
-  if(!list.length){
-    document.getElementById('list').innerHTML=
-      '<div class="empty-state"><i class="fa-solid fa-circle-check"></i>No pending withdrawals. You are all caught up.</div>';
-    return;
-  }
-
-  document.getElementById('list').innerHTML=list.map(t=>`
-    <div class="card">
-      <b>Withdrawal • ${fmt(t.amount)}</b>
-      <span class="badge pending">PENDING</span>
-      <p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p>
-      <p>${new Date(t.created_at).toLocaleString('en-GB')}</p>
-
-      <div class="btn-row">
-        <button class="btn green" onclick="approveW('${t.id}')">
-          <i class="fa-solid fa-check"></i> Approve
-        </button>
-
-        <button class="btn red" onclick="rejectW('${t.id}')">
-          <i class="fa-solid fa-xmark"></i> Reject + Refund
-        </button>
-      </div>
-    </div>
-  `).join('');
-}
-
-/* TRANSACTIONS */
-async function loadTxns(){
-  const res=await fetch(`${API_BASE}/admin/transactions?limit=100`,{
-    headers:{'Authorization':'Bearer '+token()}
-  });
-
-  const d=await res.json();
-  const list=d.transactions||[];
-
-  if(!list.length){
-    document.getElementById('list').innerHTML=
-      '<div class="empty-state"><i class="fa-solid fa-receipt"></i>No transactions found.</div>';
-    return;
-  }
-
-  document.getElementById('list').innerHTML=list.map(t=>`
-    <div class="card">
-      <b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b>
-      <span class="badge ${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
-      <p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p>
-      <p>${new Date(t.created_at).toLocaleString('en-GB')}</p>
-    </div>
-  `).join('');
-}
-
-/* WITHDRAWAL ACTIONS */
-async function approveW(id){
-  if(!confirm('Approve this withdrawal?')) return;
-
-  const r=await fetch(`${API_BASE}/admin/withdraw/${id}/approve`,{
-    method:'POST',
-    headers:{'Authorization':'Bearer '+token()}
-  });
-
-  const d=await r.json();
-  alert(d.message||d.error);
-
-  loadStats();
-  loadWithdrawals();
-}
-
-async function rejectW(id){
-  if(!confirm('Reject this withdrawal and refund the user?')) return;
-
-  const r=await fetch(`${API_BASE}/admin/withdraw/${id}/reject`,{
-    method:'POST',
-    headers:{'Authorization':'Bearer '+token()}
-  });
-
-  const d=await r.json();
-  alert(d.message||d.error);
-
-  loadStats();
-  loadWithdrawals();
-}
-
-/* USER ACTIONS */
-async function blockUser(id){
-  if(!confirm('Suspend this user?')) return;
-
-  const r=await fetch(`${API_BASE}/admin/users/${id}/block`,{
-    method:'POST',
-    headers:{'Authorization':'Bearer '+token()}
-  });
-
-  const d=await r.json();
-  alert(d.message||d.error);
-
-  loadUsers();
-  loadStats();
-}
-
-async function unblockUser(id){
-  const r=await fetch(`${API_BASE}/admin/users/${id}/unblock`,{
-    method:'POST',
-    headers:{'Authorization':'Bearer '+token()}
-  });
-
-  const d=await r.json();
-  alert(d.message||d.error);
-
-  loadUsers();
-  loadStats();
-}
-
-async function resetPass(id,email){
-  const np=prompt(`Reset password for ${email}\nEnter NEW temporary password (min 6):`);
-
-  if(!np) return;
-
-  if(np.length<6){
-    alert('Password must contain at least 6 characters.');
-    return;
-  }
-
-  if(!confirm(`Confirm password reset for ${email}?`)) return;
-
-  const r=await fetch(`${API_BASE}/admin/users/${id}/reset-password`,{
-    method:'POST',
-    headers:{
-      'Content-Type':'application/json',
-      'Authorization':'Bearer '+token()
-    },
-    body:JSON.stringify({newPassword:np})
-  });
-
-  const d=await r.json();
-  alert(d.message||d.error);
-}
-
-async function adjustBalance(id,email){
-  const amt=prompt(`Adjust balance for ${email}\nEnter amount:`);
-
-  if(!amt) return;
-
-  const amount=Number(amt);
-
-  if(!Number.isFinite(amount)||amount<=0){
-    alert('Enter a valid amount greater than zero.');
-    return;
-  }
-
-  const type=confirm('OK = ADD money\nCancel = SUBTRACT money')
-    ?'add':'subtract';
-
-  const reason=prompt('Reason:')||'Admin adjustment';
-
-  const r=await fetch(`${API_BASE}/admin/users/${id}/adjust-balance`,{
-    method:'POST',
-    headers:{
-      'Content-Type':'application/json',
-      'Authorization':'Bearer '+token()
-    },
-    body:JSON.stringify({amount,type,reason})
-  });
-
-  const d=await r.json();
-  alert(d.message||d.error);
-
-  loadUsers();
-  loadStats();
-}
-
-async function promote(id,tier){
-  if(!confirm(`Set agent tier to ${tier}?`)) return;
-
-  const r=await fetch(`${API_BASE}/admin/users/${id}/promote`,{
-    method:'POST',
-    headers:{
-      'Content-Type':'application/json',
-      'Authorization':'Bearer '+token()
-    },
-    body:JSON.stringify({tier})
-  });
-
-  const d=await r.json();
-  alert(d.message||d.error);
-
-  dashData=null;
-  loadAgents();
-}
-
-async function deleteUser(id,email){
-  if(!confirm(`DELETE ${email} permanently?`)) return;
-  if(!confirm('Are you REALLY sure? This action may not be reversible.')) return;
-
-  const r=await fetch(`${API_BASE}/admin/users/${id}`,{
-    method:'DELETE',
-    headers:{'Authorization':'Bearer '+token()}
-  });
-
-  const d=await r.json();
-  alert(d.message||d.error);
-
-  loadUsers();
-  loadStats();
-}
-
+let withdrawalActionRunning=false;
 /* HTML ESCAPING */
 function escapeHtml(s){
-  return String(s||'').replace(/[&<>"']/g,c=>({
+  return String(s??'').replace(/[&<>"']/g,c=>({
     '&':'&amp;',
     '<':'&lt;',
     '>':'&gt;',
@@ -1648,23 +863,634 @@ function escapeHtml(s){
     "'":'&#39;'
   }[c]));
 }
-
+/* API RESPONSE HELPER */
+async function readResponse(res){
+  let data={};
+  try{
+    data=await res.json();
+  }catch(e){}
+  if(!res.ok){
+    throw new Error(data.message||data.error||`Request failed (${res.status}).`);
+  }
+  return data;
+}
+/* SIDEBAR */
+function openMenu(){
+  document.getElementById('sidemenu').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+function closeMenu(){
+  document.getElementById('sidemenu').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+function navigateMenu(page){
+  closeMenu();
+  location.href=page;
+}
+function goTab(tab){
+  closeMenu();
+  const button=document.getElementById(
+    'tab-'+(tab==='withdraw'?'withdraw':tab)
+  );
+  showTab(tab,button);
+}
+/* THEME */
+function applyTheme(){
+  const s=localStorage.getItem('amg_theme')||'dark';
+  const light=s==='light';
+  document.body.classList.toggle('light',light);
+  const toggle=document.getElementById('darkToggle');
+  if(toggle) toggle.classList.toggle('on',!light);
+}
+function toggleTheme(){
+  const isLight=document.body.classList.contains('light');
+  localStorage.setItem('amg_theme',isLight?'dark':'light');
+  applyTheme();
+}
+document.getElementById('headerThemeBtn').addEventListener('click',toggleTheme);
+applyTheme();
+/* LOCAL NOTIFICATION PREFERENCE */
+function applyNotifications(){
+  const enabled=localStorage.getItem('amg_admin_notifications')!=='off';
+  document.getElementById('notificationToggle').classList.toggle('on',enabled);
+}
+function toggleNotifications(){
+  const currentlyEnabled=localStorage.getItem('amg_admin_notifications')!=='off';
+  localStorage.setItem('amg_admin_notifications',currentlyEnabled?'off':'on');
+  applyNotifications();
+}
+applyNotifications();
+/* ACTIVE SIDEBAR ITEM */
+function setSidebarActive(page){
+  document.querySelectorAll('.menu-item').forEach(item=>{
+    item.classList.remove('active');
+  });
+  const active=document.querySelector(`.menu-item[data-page="${page}"]`);
+  if(active) active.classList.add('active');
+}
+/* ADMIN VERIFICATION */
+async function checkAdmin(){
+  if(!token()){
+    location.href='../index.html';
+    return false;
+  }
+  try{
+    const res=await fetch(`${API_BASE}/admin/stats`,{
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    if(res.status===403){
+      alert('Admin only');
+      location.href='../dashboard.html';
+      return false;
+    }
+    if(!res.ok) throw new Error('Unable to verify admin account.');
+    try{
+      const r2=await fetch(`${API_BASE}/profile/me`,{
+        headers:{'Authorization':'Bearer '+token()}
+      });
+      if(r2.ok){
+        const d2=await r2.json();
+        const u=d2.user||d2;
+        myUser=u;
+        document.getElementById('adminEmail').textContent=(u.email||'')+' • admin';
+        document.getElementById('menuEmail').textContent=u.email||'';
+        const name=u.fullName||u.full_name||u.name||'Administrator';
+        document.getElementById('menuName').textContent=name;
+        const initials=String(name).trim().split(/\s+/)
+          .map(w=>w[0])
+          .join('')
+          .slice(0,2)
+          .toUpperCase();
+        document.getElementById('menuAvatar').textContent=initials||'A';
+      }
+    }catch(e){
+      console.warn('Could not load admin profile:',e);
+    }
+    return true;
+  }catch(e){
+    alert(e.message);
+    location.href='../index.html';
+    return false;
+  }
+}
+/* STATS */
+async function loadStats(){
+  try{
+    const res=await fetch(`${API_BASE}/admin/stats`,{
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    const d=await readResponse(res);
+    const s=d.stats||{};
+    document.getElementById('sUsers').textContent=s.totalUsers??'-';
+    document.getElementById('sBalance').textContent=fmt(s.totalWalletBalance);
+    document.getElementById('sDeposits').textContent=fmt(s.totalDeposits);
+    document.getElementById('sSales').textContent=fmt(s.totalSpent);
+    document.getElementById('sPending').textContent=s.pendingWithdrawals??'-';
+    document.getElementById('sBlocked').textContent=s.blockedUsers??'-';
+  }catch(e){
+    console.error('Stats loading error:',e);
+  }
+}
+/* DASHBOARD */
+async function loadDashboard(){
+  try{
+    const res=await fetch(`${API_BASE}/admin/dashboard`,{
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    if(!res.ok){
+      document.getElementById('list').innerHTML=`
+        <h3>Recent Orders</h3>
+        <p style="color:var(--muted)">Dashboard summary unavailable. Showing transactions instead.</p>
+      `;
+      await loadTxns();
+      return;
+    }
+    const d=await res.json();
+    dashData=d;
+    document.getElementById('greetText').textContent=
+      `${greeting()}, ${d.greeting||'Admin'} 👋`;
+    document.getElementById('adminBalance').textContent=fmt(d.adminBalance);
+    document.getElementById('sUsers').textContent=d.totalUsers??'-';
+    document.getElementById('sSales').textContent=fmt(d.totalSales);
+    const recentOrders=d.recentOrders||[];
+    const topProducts=d.topProducts||[];
+    let html=`
+      <div class="section-heading">
+        <div>
+          <h3><i class="fa-solid fa-box"></i> Recent Orders</h3>
+          <p>Latest activity on your platform</p>
+        </div>
+      </div>
+    `;
+    if(!recentOrders.length){
+      html+=`<div class="empty-state"><i class="fa-solid fa-inbox"></i>No orders yet.</div>`;
+    }
+    html+=recentOrders.map(t=>`
+      <div class="card">
+        <b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b>
+        <span class="badge ${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
+        <p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p>
+        <p>${t.created_at?new Date(t.created_at).toLocaleString('en-GB'):''}</p>
+      </div>
+    `).join('');
+    html+=`
+      <div class="section-heading">
+        <div>
+          <h3><i class="fa-solid fa-fire"></i> Most Purchased Products</h3>
+          <p>Your best-selling products</p>
+        </div>
+      </div>
+    `;
+    if(!topProducts.length){
+      html+=`<div class="empty-state"><i class="fa-solid fa-chart-simple"></i>No sales yet.</div>`;
+    }
+    html+=topProducts.map((p,i)=>`
+      <div class="card">
+        <b>#${i+1} ${escapeHtml(p.name)}</b>
+        <p>${Number(p.count||0)} orders • ${fmt(p.total)} total</p>
+      </div>
+    `).join('');
+    document.getElementById('list').innerHTML=html;
+  }catch(error){
+    document.getElementById('list').innerHTML=`
+      <div class="empty-state">${escapeHtml(error.message)}</div>
+    `;
+  }
+}
+/* TABS */
+function showTab(tab,btn){
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.classList.remove('active');
+  });
+  if(btn) btn.classList.add('active');
+  document.querySelectorAll('.menu-item').forEach(item=>{
+    item.classList.remove('active');
+  });
+  if(tab==='dashboard') setSidebarActive('dashboard');
+  if(tab==='dashboard') loadDashboard();
+  if(tab==='users') loadUsers();
+  if(tab==='agents') loadAgents();
+  if(tab==='prices') loadPrices();
+  if(tab==='withdraw') loadWithdrawals();
+  if(tab==='txns') loadTxns();
+}
+function onSearch(){
+  if(currentTab==='users') loadUsers();
+  if(currentTab==='agents') loadAgents();
+}
+/* USERS */
+async function loadUsers(){
+  const q=document.getElementById('search').value;
+  try{
+    const res=await fetch(
+      `${API_BASE}/admin/users?search=${encodeURIComponent(q)}`,
+      {headers:{'Authorization':'Bearer '+token()}}
+    );
+    const d=await readResponse(res);
+    const users=d.users||[];
+    if(!users.length){
+      document.getElementById('list').innerHTML=
+        '<div class="empty-state"><i class="fa-solid fa-users"></i>No users found.</div>';
+      return;
+    }
+    document.getElementById('list').innerHTML=users.map(u=>`
+      <div class="card">
+        <b>
+          ${escapeHtml(u.fullName||'No name')}
+          ${u.role==='admin'?'<span class="badge admin">ADMIN</span>':''}
+          ${u.blocked?'<span class="badge blocked">SUSPENDED</span>':''}
+        </b>
+        <p>${escapeHtml(u.email)} • ${escapeHtml(u.phone||'')} • AMG: ${escapeHtml(u.amgId||'')}</p>
+        <p>Balance: ${fmt(u.balance)} • Joined: ${u.createdAt?new Date(u.createdAt).toLocaleDateString('en-GB'):''}</p>
+        <div class="btn-row">
+          <button class="btn yellow" onclick="resetPass('${escapeHtml(u.id)}','${escapeHtml(u.email)}')">
+            <i class="fa-solid fa-key"></i> Reset Password
+          </button>
+          <button class="btn blue" onclick="adjustBalance('${escapeHtml(u.id)}','${escapeHtml(u.email)}')">
+            <i class="fa-solid fa-wallet"></i> Adjust Balance
+          </button>
+          ${u.blocked
+            ? `<button class="btn green" onclick="unblockUser('${escapeHtml(u.id)}')">Unblock</button>`
+            : `<button class="btn red" onclick="blockUser('${escapeHtml(u.id)}')">Suspend</button>`}
+          <button class="btn red" onclick="deleteUser('${escapeHtml(u.id)}','${escapeHtml(u.email)}')">
+            <i class="fa-solid fa-trash"></i> Delete
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }catch(error){
+    document.getElementById('list').innerHTML=
+      `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+  }
+}
+/* AGENTS */
+async function loadAgents(){
+  if(!dashData){
+    await loadDashboard();
+  }
+  let list=dashData?.agents||[];
+  const q=document.getElementById('search').value.toLowerCase();
+  if(q){
+    list=list.filter(a=>
+      (a.email||'').toLowerCase().includes(q)||
+      (a.fullName||'').toLowerCase().includes(q)
+    );
+  }
+  if(!list.length){
+    document.getElementById('list').innerHTML=
+      '<div class="empty-state"><i class="fa-solid fa-medal"></i>No agents found.</div>';
+    return;
+  }
+  document.getElementById('list').innerHTML=list.map(a=>`
+    <div class="card">
+      <b>
+        ${escapeHtml(a.fullName||'No name')}
+        <span class="badge ${escapeHtml(a.tier)}">${escapeHtml(a.tier||'').toUpperCase()}</span>
+        ${a.blocked?'<span class="badge blocked">SUSPENDED</span>':''}
+      </b>
+      <p>${escapeHtml(a.email)} • Sales: ${fmt(a.totalSales)} • Balance: ${fmt(a.balance)}</p>
+      <p>Auto: Bronze &lt; GH₵1,000 • Gold GH₵1,000-10,000 • Diamond &gt; GH₵10,000</p>
+      <div class="btn-row">
+        <button class="btn" onclick="promote('${escapeHtml(a.id)}','bronze')">Bronze</button>
+        <button class="btn yellow" onclick="promote('${escapeHtml(a.id)}','gold')">Gold</button>
+        <button class="btn blue" onclick="promote('${escapeHtml(a.id)}','diamond')">Diamond</button>
+      </div>
+    </div>
+  `).join('');
+}
+/* PRICES */
+async function loadPrices(){
+  try{
+    const res=await fetch(`${API_BASE}/admin/prices`,{
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    const d=await readResponse(res);
+    const prices=d.prices||[];
+    document.getElementById('list').innerHTML=`
+      <h3><i class="fa-solid fa-tags"></i> Set Prices - Agent vs Quick Purchase</h3>
+    `+prices.map(p=>`
+      <div class="card">
+        <b>${escapeHtml(p.bundle_name)} (${escapeHtml(p.service)})</b>
+        <div class="price-row" style="margin-top:12px">
+          <span>Agent Price</span>
+          <input id="agent-${escapeHtml(p.id)}" type="number" step="0.01" value="${Number(p.agent_price||0)}">
+        </div>
+        <div class="price-row" style="margin-top:10px">
+          <span>Quick Price</span>
+          <input id="quick-${escapeHtml(p.id)}" type="number" step="0.01" value="${Number(p.quick_price||0)}">
+        </div>
+        <div class="btn-row">
+          <button class="btn green" onclick="savePrice('${escapeHtml(p.id)}')">
+            <i class="fa-solid fa-floppy-disk"></i> Save Price
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }catch(error){
+    document.getElementById('list').innerHTML=
+      `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+  }
+}
+async function savePrice(id){
+  const agentPrice=document.getElementById('agent-'+id).value;
+  const quickPrice=document.getElementById('quick-'+id).value;
+  try{
+    const res=await fetch(`${API_BASE}/admin/prices`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+token()
+      },
+      body:JSON.stringify({id,agentPrice,quickPrice})
+    });
+    const d=await readResponse(res);
+    alert(d.message||'Price saved successfully.');
+  }catch(error){
+    alert(error.message);
+  }
+}
+/* WITHDRAWALS */
+async function loadWithdrawals(){
+  const container=document.getElementById('list');
+  container.innerHTML=`
+    <div class="empty-state">
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      Loading withdrawals...
+    </div>
+  `;
+  try{
+    const res=await fetch(`${API_BASE}/admin/withdrawals`,{
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    const d=await readResponse(res);
+    const list=d.withdrawals||d.transactions||[];
+    if(!list.length){
+      container.innerHTML=`
+        <div class="empty-state">
+          <i class="fa-solid fa-circle-check"></i>
+          No withdrawal records found.
+        </div>
+      `;
+      return;
+    }
+    container.innerHTML=list.map(t=>{
+      const status=String(t.status||'pending').toLowerCase();
+      const amount=Math.abs(Number(t.amount||0));
+      const phone=t.phone||t.subtitle||'Number not recorded';
+      const network=t.withdrawal_network||t.network||'Network not recorded';
+      const canApprove=status==='pending' && !!t.withdrawal_network;
+      const canReject=status==='pending';
+      const canVerify=status==='processing'||status==='payout_failed';
+      return `
+        <div class="card">
+          <b>Withdrawal • ${fmt(amount)}</b>
+          <span class="badge ${escapeHtml(status)}">
+            ${escapeHtml(status.replace(/_/g,' ').toUpperCase())}
+          </span>
+          <p>
+            Customer: ${escapeHtml(t.full_name||'Unknown')}<br>
+            Email: ${escapeHtml(t.email||'Not available')}
+          </p>
+          <p>
+            Mobile Money: ${escapeHtml(phone)}<br>
+            Network: ${escapeHtml(network)}
+          </p>
+          <p>
+            Reference: ${escapeHtml(t.reference||'Not available')}<br>
+            Date: ${t.created_at
+              ?new Date(t.created_at).toLocaleString('en-GB')
+              :'Not available'}
+          </p>
+          ${!t.withdrawal_network && status==='pending'
+            ? `<p style="color:#ef4444">
+                Network information is missing. Do not approve until it is confirmed.
+              </p>`
+            : ''}
+          <div class="btn-row">
+            ${canApprove
+              ? `<button class="btn green"
+                    onclick="approveW('${escapeHtml(t.id)}')">
+                    <i class="fa-solid fa-check"></i> Approve & Pay
+                 </button>`
+              : ''}
+            ${canReject
+              ? `<button class="btn red"
+                    onclick="rejectW('${escapeHtml(t.id)}')">
+                    <i class="fa-solid fa-xmark"></i> Reject + Refund
+                 </button>`
+              : ''}
+            ${canVerify
+              ? `<button class="btn blue"
+                    onclick="verifyW('${escapeHtml(t.id)}')">
+                    <i class="fa-solid fa-rotate"></i> Verify Payout
+                 </button>`
+              : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }catch(error){
+    container.innerHTML=`
+      <div class="empty-state">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        ${escapeHtml(error.message)}
+      </div>
+    `;
+  }
+}
+/* WITHDRAWAL ACTIONS */
+async function runWithdrawalAction(id,action,message){
+  if(withdrawalActionRunning) return;
+  if(!confirm(message)) return;
+  withdrawalActionRunning=true;
+  try{
+    const res=await fetch(
+      `${API_BASE}/admin/withdraw/${encodeURIComponent(id)}/${action}`,
+      {
+        method:'POST',
+        headers:{
+          'Authorization':'Bearer '+token()
+        }
+      }
+    );
+    const d=await readResponse(res);
+    alert(d.message||'Withdrawal request processed.');
+    await loadStats();
+    await loadWithdrawals();
+  }catch(error){
+    alert(error.message);
+    // Reload the list because a network timeout can happen
+    // after the server has already received the request.
+    await loadWithdrawals();
+    await loadStats();
+  }finally{
+    withdrawalActionRunning=false;
+  }
+}
+async function approveW(id){
+  await runWithdrawalAction(
+    id,
+    'approve',
+    'Approve this withdrawal and initiate the Mobile Money payout?'
+  );
+}
+async function rejectW(id){
+  await runWithdrawalAction(
+    id,
+    'reject',
+    'Reject this withdrawal and refund the full amount to the customer wallet?'
+  );
+}
+async function verifyW(id){
+  await runWithdrawalAction(
+    id,
+    'verify',
+    'Check the actual Paystack transfer status for this withdrawal?'
+  );
+}
+/* TRANSACTIONS */
+async function loadTxns(){
+  try{
+    const res=await fetch(`${API_BASE}/admin/transactions?limit=100`,{
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    const d=await readResponse(res);
+    const list=d.transactions||[];
+    if(!list.length){
+      document.getElementById('list').innerHTML=
+        '<div class="empty-state"><i class="fa-solid fa-receipt"></i>No transactions found.</div>';
+      return;
+    }
+    document.getElementById('list').innerHTML=list.map(t=>`
+      <div class="card">
+        <b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b>
+        <span class="badge ${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
+        <p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p>
+        <p>${t.created_at?new Date(t.created_at).toLocaleString('en-GB'):''}</p>
+      </div>
+    `).join('');
+  }catch(error){
+    document.getElementById('list').innerHTML=
+      `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+  }
+}
+/* USER ACTIONS */
+async function blockUser(id){
+  if(!confirm('Suspend this user?')) return;
+  try{
+    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/block`,{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    const d=await readResponse(r);
+    alert(d.message||'User suspended.');
+    await loadUsers();
+    await loadStats();
+  }catch(e){alert(e.message);}
+}
+async function unblockUser(id){
+  try{
+    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/unblock`,{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    const d=await readResponse(r);
+    alert(d.message||'User unblocked.');
+    await loadUsers();
+    await loadStats();
+  }catch(e){alert(e.message);}
+}
+async function resetPass(id,email){
+  const np=prompt(`Reset password for ${email}\nEnter NEW temporary password (min 6):`);
+  if(!np) return;
+  if(np.length<6){
+    alert('Password must contain at least 6 characters.');
+    return;
+  }
+  if(!confirm(`Confirm password reset for ${email}?`)) return;
+  try{
+    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/reset-password`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+token()
+      },
+      body:JSON.stringify({newPassword:np})
+    });
+    const d=await readResponse(r);
+    alert(d.message||'Password reset successfully.');
+  }catch(e){alert(e.message);}
+}
+async function adjustBalance(id,email){
+  const amt=prompt(`Adjust balance for ${email}\nEnter amount:`);
+  if(!amt) return;
+  const amount=Number(amt);
+  if(!Number.isFinite(amount)||amount<=0){
+    alert('Enter a valid amount greater than zero.');
+    return;
+  }
+  const type=confirm('OK = ADD money\nCancel = SUBTRACT money')
+    ?'add':'subtract';
+  const reason=prompt('Reason:')||'Admin adjustment';
+  try{
+    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/adjust-balance`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+token()
+      },
+      body:JSON.stringify({amount,type,reason})
+    });
+    const d=await readResponse(r);
+    alert(d.message||'Balance adjusted.');
+    await loadUsers();
+    await loadStats();
+  }catch(e){alert(e.message);}
+}
+async function promote(id,tier){
+  if(!confirm(`Set agent tier to ${tier}?`)) return;
+  try{
+    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/promote`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+token()
+      },
+      body:JSON.stringify({tier})
+    });
+    const d=await readResponse(r);
+    alert(d.message||'Agent tier updated.');
+    dashData=null;
+    await loadDashboard();
+    await loadAgents();
+  }catch(e){alert(e.message);}
+}
+async function deleteUser(id,email){
+  if(!confirm(`DELETE ${email} permanently?`)) return;
+  if(!confirm('Are you REALLY sure? This action may not be reversible.')) return;
+  try{
+    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}`,{
+      method:'DELETE',
+      headers:{'Authorization':'Bearer '+token()}
+    });
+    const d=await readResponse(r);
+    alert(d.message||'User deleted.');
+    await loadUsers();
+    await loadStats();
+  }catch(e){alert(e.message);}
+}
 /* LOGOUT */
 function logout(){
   if(!confirm('Are you sure you want to sign out of AMG Admin?')) return;
-
   localStorage.removeItem('amg_token');
   localStorage.removeItem('amg_user');
-
   location.href='../index.html';
 }
-
 /* START DASHBOARD */
 (async()=>{
   const ok=await checkAdmin();
-
   if(!ok) return;
-
   await loadStats();
   await loadDashboard();
 })();
