@@ -32,6 +32,7 @@ function normalizePhone(raw) {
 
 function money(value) {
   const n = Number(value);
+
   return Number.isFinite(n)
     ? Math.round((n + Number.EPSILON) * 100) / 100
     : null;
@@ -57,14 +58,42 @@ function datamartHeaders(extra = {}) {
   return headers;
 }
 
+// Network failures and timeouts are uncertain.
+// A provider may have accepted an order before the connection failed.
 async function datamartRequest(path, options = {}) {
-  const response = await fetch(`${DATAMART_BASE}${path}`, {
-    ...options,
-    headers: datamartHeaders(options.headers || {}),
-    signal: AbortSignal.timeout(25000),
-  });
+  const headers = datamartHeaders(options.headers || {});
 
-  const body = await response.json().catch(() => ({}));
+  let response;
+
+  try {
+    response = await fetch(`${DATAMART_BASE}${path}`, {
+      ...options,
+      headers,
+      signal: AbortSignal.timeout(25000),
+    });
+  } catch (error) {
+    const uncertain = new Error(
+      'DataMart connection failed or timed out. Delivery cannot be confirmed.'
+    );
+
+    uncertain.uncertain = true;
+    uncertain.originalError = error;
+
+    throw uncertain;
+  }
+
+  const responseText = await response.text();
+
+  let body = {};
+
+  try {
+    body = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    body = {
+      message: 'DataMart returned an unreadable response.',
+      rawResponse: responseText.slice(0, 1000),
+    };
+  }
 
   return {
     ok: response.ok,
@@ -73,7 +102,7 @@ async function datamartRequest(path, options = {}) {
   };
 }
 
-function providerError(result, fallback) {
+function providerError(result, fallback, purchaseRequest = false) {
   const error = new Error(
     result.body?.message ||
     result.body?.error ||
@@ -83,15 +112,19 @@ function providerError(result, fallback) {
   error.statusCode = result.statusCode;
   error.providerBody = result.body;
 
-  // A timeout, server error, rate limit or conflict may have
-  // happened after the provider accepted the order.
   error.uncertain =
     !result.statusCode ||
     result.statusCode >= 500 ||
-    [408, 409, 429].includes(result.statusCode);
+    [408, 409, 429].includes(result.statusCode) ||
+    (purchaseRequest && result.ok);
 
   return error;
 }
+
+// --------------------------------------------------
+// CHECKER STOCK
+// This runs BEFORE wallet deduction.
+// --------------------------------------------------
 
 async function checkCheckerStock(checkerType) {
   const result = await datamartRequest('/api/checkers/products', {
@@ -99,10 +132,14 @@ async function checkCheckerStock(checkerType) {
   });
 
   if (!result.ok || result.body?.status !== 'success') {
-    throw providerError(result, 'Could not check checker availability.');
+    throw providerError(
+      result,
+      'Could not check checker availability.'
+    );
   }
 
   const raw = result.body?.data;
+
   const products = Array.isArray(raw)
     ? raw
     : Array.isArray(raw?.products)
@@ -111,73 +148,120 @@ async function checkCheckerStock(checkerType) {
 
   const product = products.find(item => {
     const name = String(
-      item.checkerType || item.type || item.name || item.product || ''
+      item.checkerType ||
+      item.type ||
+      item.name ||
+      item.product ||
+      ''
     ).toUpperCase();
 
     return name === checkerType || name.includes(checkerType);
   });
 
   if (!product || product.inStock !== true) {
-    const error = new Error(`${checkerType} checker is currently out of stock.`);
+    const error = new Error(
+      `${checkerType} checker is currently out of stock.`
+    );
+
     error.statusCode = 400;
+
     throw error;
   }
 }
 
-async function purchaseData({ phone, network, capacity, reference }) {
-  const result = await datamartRequest('/api/developer/purchase', {
-    method: 'POST',
-    headers: { 'X-Idempotency-Key': reference },
-    body: JSON.stringify({
-      phoneNumber: phone,
-      network,
-      capacity: String(capacity),
-      gateway: 'wallet',
-      ref: reference,
-    }),
-  });
+// --------------------------------------------------
+// DATAMART DATA PURCHASE
+// --------------------------------------------------
+
+async function purchaseData({
+  phone,
+  network,
+  capacity,
+  reference,
+}) {
+  const result = await datamartRequest(
+    '/api/developer/purchase',
+    {
+      method: 'POST',
+      headers: {
+        'X-Idempotency-Key': reference,
+      },
+      body: JSON.stringify({
+        phoneNumber: phone,
+        network,
+        capacity: String(capacity),
+        gateway: 'wallet',
+        ref: reference,
+      }),
+    }
+  );
 
   if (!result.ok || result.body?.status !== 'success') {
-    throw providerError(result, 'DataMart rejected the data purchase.');
+    throw providerError(
+      result,
+      'DataMart did not confirm the data purchase.',
+      true
+    );
   }
 
   if (
-    String(result.body?.data?.orderStatus || '').toLowerCase() !== 'completed'
+    String(result.body?.data?.orderStatus || '').toLowerCase() !==
+    'completed'
   ) {
-    const error = new Error('DataMart has not confirmed completed delivery.');
+    const error = new Error(
+      'DataMart has not confirmed completed delivery.'
+    );
+
     error.uncertain = true;
     error.providerBody = result.body;
+
     throw error;
   }
 
   return result.body;
 }
 
-async function purchaseChecker({ phone, checkerType, reference }) {
-  // Checker purchases do not currently use an idempotency header.
+// --------------------------------------------------
+// DATAMART CHECKER PURCHASE
+// --------------------------------------------------
+
+async function purchaseChecker({
+  phone,
+  checkerType,
+  reference,
+}) {
   // Never automatically retry an uncertain checker request.
-  const result = await datamartRequest('/api/checkers/purchase', {
-    method: 'POST',
-    body: JSON.stringify({
-      checkerType,
-      phoneNumber: phone,
-      ref: reference,
-      skipSms: true,
-    }),
-  });
+  const result = await datamartRequest(
+    '/api/checkers/purchase',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        checkerType,
+        phoneNumber: phone,
+        ref: reference,
+        skipSms: true,
+      }),
+    }
+  );
 
   if (!result.ok || result.body?.status !== 'success') {
-    throw providerError(result, 'DataMart rejected the checker purchase.');
+    throw providerError(
+      result,
+      'DataMart did not confirm the checker purchase.',
+      true
+    );
   }
 
   const card = result.body?.data;
 
   if (!card?.serialNumber || !card?.pin) {
     const error = new Error(
-      'The checker request was accepted but card details were not returned.'
+      'The checker request may have been accepted, but card details were not returned.'
     );
+
     error.uncertain = true;
     error.providerBody = result.body;
+
     throw error;
   }
 
@@ -190,8 +274,16 @@ async function purchaseChecker({ phone, checkerType, reference }) {
 
 router.get('/me', authRequired, async (req, res) => {
   try {
-    const page = Math.max(1, parseInt(req.query.page || '1', 10) || 1);
-    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit || '20', 10) || 20));
+    const page = Math.max(
+      1,
+      parseInt(req.query.page || '1', 10) || 1
+    );
+
+    const limit = Math.min(
+      50,
+      Math.max(1, parseInt(req.query.limit || '20', 10) || 20)
+    );
+
     const offset = (page - 1) * limit;
 
     const [result, summaryResult] = await Promise.all([
@@ -204,12 +296,14 @@ router.get('/me', authRequired, async (req, res) => {
          LIMIT $2 OFFSET $3`,
         [req.user.id, limit, offset]
       ),
+
       query(
         `SELECT
            COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS total_in,
            COALESCE(SUM(CASE WHEN amount < 0 THEN ABS(amount) ELSE 0 END), 0) AS total_out,
            COUNT(*) AS total_count
-         FROM transactions WHERE user_id = $1`,
+         FROM transactions
+         WHERE user_id = $1`,
         [req.user.id]
       ),
     ]);
@@ -227,14 +321,18 @@ router.get('/me', authRequired, async (req, res) => {
       created_at: row.created_at,
       phone: String(row.subtitle || '').replace(/^To\s+/i, ''),
       service: row.type,
+
       date: row.created_at
         ? new Date(row.created_at).toLocaleDateString('en-GB', {
-            day: 'numeric', month: 'short',
+            day: 'numeric',
+            month: 'short',
           })
         : '',
+
       time: row.created_at
         ? new Date(row.created_at).toLocaleTimeString('en-GB', {
-            hour: '2-digit', minute: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
           })
         : '',
     }));
@@ -250,14 +348,17 @@ router.get('/me', authRequired, async (req, res) => {
       limit,
       totalCount,
       totalPages: Math.ceil(totalCount / limit),
+
       summary: {
         totalIn: Number(summary.total_in || 0),
         totalOut: Number(summary.total_out || 0),
         count: totalCount,
       },
     });
+
   } catch (error) {
     console.error('Transactions history error:', error);
+
     return res.status(500).json({
       success: false,
       error: 'Failed to load transactions.',
@@ -267,18 +368,20 @@ router.get('/me', authRequired, async (req, res) => {
 
 // --------------------------------------------------
 // AGENT PRICES - WALLET ONLY
-// GET /api/transactions/prices?service=data&network=YELLO
-// GET /api/transactions/prices?service=checker
 // --------------------------------------------------
 
 router.get('/prices', authRequired, async (req, res) => {
   try {
-    const service = String(req.query.service || '').trim().toLowerCase();
+    const service = String(
+      req.query.service || ''
+    ).trim().toLowerCase();
 
     let result;
 
     if (service === 'data') {
-      const network = NETWORKS[String(req.query.network || '').toUpperCase()];
+      const network = NETWORKS[
+        String(req.query.network || '').toUpperCase()
+      ];
 
       if (!network) {
         return res.status(400).json({
@@ -306,6 +409,7 @@ router.get('/prices', authRequired, async (req, res) => {
         success: true,
         service: 'data',
         network,
+
         products: result.rows.map(row => ({
           id: row.id,
           name: row.bundle_name,
@@ -334,6 +438,7 @@ router.get('/prices', authRequired, async (req, res) => {
       return res.json({
         success: true,
         service: 'checker',
+
         products: result.rows.map(row => ({
           id: row.id,
           name: row.bundle_name,
@@ -349,8 +454,10 @@ router.get('/prices', authRequired, async (req, res) => {
       success: false,
       message: 'Unsupported pricing service.',
     });
+
   } catch (error) {
     console.error('Agent pricing error:', error);
+
     return res.status(500).json({
       success: false,
       message: 'Could not load wallet prices.',
@@ -392,8 +499,10 @@ router.get('/:reference/details', authRequired, async (req, res) => {
       serialNumber: data.serialNumber || null,
       pin: data.pin || null,
     });
+
   } catch (error) {
     console.error('Checker details error:', error);
+
     return res.status(500).json({
       success: false,
       message: 'Could not retrieve checker details.',
@@ -430,7 +539,11 @@ router.post('/buy', authRequired, async (req, res) => {
 
   const rawBundle = String(
     typeof bundle === 'object'
-      ? bundle.capacity || bundle.gb || bundle.title || bundle.bundleName || ''
+      ? bundle.capacity ||
+        bundle.gb ||
+        bundle.title ||
+        bundle.bundleName ||
+        ''
       : bundle || ''
   ).trim();
 
@@ -443,13 +556,26 @@ router.post('/buy', authRequired, async (req, res) => {
   let title;
 
   try {
-    if (['mtn', 'yello', 'telecel', 'at', 'at_premium'].includes(suppliedService)) {
-      canonicalNetwork = NETWORKS[suppliedService.toUpperCase()];
+    // ----------------------------------------------
+    // DATA BUNDLE
+    // ----------------------------------------------
+
+    if (
+      ['mtn', 'yello', 'telecel', 'at', 'at_premium']
+        .includes(suppliedService)
+    ) {
+      canonicalNetwork = NETWORKS[
+        suppliedService.toUpperCase()
+      ];
 
       const match = rawBundle.match(/(\d+(?:\.\d+)?)/);
       capacity = match ? Number(match[1]) : null;
 
-      if (!capacity || !Number.isFinite(capacity) || capacity <= 0) {
+      if (
+        !capacity ||
+        !Number.isFinite(capacity) ||
+        capacity <= 0
+      ) {
         return res.status(400).json({
           success: false,
           error: 'Select a valid data bundle.',
@@ -482,15 +608,28 @@ router.post('/buy', authRequired, async (req, res) => {
 
       product = result.rows[0];
       canonicalService = 'data';
+
       transactionType =
         canonicalNetwork === 'YELLO' ? 'yello' :
         canonicalNetwork === 'TELECEL' ? 'telecel' : 'at';
-      title = product.bundle_name || `${capacity}GB Data Bundle`;
 
-    } else if (['checker', 'waec', 'bece'].includes(suppliedService)) {
+      title = product.bundle_name ||
+        `${capacity}GB Data Bundle`;
+
+    // ----------------------------------------------
+    // RESULT CHECKER
+    // ----------------------------------------------
+
+    } else if (
+      ['checker', 'waec', 'bece'].includes(suppliedService)
+    ) {
       const text = rawBundle.toUpperCase();
-      checkerType = text.includes('BECE') ? 'BECE' :
-        text.includes('WAEC') || text.includes('WASSCE') ? 'WAEC' : null;
+
+      checkerType =
+        text.includes('BECE') ? 'BECE' :
+        text.includes('WAEC') || text.includes('WASSCE')
+          ? 'WAEC'
+          : null;
 
       if (!checkerType) {
         return res.status(400).json({
@@ -524,12 +663,13 @@ router.post('/buy', authRequired, async (req, res) => {
 
       product = result.rows[0];
 
-      // Check stock before deducting wallet funds.
+      // Check stock before taking wallet funds.
       await checkCheckerStock(checkerType);
 
       canonicalService = 'checker';
       transactionType = 'checker';
-      title = product.bundle_name || `${checkerType} Result Checker`;
+      title = product.bundle_name ||
+        `${checkerType} Result Checker`;
 
     } else {
       return res.status(400).json({
@@ -537,6 +677,10 @@ router.post('/buy', authRequired, async (req, res) => {
         error: 'This purchase service is not supported.',
       });
     }
+
+    // ----------------------------------------------
+    // VALIDATE SERVER-SIDE PRICING
+    // ----------------------------------------------
 
     const sellingPrice = money(product.agent_price);
     const providerCost = money(product.provider_price);
@@ -557,7 +701,10 @@ router.post('/buy', authRequired, async (req, res) => {
     const reference = `AMG-BUY-${crypto.randomUUID()}`;
     const transactionId = crypto.randomUUID();
 
-    // Reserve the wallet amount and create the pending transaction atomically.
+    // ----------------------------------------------
+    // RESERVE WALLET MONEY ATOMICALLY
+    // ----------------------------------------------
+
     const reservation = await withTransaction(async client => {
       const userResult = await client.query(
         `SELECT id, balance, total_spent
@@ -568,14 +715,21 @@ router.post('/buy', authRequired, async (req, res) => {
       );
 
       if (!userResult.rows.length) {
-        throw Object.assign(new Error('User not found.'), { status: 404 });
+        throw Object.assign(
+          new Error('User not found.'),
+          { status: 404 }
+        );
       }
 
-      const balance = Number(userResult.rows[0].balance || 0);
+      const balance = Number(
+        userResult.rows[0].balance || 0
+      );
 
       if (balance < sellingPrice) {
         throw Object.assign(
-          new Error('Insufficient wallet balance. Please top up your wallet.'),
+          new Error(
+            'Insufficient wallet balance. Please top up your wallet.'
+          ),
           { status: 400 }
         );
       }
@@ -613,7 +767,10 @@ router.post('/buy', authRequired, async (req, res) => {
       };
     });
 
-    // Call DataMart OUTSIDE the database transaction.
+    // ----------------------------------------------
+    // CALL DATAMART OUTSIDE DATABASE TRANSACTION
+    // ----------------------------------------------
+
     let providerResult;
 
     try {
@@ -631,19 +788,25 @@ router.post('/buy', authRequired, async (req, res) => {
           reference,
         });
       }
+
     } catch (providerError) {
       console.error('Wallet DataMart purchase error:', {
         reference,
         message: providerError.message,
-        statusCode: providerError.statusCode,
+        statusCode: providerError.statusCode || null,
         uncertain: Boolean(providerError.uncertain),
       });
+
+      // --------------------------------------------
+      // UNCERTAIN DELIVERY: NEVER AUTOMATICALLY REFUND
+      // --------------------------------------------
 
       if (providerError.uncertain) {
         await query(
           `UPDATE transactions
            SET status = 'pending'
-           WHERE id = $1 AND status = 'pending'`,
+           WHERE id = $1
+             AND status = 'pending'`,
           [transactionId]
         );
 
@@ -654,12 +817,16 @@ router.post('/buy', authRequired, async (req, res) => {
           deliveryStatus: 'unknown',
           chargedAmount: sellingPrice,
           balance: reservation.balance,
+
           message:
-            'Your payment is reserved, but delivery could not be confirmed. Please contact AMG support with your reference. Do not purchase again yet.',
+            'Your purchase is being checked. Delivery could not yet be confirmed. Please contact AMG support with your reference. Do not purchase again yet.',
         });
       }
 
-      // Definite rejection: refund exactly once.
+      // --------------------------------------------
+      // DEFINITE REJECTION: REFUND EXACTLY ONCE
+      // --------------------------------------------
+
       const refund = await withTransaction(async client => {
         const locked = await client.query(
           `SELECT id, user_id, amount, status
@@ -669,50 +836,78 @@ router.post('/buy', authRequired, async (req, res) => {
           [transactionId]
         );
 
-        if (!locked.rows.length || locked.rows[0].status !== 'pending') {
+        if (
+          !locked.rows.length ||
+          locked.rows[0].status !== 'pending'
+        ) {
           return { refunded: false };
         }
 
-        const refundAmount = Math.abs(Number(locked.rows[0].amount));
+        const refundAmount = Math.abs(
+          Number(locked.rows[0].amount)
+        );
 
         const user = await client.query(
           `UPDATE users
            SET balance = COALESCE(balance, 0) + $1,
-               total_spent = GREATEST(0, COALESCE(total_spent, 0) - $1)
+               total_spent = GREATEST(
+                 0,
+                 COALESCE(total_spent, 0) - $1
+               )
            WHERE id = $2
            RETURNING balance`,
-          [refundAmount, req.user.id]
+          [refundAmount, locked.rows[0].user_id]
         );
+
+        if (!user.rows.length) {
+          throw new Error(
+            'Could not return the purchase amount to the wallet.'
+          );
+        }
 
         await client.query(
           `UPDATE transactions
            SET status = 'refunded'
-           WHERE id = $1 AND status = 'pending'`,
+           WHERE id = $1
+             AND status = 'pending'`,
           [transactionId]
         );
 
         return {
           refunded: true,
-          balance: Number(user.rows[0]?.balance || 0),
+          balance: Number(user.rows[0].balance),
         };
       });
 
       return res.status(200).json({
         success: true,
         reference,
-        status: refund.refunded ? 'refunded' : 'pending',
-        deliveryStatus: 'failed',
+
+        status: refund.refunded
+          ? 'refunded'
+          : 'pending',
+
+        deliveryStatus: refund.refunded
+          ? 'failed'
+          : 'unknown',
+
         refunded: refund.refunded,
         chargedAmount: sellingPrice,
+
         balance: refund.balance ?? reservation.balance,
+
         message: refund.refunded
           ? `DataMart rejected the purchase. GH₵${sellingPrice.toFixed(2)} has been returned to your wallet.`
           : 'The purchase needs support review. Please contact AMG with your reference.',
       });
     }
 
-    // Provider confirmed delivery. Save success and any checker card details.
-    const completed = await withTransaction(async client => {
+    // ----------------------------------------------
+    // PROVIDER CONFIRMED DELIVERY
+    // SAVE SUCCESS AND CHECKER DETAILS ATOMICALLY
+    // ----------------------------------------------
+
+    await withTransaction(async client => {
       const locked = await client.query(
         `SELECT id, status
          FROM transactions
@@ -722,23 +917,20 @@ router.post('/buy', authRequired, async (req, res) => {
       );
 
       if (!locked.rows.length) {
-        throw new Error('Wallet transaction could not be found.');
+        throw new Error(
+          'Wallet transaction could not be found.'
+        );
       }
 
       if (locked.rows[0].status === 'success') {
-        return { alreadyCompleted: true };
+        return;
       }
 
       if (locked.rows[0].status !== 'pending') {
-        throw new Error('Wallet transaction is not in a completable state.');
+        throw new Error(
+          'Wallet transaction is not in a completable state.'
+        );
       }
-
-      await client.query(
-        `UPDATE transactions
-         SET status = 'success'
-         WHERE id = $1`,
-        [transactionId]
-      );
 
       if (canonicalService === 'checker') {
         await client.query(
@@ -755,8 +947,19 @@ router.post('/buy', authRequired, async (req, res) => {
         );
       }
 
-      return { delivered: true };
+      await client.query(
+        `UPDATE transactions
+         SET status = 'success'
+         WHERE id = $1
+           AND status = 'pending'`,
+        [transactionId]
+      );
     });
+
+    // ----------------------------------------------
+    // SUCCESS RESPONSE
+    // NEVER RETURN CHECKER PIN HERE
+    // ----------------------------------------------
 
     const providerData = providerResult?.data || {};
 
@@ -768,26 +971,28 @@ router.post('/buy', authRequired, async (req, res) => {
       message: 'Purchase completed successfully.',
       chargedAmount: sellingPrice,
       balance: reservation.balance,
+
       order: {
         network: canonicalNetwork,
         capacity,
         checkerType,
         orderStatus: providerData.orderStatus || 'completed',
-        serialNumber: canonicalService === 'checker'
-          ? providerData.serialNumber || null
-          : null,
-        pin: canonicalService === 'checker'
-          ? providerData.pin || null
-          : null,
+
+        // Checker credentials must be fetched separately
+        // through the authenticated details endpoint.
+        detailsAvailable: canonicalService === 'checker',
       },
     });
 
   } catch (error) {
     console.error('Wallet purchase error:', error);
 
-    return res.status(error.status || error.statusCode || 500).json({
+    return res.status(
+      error.status || error.statusCode || 500
+    ).json({
       success: false,
-      error: error.message || 'Purchase could not be completed.',
+      error: error.message ||
+        'Purchase could not be completed.',
     });
   }
 });
