@@ -1,7 +1,8 @@
 
 // backend/routes/admin.js
 // Admin-only routes.
-// Withdrawals require admin approval and Paystack confirmation.
+// Secure withdrawals with Paystack balance checks,
+// OTP finalization, payout verification and AMG revenue tracking.
 
 import express from 'express';
 import crypto from 'crypto';
@@ -18,6 +19,7 @@ import {
 } from '../lib/auth.js';
 
 import {
+  paystackCheckTransferBalance,
   paystackCreateMomoRecipient,
   paystackTransfer,
   paystackVerifyTransfer,
@@ -25,6 +27,8 @@ import {
 } from '../lib/paystack.js';
 
 const router = express.Router();
+
+const ESTIMATED_PAYSTACK_TRANSFER_FEE = 1;
 
 // --------------------------------------------------
 // ADMIN AUTHENTICATION
@@ -52,7 +56,6 @@ async function adminRequired(req, res, next) {
     }
 
     next();
-
   } catch (error) {
     console.error('Admin check:', error.message);
 
@@ -102,6 +105,122 @@ function isFailedPayout(status) {
     'blocked',
     'rejected'
   ].includes(status);
+}
+
+function money(value) {
+  return Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
+}
+
+function routeError(res, error, fallback) {
+  if (error.status) {
+    return res.status(error.status).json({
+      success: false,
+      error: error.message
+    });
+  }
+
+  console.error(fallback, error.message);
+
+  return res.status(500).json({
+    success: false,
+    error: fallback
+  });
+}
+
+// Record AMG revenue only after a successful payout.
+// The unique transaction_id prevents duplicate ledger entries.
+// Paystack fee is an estimate until its actual cost is confirmed.
+
+async function recordWithdrawalRevenue(client, txn) {
+  const principal = money(Math.abs(Number(txn.amount)));
+  const serviceFee = money(txn.withdrawal_fee || 0);
+
+  const estimatedPaystackFee =
+    ESTIMATED_PAYSTACK_TRANSFER_FEE;
+
+  const estimatedNetProfit = money(
+    serviceFee - estimatedPaystackFee
+  );
+
+  await client.query(
+    `INSERT INTO withdrawal_revenue (
+      id,
+      transaction_id,
+      user_id,
+      withdrawal_reference,
+      payout_reference,
+      withdrawal_amount,
+      service_fee,
+      paystack_fee,
+      net_profit,
+      paystack_fee_status,
+      status,
+      created_at,
+      updated_at
+    )
+    VALUES (
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,
+      'estimated','completed',NOW(),NOW()
+    )
+    ON CONFLICT (transaction_id) DO NOTHING`,
+    [
+      'wr-' + crypto.randomUUID(),
+      txn.id,
+      txn.user_id,
+      txn.reference,
+      txn.payout_reference,
+      principal,
+      serviceFee,
+      estimatedPaystackFee,
+      estimatedNetProfit
+    ]
+  );
+}
+
+// Complete a payout and create its revenue record atomically.
+
+async function completeWithdrawal(txn, note) {
+  return withTransaction(async client => {
+    const result = await client.query(
+      `SELECT *
+       FROM transactions
+       WHERE id = $1
+       AND payout_reference = $2
+       AND type IN ('withdraw','withdrawal')
+       FOR UPDATE`,
+      [txn.id, txn.payout_reference]
+    );
+
+    if (!result.rows.length) {
+      throw new Error('Withdrawal or payout reference not found');
+    }
+
+    const current = result.rows[0];
+
+    if (current.status === 'completed') {
+      await recordWithdrawalRevenue(client, current);
+
+      return { alreadyCompleted: true };
+    }
+
+    if (!['processing', 'payout_failed'].includes(current.status)) {
+      throw new Error(
+        `Cannot complete withdrawal with status ${current.status}`
+      );
+    }
+
+    await client.query(
+      `UPDATE transactions
+       SET status = 'completed',
+           admin_note = $1
+       WHERE id = $2`,
+      [note, current.id]
+    );
+
+    await recordWithdrawalRevenue(client, current);
+
+    return { alreadyCompleted: false };
+  });
 }
 
 // --------------------------------------------------
@@ -154,6 +273,16 @@ router.get('/stats', async (req, res) => {
       AND status = 'pending'
     `);
 
+    const revenue = await query(`
+      SELECT
+        COALESCE(SUM(service_fee),0)::float AS service_fees,
+        COALESCE(SUM(paystack_fee),0)::float AS estimated_paystack_fees,
+        COALESCE(SUM(net_profit),0)::float AS estimated_net_profit,
+        COUNT(*)::int AS successful_payouts
+      FROM withdrawal_revenue
+      WHERE status = 'completed'
+    `);
+
     return res.json({
       success: true,
       stats: {
@@ -164,10 +293,13 @@ router.get('/stats', async (req, res) => {
         totalTransactions: txns.rows[0].c,
         totalDeposits: deposits.rows[0].s,
         totalSpent: spent.rows[0].s,
-        pendingWithdrawals: pendingW.rows[0].c
+        pendingWithdrawals: pendingW.rows[0].c,
+        withdrawalServiceFees: revenue.rows[0].service_fees,
+        estimatedPaystackFees: revenue.rows[0].estimated_paystack_fees,
+        estimatedWithdrawalProfit: revenue.rows[0].estimated_net_profit,
+        successfulPayouts: revenue.rows[0].successful_payouts
       }
     });
-
   } catch (error) {
     console.error('Admin stats:', error.message);
 
@@ -253,12 +385,57 @@ router.get('/dashboard', async (req, res) => {
       topProducts: top.rows,
       agents: agentsWithTier
     });
-
   } catch (error) {
     console.error('Dashboard:', error.message);
 
     return res.status(500).json({
       error: 'Dashboard failed'
+    });
+  }
+});
+
+// --------------------------------------------------
+// WITHDRAWAL REVENUE LEDGER
+// Separate from the admin's personal wallet.
+// --------------------------------------------------
+
+router.get('/withdrawal-revenue', async (req, res) => {
+  try {
+    const summary = await query(`
+      SELECT
+        COALESCE(SUM(service_fee),0)::float AS service_fees,
+        COALESCE(SUM(paystack_fee),0)::float AS paystack_fees,
+        COALESCE(SUM(net_profit),0)::float AS net_profit,
+        COUNT(*)::int AS successful_payouts,
+        COUNT(*) FILTER (
+          WHERE paystack_fee_status = 'estimated'
+        )::int AS estimated_fee_count
+      FROM withdrawal_revenue
+      WHERE status = 'completed'
+    `);
+
+    const entries = await query(`
+      SELECT
+        r.*,
+        u.full_name,
+        u.email
+      FROM withdrawal_revenue r
+      LEFT JOIN users u ON u.id = r.user_id
+      ORDER BY r.created_at DESC
+      LIMIT 200
+    `);
+
+    return res.json({
+      success: true,
+      summary: summary.rows[0],
+      entries: entries.rows
+    });
+  } catch (error) {
+    console.error('Withdrawal revenue:', error.message);
+
+    return res.status(500).json({
+      success: false,
+      error: 'Could not load withdrawal revenue'
     });
   }
 });
@@ -277,7 +454,6 @@ router.get('/prices', async (req, res) => {
       success: true,
       prices: result.rows
     });
-
   } catch (error) {
     console.error('Prices:', error.message);
 
@@ -320,7 +496,6 @@ router.post('/prices', async (req, res) => {
       success: true,
       message: 'Price updated'
     });
-
   } catch (error) {
     console.error('Update price:', error.message);
 
@@ -378,7 +553,6 @@ router.get('/users', async (req, res) => {
     }));
 
     return res.json({ success: true, users });
-
   } catch (error) {
     console.error('Users:', error.message);
 
@@ -395,6 +569,7 @@ router.get('/users', async (req, res) => {
 router.get('/transactions', async (req, res) => {
   try {
     const requestedLimit = parseInt(req.query.limit || 100, 10);
+
     const limit = Number.isFinite(requestedLimit)
       ? Math.min(Math.max(requestedLimit, 1), 200)
       : 100;
@@ -430,7 +605,6 @@ router.get('/transactions', async (req, res) => {
       success: true,
       transactions: result.rows
     });
-
   } catch (error) {
     console.error('Transactions:', error.message);
 
@@ -463,7 +637,6 @@ router.get('/withdrawals', async (req, res) => {
       success: true,
       withdrawals: result.rows
     });
-
   } catch (error) {
     console.error('Withdrawals:', error.message);
 
@@ -474,13 +647,97 @@ router.get('/withdrawals', async (req, res) => {
 });
 
 // --------------------------------------------------
-// APPROVE WITHDRAWAL AND INITIATE PAYSTACK PAYOUT
+// APPROVE WITHDRAWAL
+// Check Paystack balance BEFORE claiming the withdrawal.
 // --------------------------------------------------
 
 router.post('/withdraw/:id/approve', async (req, res) => {
   let withdrawal;
 
   try {
+    // First read the pending withdrawal without changing it.
+    const lookup = await query(
+      `SELECT
+        t.*,
+        u.full_name,
+        u.email
+       FROM transactions t
+       LEFT JOIN users u ON u.id = t.user_id
+       WHERE t.id = $1
+       AND t.type IN ('withdraw','withdrawal')
+       LIMIT 1`,
+      [req.params.id]
+    );
+
+    if (!lookup.rows.length) {
+      return res.status(404).json({
+        success: false,
+        error: 'Withdrawal not found'
+      });
+    }
+
+    const candidate = lookup.rows[0];
+
+    if (candidate.status !== 'pending') {
+      return res.status(400).json({
+        success: false,
+        error: `Withdrawal cannot be approved. Current status: ${candidate.status}`
+      });
+    }
+
+    const phone = extractPhone(candidate.subtitle);
+
+    if (!phone || !candidate.withdrawal_network) {
+      return res.status(400).json({
+        success: false,
+        error: 'Withdrawal has no valid saved MoMo number or network.'
+      });
+    }
+
+    const amount = money(Math.abs(Number(candidate.amount)));
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid withdrawal amount'
+      });
+    }
+
+    // Check the merchant GHS balance before marking processing.
+    // If Paystack is unavailable, fail closed and leave pending.
+    let balanceCheck;
+
+    try {
+      balanceCheck = await paystackCheckTransferBalance({
+        amountGHS: amount,
+        estimatedFeeGHS: ESTIMATED_PAYSTACK_TRANSFER_FEE
+      });
+    } catch (balanceError) {
+      console.error('Paystack balance check:', balanceError.message);
+
+      return res.status(503).json({
+        success: false,
+        error: 'Could not verify AMG Paystack balance. Withdrawal remains pending. Please try again later.'
+      });
+    }
+
+    if (!balanceCheck || balanceCheck.sufficient !== true) {
+      return res.status(409).json({
+        success: false,
+        error: 'Insufficient Paystack merchant balance. Fund the AMG Paystack account before approving this withdrawal.',
+        status: 'pending',
+        availableBalance: balanceCheck?.availableBalanceGHS ?? null,
+        payoutAmount: amount,
+        estimatedTransferFee: ESTIMATED_PAYSTACK_TRANSFER_FEE,
+        requiredBalance: balanceCheck?.requiredBalanceGHS ?? money(
+          amount + ESTIMATED_PAYSTACK_TRANSFER_FEE
+        ),
+        shortfall: balanceCheck?.shortfallGHS ?? null
+      });
+    }
+
+    // Only now claim the withdrawal.
+    // A second admin approval cannot claim the same pending row.
     withdrawal = await withTransaction(async client => {
       const result = await client.query(
         `SELECT
@@ -505,32 +762,12 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
       if (txn.status !== 'pending') {
         const error = new Error(
-          `Withdrawal cannot be approved. Current status: ${txn.status}`
+          `Withdrawal is no longer pending. Current status: ${txn.status}`
         );
-        error.status = 400;
+        error.status = 409;
         throw error;
       }
 
-      const phone = extractPhone(txn.subtitle);
-
-      if (!phone || !txn.withdrawal_network) {
-        const error = new Error(
-          'This withdrawal has no saved Mobile Money network or valid destination number. Confirm the details before approving.'
-        );
-        error.status = 400;
-        throw error;
-      }
-
-      const amount = Math.abs(Number(txn.amount));
-
-      if (!Number.isFinite(amount) || amount <= 0) {
-        const error = new Error('Invalid withdrawal amount');
-        error.status = 400;
-        throw error;
-      }
-
-      // Paystack references must be lowercase and within
-      // the permitted reference length.
       const payoutReference =
         txn.payout_reference ||
         `amg-payout-${crypto.randomUUID()}`;
@@ -541,38 +778,29 @@ router.post('/withdraw/:id/approve', async (req, res) => {
              payout_reference = $1,
              processed_by = $2,
              processed_at = NOW(),
-             admin_note = 'Admin approved. Paystack payout processing.'
+             admin_note = 'Admin approved after Paystack balance check. Payout processing.'
          WHERE id = $3`,
         [payoutReference, req.user.id, txn.id]
       );
 
       return {
         ...txn,
-        phone,
-        amount,
+        phone: extractPhone(txn.subtitle),
+        amount: money(Math.abs(Number(txn.amount))),
         payout_reference: payoutReference
       };
     });
 
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({
-        success: false,
-        error: error.message
-      });
-    }
-
-    console.error('Withdrawal approval claim:', error.message);
-
-    return res.status(500).json({
-      success: false,
-      error: 'Could not approve withdrawal'
-    });
+    return routeError(
+      res,
+      error,
+      'Could not prepare withdrawal approval'
+    );
   }
 
-  // The withdrawal is now processing.
-  // Never initiate another transfer automatically if the
-  // external result becomes uncertain.
+  // A transfer timeout is uncertain.
+  // Never automatically initiate a second transfer.
 
   try {
     const recipient = await paystackCreateMomoRecipient({
@@ -599,15 +827,13 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       amountGHS: withdrawal.amount,
       recipientCode: recipient.recipientCode,
       reference: withdrawal.payout_reference,
-      reason: `AMG withdrawal ${withdrawal.reference}`
+      reason: `AMG withdrawal ${withdrawal.reference || withdrawal.id}`
     });
 
     const transferStatus = normalizePaystackStatus(
       transfer.transferStatus
     );
 
-    // Save the transfer code immediately. Paystack needs it
-    // if this transfer requires OTP confirmation.
     if (transfer.transferCode) {
       await query(
         `UPDATE transactions
@@ -626,7 +852,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
     if (transferStatus === 'otp') {
       await query(
         `UPDATE transactions
-         SET admin_note = 'Paystack requires OTP confirmation. Enter the OTP in the admin portal.'
+         SET admin_note = 'Paystack requires OTP confirmation.'
          WHERE id = $1
          AND status = 'processing'
          AND payout_reference = $2`,
@@ -635,21 +861,16 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
       return res.json({
         success: true,
-        message: 'Paystack requires OTP confirmation. Enter the OTP to continue.',
+        message: 'Paystack requires OTP confirmation.',
         status: 'otp_required',
         payoutReference: withdrawal.payout_reference
       });
     }
 
     if (transferStatus === 'success') {
-      await query(
-        `UPDATE transactions
-         SET status = 'completed',
-             admin_note = 'Paystack confirmed successful payout.'
-         WHERE id = $1
-         AND status = 'processing'
-         AND payout_reference = $2`,
-        [withdrawal.id, withdrawal.payout_reference]
+      await completeWithdrawal(
+        withdrawal,
+        'Paystack confirmed successful payout.'
       );
 
       return res.json({
@@ -669,7 +890,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
          AND status = 'processing'
          AND payout_reference = $3`,
         [
-          `Paystack transfer status: ${transferStatus}. Review before retrying or refunding.`,
+          `Paystack reports ${transferStatus}. Verify before refunding.`,
           withdrawal.id,
           withdrawal.payout_reference
         ]
@@ -677,7 +898,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
       return res.status(502).json({
         success: false,
-        message: `Paystack reports the payout as ${transferStatus}. Review the transfer before taking further action.`,
+        message: `Paystack reports ${transferStatus}. Review the payout before refunding.`,
         status: 'payout_failed',
         payoutReference: withdrawal.payout_reference
       });
@@ -690,7 +911,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
        AND status = 'processing'
        AND payout_reference = $3`,
       [
-        `Paystack transfer status: ${transferStatus}. Awaiting final confirmation.`,
+        `Paystack status: ${transferStatus}. Awaiting final confirmation.`,
         withdrawal.id,
         withdrawal.payout_reference
       ]
@@ -698,7 +919,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
     return res.json({
       success: true,
-      message: 'Payout submitted to Paystack. Awaiting final confirmation.',
+      message: 'Payout submitted. Awaiting Paystack confirmation.',
       status: 'processing',
       payoutReference: withdrawal.payout_reference
     });
@@ -706,26 +927,20 @@ router.post('/withdraw/:id/approve', async (req, res) => {
   } catch (error) {
     console.error('Paystack payout error:', error.message);
 
-    // Keep processing. A timeout does not prove that Paystack
-    // failed to receive the transfer request.
     await query(
       `UPDATE transactions
-       SET admin_note = $1
-       WHERE id = $2
+       SET admin_note = 'Payout result is uncertain. Verify the existing Paystack reference before taking further action.'
+       WHERE id = $1
        AND status = 'processing'
-       AND payout_reference = $3`,
-      [
-        'Payout result is uncertain. Verify the existing Paystack reference before taking further action.',
-        withdrawal.id,
-        withdrawal.payout_reference
-      ]
+       AND payout_reference = $2`,
+      [withdrawal.id, withdrawal.payout_reference]
     ).catch(updateError => {
       console.error('Could not save payout note:', updateError.message);
     });
 
     return res.status(502).json({
       success: false,
-      message: 'The payout result is uncertain. Do not approve again. Use Verify Payout to check Paystack.',
+      message: 'Payout result is uncertain. Do not approve again. Use Verify Payout.',
       status: 'processing',
       payoutReference: withdrawal.payout_reference
     });
@@ -734,7 +949,6 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
 // --------------------------------------------------
 // FINALIZE PAYSTACK OTP TRANSFER
-// Admin-only because router authentication applies above.
 // --------------------------------------------------
 
 router.post('/withdraw/:id/finalize', async (req, res) => {
@@ -750,8 +964,6 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
   let txn;
 
   try {
-    // Claim the OTP finalization attempt to prevent two admins
-    // from submitting OTPs for the same transfer simultaneously.
     txn = await withTransaction(async client => {
       const result = await client.query(
         `SELECT
@@ -793,7 +1005,7 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
         )
       ) {
         const error = new Error(
-          'An OTP submission is already being processed. Verify the payout status before trying again.'
+          'An OTP submission is already being processed. Verify the payout before trying again.'
         );
         error.status = 409;
         throw error;
@@ -801,41 +1013,23 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
 
       await client.query(
         `UPDATE transactions
-         SET admin_note = 'OTP finalization is currently being submitted. Verify the payout before retrying.'
-         WHERE id = $1
-         AND status = 'processing'`,
+         SET admin_note = 'OTP finalization is currently being submitted. Verify payout before retrying.'
+         WHERE id = $1`,
         [row.id]
       );
 
       return row;
     });
-
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({
-        success: false,
-        error: error.message
-      });
-    }
-
-    console.error('OTP claim:', error.message);
-
-    return res.status(500).json({
-      success: false,
-      error: 'Could not prepare OTP finalization.'
-    });
+    return routeError(res, error, 'Could not prepare OTP finalization.');
   }
 
   try {
-    // Submit the OTP to Paystack.
-    // Never store or log the OTP.
     await paystackFinalizeTransfer({
       transferCode: txn.payout_transfer_code,
       otp
     });
 
-    // Verify the reference independently before changing
-    // the withdrawal to completed.
     const verified = await paystackVerifyTransfer(
       txn.payout_reference
     );
@@ -845,14 +1039,9 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
     );
 
     if (status === 'success') {
-      await query(
-        `UPDATE transactions
-         SET status = 'completed',
-             admin_note = 'Paystack verification confirmed successful payout after OTP finalization.'
-         WHERE id = $1
-         AND payout_reference = $2
-         AND status = 'processing'`,
-        [txn.id, txn.payout_reference]
+      await completeWithdrawal(
+        txn,
+        'Paystack verification confirmed successful payout after OTP finalization.'
       );
 
       return res.json({
@@ -872,7 +1061,7 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
          AND payout_reference = $3
          AND status = 'processing'`,
         [
-          `Paystack verification after OTP finalization returned: ${status}. Review before refunding.`,
+          `Paystack verification after OTP returned: ${status}. Review before refunding.`,
           txn.id,
           txn.payout_reference
         ]
@@ -880,7 +1069,7 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
 
       return res.json({
         success: true,
-        message: `Paystack reports ${status}. Review the payout before refunding.`,
+        message: `Paystack reports ${status}. Review before refunding.`,
         status: 'payout_failed',
         payoutReference: txn.payout_reference
       });
@@ -893,7 +1082,7 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
        AND payout_reference = $3
        AND status = 'processing'`,
       [
-        `OTP submitted. Paystack verification status: ${status}. Awaiting final confirmation.`,
+        `OTP submitted. Paystack status: ${status}. Awaiting confirmation.`,
         txn.id,
         txn.payout_reference
       ]
@@ -901,7 +1090,7 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
 
     return res.json({
       success: true,
-      message: 'OTP submitted. Paystack has not confirmed a final payout result yet. Verify again shortly.',
+      message: 'OTP submitted. Paystack has not confirmed a final result yet.',
       status: 'processing',
       paystackStatus: status,
       payoutReference: txn.payout_reference
@@ -910,11 +1099,9 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
   } catch (error) {
     console.error('OTP finalization error:', error.message);
 
-    // Do not mark the transfer failed just because the request
-    // timed out. The OTP may have reached Paystack.
     await query(
       `UPDATE transactions
-       SET admin_note = 'OTP submission result is uncertain. Verify the Paystack transfer before retrying.'
+       SET admin_note = 'OTP submission result is uncertain. Verify Paystack before retrying.'
        WHERE id = $1
        AND payout_reference = $2
        AND status = 'processing'`,
@@ -925,7 +1112,7 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
 
     return res.status(502).json({
       success: false,
-      error: 'OTP submission result is uncertain. Verify the existing Paystack payout before trying again.',
+      error: 'OTP submission result is uncertain. Verify the existing Paystack payout.',
       status: 'processing',
       payoutReference: txn.payout_reference
     });
@@ -934,7 +1121,7 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
 
 // --------------------------------------------------
 // VERIFY AN EXISTING PAYSTACK PAYOUT
-// Does not initiate another transfer.
+// Never creates another transfer.
 // --------------------------------------------------
 
 router.post('/withdraw/:id/verify', async (req, res) => {
@@ -960,14 +1147,14 @@ router.post('/withdraw/:id/verify', async (req, res) => {
     if (!txn.payout_reference) {
       return res.status(400).json({
         success: false,
-        error: 'No Paystack payout reference exists for this withdrawal.'
+        error: 'No Paystack payout reference exists.'
       });
     }
 
     if (!['processing', 'payout_failed'].includes(txn.status)) {
       return res.status(400).json({
         success: false,
-        error: `Cannot verify a withdrawal with status ${txn.status}`
+        error: `Cannot verify withdrawal with status ${txn.status}`
       });
     }
 
@@ -980,14 +1167,9 @@ router.post('/withdraw/:id/verify', async (req, res) => {
     );
 
     if (status === 'success') {
-      await query(
-        `UPDATE transactions
-         SET status = 'completed',
-             admin_note = 'Paystack verification confirmed successful payout.'
-         WHERE id = $1
-         AND payout_reference = $2
-         AND status IN ('processing','payout_failed')`,
-        [txn.id, txn.payout_reference]
+      await completeWithdrawal(
+        txn,
+        'Paystack verification confirmed successful payout.'
       );
 
       return res.json({
@@ -1004,7 +1186,8 @@ router.post('/withdraw/:id/verify', async (req, res) => {
          SET status = 'payout_failed',
              admin_note = $1
          WHERE id = $2
-         AND payout_reference = $3`,
+         AND payout_reference = $3
+         AND status IN ('processing','payout_failed')`,
         [
           `Paystack verification result: ${status}. Review before refunding.`,
           txn.id,
@@ -1033,15 +1216,15 @@ router.post('/withdraw/:id/verify', async (req, res) => {
 
     return res.status(502).json({
       success: false,
-      error: 'Could not verify the payout with Paystack. Do not submit another transfer.'
+      error: 'Could not verify payout. Do not submit another transfer.'
     });
   }
 });
 
 // --------------------------------------------------
-// REJECT WITHDRAWAL AND REFUND
-// Only pending requests can be rejected this way.
-// Refund and status change happen in one DB transaction.
+// REJECT PENDING WITHDRAWAL AND REFUND
+// Refund principal PLUS recorded service fee.
+// Legacy withdrawals with NULL fee refund principal only.
 // --------------------------------------------------
 
 router.post('/withdraw/:id/reject', async (req, res) => {
@@ -1072,7 +1255,9 @@ router.post('/withdraw/:id/reject', async (req, res) => {
         throw error;
       }
 
-      const refundAmount = Math.abs(Number(txn.amount));
+      const principal = money(Math.abs(Number(txn.amount)));
+      const fee = money(txn.withdrawal_fee || 0);
+      const refundAmount = money(principal + fee);
 
       if (!Number.isFinite(refundAmount) || refundAmount <= 0) {
         throw new Error('Invalid withdrawal refund amount');
@@ -1095,13 +1280,15 @@ router.post('/withdraw/:id/reject', async (req, res) => {
          SET status = 'rejected',
              processed_by = $1,
              processed_at = NOW(),
-             admin_note = 'Rejected by admin. Wallet refunded.'
+             admin_note = 'Rejected by admin. Principal and recorded withdrawal fee refunded.'
          WHERE id = $2
          AND status = 'pending'`,
         [req.user.id, txn.id]
       );
 
       return {
+        principal,
+        fee,
         refundAmount,
         balance: Number(userResult.rows[0].balance)
       };
@@ -1111,23 +1298,17 @@ router.post('/withdraw/:id/reject', async (req, res) => {
       success: true,
       message: 'Withdrawal rejected and wallet refunded.',
       refunded: result.refundAmount,
+      principalRefunded: result.principal,
+      feeRefunded: result.fee,
       balance: result.balance
     });
 
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({
-        success: false,
-        error: error.message
-      });
-    }
-
-    console.error('Withdrawal rejection:', error.message);
-
-    return res.status(500).json({
-      success: false,
-      error: 'Withdrawal rejection and refund failed.'
-    });
+    return routeError(
+      res,
+      error,
+      'Withdrawal rejection and refund failed.'
+    );
   }
 });
 
@@ -1152,7 +1333,6 @@ router.post('/users/:id/block', async (req, res) => {
       success: true,
       message: 'User suspended'
     });
-
   } catch (error) {
     console.error(error.message);
 
@@ -1173,7 +1353,6 @@ router.post('/users/:id/unblock', async (req, res) => {
       success: true,
       message: 'User unsuspended'
     });
-
   } catch (error) {
     console.error(error.message);
 
@@ -1185,7 +1364,6 @@ router.post('/users/:id/unblock', async (req, res) => {
 
 // --------------------------------------------------
 // RESET PASSWORD
-// Never return the new password in the API response.
 // --------------------------------------------------
 
 router.post('/users/:id/reset-password', async (req, res) => {
@@ -1229,7 +1407,6 @@ router.post('/users/:id/reset-password', async (req, res) => {
       success: true,
       message: `Password reset for ${result.rows[0].email}.`
     });
-
   } catch (error) {
     console.error('Password reset:', error.message);
 
@@ -1287,7 +1464,6 @@ router.post('/users/:id/adjust-balance', async (req, res) => {
       success: true,
       message: `Balance ${type === 'subtract' ? 'reduced' : 'added'} by GH₵${amt.toFixed(2)}`
     });
-
   } catch (error) {
     console.error('Adjust balance:', error.message);
 
@@ -1320,7 +1496,6 @@ router.post('/users/:id/promote', async (req, res) => {
       success: true,
       message: `Promoted to ${tier}`
     });
-
   } catch (error) {
     console.error(error.message);
 
@@ -1360,6 +1535,14 @@ router.delete('/users/:id', async (req, res) => {
     }
 
     await withTransaction(async client => {
+      // Revenue ledger references transactions, so remove
+      // those ledger entries before deleting transactions.
+      await client.query(
+        `DELETE FROM withdrawal_revenue
+         WHERE user_id = $1`,
+        [req.params.id]
+      );
+
       await client.query(
         'DELETE FROM transactions WHERE user_id = $1',
         [req.params.id]
@@ -1380,7 +1563,6 @@ router.delete('/users/:id', async (req, res) => {
       success: true,
       message: 'User deleted'
     });
-
   } catch (error) {
     console.error('Delete user:', error.message);
 
