@@ -9,6 +9,10 @@
 // - Dedicated AMG withdrawal revenue ledger
 // - Duplicate revenue protection
 // - Paystack payout cost tracking
+// - AMG central business finance ledger
+// - Business cash account register
+// - Business expenses
+// - Business cash transfers and movements
 
 import pg from 'pg';
 
@@ -191,15 +195,11 @@ export async function initDB() {
         ADD COLUMN IF NOT EXISTS admin_note TEXT;
       `);
 
-      // AMG withdrawal service fee.
-      // Existing transactions remain NULL and are treated
-      // as legacy withdrawals with no recorded service fee.
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS withdrawal_fee NUMERIC;
       `);
 
-      // Total amount debited from the customer's wallet.
       await client.query(`
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS withdrawal_total_debit NUMERIC;
@@ -219,7 +219,6 @@ export async function initDB() {
           user_id TEXT REFERENCES users(id),
 
           withdrawal_reference TEXT,
-
           payout_reference TEXT,
 
           withdrawal_amount NUMERIC(14,2)
@@ -240,21 +239,231 @@ export async function initDB() {
           status TEXT NOT NULL DEFAULT 'pending',
 
           created_at TIMESTAMPTZ DEFAULT NOW(),
-
           updated_at TIMESTAMPTZ DEFAULT NOW()
         );
       `);
 
-      // Track when the payout cost is confirmed.
       await client.query(`
         ALTER TABLE withdrawal_revenue
         ADD COLUMN IF NOT EXISTS paystack_fee_confirmed_at TIMESTAMPTZ;
       `);
 
-      // Optional audit information from Paystack.
       await client.query(`
         ALTER TABLE withdrawal_revenue
         ADD COLUMN IF NOT EXISTS paystack_response JSONB;
+      `);
+
+      // ==============================================
+      // CENTRAL AMG BUSINESS CASH ACCOUNTS
+      // ==============================================
+
+      // These are account records, not actual bank accounts.
+      // Balances must only be updated from verified financial
+      // movements or reconciled statements.
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS business_cash_accounts (
+          id TEXT PRIMARY KEY,
+
+          account_name TEXT NOT NULL,
+
+          account_type TEXT NOT NULL,
+
+          provider TEXT,
+
+          currency TEXT NOT NULL DEFAULT 'GHS',
+
+          opening_balance NUMERIC(14,2)
+            NOT NULL DEFAULT 0,
+
+          active BOOLEAN NOT NULL DEFAULT true,
+
+          notes TEXT,
+
+          created_at TIMESTAMPTZ DEFAULT NOW(),
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+        );
+      `);
+
+      // Prevent duplicate account names for the same provider.
+      await client.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        idx_business_cash_accounts_unique
+        ON business_cash_accounts(account_name, COALESCE(provider, ''));
+      `);
+
+      // ==============================================
+      // AMG CENTRAL BUSINESS LEDGER
+      // ==============================================
+
+      // This is the central accounting record for AMG.
+      //
+      // Revenue examples:
+      // - Data purchase margin
+      // - Withdrawal service fees
+      // - Other commissions
+      //
+      // Expense examples:
+      // - DataMart costs
+      // - Paystack charges
+      // - Electricity
+      // - Internet
+      // - Hosting
+      //
+      // A posted ledger entry is an accounting record.
+      // It does not by itself prove that cash has settled.
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS business_ledger_entries (
+          id TEXT PRIMARY KEY,
+
+          entry_type TEXT NOT NULL,
+
+          category TEXT NOT NULL,
+
+          direction TEXT NOT NULL
+            CHECK (direction IN ('credit', 'debit')),
+
+          amount NUMERIC(14,2) NOT NULL
+            CHECK (amount >= 0),
+
+          currency TEXT NOT NULL DEFAULT 'GHS',
+
+          source_type TEXT,
+
+          source_id TEXT,
+
+          reference TEXT,
+
+          description TEXT,
+
+          status TEXT NOT NULL DEFAULT 'posted'
+            CHECK (status IN (
+              'pending',
+              'posted',
+              'reversed',
+              'failed'
+            )),
+
+          cash_account_id TEXT
+            REFERENCES business_cash_accounts(id),
+
+          metadata JSONB,
+
+          created_by TEXT,
+
+          created_at TIMESTAMPTZ DEFAULT NOW(),
+
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+        );
+      `);
+
+      // Unique idempotency key prevents duplicate financial
+      // entries for the same source and entry category.
+      await client.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        idx_business_ledger_source_unique
+        ON business_ledger_entries(
+          source_type,
+          source_id,
+          entry_type,
+          category
+        )
+        WHERE source_type IS NOT NULL
+          AND source_id IS NOT NULL;
+      `);
+
+      // ==============================================
+      // AMG BUSINESS EXPENSES
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS business_expenses (
+          id TEXT PRIMARY KEY,
+
+          category TEXT NOT NULL,
+
+          description TEXT NOT NULL,
+
+          amount NUMERIC(14,2) NOT NULL
+            CHECK (amount > 0),
+
+          currency TEXT NOT NULL DEFAULT 'GHS',
+
+          payment_method TEXT,
+
+          cash_account_id TEXT
+            REFERENCES business_cash_accounts(id),
+
+          payment_reference TEXT,
+
+          status TEXT NOT NULL DEFAULT 'pending'
+            CHECK (status IN (
+              'pending',
+              'paid',
+              'cancelled'
+            )),
+
+          expense_date TIMESTAMPTZ DEFAULT NOW(),
+
+          paid_at TIMESTAMPTZ,
+
+          created_by TEXT,
+
+          notes TEXT,
+
+          metadata JSONB,
+
+          created_at TIMESTAMPTZ DEFAULT NOW(),
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+        );
+      `);
+
+      // ==============================================
+      // BUSINESS CASH MOVEMENTS
+      // ==============================================
+
+      // Used when money moves between Paystack, bank accounts
+      // and other registered business cash accounts.
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS business_cash_movements (
+          id TEXT PRIMARY KEY,
+
+          from_account_id TEXT
+            REFERENCES business_cash_accounts(id),
+
+          to_account_id TEXT
+            REFERENCES business_cash_accounts(id),
+
+          amount NUMERIC(14,2) NOT NULL
+            CHECK (amount > 0),
+
+          currency TEXT NOT NULL DEFAULT 'GHS',
+
+          movement_type TEXT NOT NULL,
+
+          reference TEXT,
+
+          status TEXT NOT NULL DEFAULT 'pending'
+            CHECK (status IN (
+              'pending',
+              'completed',
+              'failed',
+              'reversed'
+            )),
+
+          description TEXT,
+
+          metadata JSONB,
+
+          created_by TEXT,
+
+          completed_at TIMESTAMPTZ,
+
+          created_at TIMESTAMPTZ DEFAULT NOW(),
+          updated_at TIMESTAMPTZ DEFAULT NOW()
+        );
       `);
 
       // ==============================================
@@ -486,7 +695,7 @@ export async function initDB() {
       `);
 
       // ==============================================
-      // REVENUE LEDGER INDEXES
+      // WITHDRAWAL REVENUE INDEXES
       // ==============================================
 
       await client.query(`
@@ -510,6 +719,55 @@ export async function initDB() {
       `);
 
       // ==============================================
+      // BUSINESS FINANCE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_type
+        ON business_ledger_entries(entry_type);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_category
+        ON business_ledger_entries(category);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_status
+        ON business_ledger_entries(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_created
+        ON business_ledger_entries(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_account
+        ON business_ledger_entries(cash_account_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_status
+        ON business_expenses(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_date
+        ON business_expenses(expense_date);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_status
+        ON business_cash_movements(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_created
+        ON business_cash_movements(created_at);
+      `);
+
+      // ==============================================
       // COMPLETE
       // ==============================================
 
@@ -518,7 +776,7 @@ export async function initDB() {
       initialized = true;
 
       console.log(
-        '✅ DB tables, withdrawal revenue ledger and migrations ready'
+        '✅ DB tables, withdrawal revenue ledger, AMG business finance tables and migrations ready'
       );
 
     } catch (error) {
