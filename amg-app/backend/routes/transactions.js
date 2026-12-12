@@ -1,26 +1,193 @@
+
 // backend/routes/transactions.js
-// Jobs: list transactions + buy via wallet
+// Transaction history + secure wallet purchases through DataMart.
 
 import express from 'express';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 import { authRequired } from '../lib/auth.js';
 import { query, withTransaction } from '../lib/db.js';
 
 const router = express.Router();
 
+const DATAMART_BASE = (
+  process.env.DATAMART_BASE || 'https://api.datamartgh.shop'
+).replace(/\/+$/, '');
+
+const NETWORKS = {
+  MTN: 'YELLO',
+  YELLO: 'YELLO',
+  TELECEL: 'TELECEL',
+  AT: 'AT_PREMIUM',
+  AT_PREMIUM: 'AT_PREMIUM',
+};
+
 function normalizePhone(raw) {
-  if (!raw) return '';
-  let p = String(raw).trim().replace(/[\s-]/g, '');
-  if (p.startsWith('+233')) return p;
-  if (p.startsWith('233')) return '+' + p;
-  if (p.startsWith('0')) return '+233' + p.slice(1);
-  return p;
+  let p = String(raw || '').trim().replace(/[\s-]/g, '');
+
+  if (p.startsWith('+233')) p = `0${p.slice(4)}`;
+  else if (p.startsWith('233')) p = `0${p.slice(3)}`;
+
+  return /^0\d{9}$/.test(p) ? p : null;
+}
+
+function money(value) {
+  const n = Number(value);
+  return Number.isFinite(n)
+    ? Math.round((n + Number.EPSILON) * 100) / 100
+    : null;
+}
+
+function datamartHeaders(extra = {}) {
+  const key = process.env.DATAMART_API_KEY;
+
+  if (!key) {
+    throw new Error('DataMart API key is not configured.');
+  }
+
+  const headers = {
+    'Content-Type': 'application/json',
+    'X-API-Key': key,
+    ...extra,
+  };
+
+  if (process.env.DATAMART_API_SECRET) {
+    headers['X-API-Secret'] = process.env.DATAMART_API_SECRET;
+  }
+
+  return headers;
+}
+
+async function datamartRequest(path, options = {}) {
+  const response = await fetch(`${DATAMART_BASE}${path}`, {
+    ...options,
+    headers: datamartHeaders(options.headers || {}),
+    signal: AbortSignal.timeout(25000),
+  });
+
+  const body = await response.json().catch(() => ({}));
+
+  return {
+    ok: response.ok,
+    statusCode: response.status,
+    body,
+  };
+}
+
+function providerError(result, fallback) {
+  const error = new Error(
+    result.body?.message ||
+    result.body?.error ||
+    fallback
+  );
+
+  error.statusCode = result.statusCode;
+  error.providerBody = result.body;
+
+  // A timeout, server error, rate limit or conflict may have
+  // happened after the provider accepted the order.
+  error.uncertain =
+    !result.statusCode ||
+    result.statusCode >= 500 ||
+    [408, 409, 429].includes(result.statusCode);
+
+  return error;
+}
+
+async function checkCheckerStock(checkerType) {
+  const result = await datamartRequest('/api/checkers/products', {
+    method: 'GET',
+  });
+
+  if (!result.ok || result.body?.status !== 'success') {
+    throw providerError(result, 'Could not check checker availability.');
+  }
+
+  const raw = result.body?.data;
+  const products = Array.isArray(raw)
+    ? raw
+    : Array.isArray(raw?.products)
+      ? raw.products
+      : [];
+
+  const product = products.find(item => {
+    const name = String(
+      item.checkerType || item.type || item.name || item.product || ''
+    ).toUpperCase();
+
+    return name === checkerType || name.includes(checkerType);
+  });
+
+  if (!product || product.inStock !== true) {
+    const error = new Error(`${checkerType} checker is currently out of stock.`);
+    error.statusCode = 400;
+    throw error;
+  }
+}
+
+async function purchaseData({ phone, network, capacity, reference }) {
+  const result = await datamartRequest('/api/developer/purchase', {
+    method: 'POST',
+    headers: { 'X-Idempotency-Key': reference },
+    body: JSON.stringify({
+      phoneNumber: phone,
+      network,
+      capacity: String(capacity),
+      gateway: 'wallet',
+      ref: reference,
+    }),
+  });
+
+  if (!result.ok || result.body?.status !== 'success') {
+    throw providerError(result, 'DataMart rejected the data purchase.');
+  }
+
+  if (
+    String(result.body?.data?.orderStatus || '').toLowerCase() !== 'completed'
+  ) {
+    const error = new Error('DataMart has not confirmed completed delivery.');
+    error.uncertain = true;
+    error.providerBody = result.body;
+    throw error;
+  }
+
+  return result.body;
+}
+
+async function purchaseChecker({ phone, checkerType, reference }) {
+  // Checker purchases do not currently use an idempotency header.
+  // Never automatically retry an uncertain checker request.
+  const result = await datamartRequest('/api/checkers/purchase', {
+    method: 'POST',
+    body: JSON.stringify({
+      checkerType,
+      phoneNumber: phone,
+      ref: reference,
+      skipSms: true,
+    }),
+  });
+
+  if (!result.ok || result.body?.status !== 'success') {
+    throw providerError(result, 'DataMart rejected the checker purchase.');
+  }
+
+  const card = result.body?.data;
+
+  if (!card?.serialNumber || !card?.pin) {
+    const error = new Error(
+      'The checker request was accepted but card details were not returned.'
+    );
+    error.uncertain = true;
+    error.providerBody = result.body;
+    throw error;
+  }
+
+  return result.body;
 }
 
 // --------------------------------------------------
-// GET HISTORY - with pagination
-// GET /api/transactions/me?page=1&limit=20
+// TRANSACTION HISTORY
 // --------------------------------------------------
+
 router.get('/me', authRequired, async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page || '1', 10) || 1);
@@ -29,7 +196,8 @@ router.get('/me', authRequired, async (req, res) => {
 
     const [result, summaryResult] = await Promise.all([
       query(
-        `SELECT id, user_id, type, title, subtitle, reference, amount, status, created_at
+        `SELECT id, user_id, type, title, subtitle, reference,
+                amount, status, created_at
          FROM transactions
          WHERE user_id = $1
          ORDER BY created_at DESC
@@ -46,7 +214,7 @@ router.get('/me', authRequired, async (req, res) => {
       ),
     ]);
 
-    const transactions = result.rows.map((row) => ({
+    const transactions = result.rows.map(row => ({
       id: row.id,
       userId: row.user_id,
       type: row.type,
@@ -60,15 +228,19 @@ router.get('/me', authRequired, async (req, res) => {
       phone: String(row.subtitle || '').replace(/^To\s+/i, ''),
       service: row.type,
       date: row.created_at
-        ? new Date(row.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+        ? new Date(row.created_at).toLocaleDateString('en-GB', {
+            day: 'numeric', month: 'short',
+          })
         : '',
       time: row.created_at
-        ? new Date(row.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+        ? new Date(row.created_at).toLocaleTimeString('en-GB', {
+            hour: '2-digit', minute: '2-digit',
+          })
         : '',
     }));
 
-    const summaryRow = summaryResult.rows[0];
-    const totalCount = Number(summaryRow.total_count || 0);
+    const summary = summaryResult.rows[0];
+    const totalCount = Number(summary.total_count || 0);
 
     return res.json({
       success: true,
@@ -79,102 +251,544 @@ router.get('/me', authRequired, async (req, res) => {
       totalCount,
       totalPages: Math.ceil(totalCount / limit),
       summary: {
-        totalIn: Number(summaryRow.total_in || 0),
-        totalOut: Number(summaryRow.total_out || 0),
+        totalIn: Number(summary.total_in || 0),
+        totalOut: Number(summary.total_out || 0),
         count: totalCount,
       },
     });
-  } catch (e) {
-    console.error('Transactions error:', e);
-    return res.status(500).json({ success: false, error: 'Failed to load transactions.' });
+  } catch (error) {
+    console.error('Transactions history error:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to load transactions.',
+    });
   }
 });
 
 // --------------------------------------------------
-// BUY USING WALLET
+// AGENT PRICES - WALLET ONLY
+// GET /api/transactions/prices?service=data&network=YELLO
+// GET /api/transactions/prices?service=checker
 // --------------------------------------------------
-router.post('/buy', authRequired, async (req, res) => {
-  const { service, network, amount, phone, bundle, title, bundleName, tab } = req.body || {};
 
-  const numAmount = Number(amount);
-  const phoneNumber = normalizePhone(phone);
-
-  if (!Number.isFinite(numAmount) || numAmount <= 0 || Math.round(numAmount * 100) !== numAmount * 100) {
-    return res.status(400).json({ success: false, error: 'Enter a valid amount with no more than two decimal places.' });
-  }
-
-  if (!/^(?:\+233)\d{9}$/.test(phoneNumber)) {
-    return res.status(400).json({ success: false, error: 'Enter a valid Ghana phone number.' });
-  }
-
-  const svc = String(service || tab || network || 'data').trim().toLowerCase();
-  const name = String(bundleName || title || (typeof bundle === 'string' ? bundle : bundle?.gb || bundle?.title || `${svc} Purchase`));
-
-  // --- PRICE CHECK - NEW ---
-  // If bundle exists in service_prices, amount MUST match agent_price
-  // If not in table, allow it (for custom airtime amounts) but log it
-  let expectedPrice = null;
+router.get('/prices', authRequired, async (req, res) => {
   try {
-    const priceRes = await query(
-      `SELECT agent_price FROM service_prices WHERE service = $1 AND bundle_name = $2 LIMIT 1`,
-      [svc, name]
-    );
-    if (priceRes.rows.length) {
-      expectedPrice = Number(priceRes.rows[0].agent_price);
-      if (Math.abs(expectedPrice - numAmount) > 0.01) {
+    const service = String(req.query.service || '').trim().toLowerCase();
+
+    let result;
+
+    if (service === 'data') {
+      const network = NETWORKS[String(req.query.network || '').toUpperCase()];
+
+      if (!network) {
         return res.status(400).json({
           success: false,
-          error: `Price mismatch. ${name} costs GH₵${expectedPrice.toFixed(2)}, not GH₵${numAmount.toFixed(2)}.`,
+          message: 'Select a supported network.',
         });
       }
+
+      result = await query(
+        `SELECT id, bundle_name, network, capacity, agent_price
+         FROM service_prices
+         WHERE LOWER(service) = 'data'
+           AND UPPER(network) = $1
+           AND is_active = true
+           AND provider_available = true
+           AND provider_price IS NOT NULL
+           AND provider_price >= 0
+           AND agent_price > 0
+           AND agent_price >= provider_price
+         ORDER BY capacity ASC`,
+        [network]
+      );
+
+      return res.json({
+        success: true,
+        service: 'data',
+        network,
+        products: result.rows.map(row => ({
+          id: row.id,
+          name: row.bundle_name,
+          bundleName: row.bundle_name,
+          capacity: Number(row.capacity),
+          price: Number(row.agent_price),
+          currency: 'GHS',
+        })),
+      });
     }
-  } catch (e) {
-    console.error('Price check error:', e);
-    // Don't block buy if price table fails - but log it
+
+    if (service === 'checker') {
+      result = await query(
+        `SELECT id, bundle_name, checker_type, agent_price
+         FROM service_prices
+         WHERE LOWER(service) = 'checker'
+           AND is_active = true
+           AND provider_available = true
+           AND provider_price IS NOT NULL
+           AND provider_price >= 0
+           AND agent_price > 0
+           AND agent_price >= provider_price
+         ORDER BY checker_type ASC`
+      );
+
+      return res.json({
+        success: true,
+        service: 'checker',
+        products: result.rows.map(row => ({
+          id: row.id,
+          name: row.bundle_name,
+          bundleName: row.bundle_name,
+          checkerType: row.checker_type,
+          price: Number(row.agent_price),
+          currency: 'GHS',
+        })),
+      });
+    }
+
+    return res.status(400).json({
+      success: false,
+      message: 'Unsupported pricing service.',
+    });
+  } catch (error) {
+    console.error('Agent pricing error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Could not load wallet prices.',
+    });
+  }
+});
+
+// --------------------------------------------------
+// SECURE CHECKER DETAILS
+// GET /api/transactions/:reference/details
+// Only the purchasing account can retrieve its PIN.
+// --------------------------------------------------
+
+router.get('/:reference/details', authRequired, async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT d.provider_response
+       FROM wallet_purchase_details d
+       JOIN transactions t ON t.id = d.transaction_id
+       WHERE t.reference = $1
+         AND d.user_id = $2
+         AND t.status = 'success'
+       LIMIT 1`,
+      [req.params.reference, req.user.id]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({
+        success: false,
+        message: 'Checker details are not available for this account.',
+      });
+    }
+
+    const provider = result.rows[0].provider_response || {};
+    const data = provider.data || {};
+
+    return res.json({
+      success: true,
+      serialNumber: data.serialNumber || null,
+      pin: data.pin || null,
+    });
+  } catch (error) {
+    console.error('Checker details error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Could not retrieve checker details.',
+    });
+  }
+});
+
+// --------------------------------------------------
+// WALLET PURCHASE
+// Amount and title supplied by the browser are NOT trusted.
+// --------------------------------------------------
+
+router.post('/buy', authRequired, async (req, res) => {
+  const {
+    service,
+    network,
+    phone,
+    bundle,
+    tab,
+  } = req.body || {};
+
+  const phoneNumber = normalizePhone(phone);
+
+  if (!phoneNumber) {
+    return res.status(400).json({
+      success: false,
+      error: 'Enter a valid Ghana phone number.',
+    });
   }
 
+  const suppliedService = String(
+    service || tab || network || ''
+  ).trim().toLowerCase();
+
+  const rawBundle = String(
+    typeof bundle === 'object'
+      ? bundle.capacity || bundle.gb || bundle.title || bundle.bundleName || ''
+      : bundle || ''
+  ).trim();
+
+  let product;
+  let canonicalService;
+  let canonicalNetwork = null;
+  let capacity = null;
+  let checkerType = null;
+  let transactionType;
+  let title;
+
   try {
-    const result = await withTransaction(async (client) => {
+    if (['mtn', 'yello', 'telecel', 'at', 'at_premium'].includes(suppliedService)) {
+      canonicalNetwork = NETWORKS[suppliedService.toUpperCase()];
+
+      const match = rawBundle.match(/(\d+(?:\.\d+)?)/);
+      capacity = match ? Number(match[1]) : null;
+
+      if (!capacity || !Number.isFinite(capacity) || capacity <= 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Select a valid data bundle.',
+        });
+      }
+
+      const result = await query(
+        `SELECT id, bundle_name, network, capacity,
+                agent_price, provider_price
+         FROM service_prices
+         WHERE LOWER(service) = 'data'
+           AND UPPER(network) = $1
+           AND capacity = $2
+           AND is_active = true
+           AND provider_available = true
+           AND provider_price IS NOT NULL
+           AND provider_price >= 0
+           AND agent_price > 0
+           AND agent_price >= provider_price
+         LIMIT 1`,
+        [canonicalNetwork, capacity]
+      );
+
+      if (!result.rows.length) {
+        return res.status(400).json({
+          success: false,
+          error: 'This data bundle is not currently available for wallet purchase.',
+        });
+      }
+
+      product = result.rows[0];
+      canonicalService = 'data';
+      transactionType =
+        canonicalNetwork === 'YELLO' ? 'yello' :
+        canonicalNetwork === 'TELECEL' ? 'telecel' : 'at';
+      title = product.bundle_name || `${capacity}GB Data Bundle`;
+
+    } else if (['checker', 'waec', 'bece'].includes(suppliedService)) {
+      const text = rawBundle.toUpperCase();
+      checkerType = text.includes('BECE') ? 'BECE' :
+        text.includes('WAEC') || text.includes('WASSCE') ? 'WAEC' : null;
+
+      if (!checkerType) {
+        return res.status(400).json({
+          success: false,
+          error: 'Select WAEC or BECE result checker.',
+        });
+      }
+
+      const result = await query(
+        `SELECT id, bundle_name, checker_type,
+                agent_price, provider_price
+         FROM service_prices
+         WHERE LOWER(service) = 'checker'
+           AND UPPER(checker_type) = $1
+           AND is_active = true
+           AND provider_available = true
+           AND provider_price IS NOT NULL
+           AND provider_price >= 0
+           AND agent_price > 0
+           AND agent_price >= provider_price
+         LIMIT 1`,
+        [checkerType]
+      );
+
+      if (!result.rows.length) {
+        return res.status(400).json({
+          success: false,
+          error: `${checkerType} checker is not currently available for wallet purchase.`,
+        });
+      }
+
+      product = result.rows[0];
+
+      // Check stock before deducting wallet funds.
+      await checkCheckerStock(checkerType);
+
+      canonicalService = 'checker';
+      transactionType = 'checker';
+      title = product.bundle_name || `${checkerType} Result Checker`;
+
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: 'This purchase service is not supported.',
+      });
+    }
+
+    const sellingPrice = money(product.agent_price);
+    const providerCost = money(product.provider_price);
+
+    if (
+      sellingPrice === null ||
+      providerCost === null ||
+      sellingPrice <= 0 ||
+      providerCost < 0 ||
+      sellingPrice < providerCost
+    ) {
+      return res.status(503).json({
+        success: false,
+        error: 'Product pricing is not valid. Please contact support.',
+      });
+    }
+
+    const reference = `AMG-BUY-${crypto.randomUUID()}`;
+    const transactionId = crypto.randomUUID();
+
+    // Reserve the wallet amount and create the pending transaction atomically.
+    const reservation = await withTransaction(async client => {
       const userResult = await client.query(
-        `SELECT id, balance, total_spent FROM users WHERE id = $1 FOR UPDATE`,
+        `SELECT id, balance, total_spent
+         FROM users
+         WHERE id = $1
+         FOR UPDATE`,
         [req.user.id]
       );
+
       if (!userResult.rows.length) {
         throw Object.assign(new Error('User not found.'), { status: 404 });
       }
 
       const balance = Number(userResult.rows[0].balance || 0);
-      if (numAmount > balance) {
-        throw Object.assign(new Error('Insufficient balance. Please top up your wallet.'), { status: 400 });
+
+      if (balance < sellingPrice) {
+        throw Object.assign(
+          new Error('Insufficient wallet balance. Please top up your wallet.'),
+          { status: 400 }
+        );
       }
 
       const updated = await client.query(
-        `UPDATE users SET balance = COALESCE(balance, 0) - $1, total_spent = COALESCE(total_spent, 0) + $1 WHERE id = $2 RETURNING balance`,
-        [numAmount, req.user.id]
+        `UPDATE users
+         SET balance = COALESCE(balance, 0) - $1,
+             total_spent = COALESCE(total_spent, 0) + $1
+         WHERE id = $2
+         RETURNING balance`,
+        [sellingPrice, req.user.id]
       );
-
-      const reference = `AMG-BUY-${crypto.randomUUID()}`;
 
       await client.query(
-        `INSERT INTO transactions (id, user_id, type, title, subtitle, reference, amount, status, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())`,
-        [crypto.randomUUID(), req.user.id, svc, name, `To ${phoneNumber}`, reference, -numAmount, 'pending']
+        `INSERT INTO transactions
+          (id, user_id, type, title, subtitle, reference,
+           amount, status, provider_cost, profit, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7,
+                 'pending', $8, $9, NOW())`,
+        [
+          transactionId,
+          req.user.id,
+          transactionType,
+          title,
+          `To ${phoneNumber}`,
+          reference,
+          -sellingPrice,
+          providerCost,
+          money(sellingPrice - providerCost),
+        ]
       );
 
-      return { balance: Number(updated.rows[0].balance), reference };
+      return {
+        balance: Number(updated.rows[0].balance),
+      };
     });
+
+    // Call DataMart OUTSIDE the database transaction.
+    let providerResult;
+
+    try {
+      if (canonicalService === 'data') {
+        providerResult = await purchaseData({
+          phone: phoneNumber,
+          network: canonicalNetwork,
+          capacity,
+          reference,
+        });
+      } else {
+        providerResult = await purchaseChecker({
+          phone: phoneNumber,
+          checkerType,
+          reference,
+        });
+      }
+    } catch (providerError) {
+      console.error('Wallet DataMart purchase error:', {
+        reference,
+        message: providerError.message,
+        statusCode: providerError.statusCode,
+        uncertain: Boolean(providerError.uncertain),
+      });
+
+      if (providerError.uncertain) {
+        await query(
+          `UPDATE transactions
+           SET status = 'pending'
+           WHERE id = $1 AND status = 'pending'`,
+          [transactionId]
+        );
+
+        return res.status(200).json({
+          success: true,
+          reference,
+          status: 'pending',
+          deliveryStatus: 'unknown',
+          chargedAmount: sellingPrice,
+          balance: reservation.balance,
+          message:
+            'Your payment is reserved, but delivery could not be confirmed. Please contact AMG support with your reference. Do not purchase again yet.',
+        });
+      }
+
+      // Definite rejection: refund exactly once.
+      const refund = await withTransaction(async client => {
+        const locked = await client.query(
+          `SELECT id, user_id, amount, status
+           FROM transactions
+           WHERE id = $1
+           FOR UPDATE`,
+          [transactionId]
+        );
+
+        if (!locked.rows.length || locked.rows[0].status !== 'pending') {
+          return { refunded: false };
+        }
+
+        const refundAmount = Math.abs(Number(locked.rows[0].amount));
+
+        const user = await client.query(
+          `UPDATE users
+           SET balance = COALESCE(balance, 0) + $1,
+               total_spent = GREATEST(0, COALESCE(total_spent, 0) - $1)
+           WHERE id = $2
+           RETURNING balance`,
+          [refundAmount, req.user.id]
+        );
+
+        await client.query(
+          `UPDATE transactions
+           SET status = 'refunded'
+           WHERE id = $1 AND status = 'pending'`,
+          [transactionId]
+        );
+
+        return {
+          refunded: true,
+          balance: Number(user.rows[0]?.balance || 0),
+        };
+      });
+
+      return res.status(200).json({
+        success: true,
+        reference,
+        status: refund.refunded ? 'refunded' : 'pending',
+        deliveryStatus: 'failed',
+        refunded: refund.refunded,
+        chargedAmount: sellingPrice,
+        balance: refund.balance ?? reservation.balance,
+        message: refund.refunded
+          ? `DataMart rejected the purchase. GH₵${sellingPrice.toFixed(2)} has been returned to your wallet.`
+          : 'The purchase needs support review. Please contact AMG with your reference.',
+      });
+    }
+
+    // Provider confirmed delivery. Save success and any checker card details.
+    const completed = await withTransaction(async client => {
+      const locked = await client.query(
+        `SELECT id, status
+         FROM transactions
+         WHERE id = $1
+         FOR UPDATE`,
+        [transactionId]
+      );
+
+      if (!locked.rows.length) {
+        throw new Error('Wallet transaction could not be found.');
+      }
+
+      if (locked.rows[0].status === 'success') {
+        return { alreadyCompleted: true };
+      }
+
+      if (locked.rows[0].status !== 'pending') {
+        throw new Error('Wallet transaction is not in a completable state.');
+      }
+
+      await client.query(
+        `UPDATE transactions
+         SET status = 'success'
+         WHERE id = $1`,
+        [transactionId]
+      );
+
+      if (canonicalService === 'checker') {
+        await client.query(
+          `INSERT INTO wallet_purchase_details
+            (id, transaction_id, user_id, provider_response)
+           VALUES ($1, $2, $3, $4::jsonb)
+           ON CONFLICT (transaction_id) DO NOTHING`,
+          [
+            crypto.randomUUID(),
+            transactionId,
+            req.user.id,
+            JSON.stringify(providerResult),
+          ]
+        );
+      }
+
+      return { delivered: true };
+    });
+
+    const providerData = providerResult?.data || {};
 
     return res.json({
       success: true,
-      message: `${name} recorded - pending delivery.`,
-      reference: result.reference,
-      balance: result.balance,
-      status: 'pending',
+      reference,
+      status: 'success',
+      deliveryStatus: 'delivered',
+      message: 'Purchase completed successfully.',
+      chargedAmount: sellingPrice,
+      balance: reservation.balance,
+      order: {
+        network: canonicalNetwork,
+        capacity,
+        checkerType,
+        orderStatus: providerData.orderStatus || 'completed',
+        serialNumber: canonicalService === 'checker'
+          ? providerData.serialNumber || null
+          : null,
+        pin: canonicalService === 'checker'
+          ? providerData.pin || null
+          : null,
+      },
     });
-  } catch (e) {
-    console.error('Buy error:', e);
-    if (e.status) return res.status(e.status).json({ success: false, error: e.message });
-    return res.status(500).json({ success: false, error: 'Purchase failed. Please try again.' });
+
+  } catch (error) {
+    console.error('Wallet purchase error:', error);
+
+    return res.status(error.status || error.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Purchase could not be completed.',
+    });
   }
 });
 
