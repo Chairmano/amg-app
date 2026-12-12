@@ -3,6 +3,13 @@
 // Admin-only routes.
 // Secure withdrawals with Paystack balance checks,
 // OTP finalization, payout verification and AMG revenue tracking.
+//
+// Finance integration:
+// - Records actual withdrawal service-fee revenue.
+// - Keeps estimated Paystack fees separate from actual expenses.
+// - Prevents duplicate business ledger entries.
+// - Preserves existing withdrawal revenue records.
+// - Does not move or invent real cash balances.
 
 import express from 'express';
 import crypto from 'crypto';
@@ -44,15 +51,21 @@ async function adminRequired(req, res, next) {
     );
 
     if (!result.rows.length) {
-      return res.status(401).json({ error: 'User not found' });
+      return res.status(401).json({
+        error: 'User not found'
+      });
     }
 
     if (result.rows[0].blocked) {
-      return res.status(403).json({ error: 'Account blocked' });
+      return res.status(403).json({
+        error: 'Account blocked'
+      });
     }
 
     if (result.rows[0].role !== 'admin') {
-      return res.status(403).json({ error: 'Admin only' });
+      return res.status(403).json({
+        error: 'Admin only'
+      });
     }
 
     next();
@@ -108,7 +121,9 @@ function isFailedPayout(status) {
 }
 
 function money(value) {
-  return Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
+  return Math.round(
+    (Number(value || 0) + Number.EPSILON) * 100
+  ) / 100;
 }
 
 function routeError(res, error, fallback) {
@@ -127,13 +142,31 @@ function routeError(res, error, fallback) {
   });
 }
 
-// Record AMG revenue only after a successful payout.
-// The unique transaction_id prevents duplicate ledger entries.
-// Paystack fee is an estimate until its actual cost is confirmed.
+// --------------------------------------------------
+// WITHDRAWAL REVENUE + CENTRAL BUSINESS LEDGER
+// --------------------------------------------------
+
+// This function is called only after Paystack confirms
+// a successful payout.
+//
+// It writes:
+// 1. The detailed withdrawal_revenue record.
+// 2. The actual AMG service-fee revenue entry.
+//
+// Paystack fee remains an estimate until its actual
+// charge has been independently confirmed.
+//
+// Both records are written inside the same database
+// transaction as withdrawal completion.
 
 async function recordWithdrawalRevenue(client, txn) {
-  const principal = money(Math.abs(Number(txn.amount)));
-  const serviceFee = money(txn.withdrawal_fee || 0);
+  const principal = money(
+    Math.abs(Number(txn.amount))
+  );
+
+  const serviceFee = money(
+    txn.withdrawal_fee || 0
+  );
 
   const estimatedPaystackFee =
     ESTIMATED_PAYSTACK_TRANSFER_FEE;
@@ -141,6 +174,10 @@ async function recordWithdrawalRevenue(client, txn) {
   const estimatedNetProfit = money(
     serviceFee - estimatedPaystackFee
   );
+
+  // ----------------------------------------------
+  // EXISTING WITHDRAWAL REVENUE RECORD
+  // ----------------------------------------------
 
   await client.query(
     `INSERT INTO withdrawal_revenue (
@@ -175,9 +212,89 @@ async function recordWithdrawalRevenue(client, txn) {
       estimatedNetProfit
     ]
   );
+
+  // ----------------------------------------------
+  // CENTRAL AMG BUSINESS REVENUE LEDGER
+  // ----------------------------------------------
+
+  // No zero-value revenue entries.
+  if (serviceFee <= 0) {
+    return;
+  }
+
+  await client.query(
+    `INSERT INTO business_ledger_entries (
+      id,
+      entry_type,
+      category,
+      direction,
+      amount,
+      currency,
+      source_type,
+      source_id,
+      reference,
+      description,
+      status,
+      cash_account_id,
+      metadata,
+      created_by,
+      created_at,
+      updated_at
+    )
+    VALUES (
+      $1,
+      'revenue',
+      'withdrawal_service_fee',
+      'credit',
+      $2,
+      'GHS',
+      'withdrawal',
+      $3,
+      $4,
+      $5,
+      'posted',
+      NULL,
+      $6::jsonb,
+      $7,
+      NOW(),
+      NOW()
+    )
+    ON CONFLICT (
+      source_type,
+      source_id,
+      entry_type,
+      category
+    )
+    WHERE source_type IS NOT NULL
+      AND source_id IS NOT NULL
+    DO NOTHING`,
+    [
+      'bl-' + crypto.randomUUID(),
+      serviceFee,
+      txn.id,
+      txn.payout_reference || txn.reference || txn.id,
+      'AMG withdrawal service fee earned after confirmed successful payout.',
+      JSON.stringify({
+        withdrawalTransactionId: txn.id,
+        withdrawalAmount: principal,
+        serviceFee,
+        payoutReference: txn.payout_reference || null,
+        paystackFee: estimatedPaystackFee,
+        paystackFeeStatus: 'estimated'
+      }),
+      txn.processed_by || null
+    ]
+  );
 }
 
-// Complete a payout and create its revenue record atomically.
+// --------------------------------------------------
+// COMPLETE WITHDRAWAL
+// --------------------------------------------------
+
+// Complete a payout and create its revenue records
+// atomically.
+//
+// Repeated verification cannot duplicate the entries.
 
 async function completeWithdrawal(txn, note) {
   return withTransaction(async client => {
@@ -192,15 +309,21 @@ async function completeWithdrawal(txn, note) {
     );
 
     if (!result.rows.length) {
-      throw new Error('Withdrawal or payout reference not found');
+      throw new Error(
+        'Withdrawal or payout reference not found'
+      );
     }
 
     const current = result.rows[0];
 
     if (current.status === 'completed') {
+      // Also repairs a missing accounting entry if an
+      // older completion exists without its ledger record.
       await recordWithdrawalRevenue(client, current);
 
-      return { alreadyCompleted: true };
+      return {
+        alreadyCompleted: true
+      };
     }
 
     if (!['processing', 'payout_failed'].includes(current.status)) {
@@ -219,7 +342,9 @@ async function completeWithdrawal(txn, note) {
 
     await recordWithdrawalRevenue(client, current);
 
-    return { alreadyCompleted: false };
+    return {
+      alreadyCompleted: false
+    };
   });
 }
 
@@ -468,7 +593,9 @@ router.post('/prices', async (req, res) => {
     const { id, agentPrice, quickPrice } = req.body || {};
 
     if (!id) {
-      return res.status(400).json({ error: 'id required' });
+      return res.status(400).json({
+        error: 'id required'
+      });
     }
 
     const agent = Number(agentPrice);
@@ -552,7 +679,10 @@ router.get('/users', async (req, res) => {
       createdAt: u.created_at
     }));
 
-    return res.json({ success: true, users });
+    return res.json({
+      success: true,
+      users
+    });
   } catch (error) {
     console.error('Users:', error.message);
 
@@ -568,7 +698,10 @@ router.get('/users', async (req, res) => {
 
 router.get('/transactions', async (req, res) => {
   try {
-    const requestedLimit = parseInt(req.query.limit || 100, 10);
+    const requestedLimit = parseInt(
+      req.query.limit || 100,
+      10
+    );
 
     const limit = Number.isFinite(requestedLimit)
       ? Math.min(Math.max(requestedLimit, 1), 200)
@@ -655,7 +788,6 @@ router.post('/withdraw/:id/approve', async (req, res) => {
   let withdrawal;
 
   try {
-    // First read the pending withdrawal without changing it.
     const lookup = await query(
       `SELECT
         t.*,
@@ -694,7 +826,9 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
-    const amount = money(Math.abs(Number(candidate.amount)));
+    const amount = money(
+      Math.abs(Number(candidate.amount))
+    );
 
     if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({
@@ -703,8 +837,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
-    // Check the merchant GHS balance before marking processing.
-    // If Paystack is unavailable, fail closed and leave pending.
+    // Check Paystack merchant balance before processing.
     let balanceCheck;
 
     try {
@@ -713,7 +846,10 @@ router.post('/withdraw/:id/approve', async (req, res) => {
         estimatedFeeGHS: ESTIMATED_PAYSTACK_TRANSFER_FEE
       });
     } catch (balanceError) {
-      console.error('Paystack balance check:', balanceError.message);
+      console.error(
+        'Paystack balance check:',
+        balanceError.message
+      );
 
       return res.status(503).json({
         success: false,
@@ -736,8 +872,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
-    // Only now claim the withdrawal.
-    // A second admin approval cannot claim the same pending row.
+    // Claim the withdrawal only after the balance check.
     withdrawal = await withTransaction(async client => {
       const result = await client.query(
         `SELECT
@@ -935,7 +1070,10 @@ router.post('/withdraw/:id/approve', async (req, res) => {
        AND payout_reference = $2`,
       [withdrawal.id, withdrawal.payout_reference]
     ).catch(updateError => {
-      console.error('Could not save payout note:', updateError.message);
+      console.error(
+        'Could not save payout note:',
+        updateError.message
+      );
     });
 
     return res.status(502).json({
@@ -1021,7 +1159,11 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
       return row;
     });
   } catch (error) {
-    return routeError(res, error, 'Could not prepare OTP finalization.');
+    return routeError(
+      res,
+      error,
+      'Could not prepare OTP finalization.'
+    );
   }
 
   try {
@@ -1107,7 +1249,10 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
        AND status = 'processing'`,
       [txn.id, txn.payout_reference]
     ).catch(updateError => {
-      console.error('Could not save OTP note:', updateError.message);
+      console.error(
+        'Could not save OTP note:',
+        updateError.message
+      );
     });
 
     return res.status(502).json({
@@ -1255,12 +1400,23 @@ router.post('/withdraw/:id/reject', async (req, res) => {
         throw error;
       }
 
-      const principal = money(Math.abs(Number(txn.amount)));
-      const fee = money(txn.withdrawal_fee || 0);
-      const refundAmount = money(principal + fee);
+      const principal = money(
+        Math.abs(Number(txn.amount))
+      );
 
-      if (!Number.isFinite(refundAmount) || refundAmount <= 0) {
-        throw new Error('Invalid withdrawal refund amount');
+      const fee = money(txn.withdrawal_fee || 0);
+
+      const refundAmount = money(
+        principal + fee
+      );
+
+      if (
+        !Number.isFinite(refundAmount) ||
+        refundAmount <= 0
+      ) {
+        throw new Error(
+          'Invalid withdrawal refund amount'
+        );
       }
 
       const userResult = await client.query(
@@ -1423,6 +1579,7 @@ router.post('/users/:id/reset-password', async (req, res) => {
 router.post('/users/:id/adjust-balance', async (req, res) => {
   try {
     const { amount, type, reason } = req.body || {};
+
     const amt = Number(amount || 0);
 
     if (!Number.isFinite(amt) || amt <= 0) {
@@ -1535,8 +1692,9 @@ router.delete('/users/:id', async (req, res) => {
     }
 
     await withTransaction(async client => {
-      // Revenue ledger references transactions, so remove
-      // those ledger entries before deleting transactions.
+      // Keep central business ledger entries as financial
+      // audit records. They do not have a user foreign key.
+
       await client.query(
         `DELETE FROM withdrawal_revenue
          WHERE user_id = $1`,
