@@ -568,28 +568,36 @@ async function checkCheckerStock(checkerType) {
 // DATAMART NORMAL DATA PURCHASE
 // --------------------------------------------------
 
+
 async function purchaseData({
   phone,
   network,
   capacity,
   reference,
 }) {
-  const result = await dataMartRequest('/api/purchase', {
-    method: 'POST',
-    headers: {
-      'X-Idempotency-Key': reference,
-    },
-    body: JSON.stringify({
-      phoneNumber: phone,
-      network,
-      capacity: String(capacity),
-      gateway: 'wallet',
-    }),
-  });
+  const result = await dataMartRequest(
+    '/api/developer/purchase',
+    {
+      method: 'POST',
+      headers: {
+        'X-Idempotency-Key': reference,
+      },
+      body: JSON.stringify({
+        phoneNumber: phone,
+        network,
+        capacity: String(capacity),
+        gateway: 'wallet',
+        ref: reference,
+      }),
+    }
+  );
 
   if (!result.ok || result.body?.status !== 'success') {
     const error = new Error(
-      getErrorMessage(result.body, 'DataMart data purchase failed.')
+      getErrorMessage(
+        result.body,
+        'DataMart data purchase failed.'
+      )
     );
 
     error.statusCode = result.statusCode;
@@ -613,6 +621,7 @@ async function purchaseData({
 
   return result.body;
 }
+
 
 // --------------------------------------------------
 // DATAMART CHECKER PURCHASE
