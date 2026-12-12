@@ -22,7 +22,8 @@ body.light{
 }
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:25px;transition:.25s}
-button,input{font:inherit}button{cursor:pointer}
+button,input{font:inherit}
+button{cursor:pointer}
 .app{max-width:1500px;margin:auto}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}
 .top-left{display:flex;align-items:center;gap:14px}
@@ -116,12 +117,33 @@ h3{font-size:14px;margin:18px 0 10px}
 .revenue-metric small{display:block;color:var(--muted);font-size:9px;font-weight:700}
 .revenue-metric strong{display:block;font-size:13px;margin-top:5px;overflow-wrap:anywhere}
 .revenue-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
-@media(max-width:760px){body{padding:17px 12px 35px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{padding:14px}.stat b{font-size:17px}.greet{padding:21px}.greet h2{font-size:20px}.greet b{font-size:27px}.tab{padding:10px 11px;font-size:10px}}
-@media(max-width:430px){.brand-name{font-size:17px}.top-subtitle{font-size:9px}.brand-icon{width:42px;height:42px}.menu-btn,.theme-btn{width:41px;height:41px}.stats{gap:8px}.stat small{font-size:9px}.stat b{font-size:15px}.stat-icon{width:33px;height:33px}.secure-label{font-size:9px}}
+@media(max-width:760px){
+  body{padding:17px 12px 35px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat{padding:14px}
+  .stat b{font-size:17px}
+  .greet{padding:21px}
+  .greet h2{font-size:20px}
+  .greet b{font-size:27px}
+  .tab{padding:10px 11px;font-size:10px}
+}
+@media(max-width:430px){
+  .brand-name{font-size:17px}
+  .top-subtitle{font-size:9px}
+  .brand-icon{width:42px;height:42px}
+  .menu-btn,.theme-btn{width:41px;height:41px}
+  .stats{gap:8px}
+  .stat small{font-size:9px}
+  .stat b{font-size:15px}
+  .stat-icon{width:33px;height:33px}
+  .secure-label{font-size:9px}
+}
 </style>
 </head>
+
 <body>
 <div class="app">
+
 <header class="top">
   <div class="top-left">
     <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
@@ -140,11 +162,13 @@ h3{font-size:14px;margin:18px 0 10px}
 </header>
 
 <div class="overlay" id="overlay" onclick="closeMenu()"></div>
+
 <aside class="sidemenu" id="sidemenu">
   <div class="sidebar-head">
     <div class="sidebar-brand"><i class="fa-solid fa-shield-halved"></i> AMG ADMIN</div>
     <button class="close" onclick="closeMenu()" aria-label="Close navigation"><i class="fa-solid fa-xmark"></i></button>
   </div>
+
   <div class="menu-profile">
     <div class="menu-avatar" id="menuAvatar">A</div>
     <div>
@@ -153,6 +177,7 @@ h3{font-size:14px;margin:18px 0 10px}
       <span class="admin-tag"><i class="fa-solid fa-circle-check"></i> ADMINISTRATOR</span>
     </div>
   </div>
+
   <div class="menu-label">MAIN MENU</div>
   <button class="menu-item active" data-page="dashboard" onclick="goTab('dashboard')"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
   <button class="menu-item" onclick="navigateMenu('users.html')"><i class="fa-solid fa-users"></i> User Management</button>
@@ -160,14 +185,17 @@ h3{font-size:14px;margin:18px 0 10px}
   <button class="menu-item" onclick="navigateMenu('prices.html')"><i class="fa-solid fa-tags"></i> Pricing Control</button>
   <button class="menu-item" onclick="goTab('withdraw')"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
   <button class="menu-item" onclick="navigateMenu('transactions.html')"><i class="fa-solid fa-receipt"></i> All Transactions</button>
+
   <div class="menu-label">ACCOUNT & SECURITY</div>
   <button class="menu-item" onclick="navigateMenu('profile.html')"><i class="fa-solid fa-user-circle"></i> My Profile</button>
   <button class="menu-item" onclick="navigateMenu('security.html')"><i class="fa-solid fa-lock"></i> Security & Password</button>
   <button class="menu-item" onclick="navigateMenu('settings.html')"><i class="fa-solid fa-sliders"></i> Settings</button>
+
   <div class="sidebar-divider"></div>
   <div class="menu-label">PREFERENCES</div>
   <div class="toggle-row"><span><i class="fa-solid fa-moon"></i> Dark Appearance</span><button class="toggle on" id="darkToggle" onclick="toggleTheme()" aria-label="Toggle dark appearance"></button></div>
   <div class="toggle-row"><span><i class="fa-regular fa-bell"></i> Notifications</span><button class="toggle on" id="notificationToggle" onclick="toggleNotifications()" aria-label="Toggle notifications"></button></div>
+
   <div class="sidebar-divider"></div>
   <div class="menu-label">MORE</div>
   <button class="menu-item" onclick="navigateMenu('help.html')"><i class="fa-regular fa-circle-question"></i> Help & Support</button>
@@ -180,13 +208,22 @@ h3{font-size:14px;margin:18px 0 10px}
     <h2 id="greetText">Welcome, Administrator</h2>
     <p>Here's what's happening across AMG today.</p>
     <div class="greet-bottom">
-      <div><p class="balance-label">YOUR ADMIN BALANCE</p><b id="adminBalance">GH₵ 0.00</b></div>
+      <div>
+        <p class="balance-label">YOUR ADMIN BALANCE</p>
+        <b id="adminBalance">GH₵ 0.00</b>
+      </div>
       <div class="secure-label"><i class="fa-solid fa-shield-halved"></i> Secure Admin Access</div>
     </div>
   </div>
 </section>
 
-<div class="section-heading"><div><h3><i class="fa-solid fa-chart-line"></i> Platform Overview</h3><p>Key figures from your AMG platform</p></div></div>
+<div class="section-heading">
+  <div>
+    <h3><i class="fa-solid fa-chart-line"></i> Platform Overview</h3>
+    <p>Key figures from your AMG platform</p>
+  </div>
+</div>
+
 <section class="stats">
   <div class="stat"><div class="stat-top"><div><small>TOTAL USERS</small><b id="sUsers">-</b></div><div class="stat-icon"><i class="fa-solid fa-users"></i></div></div><div class="stat-foot">Registered accounts</div></div>
   <div class="stat"><div class="stat-top"><div><small>TOTAL WALLET BALANCE</small><b id="sBalance">-</b></div><div class="stat-icon"><i class="fa-solid fa-wallet"></i></div></div><div class="stat-foot">Combined user balances</div></div>
@@ -203,9 +240,11 @@ h3{font-size:14px;margin:18px 0 10px}
     <p>AMG service fees, estimated payout costs and withdrawal profit</p>
   </div>
 </div>
+
 <p class="revenue-note">
   Revenue is recorded for successful payouts only. Paystack fees and net profit are estimates until actual Paystack charges are confirmed.
 </p>
+
 <section class="stats" id="withdrawalRevenueStats">
   <div class="stat">
     <div class="stat-top">
@@ -214,6 +253,7 @@ h3{font-size:14px;margin:18px 0 10px}
     </div>
     <div class="stat-foot">Total AMG fees collected</div>
   </div>
+
   <div class="stat">
     <div class="stat-top">
       <div><small>ESTIMATED PAYSTACK FEES</small><b id="rPaystackFees">GH₵ 0.00</b></div>
@@ -221,6 +261,7 @@ h3{font-size:14px;margin:18px 0 10px}
     </div>
     <div class="stat-foot">Estimated payout processing costs</div>
   </div>
+
   <div class="stat">
     <div class="stat-top">
       <div><small>ESTIMATED WITHDRAWAL PROFIT</small><b id="rNetProfit">GH₵ 0.00</b></div>
@@ -228,6 +269,7 @@ h3{font-size:14px;margin:18px 0 10px}
     </div>
     <div class="stat-foot">Service fees less estimated Paystack costs</div>
   </div>
+
   <div class="stat">
     <div class="stat-top">
       <div><small>SUCCESSFUL PAYOUTS</small><b id="rSuccessfulPayouts">0</b></div>
@@ -243,17 +285,25 @@ h3{font-size:14px;margin:18px 0 10px}
     <p>Details of completed payouts and their revenue breakdown</p>
   </div>
 </div>
+
 <div class="revenue-actions">
   <span class="revenue-note" style="margin:0">Only successfully completed payouts appear here.</span>
   <button class="btn blue" type="button" onclick="loadWithdrawalRevenue()">
     <i class="fa-solid fa-rotate"></i> Refresh Revenue
   </button>
 </div>
+
 <div id="revenueHistory">
   <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawal revenue...</div>
 </div>
 
-<div class="section-heading"><div><h3><i class="fa-solid fa-screwdriver-wrench"></i> Management Centre</h3><p>Manage users, agents, pricing and transactions</p></div></div>
+<div class="section-heading">
+  <div>
+    <h3><i class="fa-solid fa-screwdriver-wrench"></i> Management Centre</h3>
+    <p>Manage users, agents, pricing and transactions</p>
+  </div>
+</div>
+
 <div class="tabs">
   <button class="tab active" id="tab-dashboard" onclick="showTab('dashboard',this)"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
   <button class="tab" id="tab-users" onclick="showTab('users',this)"><i class="fa-solid fa-users"></i> Users</button>
@@ -262,15 +312,30 @@ h3{font-size:14px;margin:18px 0 10px}
   <button class="tab" id="tab-withdraw" onclick="showTab('withdraw',this)"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
   <button class="tab" id="tab-txns" onclick="showTab('txns',this)"><i class="fa-solid fa-receipt"></i> All Transactions</button>
 </div>
-<div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input class="search" id="search" placeholder="Search by name, email, phone, AMG ID..." oninput="onSearch()"></div>
-<div id="list"><div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading your administration dashboard...</div></div>
+
+<div class="search-wrap">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input class="search" id="search" placeholder="Search by name, email, phone, AMG ID..." oninput="onSearch()">
+</div>
+
+<div id="list">
+  <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading your administration dashboard...</div>
+</div>
+
 </div>
 
 <script>
 const API_BASE='https://amg-app-1.onrender.com/api';
 
-function token(){return localStorage.getItem('amg_token');}
-function fmt(n){return `GH₵ ${Number(n||0).toFixed(2)}`;}
+function token(){
+  return localStorage.getItem('amg_token');
+}
+
+function fmt(n){
+  const value=Number(n||0);
+  return `GH₵ ${Number.isFinite(value)?value.toFixed(2):'0.00'}`;
+}
+
 function greeting(){
   const h=new Date().getHours();
   if(h<12)return 'Good morning';
@@ -285,14 +350,22 @@ let withdrawalActionRunning=false;
 
 function escapeHtml(s){
   return String(s??'').replace(/[&<>"']/g,c=>({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
   }[c]));
 }
 
 async function readResponse(res){
   let data={};
-  try{data=await res.json();}catch(e){}
-  if(!res.ok)throw new Error(data.message||data.error||`Request failed (${res.status}).`);
+  try{
+    data=await res.json();
+  }catch(e){}
+  if(!res.ok){
+    throw new Error(data.message||data.error||`Request failed (${res.status}).`);
+  }
   return data;
 }
 
@@ -300,11 +373,17 @@ function openMenu(){
   document.getElementById('sidemenu').classList.add('open');
   document.getElementById('overlay').classList.add('open');
 }
+
 function closeMenu(){
   document.getElementById('sidemenu').classList.remove('open');
   document.getElementById('overlay').classList.remove('open');
 }
-function navigateMenu(page){closeMenu();location.href=page;}
+
+function navigateMenu(page){
+  closeMenu();
+  location.href=page;
+}
+
 function goTab(tab){
   closeMenu();
   showTab(tab,document.getElementById('tab-'+tab));
@@ -315,11 +394,13 @@ function applyTheme(){
   document.body.classList.toggle('light',light);
   document.getElementById('darkToggle').classList.toggle('on',!light);
 }
+
 function toggleTheme(){
   const light=document.body.classList.contains('light');
   localStorage.setItem('amg_theme',light?'dark':'light');
   applyTheme();
 }
+
 document.getElementById('headerThemeBtn').addEventListener('click',toggleTheme);
 applyTheme();
 
@@ -327,11 +408,13 @@ function applyNotifications(){
   const enabled=localStorage.getItem('amg_admin_notifications')!=='off';
   document.getElementById('notificationToggle').classList.toggle('on',enabled);
 }
+
 function toggleNotifications(){
   const enabled=localStorage.getItem('amg_admin_notifications')!=='off';
   localStorage.setItem('amg_admin_notifications',enabled?'off':'on');
   applyNotifications();
 }
+
 applyNotifications();
 
 function setSidebarActive(page){
@@ -341,32 +424,55 @@ function setSidebarActive(page){
 }
 
 async function checkAdmin(){
-  if(!token()){location.href='../index.html';return false;}
+  if(!token()){
+    location.href='../index.html';
+    return false;
+  }
+
   try{
     const res=await fetch(`${API_BASE}/admin/stats`,{
       headers:{'Authorization':'Bearer '+token()}
     });
-    if(res.status===403){alert('Admin only');location.href='../dashboard.html';return false;}
-    if(!res.ok)throw new Error('Unable to verify admin account.');
+
+    if(res.status===403){
+      alert('Admin only');
+      location.href='../dashboard.html';
+      return false;
+    }
+
+    if(!res.ok){
+      throw new Error('Unable to verify admin account.');
+    }
 
     try{
       const r=await fetch(`${API_BASE}/profile/me`,{
         headers:{'Authorization':'Bearer '+token()}
       });
+
       if(r.ok){
         const d=await r.json();
         const u=d.user||d;
         myUser=u;
+
         document.getElementById('adminEmail').textContent=(u.email||'')+' • admin';
         document.getElementById('menuEmail').textContent=u.email||'';
+
         const name=u.fullName||u.full_name||u.name||'Administrator';
         document.getElementById('menuName').textContent=name;
+
         document.getElementById('menuAvatar').textContent=
           name.trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()||'A';
       }
-    }catch(e){console.warn('Admin profile could not be loaded:',e);}
+    }catch(e){
+      console.warn('Admin profile could not be loaded:',e);
+    }
+
     return true;
-  }catch(e){alert(e.message);location.href='../index.html';return false;}
+  }catch(e){
+    alert(e.message);
+    location.href='../index.html';
+    return false;
+  }
 }
 
 async function loadStats(){
@@ -374,8 +480,10 @@ async function loadStats(){
     const res=await fetch(`${API_BASE}/admin/stats`,{
       headers:{'Authorization':'Bearer '+token()}
     });
+
     const d=await readResponse(res);
     const s=d.stats||{};
+
     document.getElementById('sUsers').textContent=s.totalUsers??'-';
     document.getElementById('sBalance').textContent=fmt(s.totalWalletBalance);
     document.getElementById('sDeposits').textContent=fmt(s.totalDeposits);
@@ -383,23 +491,29 @@ async function loadStats(){
     document.getElementById('sPending').textContent=s.pendingWithdrawals??'-';
     document.getElementById('sBlocked').textContent=s.blockedUsers??'-';
 
-    // Revenue summary is also supplied by the stats endpoint.
     document.getElementById('rServiceFees').textContent=fmt(s.withdrawalServiceFees);
     document.getElementById('rPaystackFees').textContent=fmt(s.estimatedPaystackFees);
     document.getElementById('rNetProfit').textContent=fmt(s.estimatedWithdrawalProfit);
     document.getElementById('rSuccessfulPayouts').textContent=s.successfulPayouts??0;
-  }catch(e){console.error('Stats loading error:',e);}
+
+  }catch(e){
+    console.error('Stats loading error:',e);
+  }
 }
 
 /* WITHDRAWAL REVENUE */
+
 async function loadWithdrawalRevenue(){
   const history=document.getElementById('revenueHistory');
-  history.innerHTML='<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawal revenue...</div>';
+
+  history.innerHTML=
+    '<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawal revenue...</div>';
 
   try{
     const res=await fetch(`${API_BASE}/admin/withdrawal-revenue`,{
       headers:{'Authorization':'Bearer '+token()}
     });
+
     const d=await readResponse(res);
     const summary=d.summary||{};
     const entries=Array.isArray(d.entries)?d.entries:[];
@@ -410,14 +524,23 @@ async function loadWithdrawalRevenue(){
     document.getElementById('rSuccessfulPayouts').textContent=summary.successful_payouts??0;
 
     if(!entries.length){
-      history.innerHTML='<div class="empty-state"><i class="fa-solid fa-chart-line"></i>No completed withdrawal revenue has been recorded yet.<br>Revenue will appear here after a payout is successfully completed.</div>';
+      history.innerHTML=`
+        <div class="empty-state">
+          <i class="fa-solid fa-chart-line"></i>
+          No completed withdrawal revenue has been recorded yet.<br>
+          Revenue will appear here after a payout is successfully completed.
+        </div>
+      `;
       return;
     }
 
     history.innerHTML=entries.map(entry=>{
       const feeStatus=String(entry.paystack_fee_status||'estimated').toLowerCase();
       const status=String(entry.status||'completed').toLowerCase();
-      const date=entry.created_at?new Date(entry.created_at).toLocaleString('en-GB'):'Not available';
+
+      const date=entry.created_at
+        ?new Date(entry.created_at).toLocaleString('en-GB')
+        :'Not available';
 
       return `
         <div class="card revenue-card">
@@ -434,15 +557,18 @@ async function loadWithdrawalRevenue(){
               <small>WITHDRAWAL PRINCIPAL</small>
               <strong>${fmt(entry.withdrawal_amount)}</strong>
             </div>
+
             <div class="revenue-metric">
               <small>AMG SERVICE FEE</small>
               <strong>${fmt(entry.service_fee)}</strong>
             </div>
+
             <div class="revenue-metric">
               <small>PAYSTACK FEE</small>
               <strong>${fmt(entry.paystack_fee)}</strong>
               <span class="badge ${feeStatus==='actual'?'success':'estimated'}">${escapeHtml(feeStatus.toUpperCase())}</span>
             </div>
+
             <div class="revenue-metric">
               <small>NET PROFIT</small>
               <strong>${fmt(entry.net_profit)}</strong>
@@ -457,9 +583,17 @@ async function loadWithdrawalRevenue(){
         </div>
       `;
     }).join('');
+
   }catch(e){
     console.error('Withdrawal revenue loading error:',e);
-    history.innerHTML=`<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i>Unable to load withdrawal revenue.<br>${escapeHtml(e.message)}</div>`;
+
+    history.innerHTML=`
+      <div class="empty-state">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        Unable to load withdrawal revenue.<br>
+        ${escapeHtml(e.message)}
+      </div>
+    `;
   }
 }
 
@@ -468,45 +602,80 @@ async function loadDashboard(){
     const res=await fetch(`${API_BASE}/admin/dashboard`,{
       headers:{'Authorization':'Bearer '+token()}
     });
+
     if(!res.ok){
-      document.getElementById('list').innerHTML='<div class="empty-state">Dashboard summary unavailable.</div>';
+      document.getElementById('list').innerHTML=
+        '<div class="empty-state">Dashboard summary unavailable.</div>';
+
       await loadTxns();
       return;
     }
+
     const d=await res.json();
     dashData=d;
-    document.getElementById('greetText').textContent=`${greeting()}, ${d.greeting||'Admin'} 👋`;
+
+    document.getElementById('greetText').textContent=
+      `${greeting()}, ${d.greeting||'Admin'} 👋`;
+
     document.getElementById('adminBalance').textContent=fmt(d.adminBalance);
     document.getElementById('sUsers').textContent=d.totalUsers??'-';
     document.getElementById('sSales').textContent=fmt(d.totalSales);
 
     const orders=d.recentOrders||[];
     const products=d.topProducts||[];
-    let html='<div class="section-heading"><div><h3>Recent Orders</h3><p>Latest activity on your platform</p></div></div>';
+
+    let html=`
+      <div class="section-heading">
+        <div>
+          <h3>Recent Orders</h3>
+          <p>Latest activity on your platform</p>
+        </div>
+      </div>
+    `;
+
     html+=orders.length?orders.map(t=>`
       <div class="card">
         <b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b>
         <span class="badge ${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
         <p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p>
         <p>${t.created_at?new Date(t.created_at).toLocaleString('en-GB'):''}</p>
-      </div>`).join(''):'<div class="empty-state">No orders yet.</div>';
+      </div>
+    `).join(''):'<div class="empty-state">No orders yet.</div>';
 
-    html+='<div class="section-heading"><div><h3>Most Purchased Products</h3><p>Your best-selling products</p></div></div>';
+    html+=`
+      <div class="section-heading">
+        <div>
+          <h3>Most Purchased Products</h3>
+          <p>Your best-selling products</p>
+        </div>
+      </div>
+    `;
+
     html+=products.length?products.map((p,i)=>`
-      <div class="card"><b>#${i+1} ${escapeHtml(p.name)}</b><p>${Number(p.count||0)} orders • ${fmt(p.total)} total</p></div>
+      <div class="card">
+        <b>#${i+1} ${escapeHtml(p.name)}</b>
+        <p>${Number(p.count||0)} orders • ${fmt(p.total)} total</p>
+      </div>
     `).join(''):'<div class="empty-state">No sales yet.</div>';
+
     document.getElementById('list').innerHTML=html;
+
   }catch(e){
-    document.getElementById('list').innerHTML=`<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    document.getElementById('list').innerHTML=
+      `<div class="empty-state">${escapeHtml(e.message)}</div>`;
   }
 }
 
 function showTab(tab,btn){
   currentTab=tab;
+
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   if(btn)btn.classList.add('active');
+
   document.querySelectorAll('.menu-item').forEach(x=>x.classList.remove('active'));
+
   if(tab==='dashboard')setSidebarActive('dashboard');
+
   if(tab==='dashboard')loadDashboard();
   if(tab==='users')loadUsers();
   if(tab==='agents')loadAgents();
@@ -514,6 +683,7 @@ function showTab(tab,btn){
   if(tab==='withdraw')loadWithdrawals();
   if(tab==='txns')loadTxns();
 }
+
 function onSearch(){
   if(currentTab==='users')loadUsers();
   if(currentTab==='agents')loadAgents();
@@ -521,51 +691,90 @@ function onSearch(){
 
 async function loadUsers(){
   const q=document.getElementById('search').value;
+
   try{
     const res=await fetch(`${API_BASE}/admin/users?search=${encodeURIComponent(q)}`,{
       headers:{'Authorization':'Bearer '+token()}
     });
+
     const d=await readResponse(res);
     const users=d.users||[];
+
     if(!users.length){
-      document.getElementById('list').innerHTML='<div class="empty-state">No users found.</div>';
+      document.getElementById('list').innerHTML=
+        '<div class="empty-state">No users found.</div>';
       return;
     }
+
     document.getElementById('list').innerHTML=users.map(u=>`
       <div class="card">
-        <b>${escapeHtml(u.fullName||'No name')}
+        <b>
+          ${escapeHtml(u.fullName||'No name')}
           ${u.role==='admin'?'<span class="badge admin">ADMIN</span>':''}
           ${u.blocked?'<span class="badge blocked">SUSPENDED</span>':''}
         </b>
-        <p>${escapeHtml(u.email)} • ${escapeHtml(u.phone||'')} • AMG: ${escapeHtml(u.amgId||'')}</p>
-        <p>Balance: ${fmt(u.balance)} • Joined: ${u.createdAt?new Date(u.createdAt).toLocaleDateString('en-GB'):''}</p>
+
+        <p>
+          ${escapeHtml(u.email)} • ${escapeHtml(u.phone||'')} •
+          AMG: ${escapeHtml(u.amgId||'')}
+        </p>
+
+        <p>
+          Balance: ${fmt(u.balance)} •
+          Joined: ${u.createdAt?new Date(u.createdAt).toLocaleDateString('en-GB'):''}
+        </p>
+
         <div class="btn-row">
           <button class="btn yellow" onclick="resetPass('${escapeHtml(u.id)}','${escapeHtml(u.email)}')">Reset Password</button>
           <button class="btn blue" onclick="adjustBalance('${escapeHtml(u.id)}','${escapeHtml(u.email)}')">Adjust Balance</button>
-          ${u.blocked?`<button class="btn green" onclick="unblockUser('${escapeHtml(u.id)}')">Unblock</button>`:`<button class="btn red" onclick="blockUser('${escapeHtml(u.id)}')">Suspend</button>`}
+          ${u.blocked
+            ?`<button class="btn green" onclick="unblockUser('${escapeHtml(u.id)}')">Unblock</button>`
+            :`<button class="btn red" onclick="blockUser('${escapeHtml(u.id)}')">Suspend</button>`
+          }
           <button class="btn red" onclick="deleteUser('${escapeHtml(u.id)}','${escapeHtml(u.email)}')">Delete</button>
         </div>
       </div>
     `).join('');
+
   }catch(e){
-    document.getElementById('list').innerHTML=`<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    document.getElementById('list').innerHTML=
+      `<div class="empty-state">${escapeHtml(e.message)}</div>`;
   }
 }
 
 async function loadAgents(){
   if(!dashData)await loadDashboard();
+
   let list=dashData?.agents||[];
   const q=document.getElementById('search').value.toLowerCase();
-  if(q)list=list.filter(a=>(a.email||'').toLowerCase().includes(q)||(a.fullName||'').toLowerCase().includes(q));
+
+  if(q){
+    list=list.filter(a=>
+      (a.email||'').toLowerCase().includes(q)||
+      (a.fullName||'').toLowerCase().includes(q)
+    );
+  }
+
   if(!list.length){
-    document.getElementById('list').innerHTML='<div class="empty-state">No agents found.</div>';
+    document.getElementById('list').innerHTML=
+      '<div class="empty-state">No agents found.</div>';
     return;
   }
+
   document.getElementById('list').innerHTML=list.map(a=>`
     <div class="card">
-      <b>${escapeHtml(a.fullName||'No name')} <span class="badge ${escapeHtml(a.tier)}">${escapeHtml(a.tier||'').toUpperCase()}</span></b>
-      <p>${escapeHtml(a.email)} • Sales: ${fmt(a.totalSales)} • Balance: ${fmt(a.balance)}</p>
+      <b>
+        ${escapeHtml(a.fullName||'No name')}
+        <span class="badge ${escapeHtml(a.tier)}">${escapeHtml(a.tier||'').toUpperCase()}</span>
+      </b>
+
+      <p>
+        ${escapeHtml(a.email)} • Sales: ${fmt(a.totalSales)} •
+        Balance: ${fmt(a.balance)}
+      </p>
+
       <p>Auto: Bronze below GH₵1,000 • Gold GH₵1,000–10,000 • Diamond above GH₵10,000</p>
+
       <div class="btn-row">
         <button class="btn" onclick="promote('${escapeHtml(a.id)}','bronze')">Bronze</button>
         <button class="btn yellow" onclick="promote('${escapeHtml(a.id)}','gold')">Gold</button>
@@ -580,53 +789,83 @@ async function loadPrices(){
     const res=await fetch(`${API_BASE}/admin/prices`,{
       headers:{'Authorization':'Bearer '+token()}
     });
+
     const d=await readResponse(res);
     const prices=d.prices||[];
-    document.getElementById('list').innerHTML='<h3>Set Prices - Agent vs Quick Purchase</h3>'+prices.map(p=>`
-      <div class="card">
-        <b>${escapeHtml(p.bundle_name)} (${escapeHtml(p.service)})</b>
-        <div class="price-row" style="margin-top:12px"><span>Agent Price</span><input id="agent-${escapeHtml(p.id)}" type="number" step="0.01" value="${Number(p.agent_price||0)}"></div>
-        <div class="price-row" style="margin-top:10px"><span>Quick Price</span><input id="quick-${escapeHtml(p.id)}" type="number" step="0.01" value="${Number(p.quick_price||0)}"></div>
-        <div class="btn-row"><button class="btn green" onclick="savePrice('${escapeHtml(p.id)}')">Save Price</button></div>
-      </div>
-    `).join('');
+
+    document.getElementById('list').innerHTML=
+      '<h3>Set Prices - Agent vs Quick Purchase</h3>'+
+      prices.map(p=>`
+        <div class="card">
+          <b>${escapeHtml(p.bundle_name)} (${escapeHtml(p.service)})</b>
+
+          <div class="price-row" style="margin-top:12px">
+            <span>Agent Price</span>
+            <input id="agent-${escapeHtml(p.id)}" type="number" step="0.01" value="${Number(p.agent_price||0)}">
+          </div>
+
+          <div class="price-row" style="margin-top:10px">
+            <span>Quick Price</span>
+            <input id="quick-${escapeHtml(p.id)}" type="number" step="0.01" value="${Number(p.quick_price||0)}">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn green" onclick="savePrice('${escapeHtml(p.id)}')">Save Price</button>
+          </div>
+        </div>
+      `).join('');
+
   }catch(e){
-    document.getElementById('list').innerHTML=`<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    document.getElementById('list').innerHTML=
+      `<div class="empty-state">${escapeHtml(e.message)}</div>`;
   }
 }
 
 async function savePrice(id){
   const agentPrice=document.getElementById('agent-'+id).value;
   const quickPrice=document.getElementById('quick-'+id).value;
+
   try{
     const res=await fetch(`${API_BASE}/admin/prices`,{
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+token()
+      },
       body:JSON.stringify({id,agentPrice,quickPrice})
     });
+
     const d=await readResponse(res);
     alert(d.message||'Price saved successfully.');
-  }catch(e){alert(e.message);}
+
+  }catch(e){
+    alert(e.message);
+  }
 }
 
 /* WITHDRAWALS */
+
 function cleanPhone(value){
   return String(value||'').replace(/^To\s*/i,'').trim();
 }
 
 async function loadWithdrawals(){
   const container=document.getElementById('list');
-  container.innerHTML='<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawals...</div>';
+
+  container.innerHTML=
+    '<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawals...</div>';
 
   try{
     const res=await fetch(`${API_BASE}/admin/withdrawals`,{
       headers:{'Authorization':'Bearer '+token()}
     });
+
     const d=await readResponse(res);
     const list=d.withdrawals||d.transactions||[];
 
     if(!list.length){
-      container.innerHTML='<div class="empty-state"><i class="fa-solid fa-circle-check"></i>No withdrawal records found.</div>';
+      container.innerHTML=
+        '<div class="empty-state"><i class="fa-solid fa-circle-check"></i>No withdrawal records found.</div>';
       return;
     }
 
@@ -651,14 +890,17 @@ async function loadWithdrawals(){
         <div class="card">
           <b>Withdrawal • ${fmt(amount)}</b>
           <span class="badge ${escapeHtml(status)}">${escapeHtml(status.replace(/_/g,' ').toUpperCase())}</span>
+
           <p>
             Customer: ${escapeHtml(t.full_name||'Unknown')}<br>
             Email: ${escapeHtml(t.email||'Not available')}
           </p>
+
           <p>
             Mobile Money: ${escapeHtml(phone)}<br>
             Network: ${escapeHtml(network)}
           </p>
+
           <p>
             Reference: ${escapeHtml(t.reference||'Not available')}<br>
             Payout reference: ${escapeHtml(t.payout_reference||'Not created')}<br>
@@ -669,53 +911,64 @@ async function loadWithdrawals(){
             <p style="color:#ef4444">
               <strong>Network information is missing.</strong>
               Do not approve this withdrawal until the customer's Mobile Money network is confirmed.
-            </p>`:''}
+            </p>
+          `:''}
 
           ${canFinalize?`
             <p style="color:#eab308">
               Paystack OTP confirmation is required. Use the OTP sent through Paystack.
-            </p>`:''}
+            </p>
+          `:''}
 
           ${isProcessing&&!hasTransferCode?`
             <p style="color:#60a5fa">
               Payout is processing. Verify the transfer status before taking another action.
-            </p>`:''}
+            </p>
+          `:''}
 
           ${isFailed?`
             <p style="color:#ef4444">
               Paystack has reported a payout issue. Verify its current status before doing anything else.
-            </p>`:''}
+            </p>
+          `:''}
 
           <div class="btn-row">
             ${canApprove?`
               <button class="btn green" onclick="approveW('${escapeHtml(t.id)}')">
                 <i class="fa-solid fa-check"></i> Approve & Pay
-              </button>`:''}
+              </button>
+            `:''}
 
             ${canReject?`
               <button class="btn red" onclick="rejectW('${escapeHtml(t.id)}')">
                 <i class="fa-solid fa-xmark"></i> Reject + Refund
-              </button>`:''}
+              </button>
+            `:''}
 
             ${canFinalize?`
               <button class="btn yellow" onclick="finalizeW('${escapeHtml(t.id)}')">
                 <i class="fa-solid fa-shield-halved"></i> Enter Paystack OTP
-              </button>`:''}
+              </button>
+            `:''}
 
             ${canVerify?`
               <button class="btn blue" onclick="verifyW('${escapeHtml(t.id)}')">
                 <i class="fa-solid fa-rotate"></i> Verify Payout
-              </button>`:''}
+              </button>
+            `:''}
           </div>
         </div>
       `;
     }).join('');
+
   }catch(e){
-    container.innerHTML=`<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i>${escapeHtml(e.message)}</div>`;
+    container.innerHTML=
+      `<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i>${escapeHtml(e.message)}</div>`;
   }
 }
 
 /* SHARED WITHDRAWAL REQUEST */
+
 async function withdrawalRequest(id,action,body){
   const res=await fetch(`${API_BASE}/admin/withdraw/${encodeURIComponent(id)}/${action}`,{
     method:'POST',
@@ -725,28 +978,35 @@ async function withdrawalRequest(id,action,body){
     },
     ...(body?{body:JSON.stringify(body)}:{})
   });
+
   return readResponse(res);
 }
 
 async function approveW(id){
   if(withdrawalActionRunning)return;
+
   if(!confirm('Approve this withdrawal and initiate the Mobile Money payout?'))return;
 
   withdrawalActionRunning=true;
+
   try{
     const d=await withdrawalRequest(id,'approve');
+
     alert(d.message||'Payout request submitted.');
 
     if(d.status==='otp_required'||d.otp_required===true){
       const otp=prompt('Paystack requires OTP confirmation. Enter the OTP sent for this transfer:');
+
       if(otp){
         await submitWithdrawalOtp(id,otp);
       }else{
         alert('OTP was not entered. The withdrawal remains processing. You can enter the OTP from the Withdrawals page.');
       }
     }
+
   }catch(e){
     alert(e.message);
+
   }finally{
     withdrawalActionRunning=false;
     await loadStats();
@@ -757,14 +1017,19 @@ async function approveW(id){
 
 async function rejectW(id){
   if(withdrawalActionRunning)return;
+
   if(!confirm('Reject this withdrawal and refund the full amount to the customer wallet?'))return;
 
   withdrawalActionRunning=true;
+
   try{
     const d=await withdrawalRequest(id,'reject');
     alert(d.message||'Withdrawal rejected and refund processed.');
-  }catch(e){alert(e.message);}
-  finally{
+
+  }catch(e){
+    alert(e.message);
+
+  }finally{
     withdrawalActionRunning=false;
     await loadStats();
     await loadWithdrawalRevenue();
@@ -774,14 +1039,19 @@ async function rejectW(id){
 
 async function verifyW(id){
   if(withdrawalActionRunning)return;
+
   if(!confirm('Check the actual Paystack transfer status for this withdrawal?'))return;
 
   withdrawalActionRunning=true;
+
   try{
     const d=await withdrawalRequest(id,'verify');
     alert(d.message||'Paystack transfer verification completed.');
-  }catch(e){alert(e.message);}
-  finally{
+
+  }catch(e){
+    alert(e.message);
+
+  }finally{
     withdrawalActionRunning=false;
     await loadStats();
     await loadWithdrawalRevenue();
@@ -790,8 +1060,10 @@ async function verifyW(id){
 }
 
 /* OTP FINALIZATION */
+
 async function submitWithdrawalOtp(id,otp){
   const cleanOtp=String(otp||'').trim();
+
   if(!/^\d{4,8}$/.test(cleanOtp)){
     alert('Enter a valid 4 to 8 digit Paystack OTP.');
     return;
@@ -815,10 +1087,13 @@ async function finalizeW(id){
   if(!confirm('Submit this OTP to Paystack to authorize the transfer?'))return;
 
   withdrawalActionRunning=true;
+
   try{
     await submitWithdrawalOtp(id,otp);
+
   }catch(e){
     alert(e.message);
+
   }finally{
     withdrawalActionRunning=false;
     await loadStats();
@@ -828,17 +1103,22 @@ async function finalizeW(id){
 }
 
 /* TRANSACTIONS */
+
 async function loadTxns(){
   try{
     const res=await fetch(`${API_BASE}/admin/transactions?limit=100`,{
       headers:{'Authorization':'Bearer '+token()}
     });
+
     const d=await readResponse(res);
     const list=d.transactions||[];
+
     if(!list.length){
-      document.getElementById('list').innerHTML='<div class="empty-state">No transactions found.</div>';
+      document.getElementById('list').innerHTML=
+        '<div class="empty-state">No transactions found.</div>';
       return;
     }
+
     document.getElementById('list').innerHTML=list.map(t=>`
       <div class="card">
         <b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b>
@@ -847,107 +1127,175 @@ async function loadTxns(){
         <p>${t.created_at?new Date(t.created_at).toLocaleString('en-GB'):''}</p>
       </div>
     `).join('');
+
   }catch(e){
-    document.getElementById('list').innerHTML=`<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    document.getElementById('list').innerHTML=
+      `<div class="empty-state">${escapeHtml(e.message)}</div>`;
   }
 }
 
 /* USER ACTIONS */
+
 async function blockUser(id){
   if(!confirm('Suspend this user?'))return;
+
   try{
     const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/block`,{
-      method:'POST',headers:{'Authorization':'Bearer '+token()}
+      method:'POST',
+      headers:{'Authorization':'Bearer '+token()}
     });
+
     const d=await readResponse(r);
     alert(d.message||'User suspended.');
-    await loadUsers();await loadStats();
-  }catch(e){alert(e.message);}
+
+    await loadUsers();
+    await loadStats();
+
+  }catch(e){
+    alert(e.message);
+  }
 }
 
 async function unblockUser(id){
   try{
     const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/unblock`,{
-      method:'POST',headers:{'Authorization':'Bearer '+token()}
+      method:'POST',
+      headers:{'Authorization':'Bearer '+token()}
     });
+
     const d=await readResponse(r);
     alert(d.message||'User unblocked.');
-    await loadUsers();await loadStats();
-  }catch(e){alert(e.message);}
+
+    await loadUsers();
+    await loadStats();
+
+  }catch(e){
+    alert(e.message);
+  }
 }
 
 async function resetPass(id,email){
   const np=prompt(`Reset password for ${email}\nEnter NEW temporary password (min 6):`);
+
   if(!np)return;
-  if(np.length<6){alert('Password must contain at least 6 characters.');return;}
+
+  if(np.length<6){
+    alert('Password must contain at least 6 characters.');
+    return;
+  }
+
   if(!confirm(`Confirm password reset for ${email}?`))return;
+
   try{
     const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/reset-password`,{
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+token()
+      },
       body:JSON.stringify({newPassword:np})
     });
+
     const d=await readResponse(r);
     alert(d.message||'Password reset successfully.');
-  }catch(e){alert(e.message);}
+
+  }catch(e){
+    alert(e.message);
+  }
 }
 
 async function adjustBalance(id,email){
   const amt=prompt(`Adjust balance for ${email}\nEnter amount:`);
+
   if(!amt)return;
+
   const amount=Number(amt);
-  if(!Number.isFinite(amount)||amount<=0){alert('Enter a valid amount greater than zero.');return;}
+
+  if(!Number.isFinite(amount)||amount<=0){
+    alert('Enter a valid amount greater than zero.');
+    return;
+  }
+
   const type=confirm('OK = ADD money\nCancel = SUBTRACT money')?'add':'subtract';
   const reason=prompt('Reason:')||'Admin adjustment';
+
   try{
     const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/adjust-balance`,{
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+token()
+      },
       body:JSON.stringify({amount,type,reason})
     });
+
     const d=await readResponse(r);
     alert(d.message||'Balance adjusted.');
-    await loadUsers();await loadStats();
-  }catch(e){alert(e.message);}
+
+    await loadUsers();
+    await loadStats();
+
+  }catch(e){
+    alert(e.message);
+  }
 }
 
 async function promote(id,tier){
   if(!confirm(`Set agent tier to ${tier}?`))return;
+
   try{
     const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/promote`,{
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+token()
+      },
       body:JSON.stringify({tier})
     });
+
     const d=await readResponse(r);
     alert(d.message||'Agent tier updated.');
+
     dashData=null;
     await loadDashboard();
     await loadAgents();
-  }catch(e){alert(e.message);}
+
+  }catch(e){
+    alert(e.message);
+  }
 }
 
 async function deleteUser(id,email){
   if(!confirm(`DELETE ${email} permanently?`))return;
   if(!confirm('Are you REALLY sure? This action may not be reversible?'))return;
+
   try{
     const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}`,{
-      method:'DELETE',headers:{'Authorization':'Bearer '+token()}
+      method:'DELETE',
+      headers:{'Authorization':'Bearer '+token()}
     });
+
     const d=await readResponse(r);
     alert(d.message||'User deleted.');
-    await loadUsers();await loadStats();
-  }catch(e){alert(e.message);}
+
+    await loadUsers();
+    await loadStats();
+
+  }catch(e){
+    alert(e.message);
+  }
 }
 
 function logout(){
   if(!confirm('Are you sure you want to sign out of AMG Admin?'))return;
+
   localStorage.removeItem('amg_token');
   localStorage.removeItem('amg_user');
   location.href='../index.html';
 }
 
 /* START DASHBOARD */
+
 (async()=>{
   const ok=await checkAdmin();
   if(!ok)return;
