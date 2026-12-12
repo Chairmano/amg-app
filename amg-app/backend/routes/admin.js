@@ -20,7 +20,8 @@ import {
 import {
   paystackCreateMomoRecipient,
   paystackTransfer,
-  paystackVerifyTransfer
+  paystackVerifyTransfer,
+  paystackFinalizeTransfer
 } from '../lib/paystack.js';
 
 const router = express.Router();
@@ -87,6 +88,20 @@ function extractPhone(subtitle) {
     .replace(/^To\s+/i, '')
     .trim()
     .replace(/[\s-]/g, '');
+}
+
+function normalizePaystackStatus(status) {
+  return String(status || 'pending').toLowerCase();
+}
+
+function isFailedPayout(status) {
+  return [
+    'failed',
+    'reversed',
+    'abandoned',
+    'blocked',
+    'rejected'
+  ].includes(status);
 }
 
 // --------------------------------------------------
@@ -191,7 +206,6 @@ router.get('/dashboard', async (req, res) => {
       LIMIT 10
     `);
 
-    // The transactions table does not define a description column.
     const top = await query(`
       SELECT
         type,
@@ -428,7 +442,6 @@ router.get('/transactions', async (req, res) => {
 
 // --------------------------------------------------
 // WITHDRAWAL LIST
-// Includes older records saved as type = 'withdraw'.
 // --------------------------------------------------
 
 router.get('/withdrawals', async (req, res) => {
@@ -468,8 +481,6 @@ router.post('/withdraw/:id/approve', async (req, res) => {
   let withdrawal;
 
   try {
-    // First, claim the pending request atomically.
-    // This prevents two admins from initiating two payouts.
     withdrawal = await withTransaction(async client => {
       const result = await client.query(
         `SELECT
@@ -518,8 +529,11 @@ router.post('/withdraw/:id/approve', async (req, res) => {
         throw error;
       }
 
+      // Paystack references must be lowercase and within
+      // the permitted reference length.
       const payoutReference =
-        txn.payout_reference || `AMG-PAYOUT-${crypto.randomUUID()}`;
+        txn.payout_reference ||
+        `amg-payout-${crypto.randomUUID()}`;
 
       await client.query(
         `UPDATE transactions
@@ -556,9 +570,9 @@ router.post('/withdraw/:id/approve', async (req, res) => {
     });
   }
 
-  // The transaction is now processing.
-  // Never repeat this external transfer automatically if its
-  // result becomes uncertain.
+  // The withdrawal is now processing.
+  // Never initiate another transfer automatically if the
+  // external result becomes uncertain.
 
   try {
     const recipient = await paystackCreateMomoRecipient({
@@ -572,8 +586,13 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       `UPDATE transactions
        SET payout_recipient_code = $1
        WHERE id = $2
-       AND status = 'processing'`,
-      [recipient.recipientCode, withdrawal.id]
+       AND status = 'processing'
+       AND payout_reference = $3`,
+      [
+        recipient.recipientCode,
+        withdrawal.id,
+        withdrawal.payout_reference
+      ]
     );
 
     const transfer = await paystackTransfer({
@@ -583,9 +602,44 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       reason: `AMG withdrawal ${withdrawal.reference}`
     });
 
-    const transferStatus = String(
-      transfer.transferStatus || 'pending'
-    ).toLowerCase();
+    const transferStatus = normalizePaystackStatus(
+      transfer.transferStatus
+    );
+
+    // Save the transfer code immediately. Paystack needs it
+    // if this transfer requires OTP confirmation.
+    if (transfer.transferCode) {
+      await query(
+        `UPDATE transactions
+         SET payout_transfer_code = $1
+         WHERE id = $2
+         AND status = 'processing'
+         AND payout_reference = $3`,
+        [
+          transfer.transferCode,
+          withdrawal.id,
+          withdrawal.payout_reference
+        ]
+      );
+    }
+
+    if (transferStatus === 'otp') {
+      await query(
+        `UPDATE transactions
+         SET admin_note = 'Paystack requires OTP confirmation. Enter the OTP in the admin portal.'
+         WHERE id = $1
+         AND status = 'processing'
+         AND payout_reference = $2`,
+        [withdrawal.id, withdrawal.payout_reference]
+      );
+
+      return res.json({
+        success: true,
+        message: 'Paystack requires OTP confirmation. Enter the OTP to continue.',
+        status: 'otp_required',
+        payoutReference: withdrawal.payout_reference
+      });
+    }
 
     if (transferStatus === 'success') {
       await query(
@@ -606,16 +660,18 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
-    if (['failed', 'reversed'].includes(transferStatus)) {
+    if (isFailedPayout(transferStatus)) {
       await query(
         `UPDATE transactions
          SET status = 'payout_failed',
              admin_note = $1
          WHERE id = $2
-         AND status = 'processing'`,
+         AND status = 'processing'
+         AND payout_reference = $3`,
         [
           `Paystack transfer status: ${transferStatus}. Review before retrying or refunding.`,
-          withdrawal.id
+          withdrawal.id,
+          withdrawal.payout_reference
         ]
       );
 
@@ -627,6 +683,19 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
+    await query(
+      `UPDATE transactions
+       SET admin_note = $1
+       WHERE id = $2
+       AND status = 'processing'
+       AND payout_reference = $3`,
+      [
+        `Paystack transfer status: ${transferStatus}. Awaiting final confirmation.`,
+        withdrawal.id,
+        withdrawal.payout_reference
+      ]
+    );
+
     return res.json({
       success: true,
       message: 'Payout submitted to Paystack. Awaiting final confirmation.',
@@ -635,21 +704,20 @@ router.post('/withdraw/:id/approve', async (req, res) => {
     });
 
   } catch (error) {
-    console.error(
-      'Paystack payout error:',
-      error.message
-    );
+    console.error('Paystack payout error:', error.message);
 
-    // Keep processing. We cannot safely assume that a timeout
-    // means Paystack did not receive the transfer request.
+    // Keep processing. A timeout does not prove that Paystack
+    // failed to receive the transfer request.
     await query(
       `UPDATE transactions
        SET admin_note = $1
        WHERE id = $2
-       AND status = 'processing'`,
+       AND status = 'processing'
+       AND payout_reference = $3`,
       [
-        `Payout result requires verification: ${error.message}`,
-        withdrawal.id
+        'Payout result is uncertain. Verify the existing Paystack reference before taking further action.',
+        withdrawal.id,
+        withdrawal.payout_reference
       ]
     ).catch(updateError => {
       console.error('Could not save payout note:', updateError.message);
@@ -660,6 +728,206 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       message: 'The payout result is uncertain. Do not approve again. Use Verify Payout to check Paystack.',
       status: 'processing',
       payoutReference: withdrawal.payout_reference
+    });
+  }
+});
+
+// --------------------------------------------------
+// FINALIZE PAYSTACK OTP TRANSFER
+// Admin-only because router authentication applies above.
+// --------------------------------------------------
+
+router.post('/withdraw/:id/finalize', async (req, res) => {
+  const otp = String(req.body?.otp || '').trim();
+
+  if (!/^\d{4,8}$/.test(otp)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Enter a valid Paystack OTP.'
+    });
+  }
+
+  let txn;
+
+  try {
+    // Claim the OTP finalization attempt to prevent two admins
+    // from submitting OTPs for the same transfer simultaneously.
+    txn = await withTransaction(async client => {
+      const result = await client.query(
+        `SELECT
+          id,
+          status,
+          payout_reference,
+          payout_transfer_code,
+          admin_note
+         FROM transactions
+         WHERE id = $1
+         AND type IN ('withdraw','withdrawal')
+         FOR UPDATE`,
+        [req.params.id]
+      );
+
+      if (!result.rows.length) {
+        const error = new Error('Withdrawal not found.');
+        error.status = 404;
+        throw error;
+      }
+
+      const row = result.rows[0];
+
+      if (
+        row.status !== 'processing' ||
+        !row.payout_reference ||
+        !row.payout_transfer_code
+      ) {
+        const error = new Error(
+          'This withdrawal does not have an OTP-required Paystack transfer.'
+        );
+        error.status = 400;
+        throw error;
+      }
+
+      if (
+        String(row.admin_note || '').includes(
+          'OTP finalization is currently being submitted'
+        )
+      ) {
+        const error = new Error(
+          'An OTP submission is already being processed. Verify the payout status before trying again.'
+        );
+        error.status = 409;
+        throw error;
+      }
+
+      await client.query(
+        `UPDATE transactions
+         SET admin_note = 'OTP finalization is currently being submitted. Verify the payout before retrying.'
+         WHERE id = $1
+         AND status = 'processing'`,
+        [row.id]
+      );
+
+      return row;
+    });
+
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        success: false,
+        error: error.message
+      });
+    }
+
+    console.error('OTP claim:', error.message);
+
+    return res.status(500).json({
+      success: false,
+      error: 'Could not prepare OTP finalization.'
+    });
+  }
+
+  try {
+    // Submit the OTP to Paystack.
+    // Never store or log the OTP.
+    await paystackFinalizeTransfer({
+      transferCode: txn.payout_transfer_code,
+      otp
+    });
+
+    // Verify the reference independently before changing
+    // the withdrawal to completed.
+    const verified = await paystackVerifyTransfer(
+      txn.payout_reference
+    );
+
+    const status = normalizePaystackStatus(
+      verified.transferStatus
+    );
+
+    if (status === 'success') {
+      await query(
+        `UPDATE transactions
+         SET status = 'completed',
+             admin_note = 'Paystack verification confirmed successful payout after OTP finalization.'
+         WHERE id = $1
+         AND payout_reference = $2
+         AND status = 'processing'`,
+        [txn.id, txn.payout_reference]
+      );
+
+      return res.json({
+        success: true,
+        message: 'OTP accepted and Paystack confirmed successful payout.',
+        status: 'completed',
+        payoutReference: txn.payout_reference
+      });
+    }
+
+    if (isFailedPayout(status)) {
+      await query(
+        `UPDATE transactions
+         SET status = 'payout_failed',
+             admin_note = $1
+         WHERE id = $2
+         AND payout_reference = $3
+         AND status = 'processing'`,
+        [
+          `Paystack verification after OTP finalization returned: ${status}. Review before refunding.`,
+          txn.id,
+          txn.payout_reference
+        ]
+      );
+
+      return res.json({
+        success: true,
+        message: `Paystack reports ${status}. Review the payout before refunding.`,
+        status: 'payout_failed',
+        payoutReference: txn.payout_reference
+      });
+    }
+
+    await query(
+      `UPDATE transactions
+       SET admin_note = $1
+       WHERE id = $2
+       AND payout_reference = $3
+       AND status = 'processing'`,
+      [
+        `OTP submitted. Paystack verification status: ${status}. Awaiting final confirmation.`,
+        txn.id,
+        txn.payout_reference
+      ]
+    );
+
+    return res.json({
+      success: true,
+      message: 'OTP submitted. Paystack has not confirmed a final payout result yet. Verify again shortly.',
+      status: 'processing',
+      paystackStatus: status,
+      payoutReference: txn.payout_reference
+    });
+
+  } catch (error) {
+    console.error('OTP finalization error:', error.message);
+
+    // Do not mark the transfer failed just because the request
+    // timed out. The OTP may have reached Paystack.
+    await query(
+      `UPDATE transactions
+       SET admin_note = 'OTP submission result is uncertain. Verify the Paystack transfer before retrying.'
+       WHERE id = $1
+       AND payout_reference = $2
+       AND status = 'processing'`,
+      [txn.id, txn.payout_reference]
+    ).catch(updateError => {
+      console.error('Could not save OTP note:', updateError.message);
+    });
+
+    return res.status(502).json({
+      success: false,
+      error: 'OTP submission result is uncertain. Verify the existing Paystack payout before trying again.',
+      status: 'processing',
+      payoutReference: txn.payout_reference
     });
   }
 });
@@ -707,7 +975,9 @@ router.post('/withdraw/:id/verify', async (req, res) => {
       txn.payout_reference
     );
 
-    const status = verified.transferStatus;
+    const status = normalizePaystackStatus(
+      verified.transferStatus
+    );
 
     if (status === 'success') {
       await query(
@@ -728,7 +998,7 @@ router.post('/withdraw/:id/verify', async (req, res) => {
       });
     }
 
-    if (['failed', 'reversed'].includes(status)) {
+    if (isFailedPayout(status)) {
       await query(
         `UPDATE transactions
          SET status = 'payout_failed',
@@ -736,7 +1006,7 @@ router.post('/withdraw/:id/verify', async (req, res) => {
          WHERE id = $2
          AND payout_reference = $3`,
         [
-          `Paystack verification result: ${status}.`,
+          `Paystack verification result: ${status}. Review before refunding.`,
           txn.id,
           txn.payout_reference
         ]
