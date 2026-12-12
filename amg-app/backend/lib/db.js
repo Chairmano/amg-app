@@ -160,7 +160,11 @@ export async function initDB() {
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS payout_recipient_code TEXT;
       `);
-
+      // Paystack transfer code, needed if OTP confirmation is required.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS payout_transfer_code TEXT;
+      `);
       // Stable reference used to track the Paystack transfer.
       await client.query(`
         ALTER TABLE transactions
