@@ -1,7 +1,8 @@
 
 // backend/lib/paystack.js
 // ONLY job: communicate with Paystack API.
-// Supports wallet top-ups and Ghana Mobile Money payouts.
+// Supports wallet top-ups and Ghana Mobile Money payouts,
+// including OTP finalization.
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
 
@@ -230,10 +231,6 @@ export async function paystackCreateMomoRecipient({
 
 // --------------------------------------------------
 // INITIATE MOBILE MONEY PAYOUT
-// IMPORTANT: Call only after an admin approves.
-// Use the SAME reference if checking/reconciling a
-// previously submitted transfer. Never invent a new
-// reference to retry an uncertain payout.
 // --------------------------------------------------
 
 export async function paystackTransfer({
@@ -260,6 +257,14 @@ export async function paystackTransfer({
     throw new Error('Stable payout reference is required');
   }
 
+  if (
+    reference.length < 16 ||
+    reference.length > 50 ||
+    !/^[a-z0-9_-]+$/.test(reference)
+  ) {
+    throw new Error('Invalid Paystack transfer reference');
+  }
+
   const result = await paystackRequest('/transfer', {
     method: 'POST',
     body: JSON.stringify({
@@ -276,9 +281,54 @@ export async function paystackTransfer({
     ok: true,
     reference: result.data.reference,
     transferCode: result.data.transfer_code || null,
-    transferStatus: result.data.status || 'pending',
+    transferStatus: String(result.data.status || 'pending').toLowerCase(),
     amountGHS: Number(result.data.amount || 0) / 100,
     currency: result.data.currency || 'GHS',
+    data: result,
+  };
+}
+
+// --------------------------------------------------
+// FINALIZE PAYOUT USING PAYSTACK OTP
+// --------------------------------------------------
+
+export async function paystackFinalizeTransfer({
+  transferCode,
+  otp,
+}) {
+  const code = String(transferCode || '').trim();
+  const pin = String(otp || '').trim();
+
+  if (!code) {
+    throw new Error('Paystack transfer code is required');
+  }
+
+  if (!/^\d{4,8}$/.test(pin)) {
+    throw new Error('Enter a valid Paystack OTP');
+  }
+
+  const result = await paystackRequest(
+    '/transfer/finalize_transfer',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        transfer_code: code,
+        otp: pin,
+      }),
+    }
+  );
+
+  const transfer = result.data || {};
+
+  return {
+    ok: true,
+    reference: transfer.reference || null,
+    transferCode: transfer.transfer_code || code,
+    transferStatus: String(
+      transfer.status || 'pending'
+    ).toLowerCase(),
+    amountGHS: Number(transfer.amount || 0) / 100,
+    currency: String(transfer.currency || 'GHS').toUpperCase(),
     data: result,
   };
 }
