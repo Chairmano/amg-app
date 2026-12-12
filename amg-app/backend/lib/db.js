@@ -146,6 +146,46 @@ export async function initDB() {
       `);
 
       // ==============================================
+      // WITHDRAWAL TRACKING
+      // ==============================================
+
+      // Mobile Money network selected by the customer.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS withdrawal_network TEXT;
+      `);
+
+      // Paystack recipient code for the withdrawal.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS payout_recipient_code TEXT;
+      `);
+
+      // Stable reference used to track the Paystack transfer.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS payout_reference TEXT;
+      `);
+
+      // Admin who approved or rejected the request.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS processed_by TEXT;
+      `);
+
+      // Time the withdrawal was processed.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS processed_at TIMESTAMPTZ;
+      `);
+
+      // Optional explanation for rejection or payout issues.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS admin_note TEXT;
+      `);
+
+      // ==============================================
       // PENDING PAYMENTS
       // ==============================================
 
@@ -234,43 +274,36 @@ export async function initDB() {
         );
       `);
 
-      // DataMart wholesale cost.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS provider_price NUMERIC;
       `);
 
-      // Data network: YELLO, TELECEL, AT_PREMIUM.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS network TEXT;
       `);
 
-      // Numeric data capacity.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS capacity NUMERIC;
       `);
 
-      // Checker type: WAEC or BECE.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS checker_type TEXT;
       `);
 
-      // Optional provider catalogue identifier.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS provider_product_key TEXT;
       `);
 
-      // Whether AMG allows customers to buy the product.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
       `);
 
-      // Whether the provider currently has the product available.
       await client.query(`
         ALTER TABLE service_prices
         ADD COLUMN IF NOT EXISTS provider_available BOOLEAN NOT NULL DEFAULT true;
@@ -325,6 +358,17 @@ export async function initDB() {
       `);
 
       await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_withdrawals
+        ON transactions(type, status)
+        WHERE type IN ('withdraw', 'withdrawal');
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_payout_reference
+        ON transactions(payout_reference);
+      `);
+
+      await client.query(`
         CREATE INDEX IF NOT EXISTS idx_pending_user
         ON pending_payments(user_id);
       `);
@@ -359,13 +403,11 @@ export async function initDB() {
         ON service_prices(is_active);
       `);
 
-      // Fast lookup for AMG data bundle prices.
       await client.query(`
         CREATE INDEX IF NOT EXISTS idx_service_prices_data_lookup
         ON service_prices(service, network, capacity);
       `);
 
-      // Fast lookup for AMG checker prices.
       await client.query(`
         CREATE INDEX IF NOT EXISTS idx_service_prices_checker_lookup
         ON service_prices(service, checker_type);
