@@ -1,6 +1,14 @@
 
-// backend/routes/wallet.js
-// Jobs: balance, topup (Paystack), withdraw
+ // backend/routes/wallet.js
+// Jobs: balance, topup (Paystack), withdraw.
+//
+// Withdrawal policy:
+// - Minimum withdrawal: GH₵10
+// - Maximum withdrawal: GH₵50,000 per transaction
+// - AMG service fee: 1.25%
+// - Minimum AMG service fee: GH₵1.25
+// - Customer wallet pays withdrawal amount + service fee.
+// - Paystack payout sends withdrawal amount only.
 
 import express from 'express';
 import crypto from 'crypto';
@@ -17,15 +25,55 @@ const FRONTEND_URL = (
 
 const MAX_TOPUP = 50000;
 const MAX_WITHDRAW = 50000;
-const MIN_AMOUNT = 1;
 
-function isValidAmount(n) {
+const MIN_TOPUP = 1;
+const MIN_WITHDRAW = 10;
+
+const WITHDRAWAL_FEE_RATE = 0.0125;
+const MIN_WITHDRAWAL_FEE = 1.25;
+
+// --------------------------------------------------
+// MONEY HELPERS
+// --------------------------------------------------
+
+function toPesewas(amount) {
+  return Math.round(Number(amount) * 100);
+}
+
+function fromPesewas(amount) {
+  return Number((amount / 100).toFixed(2));
+}
+
+function isValidAmount(n, minimum) {
   return (
     Number.isFinite(n) &&
-    n >= MIN_AMOUNT &&
+    n >= minimum &&
     Math.round(n * 100) === n * 100
   );
 }
+
+function calculateWithdrawalFee(amount) {
+  const principalPesewas = toPesewas(amount);
+
+  const percentageFeePesewas = Math.round(
+    principalPesewas * WITHDRAWAL_FEE_RATE
+  );
+
+  const minimumFeePesewas = toPesewas(
+    MIN_WITHDRAWAL_FEE
+  );
+
+  return fromPesewas(
+    Math.max(
+      percentageFeePesewas,
+      minimumFeePesewas
+    )
+  );
+}
+
+// --------------------------------------------------
+// PHONE HELPERS
+// --------------------------------------------------
 
 function normalizePhone(phone) {
   return String(phone || '')
@@ -105,12 +153,13 @@ router.get('/balance', authRequired, async (req, res) => {
 router.post('/topup', authRequired, async (req, res) => {
   try {
     const { amount, amountGHS, email } = req.body || {};
+
     const numAmount = Number(amount ?? amountGHS);
 
-    if (!isValidAmount(numAmount)) {
+    if (!isValidAmount(numAmount, MIN_TOPUP)) {
       return res.status(400).json({
         success: false,
-        message: 'Enter a valid amount (min GH₵1, max 2 decimals).'
+        message: 'Enter a valid top-up amount. Minimum GH₵1, maximum 2 decimal places.'
       });
     }
 
@@ -139,8 +188,15 @@ router.post('/topup', authRequired, async (req, res) => {
     const user = userResult.rows[0];
     const userEmail = user.email || email;
 
+    if (!userEmail) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid email address is required for payment.'
+      });
+    }
+
     const reference = `AMG-${crypto.randomUUID()}`;
-    const roundedAmount = Math.round(numAmount * 100) / 100;
+    const roundedAmount = fromPesewas(toPesewas(numAmount));
 
     await query(
       `INSERT INTO pending_payments
@@ -177,6 +233,7 @@ router.post('/topup', authRequired, async (req, res) => {
         success: true,
         authorization_url: initialized.authorization_url,
         reference,
+        amount: roundedAmount,
       });
 
     } catch (error) {
@@ -207,22 +264,80 @@ router.post('/topup', authRequired, async (req, res) => {
 });
 
 // --------------------------------------------------
+// WITHDRAWAL FEE PREVIEW
+// --------------------------------------------------
+
+router.post('/withdraw/quote', authRequired, async (req, res) => {
+  try {
+    const amount = Number(req.body?.amount);
+
+    if (!isValidAmount(amount, MIN_WITHDRAW)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Minimum withdrawal is GH₵10. Enter an amount with no more than 2 decimal places.'
+      });
+    }
+
+    if (amount > MAX_WITHDRAW) {
+      return res.status(400).json({
+        success: false,
+        message: `Withdrawal cannot exceed GH₵${MAX_WITHDRAW.toLocaleString()}.`
+      });
+    }
+
+    const withdrawalFee = calculateWithdrawalFee(amount);
+
+    const totalDebit = fromPesewas(
+      toPesewas(amount) + toPesewas(withdrawalFee)
+    );
+
+    return res.json({
+      success: true,
+      withdrawalAmount: amount,
+      feeRate: '1.25%',
+      withdrawalFee,
+      totalDebit,
+      minimumWithdrawal: MIN_WITHDRAW,
+      maximumWithdrawal: MAX_WITHDRAW,
+    });
+
+  } catch (error) {
+    console.error('Withdrawal quote error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Could not calculate withdrawal fee.'
+    });
+  }
+});
+
+// --------------------------------------------------
 // WITHDRAW
 // Customer requests withdrawal.
 // Admin approval is required before payout.
 // --------------------------------------------------
 
 router.post('/withdraw', authRequired, async (req, res) => {
-  const { amount, phone, network, momoNumber } = req.body || {};
+  const {
+    amount,
+    phone,
+    network,
+    momoNumber,
+  } = req.body || {};
 
   const numAmount = Number(amount);
-  const phoneNumber = normalizePhone(phone || momoNumber);
+
+  const phoneNumber = normalizePhone(
+    phone || momoNumber
+  );
+
   const withdrawalNetwork = normalizeNetwork(network);
 
-  if (!isValidAmount(numAmount)) {
+  // Validate withdrawal amount.
+  if (!isValidAmount(numAmount, MIN_WITHDRAW)) {
     return res.status(400).json({
       success: false,
-      message: 'Enter a valid amount (minimum GH₵1, maximum 2 decimals).'
+      message: 'Minimum withdrawal is GH₵10. Enter a valid amount with no more than 2 decimal places.'
     });
   }
 
@@ -233,6 +348,7 @@ router.post('/withdraw', authRequired, async (req, res) => {
     });
   }
 
+  // Validate Mobile Money number.
   if (!isValidGhanaPhone(phoneNumber)) {
     return res.status(400).json({
       success: false,
@@ -240,6 +356,7 @@ router.post('/withdraw', authRequired, async (req, res) => {
     });
   }
 
+  // Validate network.
   if (!withdrawalNetwork) {
     return res.status(400).json({
       success: false,
@@ -247,10 +364,24 @@ router.post('/withdraw', authRequired, async (req, res) => {
     });
   }
 
+  // Calculate fee in pesewas to avoid floating-point errors.
+  const withdrawalAmount = fromPesewas(
+    toPesewas(numAmount)
+  );
+
+  const withdrawalFee = calculateWithdrawalFee(
+    withdrawalAmount
+  );
+
+  const totalDebit = fromPesewas(
+    toPesewas(withdrawalAmount) +
+    toPesewas(withdrawalFee)
+  );
+
   try {
     const result = await withTransaction(async (client) => {
-      // Lock the wallet row so simultaneous requests
-      // cannot spend the same balance.
+
+      // Lock wallet to prevent simultaneous spending.
       const userResult = await client.query(
         `SELECT id, balance
          FROM users
@@ -266,26 +397,41 @@ router.post('/withdraw', authRequired, async (req, res) => {
         );
       }
 
-      const balance = Number(userResult.rows[0].balance || 0);
+      const balance = Number(
+        userResult.rows[0].balance || 0
+      );
 
-      if (numAmount > balance) {
+      // Customer must have enough for principal + fee.
+      if (
+        toPesewas(balance) <
+        toPesewas(totalDebit)
+      ) {
         throw Object.assign(
-          new Error('Insufficient wallet balance.'),
+          new Error(
+            `Insufficient wallet balance. You need GH₵${totalDebit.toFixed(2)} including the GH₵${withdrawalFee.toFixed(2)} AMG service fee.`
+          ),
           { status: 400 }
         );
       }
 
+      // Deduct principal and service fee together.
       const updated = await client.query(
         `UPDATE users
          SET balance = COALESCE(balance, 0) - $1
          WHERE id = $2
          RETURNING balance`,
-        [numAmount, req.user.id]
+        [
+          totalDebit,
+          req.user.id
+        ]
       );
 
       const reference = `AMG-WD-${crypto.randomUUID()}`;
       const transactionId = crypto.randomUUID();
 
+      // Keep amount as the withdrawal principal.
+      // Admin payout must send this amount only.
+      // The fee and total debit are stored separately.
       await client.query(
         `INSERT INTO transactions (
           id,
@@ -297,19 +443,33 @@ router.post('/withdraw', authRequired, async (req, res) => {
           amount,
           status,
           withdrawal_network,
+          withdrawal_fee,
+          withdrawal_total_debit,
           created_at
         )
         VALUES (
-          $1, $2, 'withdrawal', 'Withdrawal',
-          $3, $4, $5, 'pending', $6, NOW()
+          $1,
+          $2,
+          'withdrawal',
+          'Withdrawal',
+          $3,
+          $4,
+          $5,
+          'pending',
+          $6,
+          $7,
+          $8,
+          NOW()
         )`,
         [
           transactionId,
           req.user.id,
           `To ${phoneNumber}`,
           reference,
-          -numAmount,
-          withdrawalNetwork
+          -withdrawalAmount,
+          withdrawalNetwork,
+          withdrawalFee,
+          totalDebit
         ]
       );
 
@@ -318,16 +478,29 @@ router.post('/withdraw', authRequired, async (req, res) => {
         reference,
         transactionId,
         network: withdrawalNetwork,
+        withdrawalAmount,
+        withdrawalFee,
+        totalDebit,
       };
     });
 
     return res.json({
       success: true,
-      message: 'Withdrawal request received. Waiting for admin approval.',
+
+      message:
+        'Withdrawal request received. Waiting for admin approval.',
+
       balance: result.balance,
+
       reference: result.reference,
       transactionId: result.transactionId,
+
       network: result.network,
+
+      withdrawalAmount: result.withdrawalAmount,
+      withdrawalFee: result.withdrawalFee,
+      totalDebit: result.totalDebit,
+
       status: 'pending',
     });
 
