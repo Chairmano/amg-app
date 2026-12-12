@@ -1,6 +1,8 @@
 
 // backend/routes/transactions.js
 // Transaction history + secure wallet purchases through DataMart.
+// Includes automatic AMG business finance ledger posting
+// for successfully completed wallet purchases.
 
 import express from 'express';
 import crypto from 'node:crypto';
@@ -266,6 +268,150 @@ async function purchaseChecker({
   }
 
   return result.body;
+}
+
+// --------------------------------------------------
+// AMG BUSINESS FINANCE LEDGER
+// Called ONLY after DataMart confirms delivery.
+//
+// This records accounting entries. It does NOT move
+// money between Paystack, DataMart or bank accounts.
+// --------------------------------------------------
+
+async function recordBusinessPurchaseLedger(client, {
+  transactionId,
+  reference,
+  userId,
+  service,
+  sellingPrice,
+  providerCost,
+  network,
+  checkerType,
+  phone,
+}) {
+  const saleAmount = money(sellingPrice);
+  const costAmount = money(providerCost);
+
+  if (
+    saleAmount === null ||
+    costAmount === null ||
+    saleAmount <= 0 ||
+    costAmount < 0 ||
+    saleAmount < costAmount
+  ) {
+    throw new Error(
+      'Invalid purchase amounts. Business ledger entries were not recorded.'
+    );
+  }
+
+  const category = service === 'data'
+    ? 'data_sale'
+    : 'checker_sale';
+
+  const description = service === 'data'
+    ? `${network} data sale to ${phone}`
+    : `${checkerType} checker sale to ${phone}`;
+
+  // CUSTOMER SALE REVENUE
+  // Credit: the full amount paid by the customer.
+  await client.query(
+    `INSERT INTO business_ledger_entries
+      (
+        id,
+        entry_type,
+        category,
+        direction,
+        amount,
+        currency,
+        source_type,
+        source_id,
+        reference,
+        description,
+        account_id,
+        status,
+        idempotency_key,
+        metadata,
+        created_at,
+        updated_at
+      )
+     VALUES (
+        $1, 'revenue', $2, 'credit', $3, 'GHS',
+        'wallet_purchase', $4, $5, $6,
+        NULL, 'posted', $7, $8::jsonb, NOW(), NOW()
+     )
+     ON CONFLICT (idempotency_key) DO NOTHING`,
+    [
+      crypto.randomUUID(),
+      category,
+      saleAmount,
+      transactionId,
+      reference,
+      description,
+      `purchase-sale-${transactionId}`,
+      JSON.stringify({
+        userId,
+        service,
+        network,
+        checkerType,
+        phone,
+        sellingPrice: saleAmount,
+        providerCost: costAmount,
+        grossProfit: money(saleAmount - costAmount),
+      }),
+    ]
+  );
+
+  // PROVIDER COST
+  // Debit: the cost of the delivered product.
+  // A zero provider cost is not inserted because the
+  // finance ledger requires strictly positive amounts.
+  if (costAmount > 0) {
+    await client.query(
+      `INSERT INTO business_ledger_entries
+        (
+          id,
+          entry_type,
+          category,
+          direction,
+          amount,
+          currency,
+          source_type,
+          source_id,
+          reference,
+          description,
+          account_id,
+          status,
+          idempotency_key,
+          metadata,
+          created_at,
+          updated_at
+        )
+       VALUES (
+          $1, 'provider_cost', 'datamart_provider_cost',
+          'debit', $2, 'GHS',
+          'wallet_purchase', $3, $4, $5,
+          NULL, 'posted', $6, $7::jsonb, NOW(), NOW()
+       )
+       ON CONFLICT (idempotency_key) DO NOTHING`,
+      [
+        crypto.randomUUID(),
+        costAmount,
+        transactionId,
+        reference,
+        `DataMart cost for ${description}`,
+        `purchase-cost-${transactionId}`,
+        JSON.stringify({
+          userId,
+          service,
+          network,
+          checkerType,
+          sellingPrice: saleAmount,
+          providerCost: costAmount,
+          grossProfit: money(saleAmount - costAmount),
+        }),
+      ]
+    );
+  }
 }
 
 // --------------------------------------------------
@@ -904,7 +1050,8 @@ router.post('/buy', authRequired, async (req, res) => {
 
     // ----------------------------------------------
     // PROVIDER CONFIRMED DELIVERY
-    // SAVE SUCCESS AND CHECKER DETAILS ATOMICALLY
+    // SAVE SUCCESS, CHECKER DETAILS AND BUSINESS
+    // FINANCE LEDGER ENTRIES ATOMICALLY.
     // ----------------------------------------------
 
     await withTransaction(async client => {
@@ -947,13 +1094,30 @@ router.post('/buy', authRequired, async (req, res) => {
         );
       }
 
-      await client.query(
+      const completed = await client.query(
         `UPDATE transactions
          SET status = 'success'
          WHERE id = $1
-           AND status = 'pending'`,
+           AND status = 'pending'
+         RETURNING id`,
         [transactionId]
       );
+
+      // Only post the business ledger when this request
+      // actually changes the transaction to success.
+      if (completed.rowCount === 1) {
+        await recordBusinessPurchaseLedger(client, {
+          transactionId,
+          reference,
+          userId: req.user.id,
+          service: canonicalService,
+          sellingPrice,
+          providerCost,
+          network: canonicalNetwork,
+          checkerType,
+          phone: phoneNumber,
+        });
+      }
     });
 
     // ----------------------------------------------
