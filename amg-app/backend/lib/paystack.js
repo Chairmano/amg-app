@@ -1,8 +1,8 @@
 
 // backend/lib/paystack.js
 // ONLY job: communicate with Paystack API.
-// Supports wallet top-ups and Ghana Mobile Money payouts,
-// including OTP finalization.
+// Supports wallet top-ups, Ghana Mobile Money payouts,
+// OTP finalization, transfer verification and balance checks.
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
 
@@ -90,6 +90,98 @@ async function paystackRequest(path, options = {}) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+// --------------------------------------------------
+// CHECK PAYSTACK MERCHANT BALANCE
+// --------------------------------------------------
+
+export async function paystackGetBalance(currency = 'GHS') {
+  const requestedCurrency = String(currency || 'GHS')
+    .trim()
+    .toUpperCase();
+
+  if (!/^[A-Z]{3}$/.test(requestedCurrency)) {
+    throw new Error('Invalid balance currency');
+  }
+
+  const result = await paystackRequest('/balance');
+
+  const balances = Array.isArray(result.data)
+    ? result.data
+    : [];
+
+  const matchingBalance = balances.find(
+    item =>
+      String(item.currency || '').toUpperCase() === requestedCurrency
+  );
+
+  if (!matchingBalance) {
+    throw new Error(
+      `Paystack returned no ${requestedCurrency} merchant balance`
+    );
+  }
+
+  const balancePesewas = Number(matchingBalance.balance);
+
+  if (!Number.isSafeInteger(balancePesewas) || balancePesewas < 0) {
+    throw new Error('Paystack returned an invalid merchant balance');
+  }
+
+  return {
+    ok: true,
+    currency: requestedCurrency,
+    balancePesewas,
+    balanceGHS: balancePesewas / 100,
+    data: result,
+  };
+}
+
+// --------------------------------------------------
+// CHECK WHETHER MERCHANT BALANCE CAN COVER PAYOUT
+// --------------------------------------------------
+
+export async function paystackCheckTransferBalance({
+  amountGHS,
+  estimatedFeeGHS = 1,
+}) {
+  const amount = Number(amountGHS);
+  const fee = Number(estimatedFeeGHS);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error('Invalid payout amount for balance check');
+  }
+
+  if (!Number.isFinite(fee) || fee < 0) {
+    throw new Error('Invalid estimated transfer fee');
+  }
+
+  if (
+    Math.round(amount * 100) !== amount * 100 ||
+    Math.round(fee * 100) !== fee * 100
+  ) {
+    throw new Error('Payout amount and fee must have at most 2 decimals');
+  }
+
+  const balance = await paystackGetBalance('GHS');
+
+  const amountPesewas = Math.round(amount * 100);
+  const feePesewas = Math.round(fee * 100);
+  const requiredPesewas = amountPesewas + feePesewas;
+
+  return {
+    ok: true,
+    sufficient: balance.balancePesewas >= requiredPesewas,
+    currency: 'GHS',
+    availableBalanceGHS: balance.balanceGHS,
+    payoutAmountGHS: amount,
+    estimatedFeeGHS: fee,
+    requiredBalanceGHS: requiredPesewas / 100,
+    shortfallGHS: Math.max(
+      0,
+      (requiredPesewas - balance.balancePesewas) / 100
+    ),
+  };
 }
 
 // --------------------------------------------------
