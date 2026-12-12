@@ -184,9 +184,10 @@ router.get('/data-packages', async (req, res) => {
       });
     }
 
-    const path = network
-  ? `/data-packages?network=${encodeURIComponent(network)}`
-  : '/data-packages';
+  
+const path = network
+  ? `/api/developer/data-packages?network=${encodeURIComponent(network)}`
+  : '/api/developer/data-packages';
 
     const result = await dataMartRequest(path, {
       method: 'GET',
