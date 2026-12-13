@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#07042a">
+  <meta name="description" content="AMG secure payment verification">
   <title>Verifying Payment | AMG</title>
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -131,9 +132,7 @@
       transition:.2s;
     }
 
-    .btn:hover{
-      background:#174fe0;
-    }
+    .btn:hover{background:#174fe0}
 
     .btn:disabled{
       opacity:.55;
@@ -152,9 +151,7 @@
       cursor:pointer;
     }
 
-    .btn2:hover{
-      background:rgba(255,255,255,.06);
-    }
+    .btn2:hover{background:rgba(255,255,255,.06)}
 
     .spinner{
       width:34px;
@@ -173,32 +170,35 @@
       margin-top:14px;
     }
 
-    .hidden{
-      display:none!important;
-    }
+    .hidden{display:none!important}
 
     @keyframes spin{
       to{transform:rotate(360deg)}
+    }
+
+    @media(max-width:380px){
+      .card{padding:24px 16px}
+      h2{font-size:20px}
     }
   </style>
 </head>
 
 <body>
 
-  <div class="card">
+  <main class="card">
 
     <!-- VERIFYING -->
-    <div id="stateLoading">
+    <section id="stateLoading">
       <div class="spinner"></div>
       <h2>Verifying Payment...</h2>
       <p class="sub">
         Please wait. Do not close this page.<br>
         AMG is confirming your payment with Paystack.
       </p>
-    </div>
+    </section>
 
-    <!-- PROCESSING / UNKNOWN -->
-    <div id="stateProcessing" class="hidden">
+    <!-- PROCESSING -->
+    <section id="stateProcessing" class="hidden">
       <div class="icon warning">
         <i class="fa-solid fa-clock"></i>
       </div>
@@ -215,12 +215,12 @@
         <b id="processingRef">-</b>
       </div>
 
-      <button class="btn" id="retryButton" onclick="checkStatus()">
+      <button class="btn" id="retryButton" type="button" onclick="checkStatus()">
         <i class="fa-solid fa-rotate"></i>
         Check Order Status
       </button>
 
-      <button class="btn2" onclick="location.href='index.html'">
+      <button class="btn2" type="button" onclick="location.href='index.html'">
         Back Home
       </button>
 
@@ -228,10 +228,10 @@
         If your order remains pending, contact AMG support and provide
         your payment reference. Do not pay again for the same order.
       </p>
-    </div>
+    </section>
 
     <!-- SUCCESS -->
-    <div id="stateSuccess" class="hidden">
+    <section id="stateSuccess" class="hidden">
       <div class="icon success">
         <i class="fa-solid fa-check"></i>
       </div>
@@ -253,7 +253,7 @@
           <b id="vPin">-</b>
         </div>
 
-        <button class="btn2" onclick="copyPins()">
+        <button class="btn2" type="button" onclick="copyPins()">
           <i class="fa-regular fa-copy"></i>
           Copy Serial + PIN
         </button>
@@ -264,17 +264,17 @@
         <b id="vRef">-</b>
       </div>
 
-      <button class="btn" onclick="location.href='quick-purchase.html'">
+      <button class="btn" type="button" onclick="location.href='quick-purchase.html'">
         Make Another Purchase
       </button>
 
-      <button class="btn2" onclick="location.href='index.html'">
+      <button class="btn2" type="button" onclick="location.href='index.html'">
         Back Home
       </button>
-    </div>
+    </section>
 
-    <!-- FAILED PAYMENT -->
-    <div id="stateFail" class="hidden">
+    <!-- PAYMENT NOT CONFIRMED -->
+    <section id="stateFail" class="hidden">
       <div class="icon fail">
         <i class="fa-solid fa-xmark"></i>
       </div>
@@ -291,17 +291,17 @@
         <b id="failRef">-</b>
       </div>
 
-      <button class="btn" id="failRetryButton" onclick="checkStatus()">
+      <button class="btn" id="failRetryButton" type="button" onclick="checkStatus()">
         Check Again
       </button>
 
-      <button class="btn2" onclick="location.href='index.html'">
+      <button class="btn2" type="button" onclick="location.href='index.html'">
         Back Home
       </button>
-    </div>
+    </section>
 
     <!-- PAYMENT SUCCESS, DELIVERY FAILED -->
-    <div id="stateDeliveryFailed" class="hidden">
+    <section id="stateDeliveryFailed" class="hidden">
       <div class="icon fail">
         <i class="fa-solid fa-triangle-exclamation"></i>
       </div>
@@ -323,44 +323,73 @@
         AMG needs to review the transaction before any further action.
       </p>
 
-      <button class="btn" onclick="checkStatus()">
+      <button class="btn" id="deliveryRetryButton" type="button" onclick="checkStatus()">
         <i class="fa-solid fa-rotate"></i>
         Check Again
       </button>
 
-      <button class="btn2" onclick="location.href='index.html'">
+      <button class="btn2" type="button" onclick="location.href='index.html'">
         Back Home
       </button>
-    </div>
+    </section>
 
-  </div>
+  </main>
 
   <script>
+    'use strict';
+
+    // --------------------------------------------------
+    // AMG CONFIGURATION
+    // --------------------------------------------------
+
     const API_BASE = 'https://amg-app-1.onrender.com/api';
 
-    const params = new URLSearchParams(location.search);
+    const VERIFY_URL = `${API_BASE}/paystack/verify/`;
+
+    const params = new URLSearchParams(window.location.search);
 
     const ref =
       params.get('ref') ||
-      params.get('reference');
+      params.get('reference') ||
+      '';
 
     let checking = false;
 
     const $ = id => document.getElementById(id);
 
+    // --------------------------------------------------
+    // STATUS DISPLAY
+    // --------------------------------------------------
+
+    const STATES = [
+      'stateLoading',
+      'stateProcessing',
+      'stateSuccess',
+      'stateFail',
+      'stateDeliveryFailed'
+    ];
+
     function hideAllStates(){
-      [
-        'stateLoading',
-        'stateProcessing',
-        'stateSuccess',
-        'stateFail',
-        'stateDeliveryFailed'
-      ].forEach(id => $(id).classList.add('hidden'));
+      STATES.forEach(id => {
+        $(id).classList.add('hidden');
+      });
     }
 
     function showState(state){
       hideAllStates();
       $(state).classList.remove('hidden');
+    }
+
+    function setReference(){
+      const value = ref || '-';
+
+      $('processingRef').textContent = value;
+      $('vRef').textContent = value;
+      $('failRef').textContent = value;
+      $('deliveryFailedRef').textContent = value;
+
+      $('failReferenceBox').style.display =
+        ref ? 'block' : 'none';
     }
 
     function showProcessing(message, title){
@@ -371,9 +400,9 @@
 
       $('processingText').textContent =
         message ||
-        'Your payment has been confirmed. Your order is being processed.';
+        'Your payment has been confirmed. Your order is being processed. Please do not pay again.';
 
-      $('processingRef').textContent = ref || '-';
+      setReference();
     }
 
     function showFailure(message, title){
@@ -386,10 +415,7 @@
         message ||
         'We could not confirm your payment. If money was taken, contact AMG support with your reference.';
 
-      $('failRef').textContent = ref || '-';
-
-      $('failReferenceBox').style.display =
-        ref ? 'block' : 'none';
+      setReference();
     }
 
     function showDeliveryFailed(message){
@@ -399,44 +425,59 @@
         message ||
         'Your payment was confirmed, but the provider could not complete your order. Please contact AMG support with your payment reference.';
 
-      $('deliveryFailedRef').textContent = ref || '-';
+      setReference();
     }
 
     function showSuccess(data){
       showState('stateSuccess');
 
-      $('vRef').textContent = ref || '-';
+      setReference();
 
-      const serial =
-        data.serialNumber ||
-        data.serial_number ||
-        '';
+      const serial = getValue(data, [
+        'serialNumber',
+        'serial_number',
+        'serial'
+      ]);
 
-      const pin =
-        data.pin ||
-        data.PIN ||
-        '';
+      const pin = getValue(data, [
+        'pin',
+        'PIN',
+        'checkerPin',
+        'checker_pin'
+      ]);
+
+      const walletTopup = isWalletTopup(data);
 
       if(serial && pin){
         $('checkerBox').classList.remove('hidden');
 
-        $('vSerial').textContent = serial;
-        $('vPin').textContent = pin;
+        $('vSerial').textContent = String(serial);
+        $('vPin').textContent = String(pin);
 
         $('successTitle').textContent =
           'Exam Checker Ready!';
 
         $('successText').textContent =
           'Your checker has been delivered successfully. Save your Serial Number and PIN.';
+
       }else{
         $('checkerBox').classList.add('hidden');
 
-        if(data.type === 'wallet-topup'){
+        if(walletTopup){
+          const amount = getValue(data, [
+            'amount',
+            'walletAmount',
+            'wallet_amount'
+          ]);
+
           $('successTitle').textContent =
             'Wallet Funded Successfully!';
 
           $('successText').textContent =
-            `Your wallet has been funded with GH₵ ${data.amount || ''}.`;
+            amount
+              ? `Your wallet has been funded with GH₵ ${amount}.`
+              : 'Your wallet funding was completed successfully.';
+
         }else{
           $('successTitle').textContent =
             'Order Completed!';
@@ -447,36 +488,147 @@
       }
     }
 
+    // --------------------------------------------------
+    // RESPONSE NORMALIZATION
+    // --------------------------------------------------
+
     function normalize(value){
-      return String(value || '')
+      return String(value ?? '')
         .trim()
         .toLowerCase()
         .replace(/-/g, '_')
         .replace(/\s+/g, '_');
     }
 
+    function getValue(data, keys){
+      for(const key of keys){
+        const value = data?.[key];
+
+        if(
+          value !== undefined &&
+          value !== null &&
+          value !== ''
+        ){
+          return value;
+        }
+      }
+
+      return '';
+    }
+
+    function getResponseData(response){
+      if(!response || typeof response !== 'object'){
+        return {};
+      }
+
+      // Support common API response wrappers.
+      let data = response;
+
+      for(let i = 0; i < 3; i++){
+        if(
+          data.data &&
+          typeof data.data === 'object' &&
+          !Array.isArray(data.data)
+        ){
+          data = data.data;
+        }else{
+          break;
+        }
+      }
+
+      return data;
+    }
+
     function getDeliveryStatus(data){
-      return normalize(
-        data.deliveryStatus ||
-        data.delivery_status
-      );
+      return normalize(getValue(data, [
+        'deliveryStatus',
+        'delivery_status'
+      ]));
     }
 
     function getPaymentStatus(data){
-      return normalize(
-        data.paymentStatus ||
-        data.payment_status
-      );
+      return normalize(getValue(data, [
+        'paymentStatus',
+        'payment_status'
+      ]));
     }
 
     function getGeneralStatus(data){
-      return normalize(data.status);
+      return normalize(getValue(data, [
+        'status',
+        'orderStatus',
+        'order_status'
+      ]));
     }
 
     function isWalletTopup(data){
-      return data.type === 'wallet-topup' ||
-        data.type === 'wallet_topup';
+      const type = normalize(getValue(data, [
+        'type',
+        'transactionType',
+        'transaction_type'
+      ]));
+
+      return [
+        'wallet_topup',
+        'wallet_funding',
+        'wallet'
+      ].includes(type);
     }
+
+    // --------------------------------------------------
+    // PAYMENT CLASSIFICATION
+    // --------------------------------------------------
+
+    function isPaymentFailed(data){
+      const payment = getPaymentStatus(data);
+      const status = getGeneralStatus(data);
+
+      return [
+        'failed',
+        'failure',
+        'cancelled',
+        'canceled',
+        'rejected',
+        'unpaid',
+        'abandoned'
+      ].includes(payment) ||
+      [
+        'payment_failed',
+        'payment_failure',
+        'unpaid',
+        'abandoned',
+        'init_failed'
+      ].includes(status) ||
+      data.paymentVerified === false ||
+      data.payment_verified === false;
+    }
+
+    function isPaymentConfirmed(data){
+      const payment = getPaymentStatus(data);
+      const status = getGeneralStatus(data);
+
+      return [
+        'success',
+        'successful',
+        'paid',
+        'completed',
+        'verified'
+      ].includes(payment) ||
+      [
+        'payment_verified',
+        'paid',
+        'delivered',
+        'delivery_failed',
+        'delivery_unknown'
+      ].includes(status) ||
+      data.paymentVerified === true ||
+      data.payment_verified === true ||
+      data.payment_verified === 1;
+    }
+
+    // --------------------------------------------------
+    // DELIVERY CLASSIFICATION
+    // --------------------------------------------------
 
     function isDelivered(data){
       const delivery = getDeliveryStatus(data);
@@ -489,19 +641,36 @@
         'successful'
       ].includes(delivery);
 
-      const explicitWalletSuccess =
-        isWalletTopup(data) &&
-        data.success === true &&
-        !['failed', 'failure', 'cancelled', 'canceled'].includes(status);
+      const completedStatus = [
+        'delivered',
+        'completed'
+      ].includes(status);
 
-      const checkerCredentialsPresent =
-        Boolean(data.serialNumber || data.serial_number) &&
-        Boolean(data.pin || data.PIN);
+      const serial = getValue(data, [
+        'serialNumber',
+        'serial_number',
+        'serial'
+      ]);
+
+      const pin = getValue(data, [
+        'pin',
+        'PIN',
+        'checkerPin',
+        'checker_pin'
+      ]);
+
+      const credentialsPresent =
+        Boolean(serial) && Boolean(pin);
+
+      const walletSuccess =
+        isWalletTopup(data) &&
+        data.success === true;
 
       return (
         explicitDeliverySuccess ||
-        checkerCredentialsPresent ||
-        explicitWalletSuccess ||
+        completedStatus ||
+        credentialsPresent ||
+        walletSuccess ||
         (
           data.delivered === true &&
           data.success === true
@@ -527,54 +696,48 @@
       ].includes(status);
     }
 
-    function isPaymentFailed(data){
-      const payment = getPaymentStatus(data);
+    function isDeliveryUnknown(data){
+      const delivery = getDeliveryStatus(data);
       const status = getGeneralStatus(data);
 
       return [
-        'failed',
-        'failure',
-        'cancelled',
-        'canceled',
-        'rejected',
-        'unpaid'
-      ].includes(payment) ||
+        'delivery_unknown',
+        'unknown',
+        'processing',
+        'pending',
+        'queued',
+        'in_progress'
+      ].includes(delivery) ||
       [
-        'payment_failed',
-        'unpaid',
-        'abandoned'
+        'delivery_unknown',
+        'processing',
+        'pending',
+        'queued',
+        'in_progress'
       ].includes(status);
     }
 
-    function isProcessing(data){
-      const delivery = getDeliveryStatus(data);
-      const payment = getPaymentStatus(data);
-      const status = getGeneralStatus(data);
+    // --------------------------------------------------
+    // BUTTON CONTROL
+    // --------------------------------------------------
 
-      const processingStatuses = [
-        'processing',
-        'pending',
-        'payment_verified',
-        'queued',
-        'in_progress',
-        'delivery_unknown',
-        'unknown',
-        'not_applicable'
-      ];
+    function setCheckingState(disabled){
+      [
+        'retryButton',
+        'failRetryButton',
+        'deliveryRetryButton'
+      ].forEach(id => {
+        const button = $(id);
 
-      return (
-        processingStatuses.includes(delivery) ||
-        processingStatuses.includes(payment) ||
-        processingStatuses.includes(status) ||
-        data.paymentVerified === true ||
-        data.payment_verified === true ||
-        (
-          data.success === true &&
-          !isDelivered(data) &&
-          !isDeliveryFailed(data)
-        )
-      );
+        if(button){
+          button.disabled = disabled;
+        }
+      });
     }
+
+    // --------------------------------------------------
+    // MAIN VERIFICATION
+    // --------------------------------------------------
 
     async function checkStatus(){
       if(checking) return;
@@ -587,53 +750,60 @@
       }
 
       checking = true;
-
-      const retryButton = $('retryButton');
-      const failRetryButton = $('failRetryButton');
-
-      if(retryButton) retryButton.disabled = true;
-      if(failRetryButton) failRetryButton.disabled = true;
+      setCheckingState(true);
 
       try{
-        const res = await fetch(
-          `${API_BASE}/paystack/verify/${encodeURIComponent(ref)}`,
-          {
-            method:'GET',
-            headers:{
-              'Accept':'application/json'
-            },
-            cache:'no-store'
-          }
-        );
+        const controller = new AbortController();
 
-        const data = await res.json().catch(() => ({}));
+        const timeout = setTimeout(() => {
+          controller.abort();
+        }, 30000);
 
-        if(!res.ok && !data.status && data.success !== true){
+        let response;
+
+        try{
+          response = await fetch(
+            `${VERIFY_URL}${encodeURIComponent(ref)}`,
+            {
+              method:'GET',
+              headers:{
+                'Accept':'application/json'
+              },
+              cache:'no-store',
+              signal:controller.signal
+            }
+          );
+        }finally{
+          clearTimeout(timeout);
+        }
+
+        let rawData;
+
+        try{
+          rawData = await response.json();
+        }catch(error){
           throw new Error(
-            data.message ||
-            data.error ||
-            'The server could not verify this transaction.'
+            'AMG returned an unreadable response. Your payment status has not been determined. Please check again.'
           );
         }
 
-        /*
-          Payment and delivery are separate events.
-          Check delivery success/failure before generic processing.
-        */
-
-        if(isDelivered(data)){
-          showSuccess(data);
-          return;
-        }
-
-        if(isDeliveryFailed(data)){
-          showDeliveryFailed(
-            data.message ||
-            data.error ||
-            'Your payment was confirmed, but the provider could not complete your order. Please contact AMG support with your payment reference.'
+        if(!response.ok){
+          // An HTTP error does not prove that a payment failed.
+          throw new Error(
+            rawData.message ||
+            rawData.error ||
+            `AMG verification service returned HTTP ${response.status}. Please check again.`
           );
-          return;
         }
+
+        const data = getResponseData(rawData);
+
+        // ------------------------------------------------
+        // IMPORTANT:
+        // Payment failure takes priority over delivery.
+        // Credentials alone must never override a failed
+        // payment status.
+        // ------------------------------------------------
 
         if(isPaymentFailed(data)){
           showFailure(
@@ -641,58 +811,81 @@
             data.error ||
             'Paystack could not confirm this payment. If money was taken, contact AMG support with your reference.'
           );
+
           return;
         }
 
-        if(isProcessing(data)){
-          const delivery = getDeliveryStatus(data);
+        // A definitive successful delivery is the final
+        // result of a completed purchase.
+        if(isDelivered(data)){
+          showSuccess(data);
+          return;
+        }
 
-          if(delivery === 'delivery_unknown' || delivery === 'unknown'){
+        // Delivery failure is only shown when payment
+        // has independently been confirmed.
+        if(
+          isDeliveryFailed(data) &&
+          isPaymentConfirmed(data)
+        ){
+          showDeliveryFailed(
+            data.message ||
+            data.error ||
+            'Your payment was confirmed, but the provider could not complete your order. Please contact AMG support with your payment reference.'
+          );
+
+          return;
+        }
+
+        // Payment is confirmed but delivery is not final.
+        if(isPaymentConfirmed(data)){
+          if(isDeliveryUnknown(data)){
             showProcessing(
               data.message ||
-              'Your payment has been confirmed, but the provider has not yet confirmed delivery. Please check again later. Do not make another payment.'
+              'Your payment has been confirmed, but the provider has not yet confirmed delivery. Please check again later. Do not make another payment.',
+              'Delivery Confirmation Pending'
             );
-
-            $('processingTitle').textContent =
-              'Delivery Confirmation Pending';
-
           }else{
             showProcessing(
               data.message ||
-              'Your payment is being checked or your order is still processing. Please check again shortly. Do not pay again for this order.'
+              'Your payment has been confirmed. Your order is still being processed. Please check again shortly. Do not pay again for this order.',
+              'Payment Confirmed'
             );
           }
 
           return;
         }
 
-        if(data.success === false){
-          showFailure(
-            data.message ||
-            data.error ||
-            'Payment has not been confirmed. If money was taken, contact AMG support with your reference.'
-          );
-          return;
-        }
-
+        // No conclusive payment or delivery status.
+        // Never invent a success or failure result.
         showProcessing(
           data.message ||
-          'The final payment or delivery status is not yet available. Please check again shortly.'
+          'AMG is still checking your payment with Paystack. Please check again shortly. Do not make another payment.',
+          'Verification In Progress'
         );
 
       }catch(error){
-        showFailure(
-          error.message ||
-          'Could not reach the AMG server. Please check your internet connection and try again.',
-          'Unable to Check Payment'
+        console.error('AMG verification error:', error);
+
+        showProcessing(
+          error.name === 'AbortError'
+            ? 'The verification request took too long. Your payment may still have been successful. Please check again. Do not make another payment.'
+            : (
+                error.message ||
+                'Could not reach the AMG server. Your payment status is not yet known. Please try again.'
+              ),
+          'Unable to Confirm Status'
         );
+
       }finally{
         checking = false;
-
-        if(retryButton) retryButton.disabled = false;
-        if(failRetryButton) failRetryButton.disabled = false;
+        setCheckingState(false);
       }
     }
+
+    // --------------------------------------------------
+    // COPY CHECKER DETAILS
+    // --------------------------------------------------
 
     async function copyPins(){
       const serial = $('vSerial').textContent;
@@ -702,23 +895,51 @@
         `Serial: ${serial}\nPIN: ${pin}`;
 
       try{
-        await navigator.clipboard.writeText(text);
+        if(navigator.clipboard && window.isSecureContext){
+          await navigator.clipboard.writeText(text);
+        }else{
+          const textarea = document.createElement('textarea');
+
+          textarea.value = text;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+
+          document.body.appendChild(textarea);
+
+          textarea.select();
+
+          const copied = document.execCommand('copy');
+
+          textarea.remove();
+
+          if(!copied){
+            throw new Error('Copy command failed');
+          }
+        }
+
         alert('Serial Number and PIN copied!');
+
       }catch(error){
-        alert('Copy failed. Please copy the Serial Number and PIN manually.');
+        alert(
+          'Copy failed. Please copy the Serial Number and PIN manually.'
+        );
       }
     }
 
-    // Start verification after Paystack redirects.
+    // --------------------------------------------------
+    // START VERIFICATION AFTER PAYSTACK REDIRECT
+    // --------------------------------------------------
+
+    setReference();
+
     if(!ref){
       showFailure(
         'No payment reference was received. Please return to AMG and check your transaction.'
       );
     }else{
-      $('processingRef').textContent = ref;
-      $('vRef').textContent = ref;
       checkStatus();
     }
+
   </script>
 
 </body>
