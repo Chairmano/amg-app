@@ -1,4 +1,3 @@
-
 import express from 'express';
 import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
@@ -160,15 +159,7 @@ async function dataMartRequest(path, options = {}) {
 
 // --------------------------------------------------
 // PUBLIC DATAMART CATALOGUE PROXY
-//
-// These endpoints supply availability information only.
-// Provider prices are deliberately not exposed.
-// AMG quick_price remains the customer selling price.
 // --------------------------------------------------
-
-// GET /api/paystack/data-packages?network=YELLO
-// GET /api/paystack/data-packages?network=TELECEL
-// GET /api/paystack/data-packages?network=AT_PREMIUM
 
 router.get('/data-packages', async (req, res) => {
   try {
@@ -184,10 +175,9 @@ router.get('/data-packages', async (req, res) => {
       });
     }
 
-  
-const path = network
-  ? `/api/developer/data-packages?network=${encodeURIComponent(network)}`
-  : '/api/developer/data-packages';
+    const path = network
+      ? `/api/developer/data-packages?network=${encodeURIComponent(network)}`
+      : '/api/developer/data-packages';
 
     const result = await dataMartRequest(path, {
       method: 'GET',
@@ -208,8 +198,6 @@ const path = network
 
     const rawData = result.body.data;
 
-    // Keep the provider's original network grouping.
-    // Only return fields needed by the Quick Purchase frontend.
     const safePackage = item => ({
       capacity: item.capacity,
       mb: item.mb,
@@ -250,8 +238,9 @@ const path = network
   }
 });
 
-
-// GET /api/paystack/checkers/products
+// --------------------------------------------------
+// DATAMART CHECKER CATALOGUE
+// --------------------------------------------------
 
 router.get('/checkers/products', async (req, res) => {
   try {
@@ -281,8 +270,6 @@ router.get('/checkers/products', async (req, res) => {
         ? rawProducts.products
         : [];
 
-    // Do not expose provider prices.
-    // AMG selling prices come from /api/paystack/prices.
     const safeProducts = products.map(item => ({
       id: item.id,
       name: item.name || item.checkerType || item.type,
@@ -308,15 +295,8 @@ router.get('/checkers/products', async (req, res) => {
   }
 });
 
-
 // --------------------------------------------------
 // AMG QUICK-PURCHASE PRICING
-//
-// IMPORTANT:
-// This pricing is exclusively for guest Quick Purchase.
-// It uses quick_price, NOT agent_price.
-//
-// Dashboard pricing and wallet purchases remain separate.
 // --------------------------------------------------
 
 function validateAMGPrice(product) {
@@ -401,15 +381,6 @@ async function getAMGCheckerPrice(checkerType) {
 
 // --------------------------------------------------
 // PUBLIC AMG QUICK-PURCHASE PRICE ENDPOINT
-//
-// GET /api/paystack/prices?service=data&network=YELLO
-// GET /api/paystack/prices?service=checker
-//
-// Uses quick_price only.
-// Returns both "products" and "prices" for frontend
-// compatibility.
-//
-// Provider wholesale prices are never exposed.
 // --------------------------------------------------
 
 router.get('/prices', async (req, res) => {
@@ -568,7 +539,6 @@ async function checkCheckerStock(checkerType) {
 // DATAMART NORMAL DATA PURCHASE
 // --------------------------------------------------
 
-
 async function purchaseData({
   phone,
   network,
@@ -622,7 +592,6 @@ async function purchaseData({
   return result.body;
 }
 
-
 // --------------------------------------------------
 // DATAMART CHECKER PURCHASE
 // --------------------------------------------------
@@ -671,10 +640,6 @@ async function purchaseChecker({
 
 // --------------------------------------------------
 // INITIALIZE GUEST PAYSTACK PAYMENT
-//
-// This is for direct Quick Purchase payments.
-// It does not deduct from the customer's AMG wallet.
-// The amount is calculated using quick_price.
 // --------------------------------------------------
 
 router.post('/init', async (req, res) => {
@@ -788,7 +753,10 @@ router.post('/init', async (req, res) => {
     const providerCost = product.providerPrice;
     const expectedProfit = product.profit;
 
-    if (!Number.isFinite(toPesewas(sellingPrice)) || toPesewas(sellingPrice) <= 0) {
+    if (
+      !Number.isFinite(toPesewas(sellingPrice)) ||
+      toPesewas(sellingPrice) <= 0
+    ) {
       return res.status(503).json({
         success: false,
         message: 'AMG selling price is not configured correctly.',
@@ -913,11 +881,11 @@ async function saveDeliveredOrder(reference, providerResult, service) {
     const row = locked.rows[0];
 
     if (row.status === 'delivered' || row.status === 'done') {
-  return {
-    alreadyDelivered: true,
-    row
-  };
-}
+      return {
+        alreadyDelivered: true,
+        row,
+      };
+    }
 
     if (row.status !== 'processing') {
       throw new Error(`Unexpected payment state: ${row.status}`);
@@ -1162,7 +1130,6 @@ async function handleVerify(req, res) {
 
     // ----------------------------------------------
     // LEGACY WALLET PAYMENT SUPPORT
-    // New wallet top-ups use wallet.js /topup.
     // ----------------------------------------------
 
     if (service === 'wallet') {
@@ -1277,8 +1244,14 @@ async function handleVerify(req, res) {
 
       const row = locked.rows[0];
 
-      if (row.status === 'delivered') {
-        return { alreadyDelivered: true };
+      // IMPORTANT:
+      // Return the complete row so the response below can
+      // retrieve previously saved provider details.
+      if (row.status === 'delivered' || row.status === 'done') {
+        return {
+          alreadyDelivered: true,
+          row,
+        };
       }
 
       if (row.status === 'processing') {
@@ -1310,63 +1283,67 @@ async function handleVerify(req, res) {
       return { claimed: true };
     });
 
+    // ----------------------------------------------
+    // ALREADY DELIVERED DURING CLAIM
+    // ----------------------------------------------
+
     if (claim.alreadyDelivered) {
-  const deliveredBundle = getBundleObject(
-    claim.row?.bundle
-  );
+      const deliveredBundle = getBundleObject(
+        claim.row?.bundle
+      );
 
-  const deliveredProviderData =
-    deliveredBundle.provider?.data || {};
+      const deliveredProviderData =
+        deliveredBundle.provider?.data || {};
 
-  return res.json({
-    success: true,
-    reference,
-    paymentStatus: 'paid',
-    deliveryStatus: 'delivered',
-    alreadyVerified: true,
-    message: 'Your order has already been delivered.',
-    amount: Number(claim.row.amount),
-    service: String(claim.row.service || '').toLowerCase(),
-
-    serialNumber:
-      deliveredProviderData.serialNumber || null,
-
-    pin:
-      deliveredProviderData.pin || null,
-
-    order: {
-      orderReference:
-        deliveredProviderData.orderReference ||
-        deliveredProviderData.reference ||
-        deliveredProviderData.transactionReference ||
+      return res.json({
+        success: true,
         reference,
+        paymentStatus: 'paid',
+        deliveryStatus: 'delivered',
+        alreadyVerified: true,
+        message: 'Your order has already been delivered.',
+        amount: Number(claim.row.amount),
+        service: String(claim.row.service || '').toLowerCase(),
 
-      orderStatus:
-        deliveredProviderData.orderStatus || 'completed',
+        serialNumber:
+          deliveredProviderData.serialNumber || null,
 
-      network:
-        deliveredProviderData.network ||
-        deliveredBundle.network ||
-        null,
+        pin:
+          deliveredProviderData.pin || null,
 
-      capacity:
-        deliveredProviderData.capacity ||
-        deliveredBundle.capacity ||
-        null,
+        order: {
+          orderReference:
+            deliveredProviderData.orderReference ||
+            deliveredProviderData.reference ||
+            deliveredProviderData.transactionReference ||
+            reference,
 
-      checkerType:
-        deliveredProviderData.checkerType ||
-        deliveredBundle.checkerType ||
-        null,
+          orderStatus:
+            deliveredProviderData.orderStatus || 'completed',
 
-      serialNumber:
-        deliveredProviderData.serialNumber || null,
+          network:
+            deliveredProviderData.network ||
+            deliveredBundle.network ||
+            null,
 
-      pin:
-        deliveredProviderData.pin || null
+          capacity:
+            deliveredProviderData.capacity ||
+            deliveredBundle.capacity ||
+            null,
+
+          checkerType:
+            deliveredProviderData.checkerType ||
+            deliveredBundle.checkerType ||
+            null,
+
+          serialNumber:
+            deliveredProviderData.serialNumber || null,
+
+          pin:
+            deliveredProviderData.pin || null,
+        },
+      });
     }
-  });
-}
 
     if (claim.processing) {
       return res.json(
@@ -1511,6 +1488,7 @@ async function handleVerify(req, res) {
           providerData.reference ||
           providerData.transactionReference ||
           reference,
+
         orderStatus: providerData.orderStatus || 'completed',
         network: providerData.network || bundle.network || null,
         capacity: providerData.capacity || bundle.capacity || null,
