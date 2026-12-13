@@ -912,9 +912,12 @@ async function saveDeliveredOrder(reference, providerResult, service) {
 
     const row = locked.rows[0];
 
-    if (row.status === 'delivered') {
-      return { alreadyDelivered: true, row };
-    }
+    if (row.status === 'delivered' || row.status === 'done') {
+  return {
+    alreadyDelivered: true,
+    row
+  };
+}
 
     if (row.status !== 'processing') {
       throw new Error(`Unexpected payment state: ${row.status}`);
@@ -1308,15 +1311,62 @@ async function handleVerify(req, res) {
     });
 
     if (claim.alreadyDelivered) {
-      return res.json(
-        paymentResponse(
-          reference,
-          'paid',
-          'delivered',
-          'Your order has already been delivered.'
-        )
-      );
+  const deliveredBundle = getBundleObject(
+    claim.row?.bundle
+  );
+
+  const deliveredProviderData =
+    deliveredBundle.provider?.data || {};
+
+  return res.json({
+    success: true,
+    reference,
+    paymentStatus: 'paid',
+    deliveryStatus: 'delivered',
+    alreadyVerified: true,
+    message: 'Your order has already been delivered.',
+    amount: Number(claim.row.amount),
+    service: String(claim.row.service || '').toLowerCase(),
+
+    serialNumber:
+      deliveredProviderData.serialNumber || null,
+
+    pin:
+      deliveredProviderData.pin || null,
+
+    order: {
+      orderReference:
+        deliveredProviderData.orderReference ||
+        deliveredProviderData.reference ||
+        deliveredProviderData.transactionReference ||
+        reference,
+
+      orderStatus:
+        deliveredProviderData.orderStatus || 'completed',
+
+      network:
+        deliveredProviderData.network ||
+        deliveredBundle.network ||
+        null,
+
+      capacity:
+        deliveredProviderData.capacity ||
+        deliveredBundle.capacity ||
+        null,
+
+      checkerType:
+        deliveredProviderData.checkerType ||
+        deliveredBundle.checkerType ||
+        null,
+
+      serialNumber:
+        deliveredProviderData.serialNumber || null,
+
+      pin:
+        deliveredProviderData.pin || null
     }
+  });
+}
 
     if (claim.processing) {
       return res.json(
