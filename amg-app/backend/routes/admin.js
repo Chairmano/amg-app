@@ -1,4 +1,3 @@
-
 // backend/routes/admin.js
 // Admin-only routes.
 // Secure withdrawals with Paystack balance checks,
@@ -146,19 +145,6 @@ function routeError(res, error, fallback) {
 // WITHDRAWAL REVENUE + CENTRAL BUSINESS LEDGER
 // --------------------------------------------------
 
-// This function is called only after Paystack confirms
-// a successful payout.
-//
-// It writes:
-// 1. The detailed withdrawal_revenue record.
-// 2. The actual AMG service-fee revenue entry.
-//
-// Paystack fee remains an estimate until its actual
-// charge has been independently confirmed.
-//
-// Both records are written inside the same database
-// transaction as withdrawal completion.
-
 async function recordWithdrawalRevenue(client, txn) {
   const principal = money(
     Math.abs(Number(txn.amount))
@@ -175,9 +161,7 @@ async function recordWithdrawalRevenue(client, txn) {
     serviceFee - estimatedPaystackFee
   );
 
-  // ----------------------------------------------
   // EXISTING WITHDRAWAL REVENUE RECORD
-  // ----------------------------------------------
 
   await client.query(
     `INSERT INTO withdrawal_revenue (
@@ -213,11 +197,8 @@ async function recordWithdrawalRevenue(client, txn) {
     ]
   );
 
-  // ----------------------------------------------
   // CENTRAL AMG BUSINESS REVENUE LEDGER
-  // ----------------------------------------------
 
-  // No zero-value revenue entries.
   if (serviceFee <= 0) {
     return;
   }
@@ -291,11 +272,6 @@ async function recordWithdrawalRevenue(client, txn) {
 // COMPLETE WITHDRAWAL
 // --------------------------------------------------
 
-// Complete a payout and create its revenue records
-// atomically.
-//
-// Repeated verification cannot duplicate the entries.
-
 async function completeWithdrawal(txn, note) {
   return withTransaction(async client => {
     const result = await client.query(
@@ -317,8 +293,6 @@ async function completeWithdrawal(txn, note) {
     const current = result.rows[0];
 
     if (current.status === 'completed') {
-      // Also repairs a missing accounting entry if an
-      // older completion exists without its ledger record.
       await recordWithdrawalRevenue(client, current);
 
       return {
@@ -521,7 +495,6 @@ router.get('/dashboard', async (req, res) => {
 
 // --------------------------------------------------
 // WITHDRAWAL REVENUE LEDGER
-// Separate from the admin's personal wallet.
 // --------------------------------------------------
 
 router.get('/withdrawal-revenue', async (req, res) => {
@@ -837,7 +810,12 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
-    // Check Paystack merchant balance before processing.
+    // ------------------------------------------------
+    // PAYSTACK BALANCE DIAGNOSTIC
+    // This check happens BEFORE the withdrawal is
+    // claimed or any transfer is initiated.
+    // ------------------------------------------------
+
     let balanceCheck;
 
     try {
@@ -845,30 +823,42 @@ router.post('/withdraw/:id/approve', async (req, res) => {
         amountGHS: amount,
         estimatedFeeGHS: ESTIMATED_PAYSTACK_TRANSFER_FEE
       });
+
+      console.log('AMG PAYSTACK BALANCE DIAGNOSTIC:', {
+        withdrawalId: candidate.id,
+        currency: balanceCheck.currency,
+        availableBalanceGHS: balanceCheck.availableBalanceGHS,
+        payoutAmountGHS: balanceCheck.payoutAmountGHS,
+        estimatedFeeGHS: balanceCheck.estimatedFeeGHS,
+        requiredBalanceGHS: balanceCheck.requiredBalanceGHS,
+        shortfallGHS: balanceCheck.shortfallGHS,
+        sufficient: balanceCheck.sufficient
+      });
+
     } catch (balanceError) {
       console.error(
-        'Paystack balance check:',
+        'Paystack balance check failed:',
         balanceError.message
       );
 
       return res.status(503).json({
         success: false,
-        error: 'Could not verify AMG Paystack balance. Withdrawal remains pending. Please try again later.'
+        error: 'Could not verify AMG Paystack balance. Withdrawal remains pending.',
+        diagnostic: balanceError.message
       });
     }
 
     if (!balanceCheck || balanceCheck.sufficient !== true) {
       return res.status(409).json({
         success: false,
-        error: 'Insufficient Paystack merchant balance. Fund the AMG Paystack account before approving this withdrawal.',
+        error: 'Insufficient Paystack merchant balance.',
         status: 'pending',
         availableBalance: balanceCheck?.availableBalanceGHS ?? null,
         payoutAmount: amount,
         estimatedTransferFee: ESTIMATED_PAYSTACK_TRANSFER_FEE,
-        requiredBalance: balanceCheck?.requiredBalanceGHS ?? money(
-          amount + ESTIMATED_PAYSTACK_TRANSFER_FEE
-        ),
-        shortfall: balanceCheck?.shortfallGHS ?? null
+        requiredBalance: balanceCheck?.requiredBalanceGHS ?? null,
+        shortfall: balanceCheck?.shortfallGHS ?? null,
+        currency: balanceCheck?.currency ?? 'GHS'
       });
     }
 
@@ -1368,8 +1358,6 @@ router.post('/withdraw/:id/verify', async (req, res) => {
 
 // --------------------------------------------------
 // REJECT PENDING WITHDRAWAL AND REFUND
-// Refund principal PLUS recorded service fee.
-// Legacy withdrawals with NULL fee refund principal only.
 // --------------------------------------------------
 
 router.post('/withdraw/:id/reject', async (req, res) => {
