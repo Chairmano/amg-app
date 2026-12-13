@@ -1,3 +1,4 @@
+
 import express from 'express';
 import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
@@ -24,7 +25,6 @@ const ALLOWED_CHECKERS = ['WAEC', 'BECE'];
 
 function money(value) {
   const number = Number(value);
-
   if (!Number.isFinite(number)) return null;
 
   return Math.round((number + Number.EPSILON) * 100) / 100;
@@ -59,10 +59,7 @@ function getBundleObject(value) {
 
   try {
     const parsed = JSON.parse(value);
-
-    return parsed && typeof parsed === 'object'
-      ? parsed
-      : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
     return {};
   }
@@ -80,7 +77,6 @@ function getCapacity(bundle) {
     '';
 
   const match = String(raw).match(/(\d+(?:\.\d+)?)/);
-
   if (!match) return null;
 
   const capacity = Number(match[1]);
@@ -114,6 +110,34 @@ function paymentResponse(reference, paymentStatus, deliveryStatus, message) {
     paymentStatus,
     deliveryStatus,
     message,
+  };
+}
+
+function receiptDetails(row, deliveryStatus, providerData = {}) {
+  const bundle = getBundleObject(row.bundle);
+
+  return {
+    receipt: {
+      reference: row.reference,
+      service: String(row.service || '').toLowerCase(),
+      product: bundle.bundleName || (
+        row.service === 'checker'
+          ? `${bundle.checkerType || 'Result'} Checker`
+          : 'Data Bundle'
+      ),
+      phone: row.phone || null,
+      email: row.email || null,
+      network: bundle.network || row.network || null,
+      capacity: bundle.capacity || null,
+      checkerType: bundle.checkerType || null,
+      amount: Number(row.amount || 0),
+      currency: 'GHS',
+      paymentStatus: 'paid',
+      deliveryStatus,
+      date: row.verified_at || row.created_at || null,
+      serialNumber: providerData.serialNumber || null,
+      pin: providerData.pin || null,
+    },
   };
 }
 
@@ -163,9 +187,7 @@ async function dataMartRequest(path, options = {}) {
 
 router.get('/data-packages', async (req, res) => {
   try {
-    const network = String(req.query.network || '')
-      .trim()
-      .toUpperCase();
+    const network = String(req.query.network || '').trim().toUpperCase();
 
     if (network && !ALLOWED_NETWORKS.includes(network)) {
       return res.status(400).json({
@@ -179,15 +201,10 @@ router.get('/data-packages', async (req, res) => {
       ? `/api/developer/data-packages?network=${encodeURIComponent(network)}`
       : '/api/developer/data-packages';
 
-    const result = await dataMartRequest(path, {
-      method: 'GET',
-    });
+    const result = await dataMartRequest(path, { method: 'GET' });
 
     if (!result.ok || result.body?.status !== 'success') {
-      console.error('DataMart data catalogue error:', {
-        statusCode: result.statusCode,
-        message: result.body?.message,
-      });
+      console.error('DataMart data catalogue error:', result.body);
 
       return res.status(502).json({
         status: 'error',
@@ -226,7 +243,6 @@ router.get('/data-packages', async (req, res) => {
       pricingTier: result.body.pricingTier || '',
       data: safeData,
     });
-
   } catch (error) {
     console.error('DataMart data catalogue request failed:', error.message);
 
@@ -250,11 +266,6 @@ router.get('/checkers/products', async (req, res) => {
     );
 
     if (!result.ok || result.body?.status !== 'success') {
-      console.error('DataMart checker catalogue error:', {
-        statusCode: result.statusCode,
-        message: result.body?.message,
-      });
-
       return res.status(502).json({
         status: 'error',
         success: false,
@@ -270,20 +281,17 @@ router.get('/checkers/products', async (req, res) => {
         ? rawProducts.products
         : [];
 
-    const safeProducts = products.map(item => ({
-      id: item.id,
-      name: item.name || item.checkerType || item.type,
-      description: item.description || '',
-      inStock: item.inStock === true,
-      stockCount: Number(item.stockCount || 0),
-    }));
-
     return res.json({
       status: 'success',
       success: true,
-      data: safeProducts,
+      data: products.map(item => ({
+        id: item.id,
+        name: item.name || item.checkerType || item.type,
+        description: item.description || '',
+        inStock: item.inStock === true,
+        stockCount: Number(item.stockCount || 0),
+      })),
     });
-
   } catch (error) {
     console.error('DataMart checker catalogue request failed:', error.message);
 
@@ -379,20 +387,12 @@ async function getAMGCheckerPrice(checkerType) {
   return validateAMGPrice(result.rows[0]);
 }
 
-// --------------------------------------------------
-// PUBLIC AMG QUICK-PURCHASE PRICE ENDPOINT
-// --------------------------------------------------
-
 router.get('/prices', async (req, res) => {
   try {
-    const service = String(req.query.service || '')
-      .trim()
-      .toLowerCase();
+    const service = String(req.query.service || '').trim().toLowerCase();
 
     if (service === 'data') {
-      const network = String(req.query.network || '')
-        .trim()
-        .toUpperCase();
+      const network = String(req.query.network || '').trim().toUpperCase();
 
       if (!ALLOWED_NETWORKS.includes(network)) {
         return res.status(400).json({
@@ -402,12 +402,7 @@ router.get('/prices', async (req, res) => {
       }
 
       const result = await query(
-        `SELECT
-           id,
-           bundle_name,
-           network,
-           capacity,
-           quick_price
+        `SELECT id, bundle_name, network, capacity, quick_price
          FROM service_prices
          WHERE LOWER(service) = 'data'
            AND UPPER(network) = $1
@@ -441,11 +436,7 @@ router.get('/prices', async (req, res) => {
 
     if (service === 'checker') {
       const result = await query(
-        `SELECT
-           id,
-           bundle_name,
-           checker_type,
-           quick_price
+        `SELECT id, bundle_name, checker_type, quick_price
          FROM service_prices
          WHERE LOWER(service) = 'checker'
            AND is_active = true
@@ -477,13 +468,12 @@ router.get('/prices', async (req, res) => {
       success: false,
       message: 'Unsupported pricing service.',
     });
-
   } catch (error) {
-    console.error('AMG quick pricing error:', error);
+    console.error('AMG quick pricing error:', error.message);
 
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
-      message: 'Could not load AMG prices.',
+      message: error.message || 'Could not load AMG prices.',
     });
   }
 });
@@ -501,7 +491,6 @@ async function checkCheckerStock(checkerType) {
     const error = new Error(
       getErrorMessage(result.body, 'Could not check result-checker stock.')
     );
-
     error.statusCode = result.statusCode;
     throw error;
   }
@@ -536,38 +525,27 @@ async function checkCheckerStock(checkerType) {
 }
 
 // --------------------------------------------------
-// DATAMART NORMAL DATA PURCHASE
+// DATAMART DATA PURCHASE
 // --------------------------------------------------
 
-async function purchaseData({
-  phone,
-  network,
-  capacity,
-  reference,
-}) {
-  const result = await dataMartRequest(
-    '/api/developer/purchase',
-    {
-      method: 'POST',
-      headers: {
-        'X-Idempotency-Key': reference,
-      },
-      body: JSON.stringify({
-        phoneNumber: phone,
-        network,
-        capacity: String(capacity),
-        gateway: 'wallet',
-        ref: reference,
-      }),
-    }
-  );
+async function purchaseData({ phone, network, capacity, reference }) {
+  const result = await dataMartRequest('/api/developer/purchase', {
+    method: 'POST',
+    headers: {
+      'X-Idempotency-Key': reference,
+    },
+    body: JSON.stringify({
+      phoneNumber: phone,
+      network,
+      capacity: String(capacity),
+      gateway: 'wallet',
+      ref: reference,
+    }),
+  });
 
   if (!result.ok || result.body?.status !== 'success') {
     const error = new Error(
-      getErrorMessage(
-        result.body,
-        'DataMart data purchase failed.'
-      )
+      getErrorMessage(result.body, 'DataMart data purchase failed.')
     );
 
     error.statusCode = result.statusCode;
@@ -580,10 +558,7 @@ async function purchaseData({
   ).toLowerCase();
 
   if (orderStatus !== 'completed') {
-    const error = new Error(
-      'DataMart has not confirmed completed delivery.'
-    );
-
+    const error = new Error('DataMart has not confirmed completed delivery.');
     error.uncertain = true;
     error.providerBody = result.body;
     throw error;
@@ -596,15 +571,14 @@ async function purchaseData({
 // DATAMART CHECKER PURCHASE
 // --------------------------------------------------
 
-async function purchaseChecker({
-  phone,
-  checkerType,
-  reference,
-}) {
+async function purchaseChecker({ phone, checkerType, reference }) {
   await checkCheckerStock(checkerType);
 
   const result = await dataMartRequest('/api/checkers/purchase', {
     method: 'POST',
+    headers: {
+      'X-Idempotency-Key': reference,
+    },
     body: JSON.stringify({
       checkerType,
       phoneNumber: phone,
@@ -653,9 +627,9 @@ router.post('/init', async (req, res) => {
       network,
     } = req.body || {};
 
-    const normService = String(
-      service || purpose || 'data'
-    ).trim().toLowerCase();
+    const normService = String(service || purpose || 'data')
+      .trim()
+      .toLowerCase();
 
     if (['wallet', 'topup', 'top-up', 'deposit'].includes(normService)) {
       return res.status(400).json({
@@ -707,9 +681,7 @@ router.post('/init', async (req, res) => {
     let checkerType = null;
 
     if (normService === 'data') {
-      normNetwork = String(network || '')
-        .trim()
-        .toUpperCase();
+      normNetwork = String(network || '').trim().toUpperCase();
 
       if (!ALLOWED_NETWORKS.includes(normNetwork)) {
         return res.status(400).json({
@@ -729,9 +701,7 @@ router.post('/init', async (req, res) => {
 
       product = await getAMGDataPrice(normNetwork, capacity);
       canonicalService = 'data';
-    }
-
-    if (['checker', 'waec', 'bece'].includes(normService)) {
+    } else {
       checkerType = getCheckerType(bundleData);
 
       if (!checkerType) {
@@ -742,10 +712,7 @@ router.post('/init', async (req, res) => {
       }
 
       product = await getAMGCheckerPrice(checkerType);
-
-      // Check stock before accepting payment.
       await checkCheckerStock(checkerType);
-
       canonicalService = 'checker';
     }
 
@@ -753,17 +720,13 @@ router.post('/init', async (req, res) => {
     const providerCost = product.providerPrice;
     const expectedProfit = product.profit;
 
-    if (
-      !Number.isFinite(toPesewas(sellingPrice)) ||
-      toPesewas(sellingPrice) <= 0
-    ) {
+    if (toPesewas(sellingPrice) <= 0) {
       return res.status(503).json({
         success: false,
         message: 'AMG selling price is not configured correctly.',
       });
     }
 
-    // Never trust an amount supplied by the browser.
     const reference = `AMG-${crypto.randomUUID()}`;
 
     const savedBundle = {
@@ -830,7 +793,6 @@ router.post('/init', async (req, res) => {
         amount: sellingPrice,
         currency: 'GHS',
       });
-
     } catch (error) {
       await query(
         `UPDATE pending_payments
@@ -849,9 +811,8 @@ router.post('/init', async (req, res) => {
         message: 'Could not initialize payment. Please try again.',
       });
     }
-
   } catch (error) {
-    console.error('Paystack init error:', error);
+    console.error('Paystack init error:', error.message);
 
     return res.status(error.statusCode || 500).json({
       success: false,
@@ -861,10 +822,64 @@ router.post('/init', async (req, res) => {
 });
 
 // --------------------------------------------------
+// RECORD VERIFIED QUICK PURCHASE IN ADMIN LEDGER
+// --------------------------------------------------
+
+// A paid purchase is a financial transaction even when
+// DataMart delivery has not yet completed.
+//
+// This function is called inside the same database transaction
+// that claims the paid order. The pending_payments row is locked,
+// preventing simultaneous verification requests from duplicating it.
+
+async function recordPaidPurchase(client, row) {
+  const service = String(row.service || '').toLowerCase();
+  const bundle = getBundleObject(row.bundle);
+
+  const title = service === 'data'
+    ? 'Quick Purchase - Data Bundle'
+    : 'Quick Purchase - Result Checker';
+
+  const productName =
+    bundle.bundleName ||
+    (service === 'checker'
+      ? `${bundle.checkerType || 'Result'} Checker`
+      : 'Data Bundle');
+
+  await client.query(
+    `INSERT INTO transactions
+      (
+        id, user_id, type, title, subtitle,
+        reference, amount, status, provider_cost, profit, created_at
+      )
+     SELECT
+        $1, $2, $3, $4, $5, $6, $7,
+        'success', $8, $9, COALESCE($10, NOW())
+     WHERE NOT EXISTS (
+        SELECT 1
+        FROM transactions
+        WHERE reference = $6
+     )`,
+    [
+      crypto.randomUUID(),
+      row.user_id,
+      service,
+      title,
+      `Quick Purchase: ${productName} | To ${row.phone || 'Unknown'}`,
+      row.reference,
+      -Math.abs(Number(row.amount)),
+      Number(row.provider_cost || 0),
+      Number(row.profit || 0),
+      row.verified_at || row.created_at || null,
+    ]
+  );
+}
+
+// --------------------------------------------------
 // SAVE SUCCESSFUL DELIVERY
 // --------------------------------------------------
 
-async function saveDeliveredOrder(reference, providerResult, service) {
+async function saveDeliveredOrder(reference, providerResult) {
   return withTransaction(async client => {
     const locked = await client.query(
       `SELECT *
@@ -881,10 +896,11 @@ async function saveDeliveredOrder(reference, providerResult, service) {
     const row = locked.rows[0];
 
     if (row.status === 'delivered' || row.status === 'done') {
-      return {
-        alreadyDelivered: true,
-        row,
-      };
+      return { alreadyDelivered: true, row };
+    }
+
+    if (row.payment_status !== 'paid') {
+      throw new Error('Cannot mark delivery complete before payment is confirmed.');
     }
 
     if (row.status !== 'processing') {
@@ -925,32 +941,12 @@ async function saveDeliveredOrder(reference, providerResult, service) {
       ]
     );
 
-    await client.query(
-      `INSERT INTO transactions
-        (
-          id, user_id, type, title, subtitle,
-          reference, amount, status, provider_cost, profit, created_at
-        )
-       SELECT
-          $1, $2, $3, $4, $5, $6, $7,
-          'success', $8, $9, NOW()
-       WHERE NOT EXISTS (
-          SELECT 1 FROM transactions WHERE reference = $6
-       )`,
-      [
-        crypto.randomUUID(),
-        row.user_id,
-        service,
-        service === 'data'
-          ? 'Data Bundle Purchase'
-          : 'Result Checker Purchase',
-        `To ${row.phone}`,
-        reference,
-        -Number(row.amount),
-        Number(row.provider_cost),
-        Number(row.profit),
-      ]
-    );
+    // Safety net for older paid orders that may not yet have
+    // a corresponding transaction record.
+    await recordPaidPurchase(client, {
+      ...row,
+      bundle: savedBundle,
+    });
 
     return { delivered: true, row };
   });
@@ -995,9 +991,42 @@ async function handleVerify(req, res) {
       });
     }
 
-    const pending = pendingResult.rows[0];
+    let pending = pendingResult.rows[0];
     const service = String(pending.service || '').toLowerCase();
-    const bundle = getBundleObject(pending.bundle);
+    let bundle = getBundleObject(pending.bundle);
+
+    // ----------------------------------------------
+    // ALREADY PAID: REPAIR LEDGER IF NECESSARY
+    // ----------------------------------------------
+
+    if (pending.payment_status === 'paid') {
+      await withTransaction(async client => {
+        const locked = await client.query(
+          `SELECT *
+           FROM pending_payments
+           WHERE reference = $1
+           FOR UPDATE`,
+          [reference]
+        );
+
+        if (locked.rows.length) {
+          await recordPaidPurchase(client, locked.rows[0]);
+        }
+      });
+
+      const refreshed = await query(
+        `SELECT *
+         FROM pending_payments
+         WHERE reference = $1
+         LIMIT 1`,
+        [reference]
+      );
+
+      if (refreshed.rows.length) {
+        pending = refreshed.rows[0];
+        bundle = getBundleObject(pending.bundle);
+      }
+    }
 
     // ----------------------------------------------
     // ALREADY DELIVERED
@@ -1018,6 +1047,7 @@ async function handleVerify(req, res) {
         service,
         serialNumber: providerData.serialNumber || null,
         pin: providerData.pin || null,
+        ...receiptDetails(pending, 'delivered', providerData),
       });
     }
 
@@ -1026,14 +1056,17 @@ async function handleVerify(req, res) {
     // ----------------------------------------------
 
     if (pending.status === 'processing') {
-      return res.json(
-        paymentResponse(
+      return res.json({
+        ...paymentResponse(
           reference,
           'paid',
           'processing',
           'Payment confirmed. Your order is being processed.'
-        )
-      );
+        ),
+        amount: Number(pending.amount),
+        service,
+        ...receiptDetails(pending, 'processing'),
+      });
     }
 
     // ----------------------------------------------
@@ -1041,25 +1074,31 @@ async function handleVerify(req, res) {
     // ----------------------------------------------
 
     if (pending.status === 'delivery_unknown') {
-      return res.json(
-        paymentResponse(
+      return res.json({
+        ...paymentResponse(
           reference,
           'paid',
           'processing',
           'Payment is confirmed, but delivery needs reconciliation. Please contact AMG support with your reference.'
-        )
-      );
+        ),
+        amount: Number(pending.amount),
+        service,
+        ...receiptDetails(pending, 'processing'),
+      });
     }
 
     if (pending.status === 'delivery_failed') {
-      return res.json(
-        paymentResponse(
+      return res.json({
+        ...paymentResponse(
           reference,
           'paid',
           'failed',
           'Payment was received, but the provider rejected the order. Please contact AMG support with your reference.'
-        )
-      );
+        ),
+        amount: Number(pending.amount),
+        service,
+        ...receiptDetails(pending, 'failed'),
+      });
     }
 
     if (pending.status === 'init_failed') {
@@ -1212,21 +1251,7 @@ async function handleVerify(req, res) {
     }
 
     // ----------------------------------------------
-    // VALIDATE ORDER
-    // ----------------------------------------------
-
-    const phone = normalizePhone(pending.phone);
-
-    if (!phone) {
-      return res.status(400).json({
-        success: false,
-        message: 'The saved recipient phone number is invalid.',
-      });
-    }
-
-    // ----------------------------------------------
-    // CLAIM ORDER
-    // Prevent duplicate provider purchases.
+    // CLAIM ORDER AND RECORD PAYMENT ATOMICALLY
     // ----------------------------------------------
 
     const claim = await withTransaction(async client => {
@@ -1244,31 +1269,34 @@ async function handleVerify(req, res) {
 
       const row = locked.rows[0];
 
-      // IMPORTANT:
-      // Return the complete row so the response below can
-      // retrieve previously saved provider details.
       if (row.status === 'delivered' || row.status === 'done') {
-        return {
-          alreadyDelivered: true,
-          row,
-        };
+        await recordPaidPurchase(client, row);
+        return { alreadyDelivered: true, row };
       }
 
-      if (row.status === 'processing') {
-        return { processing: true };
-      }
+      if (row.payment_status === 'paid') {
+        await recordPaidPurchase(client, row);
 
-      if (
-        row.status === 'delivery_failed' ||
-        row.status === 'delivery_unknown'
-      ) {
-        return { needsReconciliation: true };
+        if (row.status === 'processing') {
+          return { processing: true, row };
+        }
+
+        if (
+          row.status === 'delivery_failed' ||
+          row.status === 'delivery_unknown'
+        ) {
+          return { needsReconciliation: true, row };
+        }
+
+        throw new Error(`Unexpected paid payment state: ${row.status}`);
       }
 
       if (row.status !== 'pending') {
         throw new Error(`Cannot process payment in state ${row.status}.`);
       }
 
+      // Record the verified payment before contacting DataMart.
+      // The ledger entry and paid status commit together.
       await client.query(
         `UPDATE pending_payments
          SET status = 'processing',
@@ -1280,7 +1308,17 @@ async function handleVerify(req, res) {
         [reference]
       );
 
-      return { claimed: true };
+      const paidRow = {
+        ...row,
+        status: 'processing',
+        payment_status: 'paid',
+        delivery_status: 'processing',
+        verified_at: row.verified_at || new Date(),
+      };
+
+      await recordPaidPurchase(client, paidRow);
+
+      return { claimed: true, row: paidRow };
     });
 
     // ----------------------------------------------
@@ -1288,12 +1326,8 @@ async function handleVerify(req, res) {
     // ----------------------------------------------
 
     if (claim.alreadyDelivered) {
-      const deliveredBundle = getBundleObject(
-        claim.row?.bundle
-      );
-
-      const deliveredProviderData =
-        deliveredBundle.provider?.data || {};
+      const deliveredBundle = getBundleObject(claim.row.bundle);
+      const deliveredProviderData = deliveredBundle.provider?.data || {};
 
       return res.json({
         success: true,
@@ -1304,67 +1338,38 @@ async function handleVerify(req, res) {
         message: 'Your order has already been delivered.',
         amount: Number(claim.row.amount),
         service: String(claim.row.service || '').toLowerCase(),
-
-        serialNumber:
-          deliveredProviderData.serialNumber || null,
-
-        pin:
-          deliveredProviderData.pin || null,
-
-        order: {
-          orderReference:
-            deliveredProviderData.orderReference ||
-            deliveredProviderData.reference ||
-            deliveredProviderData.transactionReference ||
-            reference,
-
-          orderStatus:
-            deliveredProviderData.orderStatus || 'completed',
-
-          network:
-            deliveredProviderData.network ||
-            deliveredBundle.network ||
-            null,
-
-          capacity:
-            deliveredProviderData.capacity ||
-            deliveredBundle.capacity ||
-            null,
-
-          checkerType:
-            deliveredProviderData.checkerType ||
-            deliveredBundle.checkerType ||
-            null,
-
-          serialNumber:
-            deliveredProviderData.serialNumber || null,
-
-          pin:
-            deliveredProviderData.pin || null,
-        },
+        serialNumber: deliveredProviderData.serialNumber || null,
+        pin: deliveredProviderData.pin || null,
+        ...receiptDetails(claim.row, 'delivered', deliveredProviderData),
       });
     }
 
     if (claim.processing) {
-      return res.json(
-        paymentResponse(
+      return res.json({
+        ...paymentResponse(
           reference,
           'paid',
           'processing',
           'Your order is already being processed.'
-        )
-      );
+        ),
+        amount: Number(claim.row.amount),
+        service,
+        ...receiptDetails(claim.row, 'processing'),
+      });
     }
 
     if (claim.needsReconciliation) {
-      return res.json(
-        paymentResponse(
+      return res.json({
+        ...paymentResponse(
           reference,
           'paid',
           'processing',
           'Your order needs provider reconciliation before another purchase attempt.'
-        )
-      );
+        ),
+        amount: Number(claim.row.amount),
+        service,
+        ...receiptDetails(claim.row, 'processing'),
+      });
     }
 
     // ----------------------------------------------
@@ -1386,12 +1391,11 @@ async function handleVerify(req, res) {
         }
 
         providerResult = await purchaseData({
-          phone,
+          phone: normalizePhone(pending.phone),
           network,
           capacity,
           reference,
         });
-
       } else if (service === 'checker') {
         const checkerType = getCheckerType(bundle);
 
@@ -1400,15 +1404,13 @@ async function handleVerify(req, res) {
         }
 
         providerResult = await purchaseChecker({
-          phone,
+          phone: normalizePhone(pending.phone),
           checkerType,
           reference,
         });
-
       } else {
         throw new Error('Unsupported purchase service.');
       }
-
     } catch (providerError) {
       console.error('DataMart purchase error:', {
         reference,
@@ -1431,21 +1433,31 @@ async function handleVerify(req, res) {
         `UPDATE pending_payments
          SET status = $2,
              payment_status = 'paid',
-             delivery_status = $2,
-             provider_error = $3,
-             provider_response = $4,
+             delivery_status = $3,
+             provider_error = $4,
+             provider_response = $5,
              updated_at = NOW()
          WHERE reference = $1
            AND status = 'processing'`,
         [
           reference,
           nextStatus,
+          uncertain ? 'processing' : 'failed',
           providerError.message,
           providerError.providerBody
             ? JSON.stringify(providerError.providerBody)
             : null,
         ]
       );
+
+      const latest = await query(
+        `SELECT *
+         FROM pending_payments
+         WHERE reference = $1`,
+        [reference]
+      );
+
+      const failedRow = latest.rows[0] || pending;
 
       return res.status(200).json({
         success: true,
@@ -1455,6 +1467,12 @@ async function handleVerify(req, res) {
           ? 'Your payment is confirmed, but the delivery response is uncertain. Please contact AMG support with your reference.'
           : providerError.message,
         reference,
+        amount: Number(failedRow.amount),
+        service,
+        ...receiptDetails(
+          failedRow,
+          uncertain ? 'processing' : 'failed'
+        ),
       });
     }
 
@@ -1462,13 +1480,17 @@ async function handleVerify(req, res) {
     // SAVE CONFIRMED DELIVERY
     // ----------------------------------------------
 
-    const saved = await saveDeliveredOrder(
-      reference,
-      providerResult,
-      service
+    const saved = await saveDeliveredOrder(reference, providerResult);
+    const providerData = providerResult?.data || {};
+
+    const latest = await query(
+      `SELECT *
+       FROM pending_payments
+       WHERE reference = $1`,
+      [reference]
     );
 
-    const providerData = providerResult?.data || {};
+    const deliveredRow = latest.rows[0] || pending;
 
     return res.json({
       success: true,
@@ -1481,14 +1503,12 @@ async function handleVerify(req, res) {
       service,
       serialNumber: providerData.serialNumber || null,
       pin: providerData.pin || null,
-
       order: {
         orderReference:
           providerData.orderReference ||
           providerData.reference ||
           providerData.transactionReference ||
           reference,
-
         orderStatus: providerData.orderStatus || 'completed',
         network: providerData.network || bundle.network || null,
         capacity: providerData.capacity || bundle.capacity || null,
@@ -1496,8 +1516,8 @@ async function handleVerify(req, res) {
         serialNumber: providerData.serialNumber || null,
         pin: providerData.pin || null,
       },
+      ...receiptDetails(deliveredRow, 'delivered', providerData),
     });
-
   } catch (error) {
     console.error('Paystack verify error:', error);
 
