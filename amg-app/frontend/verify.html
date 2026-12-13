@@ -788,13 +788,29 @@
         }
 
         if(!response.ok){
-          // An HTTP error does not prove that a payment failed.
-          throw new Error(
-            rawData.message ||
-            rawData.error ||
-            `AMG verification service returned HTTP ${response.status}. Please check again.`
-          );
-        }
+  const errorData = getResponseData(rawData);
+
+  // The backend explicitly confirmed payment failure.
+  if(
+    isPaymentFailed(errorData) &&
+    response.status < 500
+  ){
+    showFailure(
+      errorData.message ||
+      errorData.error ||
+      'Payment was not confirmed by Paystack.'
+    );
+
+    return;
+  }
+
+  // Other HTTP errors do not prove payment failure.
+  throw new Error(
+    errorData.message ||
+    errorData.error ||
+    `AMG verification service returned HTTP ${response.status}. Please check again.`
+  );
+}
 
         const data = getResponseData(rawData);
 
