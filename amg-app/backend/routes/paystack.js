@@ -1,4 +1,3 @@
-
 import express from 'express';
 import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
@@ -20,13 +19,8 @@ const ALLOWED_NETWORKS = ['YELLO', 'TELECEL', 'AT_PREMIUM'];
 const ALLOWED_CHECKERS = ['WAEC', 'BECE'];
 
 const DATAMART_ORDER_STATUSES = [
-  'pending',
-  'waiting',
-  'processing',
-  'completed',
-  'failed',
-  'refunded',
-  'cancelled',
+  'pending', 'waiting', 'processing', 'completed',
+  'failed', 'refunded', 'cancelled',
 ];
 
 // --------------------------------------------------
@@ -35,9 +29,7 @@ const DATAMART_ORDER_STATUSES = [
 
 function money(value) {
   const number = Number(value);
-
   if (!Number.isFinite(number)) return null;
-
   return Math.round((number + Number.EPSILON) * 100) / 100;
 }
 
@@ -78,6 +70,23 @@ function getBundleObject(value) {
   }
 }
 
+function getStoredObject(value) {
+  if (!value) return {};
+
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    return value;
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? parsed
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 function getCapacity(bundle) {
   const raw =
     bundle.capacity ??
@@ -90,14 +99,10 @@ function getCapacity(bundle) {
     '';
 
   const match = String(raw).match(/(\d+(?:\.\d+)?)/);
-
   if (!match) return null;
 
   const capacity = Number(match[1]);
-
-  return Number.isFinite(capacity) && capacity > 0
-    ? capacity
-    : null;
+  return Number.isFinite(capacity) && capacity > 0 ? capacity : null;
 }
 
 function getCheckerType(bundle) {
@@ -117,27 +122,80 @@ function getErrorMessage(body, fallback) {
   return body?.message || body?.error || fallback;
 }
 
-function getProviderOrderReference(providerResult) {
-  const data = providerResult?.data || {};
+function getProviderData(providerResult) {
+  return providerResult?.data &&
+    typeof providerResult.data === 'object'
+    ? providerResult.data
+    : {};
+}
 
-  return (
-    data.orderReference ||
-    data.reference ||
-    data.transactionReference ||
-    providerResult?.orderReference ||
-    providerResult?.reference ||
-    null
-  );
+// Extract only known provider reference fields.
+// Do not accidentally use an unrelated customer or payment reference.
+function getProviderOrderReference(providerResult) {
+  const root = getStoredObject(providerResult);
+  const data = getStoredObject(root.data);
+  const order = getStoredObject(root.order);
+  const nestedOrder = getStoredObject(data.order);
+
+  const candidates = [
+    data.orderReference,
+    data.order_reference,
+    data.providerReference,
+    data.provider_reference,
+    data.transactionReference,
+    data.transaction_reference,
+    data.orderId,
+    data.order_id,
+    data.reference,
+    nestedOrder.orderReference,
+    nestedOrder.order_reference,
+    nestedOrder.reference,
+    order.orderReference,
+    order.order_reference,
+    order.reference,
+    root.orderReference,
+    root.order_reference,
+    root.providerReference,
+    root.provider_reference,
+    root.transactionReference,
+    root.transaction_reference,
+    root.orderId,
+    root.order_id,
+  ];
+
+  for (const candidate of candidates) {
+    if (
+      typeof candidate === 'string' &&
+      candidate.trim() &&
+      candidate.length <= 200
+    ) {
+      return candidate.trim();
+    }
+
+    if (typeof candidate === 'number' && Number.isFinite(candidate)) {
+      return String(candidate);
+    }
+  }
+
+  return null;
 }
 
 function getSavedOrderReference(row, bundle) {
-  const providerData = bundle?.provider?.data || {};
+  const provider = getStoredObject(bundle?.provider);
+  const providerData = getStoredObject(provider.data);
+  const savedResponse = getStoredObject(row?.provider_response);
+  const savedResponseData = getStoredObject(savedResponse.data);
 
   return (
-    row.provider_reference ||
+    row?.provider_reference ||
+    getProviderOrderReference(provider) ||
+    getProviderOrderReference(savedResponse) ||
     providerData.orderReference ||
+    providerData.order_reference ||
     providerData.reference ||
-    providerData.transactionReference ||
+    savedResponseData.orderReference ||
+    savedResponseData.order_reference ||
+    savedResponseData.reference ||
     null
   );
 }
@@ -186,8 +244,14 @@ function paymentResponse(reference, paymentStatus, deliveryStatus, message) {
   };
 }
 
+// The receipt date is the original purchase initiation time.
+// It is deliberately NOT verified_at or delivered_at.
 function receiptDetails(row, deliveryStatus, providerData = {}) {
   const bundle = getBundleObject(row.bundle);
+
+  const purchaseDateTime = row.created_at
+    ? new Date(row.created_at).toISOString()
+    : null;
 
   return {
     receipt: {
@@ -197,13 +261,14 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
       phone: row.phone || null,
       email: row.email || null,
       network: bundle.network || row.network || null,
-      capacity: bundle.capacity || null,
+      capacity: bundle.capacity || getCapacity(bundle) || null,
       checkerType: bundle.checkerType || null,
       amount: Number(row.amount || 0),
       currency: 'GHS',
       paymentStatus: 'paid',
       deliveryStatus,
-      date: row.verified_at || row.created_at || null,
+      purchaseDateTime,
+      date: purchaseDateTime,
       serialNumber: providerData.serialNumber || null,
       pin: providerData.pin || null,
     },
@@ -211,40 +276,25 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
 }
 
 function mapDataMartStatus(orderStatus) {
-  const status = String(orderStatus || '').toLowerCase();
+  const status = String(orderStatus || '').trim().toLowerCase();
 
   if (status === 'completed') {
-    return {
-      status: 'delivered',
-      deliveryStatus: 'delivered',
-    };
+    return { status: 'delivered', deliveryStatus: 'delivered' };
   }
 
   if (status === 'failed') {
-    return {
-      status: 'delivery_failed',
-      deliveryStatus: 'failed',
-    };
+    return { status: 'delivery_failed', deliveryStatus: 'failed' };
   }
 
   if (status === 'refunded') {
-    return {
-      status: 'refunded',
-      deliveryStatus: 'refunded',
-    };
+    return { status: 'refunded', deliveryStatus: 'refunded' };
   }
 
   if (status === 'cancelled') {
-    return {
-      status: 'cancelled',
-      deliveryStatus: 'cancelled',
-    };
+    return { status: 'cancelled', deliveryStatus: 'cancelled' };
   }
 
-  return {
-    status: 'processing',
-    deliveryStatus: 'processing',
-  };
+  return { status: 'processing', deliveryStatus: 'processing' };
 }
 
 // --------------------------------------------------
@@ -291,15 +341,69 @@ async function dataMartRequest(path, options = {}) {
 // DATAMART ORDER STATUS
 // --------------------------------------------------
 
-async function checkDataMartOrderStatus(orderReference) {
+function extractDataMartOrderStatus(body) {
+  const root = getStoredObject(body);
+  const data = getStoredObject(root.data);
+  const order = getStoredObject(data.order);
+  const rootOrder = getStoredObject(root.order);
+
+  const candidates = [
+    data.orderStatus,
+    data.order_status,
+    order.orderStatus,
+    order.order_status,
+    order.status,
+    root.orderStatus,
+    root.order_status,
+    rootOrder.orderStatus,
+    rootOrder.order_status,
+    rootOrder.status,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      const status = candidate.trim().toLowerCase();
+
+      if (DATAMART_ORDER_STATUSES.includes(status)) {
+        return status;
+      }
+    }
+  }
+
+  return null;
+}
+
+async function checkDataMartOrderStatus(orderReference, amgReference) {
   if (!orderReference) {
     throw new Error('The DataMart order reference is missing.');
   }
+
+  console.info('AMG DataMart status check started:', {
+    amgReference,
+    providerReference: orderReference,
+  });
 
   const result = await dataMartRequest(
     `/order-status/${encodeURIComponent(orderReference)}`,
     { method: 'GET' }
   );
+
+  const orderStatus = extractDataMartOrderStatus(result.body);
+
+  console.info('AMG DataMart status check response:', {
+    amgReference,
+    providerReference: orderReference,
+    httpStatus: result.statusCode,
+    providerStatus: result.body?.status || null,
+    orderStatus: orderStatus || 'not-recognised',
+    responseKeys: Object.keys(result.body || {}),
+    dataKeys: Object.keys(
+      result.body?.data &&
+      typeof result.body.data === 'object'
+        ? result.body.data
+        : {}
+    ),
+  });
 
   if (!result.ok || result.body?.status !== 'success') {
     const error = new Error(
@@ -313,12 +417,17 @@ async function checkDataMartOrderStatus(orderReference) {
     throw error;
   }
 
-  const data = result.body.data || {};
-  const orderStatus = String(data.orderStatus || '').toLowerCase();
+  if (!orderStatus) {
+    const error = new Error(
+      'DataMart response did not contain a recognised order status.'
+    );
 
-  if (!DATAMART_ORDER_STATUSES.includes(orderStatus)) {
-    throw new Error('DataMart returned an unrecognised order status.');
+    error.statusCode = 502;
+    error.providerBody = result.body;
+    throw error;
   }
+
+  const data = getStoredObject(result.body.data);
 
   return {
     ...result.body,
@@ -333,15 +442,13 @@ async function checkDataMartOrderStatus(orderReference) {
 // REFRESH AN EXISTING DATAMART DATA ORDER
 // --------------------------------------------------
 
-// This function checks an existing order only.
-// It NEVER submits another purchase.
+// This function ONLY checks an existing provider order.
+// It never submits another purchase.
 //
-// The external DataMart request happens outside the database
-// transaction so that a slow provider response does not hold
-// a database row lock.
-//
-// The original purchase response is preserved. Status checks
-// are stored separately inside bundle.provider.statusCheck.
+// Older orders may have the provider reference stored in
+// provider_response instead of bundle.provider. If no separate
+// reference exists, the original AMG reference is tried because
+// it was also sent to DataMart as the purchase ref.
 
 async function refreshExistingDataOrder(reference) {
   const existing = await query(
@@ -373,22 +480,48 @@ async function refreshExistingDataOrder(reference) {
   }
 
   const initialBundle = getBundleObject(initialRow.bundle);
-  const orderReference = getSavedOrderReference(
+
+  const savedProviderReference = getSavedOrderReference(
     initialRow,
     initialBundle
   );
 
-  if (!orderReference) {
-    return {
-      row: initialRow,
-      deliveryStatus: initialRow.delivery_status || 'processing',
-      missingOrderReference: true,
-    };
+  // DataMart receives the AMG reference in the purchase request's
+  // "ref" field. Use it as a read-only fallback if no provider
+  // order reference was returned or saved separately.
+  const orderReference = savedProviderReference || reference;
+
+  console.info('AMG existing order reconciliation:', {
+    reference,
+    hasSavedProviderReference: Boolean(savedProviderReference),
+    usingAMGReferenceFallback: !savedProviderReference,
+    providerReference: orderReference,
+    paymentStatus: initialRow.payment_status,
+    savedDeliveryStatus: initialRow.delivery_status,
+    savedOrderStatus: initialRow.status,
+  });
+
+  let providerStatus;
+
+  try {
+    providerStatus = await checkDataMartOrderStatus(
+      orderReference,
+      reference
+    );
+  } catch (firstError) {
+    // If a saved provider reference was used and it failed, do not
+    // silently try a different reference. Preserve the actual error.
+    console.error('AMG DataMart reconciliation lookup failed:', {
+      reference,
+      providerReference: orderReference,
+      message: firstError.message,
+      statusCode: firstError.statusCode || null,
+    });
+
+    throw firstError;
   }
 
-  // Contact DataMart before opening a database transaction.
-  const providerStatus = await checkDataMartOrderStatus(orderReference);
-  const providerData = providerStatus.data;
+  const providerData = getStoredObject(providerStatus.data);
   const mapped = mapDataMartStatus(providerData.orderStatus);
 
   return withTransaction(async client => {
@@ -427,27 +560,33 @@ async function refreshExistingDataOrder(reference) {
         row,
         deliveryStatus: 'delivered',
         providerData,
+        orderStatus: 'completed',
       };
     }
 
     const currentBundle = getBundleObject(row.bundle);
-    const currentOrderReference = getSavedOrderReference(
+    const originalProvider = getStoredObject(currentBundle.provider);
+
+    const currentProviderReference = getSavedOrderReference(
       row,
       currentBundle
     );
 
-    // Do not apply a response to a different provider order.
+    // Prevent a status response for one order being applied to another.
     if (
-      currentOrderReference &&
-      String(currentOrderReference) !== String(orderReference)
+      currentProviderReference &&
+      savedProviderReference &&
+      String(currentProviderReference) !== String(savedProviderReference)
     ) {
+      console.error('AMG DataMart reference changed during reconciliation:', {
+        reference,
+      });
+
       return {
         row,
         deliveryStatus: row.delivery_status || 'processing',
       };
     }
-
-    const originalProvider = currentBundle.provider || {};
 
     const updatedBundle = {
       ...currentBundle,
@@ -455,7 +594,7 @@ async function refreshExistingDataOrder(reference) {
         ...originalProvider,
         statusCheck: providerStatus,
         data: {
-          ...(originalProvider.data || {}),
+          ...getStoredObject(originalProvider.data),
           ...providerData,
           orderStatus: providerData.orderStatus,
         },
@@ -482,14 +621,20 @@ async function refreshExistingDataOrder(reference) {
         mapped.status,
         mapped.deliveryStatus,
         JSON.stringify(updatedBundle),
-        orderReference,
+        savedProviderReference || orderReference,
       ]
     );
 
     const updatedRow = update.rows[0];
 
-    // Ensure the financial transaction exists, without duplicating it.
     await recordPaidPurchase(client, updatedRow);
+
+    console.info('AMG DataMart order reconciled:', {
+      reference,
+      providerReference: orderReference,
+      providerOrderStatus: providerData.orderStatus,
+      amgDeliveryStatus: mapped.deliveryStatus,
+    });
 
     return {
       row: updatedRow,
@@ -892,9 +1037,7 @@ async function purchaseData({ phone, network, capacity, reference }) {
     throw error;
   }
 
-  const orderStatus = String(
-    result.body?.data?.orderStatus || ''
-  ).toLowerCase();
+  const orderStatus = extractDataMartOrderStatus(result.body);
 
   if (orderStatus !== 'completed') {
     const error = new Error(
@@ -1169,18 +1312,10 @@ router.post('/init', async (req, res) => {
 // RECORD VERIFIED QUICK PURCHASE IN ADMIN LEDGER
 // --------------------------------------------------
 
-// Records the financial purchase once, independently of delivery.
-// A guest purchase is allowed to have a null user_id.
-//
-// The pending_payments row is locked by callers before this function
-// is used, protecting concurrent verification requests.
-
 async function recordPaidPurchase(client, row) {
   const service = String(row.service || '').toLowerCase();
 
-  if (!['data', 'checker'].includes(service)) {
-    return;
-  }
+  if (!['data', 'checker'].includes(service)) return;
 
   const bundle = getBundleObject(row.bundle);
   const productName = getProductName(row, bundle);
@@ -1213,7 +1348,7 @@ async function recordPaidPurchase(client, row) {
       -Math.abs(Number(row.amount)),
       Number(row.provider_cost || 0),
       Number(row.profit || 0),
-      row.verified_at || row.created_at || null,
+      row.created_at || null,
     ]
   );
 }
@@ -1258,14 +1393,14 @@ async function saveDeliveredOrder(reference, providerResult) {
     }
 
     const previousBundle = getBundleObject(row.bundle);
-    const providerData = providerResult?.data || {};
 
     const savedBundle = {
       ...previousBundle,
       provider: providerResult,
     };
 
-    const providerReference = getProviderOrderReference(providerResult);
+    const providerReference =
+      getProviderOrderReference(providerResult);
 
     const update = await client.query(
       `UPDATE pending_payments
@@ -1273,7 +1408,7 @@ async function saveDeliveredOrder(reference, providerResult) {
            payment_status = 'paid',
            delivery_status = 'delivered',
            bundle = $2,
-           provider_reference = $3,
+           provider_reference = COALESCE($3, provider_reference),
            provider_response = $4,
            provider_error = NULL,
            delivered_at = COALESCE(delivered_at, NOW()),
@@ -1347,7 +1482,6 @@ async function handleVerify(req, res) {
     // ----------------------------------------------
 
     if (pending.payment_status === 'paid') {
-      // Legacy wallet payment support.
       if (service === 'wallet') {
         return res.json({
           success: true,
@@ -1387,7 +1521,7 @@ async function handleVerify(req, res) {
       }
 
       if (pending.status === 'delivered' || pending.status === 'done') {
-        const providerData = bundle.provider?.data || {};
+        const providerData = getStoredObject(bundle.provider?.data);
 
         return res.json({
           ...paymentResponse(
@@ -1405,136 +1539,122 @@ async function handleVerify(req, res) {
         });
       }
 
-      // Refresh an existing DataMart data order only when a
-      // saved provider order reference exists.
-      //
-      // This never submits another purchase.
+      // Refresh the existing DataMart order. No new purchase is made.
       if (service === 'data') {
-        const orderReference = getSavedOrderReference(
-          pending,
-          bundle
-        );
+        try {
+          const refreshedOrder = await refreshExistingDataOrder(reference);
 
-        if (orderReference) {
-          try {
-            const refreshedOrder = await refreshExistingDataOrder(reference);
+          pending = refreshedOrder.row;
+          bundle = getBundleObject(pending.bundle);
 
-            pending = refreshedOrder.row;
-            bundle = getBundleObject(pending.bundle);
+          const refreshedProviderData =
+            refreshedOrder.providerData ||
+            getStoredObject(bundle.provider?.data);
 
-            const refreshedProviderData =
-              refreshedOrder.providerData ||
-              bundle.provider?.data ||
-              {};
+          const currentDelivery = refreshedOrder.deliveryStatus;
 
-            const currentDelivery = refreshedOrder.deliveryStatus;
-
-            if (currentDelivery === 'delivered') {
-              return res.json({
-                ...paymentResponse(
-                  reference,
-                  'paid',
-                  'delivered',
-                  'DataMart has confirmed successful delivery.'
-                ),
-                alreadyVerified: true,
-                amount: Number(pending.amount),
-                service,
-                ...receiptDetails(
-                  pending,
-                  'delivered',
-                  refreshedProviderData
-                ),
-              });
-            }
-
-            if (
-              ['failed', 'refunded', 'cancelled'].includes(currentDelivery)
-            ) {
-              let message = `DataMart order status: ${currentDelivery}.`;
-
-              if (currentDelivery === 'refunded') {
-                message =
-                  'DataMart reports that this order was refunded to the provider wallet. This does not confirm a refund to the customer payment method.';
-              }
-
-              return res.json({
-                ...paymentResponse(
-                  reference,
-                  'paid',
-                  currentDelivery,
-                  message
-                ),
-                amount: Number(pending.amount),
-                service,
-                ...receiptDetails(
-                  pending,
-                  currentDelivery,
-                  refreshedProviderData
-                ),
-              });
-            }
-
+          if (currentDelivery === 'delivered') {
             return res.json({
               ...paymentResponse(
                 reference,
                 'paid',
-                'processing',
-                'Your payment is confirmed. DataMart is still processing your order.'
+                'delivered',
+                'DataMart has confirmed successful delivery.'
               ),
+              alreadyVerified: true,
               amount: Number(pending.amount),
               service,
               ...receiptDetails(
                 pending,
-                'processing',
+                'delivered',
                 refreshedProviderData
               ),
             });
-          } catch (statusError) {
-            console.error('DataMart status refresh failed:', {
-              reference,
-              message: statusError.message,
-            });
+          }
 
-            // A temporary provider outage must not change the
-            // saved payment or delivery state.
-            const latest = await query(
-              `SELECT *
-               FROM pending_payments
-               WHERE reference = $1
-               LIMIT 1`,
-              [reference]
-            );
+          if (
+            ['failed', 'refunded', 'cancelled'].includes(currentDelivery)
+          ) {
+            let message = `DataMart order status: ${currentDelivery}.`;
 
-            if (latest.rows.length) {
-              pending = latest.rows[0];
-              bundle = getBundleObject(pending.bundle);
+            if (currentDelivery === 'refunded') {
+              message =
+                'DataMart reports that this order was refunded to the provider wallet. This does not confirm a refund to the customer payment method.';
             }
-
-            const savedDelivery =
-              pending.delivery_status || 'processing';
 
             return res.json({
               ...paymentResponse(
                 reference,
                 'paid',
-                savedDelivery,
-                'Your payment is confirmed. We could not refresh delivery status right now. Please check again shortly.'
+                currentDelivery,
+                message
               ),
               amount: Number(pending.amount),
               service,
               ...receiptDetails(
                 pending,
-                savedDelivery,
-                bundle.provider?.data || {}
+                currentDelivery,
+                refreshedProviderData
               ),
             });
           }
+
+          return res.json({
+            ...paymentResponse(
+              reference,
+              'paid',
+              'processing',
+              'Your payment is confirmed. DataMart is still processing your order.'
+            ),
+            amount: Number(pending.amount),
+            service,
+            ...receiptDetails(
+              pending,
+              'processing',
+              refreshedProviderData
+            ),
+          });
+        } catch (statusError) {
+          console.error('DataMart status refresh failed:', {
+            reference,
+            message: statusError.message,
+            statusCode: statusError.statusCode || null,
+          });
+
+          const latest = await query(
+            `SELECT *
+             FROM pending_payments
+             WHERE reference = $1
+             LIMIT 1`,
+            [reference]
+          );
+
+          if (latest.rows.length) {
+            pending = latest.rows[0];
+            bundle = getBundleObject(pending.bundle);
+          }
+
+          const savedDelivery =
+            pending.delivery_status || 'processing';
+
+          return res.json({
+            ...paymentResponse(
+              reference,
+              'paid',
+              savedDelivery,
+              'Your payment is confirmed. We could not refresh delivery status right now. Please check again shortly.'
+            ),
+            amount: Number(pending.amount),
+            service,
+            ...receiptDetails(
+              pending,
+              savedDelivery,
+              getStoredObject(bundle.provider?.data)
+            ),
+          });
         }
       }
 
-      // Paid checker orders and data orders without a saved
-      // provider reference must never be purchased again here.
       const savedDelivery = pending.delivery_status || 'processing';
 
       return res.json({
@@ -1551,7 +1671,7 @@ async function handleVerify(req, res) {
         ...receiptDetails(
           pending,
           savedDelivery,
-          bundle.provider?.data || {}
+          getStoredObject(bundle.provider?.data)
         ),
       });
     }
@@ -1743,8 +1863,6 @@ async function handleVerify(req, res) {
         );
       }
 
-      // Mark payment as paid before contacting DataMart.
-      // The financial ledger entry is saved in the same transaction.
       const update = await client.query(
         `UPDATE pending_payments
          SET status = 'processing',
@@ -1767,14 +1885,10 @@ async function handleVerify(req, res) {
       };
     });
 
-    // ----------------------------------------------
-    // HANDLE AN ORDER ALREADY DELIVERED
-    // ----------------------------------------------
-
     if (claim.alreadyDelivered) {
       const deliveredBundle = getBundleObject(claim.row.bundle);
       const deliveredProviderData =
-        deliveredBundle.provider?.data || {};
+        getStoredObject(deliveredBundle.provider?.data);
 
       return res.json({
         success: true,
@@ -1812,7 +1926,7 @@ async function handleVerify(req, res) {
         ...receiptDetails(
           paidRow,
           savedDelivery,
-          paidBundle.provider?.data || {}
+          getStoredObject(paidBundle.provider?.data)
         ),
       });
     }
@@ -1821,7 +1935,6 @@ async function handleVerify(req, res) {
       throw new Error('Could not claim this payment for processing.');
     }
 
-    // Use the freshly claimed database row.
     pending = claim.row;
     bundle = getBundleObject(pending.bundle);
     service = String(pending.service || '').toLowerCase();
@@ -1880,7 +1993,7 @@ async function handleVerify(req, res) {
         reference,
         service,
         message: providerError.message,
-        statusCode: providerError.statusCode,
+        statusCode: providerError.statusCode || null,
       });
 
       const uncertain =
@@ -1894,10 +2007,9 @@ async function handleVerify(req, res) {
         : 'delivery_failed';
 
       const providerBody = providerError.providerBody || null;
-      const providerReference = getProviderOrderReference(providerBody);
+      const providerReference =
+        getProviderOrderReference(providerBody);
 
-      // Preserve the provider's original purchase response and
-      // its order reference. This enables later status checking.
       await withTransaction(async client => {
         const locked = await client.query(
           `SELECT *
@@ -1944,7 +2056,6 @@ async function handleVerify(req, res) {
           ]
         );
 
-        // Safety net: retain the successful financial record.
         await recordPaidPurchase(client, {
           ...current,
           bundle: updatedBundle,
@@ -1975,7 +2086,7 @@ async function handleVerify(req, res) {
         ...receiptDetails(
           failedRow,
           uncertain ? 'processing' : 'failed',
-          failedBundle.provider?.data || {}
+          getStoredObject(failedBundle.provider?.data)
         ),
       });
     }
@@ -1985,7 +2096,7 @@ async function handleVerify(req, res) {
     // ----------------------------------------------
 
     const saved = await saveDeliveredOrder(reference, providerResult);
-    const providerData = providerResult?.data || {};
+    const providerData = getProviderData(providerResult);
 
     const latest = await query(
       `SELECT *
