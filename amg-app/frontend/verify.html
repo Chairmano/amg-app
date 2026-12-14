@@ -5,21 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080d18">
   <meta name="description" content="AMG secure payment verification and customer receipt">
-  <title>Payment Verification | AMG APP</title>
+  <title>Payment Receipt | AMG APP</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <style>
     :root {
       --deep: #080d18;
       --panel: #111a2b;
-      --panel-light: #17243a;
       --gold: #eab308;
       --gold-light: #facc15;
       --white: #ffffff;
       --muted: #b8c2d4;
       --green: #22c55e;
       --red: #ef4444;
-      --warning: #f59e0b;
     }
     * {
       margin: 0;
@@ -85,16 +83,6 @@
       font-size: 11px;
       margin-top: 3px;
     }
-    .home-icon {
-      color: white;
-      font-size: 22px;
-      text-decoration: none;
-      padding: 8px;
-      transition: .2s;
-    }
-    .home-icon:hover {
-      color: var(--gold);
-    }
     .content {
       padding: 32px 24px 25px;
       text-align: center;
@@ -112,20 +100,10 @@
       color: var(--gold);
       border: 1px solid rgba(234,179,8,.25);
     }
-    .icon.success {
-      background: rgba(34,197,94,.13);
-      color: #4ade80;
-      border: 2px solid rgba(34,197,94,.45);
-    }
     .icon.fail {
       background: rgba(239,68,68,.12);
       color: #f87171;
       border-color: rgba(239,68,68,.3);
-    }
-    .icon.warning {
-      background: rgba(234,179,8,.12);
-      color: var(--gold);
-      border-color: rgba(234,179,8,.3);
     }
     h2 {
       font-size: 24px;
@@ -139,56 +117,11 @@
       line-height: 1.8;
       margin-bottom: 20px;
     }
-    .reference {
-      background: var(--panel);
-      border: 1px solid rgba(255,255,255,.09);
-      padding: 15px;
-      border-radius: 13px;
-      margin-top: 18px;
-      font-size: 12px;
-      color: var(--muted);
-      text-align: left;
-      word-break: break-all;
-    }
-    .reference b {
-      display: block;
-      color: white;
-      margin-top: 7px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .pin-box {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 15px;
-      background: var(--panel);
-      border: 1px solid rgba(234,179,8,.15);
-      border-radius: 12px;
-      margin-top: 9px;
-      font-size: 13px;
-      text-align: left;
-    }
-    .pin-box span {
-      color: var(--muted);
-      flex-shrink: 0;
-    }
-    .pin-box b {
-      color: var(--gold-light);
-      letter-spacing: 1px;
-      text-align: right;
-      word-break: break-all;
-    }
     .status-panel {
       padding: 17px 14px;
       border-radius: 15px;
       margin: 20px 0;
       border: 1px solid;
-    }
-    .status-panel.success {
-      background: rgba(34,197,94,.11);
-      border-color: rgba(34,197,94,.4);
     }
     .status-panel.warning {
       background: rgba(234,179,8,.09);
@@ -200,11 +133,8 @@
     }
     .status-panel strong {
       display: block;
-      font-size: 16px;
+      font-size: 15px;
       margin-bottom: 5px;
-    }
-    .status-panel.success strong {
-      color: #4ade80;
     }
     .status-panel.warning strong {
       color: var(--gold-light);
@@ -217,6 +147,15 @@
       font-size: 12px;
       line-height: 1.7;
     }
+    .spinner {
+      width: 58px;
+      height: 58px;
+      border: 4px solid rgba(234,179,8,.15);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin .9s linear infinite;
+      margin: 5px auto 22px;
+    }
     .btn {
       width: 100%;
       padding: 15px;
@@ -226,7 +165,6 @@
       color: #080d18;
       font-size: 14px;
       font-weight: 800;
-      margin-top: 17px;
       cursor: pointer;
       transition: .2s;
       box-shadow: 0 5px 18px rgba(234,179,8,.12);
@@ -242,29 +180,24 @@
     }
     .btn2 {
       width: 100%;
-      padding: 13px;
+      padding: 14px;
       border: 1px solid var(--gold);
       border-radius: 30px;
       background: transparent;
       color: white;
-      font-size: 13px;
-      font-weight: 600;
-      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
       transition: .2s;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
     .btn2:hover {
       background: rgba(234,179,8,.1);
       color: var(--gold-light);
-    }
-    .spinner {
-      width: 58px;
-      height: 58px;
-      border: 4px solid rgba(234,179,8,.15);
-      border-top-color: var(--gold);
-      border-radius: 50%;
-      animation: spin .9s linear infinite;
-      margin: 5px auto 22px;
     }
     .small-note {
       color: #8e9bb0;
@@ -286,7 +219,7 @@
     }
     /* CUSTOMER RECEIPT */
     .receipt {
-      margin-top: 24px;
+      margin-top: 0;
       padding: 19px;
       text-align: left;
       background: #ffffff;
@@ -376,8 +309,92 @@
       font-size: 10px;
       line-height: 1.7;
     }
-    .receipt-actions {
+    /* CHECKER DETAILS INSIDE RECEIPT */
+    .checker-details {
+      margin-top: 15px;
+      padding: 13px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+    }
+    .checker-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #166534;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .checker-row {
+      padding: 8px 0;
+      border-bottom: 1px solid #d1fae5;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+    }
+    .checker-row:last-child {
+      border-bottom: none;
+    }
+    .checker-row span {
+      color: #64748b;
+    }
+    .checker-row strong {
+      color: #166534;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .copy-pin-btn {
+      width: 100%;
       margin-top: 10px;
+      padding: 9px;
+      border: 1px solid #16a34a;
+      border-radius: 20px;
+      background: transparent;
+      color: #166534;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    /* RECEIPT BUTTONS */
+    .receipt-actions {
+      margin-top: 13px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .receipt-actions .btn,
+    .receipt-actions .btn2 {
+      min-width: 0;
+      padding: 13px 8px;
+      font-size: 12px;
+      white-space: normal;
+    }
+    .receipt-status-action {
+      margin-top: 12px;
+    }
+    .receipt-status-action .btn {
+      background: transparent;
+      color: white;
+      border: 1px solid var(--gold);
+      box-shadow: none;
+    }
+    .receipt-status-action .btn:hover {
+      background: rgba(234,179,8,.1);
+      color: var(--gold-light);
+    }
+    .receipt-status-message {
+      margin-top: 9px;
+      min-height: 16px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+      text-align: center;
+    }
+    .receipt-status-message.error {
+      color: #f87171;
+    }
+    .receipt-status-message.success {
+      color: #4ade80;
     }
     @keyframes spin {
       to {
@@ -389,7 +406,7 @@
         padding: 10px;
       }
       .content {
-        padding: 27px 17px 22px;
+        padding: 25px 15px 22px;
       }
       h2 {
         font-size: 21px;
@@ -399,6 +416,14 @@
       }
       .receipt {
         padding: 14px;
+      }
+      .receipt-actions {
+        gap: 7px;
+      }
+      .receipt-actions .btn,
+      .receipt-actions .btn2 {
+        font-size: 11px;
+        padding: 12px 5px;
       }
     }
     /* PRINT RECEIPT ONLY */
@@ -424,10 +449,7 @@
       .footer,
       .no-print,
       #stateLoading,
-      #stateProcessing,
-      #stateSuccess,
-      #stateFail,
-      #stateDeliveryFailed {
+      #stateFail {
         display: none !important;
       }
       .content {
@@ -457,97 +479,32 @@
           <div class="brand-tagline">Fast. Reliable. Secure.</div>
         </div>
       </div>
-      <a href="index.html" class="home-icon" aria-label="Back Home">
-        <i class="fa-solid fa-house"></i>
-      </a>
     </header>
     <div class="content">
-      <!-- VERIFYING -->
+      <!-- PAYMENT VERIFICATION ONLY -->
       <section id="stateLoading">
         <div class="spinner"></div>
-        <h2>Verifying Payment</h2>
-        <p class="sub">
-          Please wait. Do not close this page.<br>
-          AMG is confirming your payment with Paystack.
+        <h2 id="loadingTitle">Verifying Payment</h2>
+        <p class="sub" id="loadingText">
+          Please wait. AMG is securely confirming your payment with Paystack.
         </p>
         <div class="status-panel warning">
-          <strong><i class="fa-solid fa-shield-halved"></i> Secure Verification</strong>
-          <p>Your transaction is being checked securely.</p>
+          <strong>
+            <i class="fa-solid fa-shield-halved"></i>
+            Secure Verification
+          </strong>
+          <p>
+            Your payment is being checked. Please do not make another payment.
+          </p>
         </div>
-      </section>
-      <!-- PROCESSING -->
-      <section id="stateProcessing" class="hidden">
-        <div class="icon warning">
-          <i class="fa-solid fa-clock"></i>
-        </div>
-        <h2 id="processingTitle">Payment Confirmed</h2>
-        <p class="sub" id="processingText">
-          Your payment has been confirmed. Your order is being processed.
-          Please do not make another payment for this order.
-        </p>
-        <div class="status-panel warning">
-          <strong><i class="fa-solid fa-hourglass-half"></i> Processing</strong>
-          <p>AMG is waiting for the final order confirmation.</p>
-        </div>
-        <div class="reference">
-          Payment Reference
-          <b id="processingRef">-</b>
-        </div>
-        <button class="btn no-print" id="retryButton" type="button" onclick="checkStatus()">
+        <button
+          class="btn no-print"
+          id="loadingRetryButton"
+          type="button"
+          onclick="checkStatus()"
+        >
           <i class="fa-solid fa-rotate"></i>
-          Check Order Status
-        </button>
-        <button class="btn2 no-print" type="button" onclick="location.href='index.html'">
-          <i class="fa-solid fa-house"></i>
-          Back Home
-        </button>
-        <p class="small-note">
-          If your order remains pending, contact AMG support and provide
-          your payment reference. Do not pay again for the same order.
-        </p>
-      </section>
-      <!-- SUCCESS -->
-      <section id="stateSuccess" class="hidden">
-        <div class="icon success">
-          <i class="fa-solid fa-check"></i>
-        </div>
-        <h2 id="successTitle">Order Completed!</h2>
-        <p class="sub" id="successText">
-          Your order has been completed successfully.
-        </p>
-        <div class="status-panel success">
-          <strong><i class="fa-solid fa-circle-check"></i> Payment Successful</strong>
-          <p>Your transaction has been confirmed by AMG.</p>
-        </div>
-        <div id="checkerBox" class="hidden">
-          <div class="status-panel success">
-            <strong><i class="fa-solid fa-check-circle"></i> Checker Delivered</strong>
-            <p>Your checker details are ready. Save them securely.</p>
-          </div>
-          <div class="pin-box">
-            <span>Serial Number</span>
-            <b id="vSerial">-</b>
-          </div>
-          <div class="pin-box">
-            <span>PIN</span>
-            <b id="vPin">-</b>
-          </div>
-          <button class="btn2 no-print" type="button" onclick="copyPins()">
-            <i class="fa-regular fa-copy"></i>
-            Copy Serial + PIN
-          </button>
-        </div>
-        <div class="reference">
-          Transaction Reference
-          <b id="vRef">-</b>
-        </div>
-        <button class="btn no-print" type="button" onclick="location.href='quick-purchase.html'">
-          <i class="fa-solid fa-cart-shopping"></i>
-          Make Another Purchase
-        </button>
-        <button class="btn2 no-print" type="button" onclick="location.href='index.html'">
-          <i class="fa-solid fa-house"></i>
-          Back Home
+          Check Payment Again
         </button>
       </section>
       <!-- PAYMENT NOT CONFIRMED -->
@@ -557,64 +514,53 @@
         </div>
         <h2 id="failTitle">Payment Not Confirmed</h2>
         <p class="sub" id="failText">
-          We could not confirm your payment.
-          If money was taken, contact AMG support with your reference.
+          We could not confirm your payment. If money was taken, contact AMG support with your reference.
         </p>
         <div class="status-panel danger">
-          <strong><i class="fa-solid fa-circle-exclamation"></i> Verification Failed</strong>
-          <p>Do not assume that money has been refunded. Contact AMG support if you were charged.</p>
+          <strong>
+            <i class="fa-solid fa-circle-exclamation"></i>
+            Verification Failed
+          </strong>
+          <p>
+            Do not assume that money has been refunded. Contact AMG support if you were charged.
+          </p>
         </div>
-        <div class="reference" id="failReferenceBox">
-          Transaction Reference
-          <b id="failRef">-</b>
+        <div class="status-panel warning">
+          <strong>Transaction Reference</strong>
+          <p id="failRef">-</p>
         </div>
-        <button class="btn no-print" id="failRetryButton" type="button" onclick="checkStatus()">
+        <button
+          class="btn no-print"
+          id="failRetryButton"
+          type="button"
+          onclick="checkStatus()"
+        >
           <i class="fa-solid fa-rotate"></i>
           Check Again
         </button>
-        <button class="btn2 no-print" type="button" onclick="location.href='index.html'">
+        <button
+          class="btn2 no-print"
+          type="button"
+          style="margin-top:10px"
+          onclick="location.href='index.html'"
+        >
           <i class="fa-solid fa-house"></i>
           Back Home
         </button>
       </section>
-      <!-- PAYMENT SUCCESS, DELIVERY FAILED -->
-      <section id="stateDeliveryFailed" class="hidden">
-        <div class="icon fail">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-        </div>
-        <h2>Delivery Needs Attention</h2>
-        <p class="sub" id="deliveryFailedText">
-          Your payment was confirmed, but the provider could not complete your order.
-          Please contact AMG support with your payment reference.
-        </p>
-        <div class="status-panel danger">
-          <strong><i class="fa-solid fa-circle-exclamation"></i> Delivery Not Completed</strong>
-          <p>Your payment is confirmed. AMG needs to review the delivery before further action.</p>
-        </div>
-        <div class="reference">
-          Payment Reference
-          <b id="deliveryFailedRef">-</b>
-        </div>
-        <p class="small-note">
-          Please do not make another payment for this order.
-          AMG needs to review the transaction before any further action.
-        </p>
-        <button class="btn no-print" id="deliveryRetryButton" type="button" onclick="checkStatus()">
-          <i class="fa-solid fa-rotate"></i>
-          Check Again
-        </button>
-        <button class="btn2 no-print" type="button" onclick="location.href='index.html'">
-          <i class="fa-solid fa-house"></i>
-          Back Home
-        </button>
-      </section>
-      <!-- CUSTOMER PAYMENT RECEIPT -->
+      <!-- ONE CUSTOMER RECEIPT FOR ALL CONFIRMED PAYMENTS -->
       <section id="receiptSection" class="hidden">
         <div class="receipt" id="customerReceipt">
           <div class="receipt-top">
-            <div class="receipt-brand">AMG <span>APP</span></div>
-            <div class="receipt-caption">Official Transaction Receipt</div>
-            <div class="receipt-heading">Payment Receipt</div>
+            <div class="receipt-brand">
+              AMG <span>APP</span>
+            </div>
+            <div class="receipt-caption">
+              Official Transaction Receipt
+            </div>
+            <div class="receipt-heading">
+              Payment Receipt
+            </div>
             <div class="receipt-payment-status" id="receiptPaymentStatus">
               PAYMENT CONFIRMED
             </div>
@@ -646,16 +592,39 @@
             </div>
             <div class="receipt-row">
               <span>Payment Status</span>
-              <strong id="receiptPaymentValue">Confirmed</strong>
+              <strong id="receiptPaymentValue">CONFIRMED</strong>
             </div>
             <div class="receipt-row">
               <span>Delivery Status</span>
-              <strong id="receiptDelivery">-</strong>
+              <strong id="receiptDelivery">AWAITING CONFIRMATION</strong>
             </div>
             <div class="receipt-row">
               <span>Payment Date</span>
               <strong id="receiptDate">-</strong>
             </div>
+          </div>
+          <!-- CHECKER DETAILS ARE PART OF THE RECEIPT -->
+          <div id="receiptCheckerBox" class="checker-details hidden">
+            <div class="checker-title">
+              <i class="fa-solid fa-circle-check"></i>
+              EXAM CHECKER DETAILS
+            </div>
+            <div class="checker-row">
+              <span>Serial Number</span>
+              <strong id="receiptSerial">-</strong>
+            </div>
+            <div class="checker-row">
+              <span>PIN</span>
+              <strong id="receiptPin">-</strong>
+            </div>
+            <button
+              class="copy-pin-btn no-print"
+              type="button"
+              onclick="copyPins()"
+            >
+              <i class="fa-regular fa-copy"></i>
+              Copy Serial Number and PIN
+            </button>
           </div>
           <div class="receipt-delivery" id="receiptNotice">
             This receipt confirms that AMG has received confirmation of your payment.
@@ -665,11 +634,40 @@
             Keep this receipt for your records.
           </div>
         </div>
+        <!-- PRINT AND HOME SIDE BY SIDE -->
         <div class="receipt-actions no-print">
-          <button class="btn" type="button" onclick="printReceipt()">
+          <button
+            class="btn"
+            type="button"
+            onclick="printReceipt()"
+          >
             <i class="fa-solid fa-print"></i>
-            Print / Save Receipt as PDF
+            Print Receipt
           </button>
+          <a
+            href="index.html"
+            class="btn2"
+          >
+            <i class="fa-solid fa-house"></i>
+            Back Home
+          </a>
+        </div>
+        <!-- CHECK ORDER STATUS BELOW RECEIPT -->
+        <div class="receipt-status-action no-print">
+          <button
+            class="btn"
+            id="checkOrderStatusButton"
+            type="button"
+            onclick="checkStatus()"
+          >
+            <i class="fa-solid fa-rotate"></i>
+            Check Order Status
+          </button>
+          <div
+            class="receipt-status-message"
+            id="receiptStatusMessage"
+            aria-live="polite"
+          ></div>
         </div>
       </section>
     </div>
@@ -691,13 +689,12 @@
       '';
     let checking = false;
     let latestResponse = null;
+    let paymentConfirmed = false;
     const $ = id => document.getElementById(id);
     const STATES = [
       'stateLoading',
-      'stateProcessing',
-      'stateSuccess',
       'stateFail',
-      'stateDeliveryFailed'
+      'receiptSection'
     ];
     // --------------------------------------------------
     // GENERAL HELPERS
@@ -726,8 +723,6 @@
       if (!response || typeof response !== 'object') {
         return {};
       }
-      // Preserve outer fields while also exposing nested
-      // response.data fields.
       let result = { ...response };
       let current = response;
       for (let i = 0; i < 4; i++) {
@@ -762,16 +757,6 @@
     function showState(state) {
       hideAllStates();
       $(state).classList.remove('hidden');
-    }
-    function setReference() {
-      const value = ref || '-';
-      $('processingRef').textContent = value;
-      $('vRef').textContent = value;
-      $('failRef').textContent = value;
-      $('deliveryFailedRef').textContent = value;
-    }
-    function showReceiptSection(show) {
-      $('receiptSection').classList.toggle('hidden', !show);
     }
     function formatMoney(value) {
       const amount = Number(value);
@@ -886,7 +871,8 @@
         'delivered',
         'delivery_failed',
         'delivery_unknown',
-        'processing'
+        'processing',
+        'delivery_processing'
       ].includes(status) ||
       data.paymentVerified === true ||
       data.payment_verified === true ||
@@ -943,15 +929,28 @@
         'processing',
         'pending',
         'queued',
-        'in_progress'
+        'in_progress',
+        'delivery_processing'
       ].includes(delivery) ||
       [
         'delivery_unknown',
         'processing',
         'pending',
         'queued',
-        'in_progress'
+        'in_progress',
+        'delivery_processing'
       ].includes(status);
+    }
+    // --------------------------------------------------
+    // RECEIPT STATUS MESSAGE
+    // --------------------------------------------------
+    function setReceiptMessage(message, type = '') {
+      const element = $('receiptStatusMessage');
+      element.textContent = message;
+      element.className = 'receipt-status-message';
+      if (type) {
+        element.classList.add(type);
+      }
     }
     // --------------------------------------------------
     // RECEIPT RENDERING
@@ -975,7 +974,8 @@
       const capacity = getValue(receipt, [
         'capacity',
         'bundleCapacity',
-        'bundle_capacity'
+        'bundle_capacity',
+        'bundle'
       ]);
       const checkerType = getValue(receipt, [
         'checkerType',
@@ -1001,6 +1001,17 @@
         'verified_at',
         'createdAt',
         'created_at'
+      ]);
+      const serial = getValue(receipt, [
+        'serialNumber',
+        'serial_number',
+        'serial'
+      ]);
+      const pin = getValue(receipt, [
+        'pin',
+        'PIN',
+        'checkerPin',
+        'checker_pin'
       ]);
       let packageName = '';
       if (checkerType) {
@@ -1037,119 +1048,93 @@
         paymentStatus
           ? paymentStatus.replace(/_/g, ' ').toUpperCase()
           : 'CONFIRMED';
-      $('receiptDelivery').textContent =
-        deliveryStatus
-          ? deliveryStatus.replace(/_/g, ' ').toUpperCase()
-          : 'NOT PROVIDED';
+      let deliveryLabel = 'AWAITING CONFIRMATION';
+      if (isDelivered(receipt)) {
+        deliveryLabel = 'DELIVERED';
+      } else if (isDeliveryFailed(receipt)) {
+        deliveryLabel = 'DELIVERY FAILED';
+      } else if (isDeliveryUnknown(receipt)) {
+        deliveryLabel = 'PROCESSING';
+      } else if (deliveryStatus) {
+        deliveryLabel = deliveryStatus
+          .replace(/_/g, ' ')
+          .toUpperCase();
+      }
+      $('receiptDelivery').textContent = deliveryLabel;
       $('receiptDate').textContent = formatDate(date);
       $('receiptPaymentStatus').textContent =
         'PAYMENT CONFIRMED';
+      // Checker details appear inside the receipt only
+      // when both values have been supplied.
+      if (serial && pin) {
+        $('receiptCheckerBox').classList.remove('hidden');
+        $('receiptSerial').textContent = String(serial);
+        $('receiptPin').textContent = String(pin);
+      } else {
+        $('receiptCheckerBox').classList.add('hidden');
+        $('receiptSerial').textContent = '-';
+        $('receiptPin').textContent = '-';
+      }
+      // Keep payment and delivery statuses separate.
       if (isDeliveryFailed(receipt)) {
         $('receiptNotice').textContent =
-          'This receipt confirms payment. The order has not been successfully delivered and requires AMG review.';
+          'Your payment has been confirmed. Delivery was not completed and requires AMG review. Please do not make another payment for this order.';
       } else if (isDeliveryUnknown(receipt)) {
         $('receiptNotice').textContent =
-          'This receipt confirms payment. Delivery is still being processed or awaiting confirmation. Please do not pay again for this order.';
+          'Your payment has been confirmed. Your order is still being processed or awaiting delivery confirmation. You can check the order status below. Please do not pay again.';
       } else if (isDelivered(receipt)) {
         $('receiptNotice').textContent =
-          'Payment and order delivery have been confirmed by AMG. Keep this receipt for your records.';
+          'Your payment and order delivery have been confirmed by AMG. Thank you for choosing AMG APP.';
       } else {
         $('receiptNotice').textContent =
-          'This receipt confirms that AMG has received confirmation of your payment. Delivery status is shown separately above.';
+          'This receipt confirms that AMG has received confirmation of your payment. Delivery status is displayed separately above.';
       }
-      showReceiptSection(true);
+      showState('receiptSection');
     }
     // --------------------------------------------------
-    // STATUS DISPLAY
+    // PAYMENT NOT CONFIRMED
     // --------------------------------------------------
-    function showProcessing(message, title) {
-      showState('stateProcessing');
-      $('processingTitle').textContent =
-        title || 'Payment Confirmed';
-      $('processingText').textContent =
-        message ||
-        'Your payment has been confirmed. Your order is being processed. Please do not pay again.';
-      setReference();
-    }
     function showFailure(message, title) {
+      paymentConfirmed = false;
       showState('stateFail');
       $('failTitle').textContent =
         title || 'Payment Not Confirmed';
       $('failText').textContent =
         message ||
         'We could not confirm your payment. If money was taken, contact AMG support with your reference.';
-      setReference();
-      showReceiptSection(false);
+      $('failRef').textContent = ref || '-';
     }
-    function showDeliveryFailed(message, data) {
-      showState('stateDeliveryFailed');
-      $('deliveryFailedText').textContent =
+    // --------------------------------------------------
+    // VERIFICATION STILL IN PROGRESS
+    // --------------------------------------------------
+    function showVerification(message, title) {
+      showState('stateLoading');
+      $('loadingTitle').textContent =
+        title || 'Verifying Payment';
+      $('loadingText').textContent =
         message ||
-        'Your payment was confirmed, but the provider could not complete your order. Please contact AMG support with your payment reference.';
-      setReference();
-      renderReceipt(data);
-    }
-    function showSuccess(data) {
-      showState('stateSuccess');
-      setReference();
-      const receipt = getReceiptData(data);
-      const serial = getValue(receipt, [
-        'serialNumber',
-        'serial_number',
-        'serial'
-      ]);
-      const pin = getValue(receipt, [
-        'pin',
-        'PIN',
-        'checkerPin',
-        'checker_pin'
-      ]);
-      const walletTopup = isWalletTopup(receipt);
-      if (serial && pin) {
-        $('checkerBox').classList.remove('hidden');
-        $('vSerial').textContent = String(serial);
-        $('vPin').textContent = String(pin);
-        $('successTitle').textContent =
-          'Exam Checker Ready!';
-        $('successText').textContent =
-          'Your checker has been delivered successfully. Save your Serial Number and PIN.';
-      } else {
-        $('checkerBox').classList.add('hidden');
-        if (walletTopup) {
-          const amount = getValue(receipt, [
-            'amount',
-            'walletAmount',
-            'wallet_amount'
-          ]);
-          $('successTitle').textContent =
-            'Wallet Funded Successfully!';
-          $('successText').textContent =
-            amount
-              ? `Your wallet has been funded with ${formatMoney(amount)}.`
-              : 'Your wallet funding was completed successfully.';
-        } else {
-          $('successTitle').textContent =
-            'Order Completed!';
-          $('successText').textContent =
-            'Your order has been confirmed as successfully delivered.';
-        }
-      }
-      renderReceipt(receipt);
+        'AMG is still checking your payment. Please wait and check again.';
     }
     // --------------------------------------------------
     // BUTTON CONTROL
     // --------------------------------------------------
     function setCheckingState(disabled) {
       [
-        'retryButton',
+        'loadingRetryButton',
         'failRetryButton',
-        'deliveryRetryButton'
+        'checkOrderStatusButton'
       ].forEach(id => {
         const button = $(id);
         if (button) {
           button.disabled = disabled;
         }
       });
+      const statusButton = $('checkOrderStatusButton');
+      if (statusButton) {
+        statusButton.innerHTML = disabled
+          ? '<i class="fa-solid fa-spinner fa-spin"></i> Checking Order...'
+          : '<i class="fa-solid fa-rotate"></i> Check Order Status';
+      }
     }
     // --------------------------------------------------
     // MAIN VERIFICATION
@@ -1164,6 +1149,9 @@
       }
       checking = true;
       setCheckingState(true);
+      if (paymentConfirmed) {
+        setReceiptMessage('Refreshing your order status...');
+      }
       try {
         const controller = new AbortController();
         const timeout = setTimeout(() => {
@@ -1213,7 +1201,7 @@
             `AMG verification service returned HTTP ${response.status}. Please check again.`
           );
         }
-        // Do not display a failed payment as successful.
+        // Never show an unconfirmed payment as paid.
         if (isPaymentFailed(data)) {
           showFailure(
             data.message ||
@@ -1222,61 +1210,48 @@
           );
           return;
         }
-        // A paid order with failed delivery still gets a
-        // payment receipt, but never a delivery-success screen.
-        if (
-          isDeliveryFailed(data) &&
-          isPaymentConfirmed(data)
-        ) {
-          showDeliveryFailed(
-            data.message ||
-            data.error ||
-            'Your payment was confirmed, but the provider could not complete your order. Please contact AMG support with your payment reference.',
-            data
+        // A confirmed payment always displays the same receipt,
+        // including when delivery has failed.
+        if (isPaymentConfirmed(data)) {
+          paymentConfirmed = true;
+          renderReceipt(data);
+          setReceiptMessage(
+            'Order information updated successfully.',
+            'success'
           );
           return;
         }
-        // Only confirmed delivery or successful wallet
-        // funding produces the completed-order screen.
-        if (isDelivered(data)) {
-          showSuccess(data);
-          return;
-        }
-        // Paid but not yet delivered: show receipt too.
-        if (isPaymentConfirmed(data)) {
-          if (isDeliveryUnknown(data)) {
-            showProcessing(
-              data.message ||
-              'Your payment has been confirmed, but the provider has not yet confirmed delivery. Please check again later. Do not make another payment.',
-              'Delivery Confirmation Pending'
-            );
-          } else {
-            showProcessing(
-              data.message ||
-              'Your payment has been confirmed. Your order is still being processed. Please check again shortly. Do not pay again for this order.',
-              'Payment Confirmed'
-            );
-          }
-          renderReceipt(data);
-          return;
-        }
-        // No conclusive payment or delivery status.
-        showProcessing(
+        // No confirmed payment yet. Do not create or display
+        // a receipt until payment confirmation is received.
+        showVerification(
           data.message ||
+          data.error ||
           'AMG is still checking your payment with Paystack. Please check again shortly. Do not make another payment.',
-          'Verification In Progress'
+          'Verifying Payment'
         );
       } catch (error) {
         console.error('AMG verification error:', error);
-        showProcessing(
-          error.name === 'AbortError'
-            ? 'The verification request took too long. Your payment may still have been successful. Please check again. Do not make another payment.'
-            : (
-                error.message ||
-                'Could not reach the AMG server. Your payment status is not yet known. Please try again.'
-              ),
-          'Unable to Confirm Status'
-        );
+        if (paymentConfirmed && latestResponse) {
+          // Preserve the existing receipt if a later status
+          // refresh temporarily fails.
+          showState('receiptSection');
+          setReceiptMessage(
+            error.name === 'AbortError'
+              ? 'The status check timed out. Your receipt is still available. Please try again.'
+              : 'Could not refresh the order status. Your receipt is still available. Please try again.',
+            'error'
+          );
+        } else {
+          showVerification(
+            error.name === 'AbortError'
+              ? 'The verification request took too long. Your payment may still have been successful. Please check again. Do not make another payment.'
+              : (
+                  error.message ||
+                  'Could not reach the AMG server. Your payment status is not yet known. Please try again.'
+                ),
+            'Unable to Confirm Payment'
+          );
+        }
       } finally {
         checking = false;
         setCheckingState(false);
@@ -1296,10 +1271,10 @@
     // COPY CHECKER DETAILS
     // --------------------------------------------------
     async function copyPins() {
-      const serial = $('vSerial').textContent;
-      const pin = $('vPin').textContent;
+      const serial = $('receiptSerial').textContent;
+      const pin = $('receiptPin').textContent;
       const text =
-        `Serial: ${serial}\nPIN: ${pin}`;
+        `Serial Number: ${serial}\nPIN: ${pin}`;
       try {
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(text);
@@ -1326,13 +1301,15 @@
     // --------------------------------------------------
     // START VERIFICATION
     // --------------------------------------------------
-    setReference();
-    showReceiptSection(false);
     if (!ref) {
       showFailure(
         'No payment reference was received. Please return to AMG and check your transaction.'
       );
     } else {
+      showVerification(
+        'Please wait. AMG is securely confirming your payment with Paystack.',
+        'Verifying Payment'
+      );
       checkStatus();
     }
   </script>
