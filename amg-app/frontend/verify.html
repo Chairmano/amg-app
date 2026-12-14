@@ -79,10 +79,9 @@
     }
     .btn { width:100%;border:0;background:var(--gold);color:#080d18; }
     .btn2 { width:100%;border:1px solid var(--gold);background:transparent;color:#fff; }
-    .btn:disabled { opacity:.55;cursor:not-allowed; }
+    .btn:disabled,.btn2:disabled { opacity:.55;cursor:not-allowed; }
     .hidden { display:none!important; }
 
-    /* Compact customer receipt */
     .receipt {
       padding:13px 14px;
       text-align:left;
@@ -117,6 +116,7 @@
     .receipt-row.reference strong { font-size:9px; }
     .receipt-row.status strong { color:#166534; }
     .receipt-row.status.delivery strong { color:#1d4ed8; }
+    .receipt-row.status.delivery.failed strong { color:#b91c1c; }
     .receipt-notice {
       margin-top:9px;padding:8px 9px;border-radius:8px;
       background:#f1f5f9;color:#475569;font-size:9px;line-height:1.45;
@@ -214,7 +214,7 @@
         <p id="failRef">-</p>
       </div>
       <button class="btn no-print" id="failRetryButton" onclick="checkStatus()" type="button">Check Again</button>
-      <a class="btn2 no-print" href="index.html" style="margin-top:8px"> <i class="fa-solid fa-house"></i> Back Home</a>
+      <a class="btn2 no-print" href="index.html" style="margin-top:8px"><i class="fa-solid fa-house"></i> Back Home</a>
     </section>
 
     <section id="receiptSection" class="hidden">
@@ -242,7 +242,7 @@
           <div class="receipt-row status">
             <span>Payment</span><strong id="receiptPaymentValue">CONFIRMED</strong>
           </div>
-          <div class="receipt-row status delivery">
+          <div class="receipt-row status delivery" id="receiptDeliveryRow">
             <span>Delivery</span><strong id="receiptDelivery">AWAITING CONFIRMATION</strong>
           </div>
           <div class="receipt-row">
@@ -297,8 +297,11 @@ const $ = id => document.getElementById(id);
 const STATES = ['stateLoading','stateFail','receiptSection'];
 
 function normalize(value) {
-  return String(value ?? '').trim().toLowerCase().replace(/-/g,'_').replace(/\s+/g,'_');
+  return String(value ?? '').trim().toLowerCase()
+    .replace(/-/g,'_')
+    .replace(/\s+/g,'_');
 }
+
 function getValue(data, keys) {
   for (const key of keys) {
     const value = data?.[key];
@@ -306,128 +309,303 @@ function getValue(data, keys) {
   }
   return '';
 }
+
 function getResponseData(response) {
   if (!response || typeof response !== 'object') return {};
-  let result = {...response}, current = response;
+
+  let result = {...response};
+  let current = response;
+
   for (let i=0;i<4;i++) {
     if (current.data && typeof current.data === 'object' && !Array.isArray(current.data)) {
       current = current.data;
       result = {...result,...current};
-    } else break;
+    } else {
+      break;
+    }
   }
+
   return result;
 }
+
 function getReceiptData(data) {
   return data.receipt && typeof data.receipt === 'object'
     ? {...data,...data.receipt}
     : data;
 }
+
 function showState(state) {
   STATES.forEach(id => $(id).classList.add('hidden'));
   $(state).classList.remove('hidden');
 }
+
 function formatMoney(value) {
   const n = Number(value);
   return Number.isFinite(n) ? `GH₵ ${n.toFixed(2)}` : '-';
 }
+
 function formatDate(value) {
   if (!value) return '-';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) :
-    date.toLocaleString('en-GH',{dateStyle:'medium',timeStyle:'short'});
+
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleString('en-GH',{dateStyle:'medium',timeStyle:'short'});
 }
+
 function setMessage(message,type='') {
   const el = $('receiptStatusMessage');
   el.textContent = message;
   el.className = 'receipt-status-message' + (type ? ` ${type}` : '');
 }
+
 function getPaymentStatus(data) {
   return normalize(getValue(data,['paymentStatus','payment_status']));
 }
+
 function getDeliveryStatus(data) {
   return normalize(getValue(data,['deliveryStatus','delivery_status']));
 }
+
 function getGeneralStatus(data) {
   return normalize(getValue(data,['status','orderStatus','order_status']));
 }
+
+function getProviderOrderStatus(data) {
+  const order = data?.order && typeof data.order === 'object'
+    ? data.order
+    : {};
+
+  const provider = data?.provider && typeof data.provider === 'object'
+    ? data.provider
+    : {};
+
+  const providerData = provider?.data && typeof provider.data === 'object'
+    ? provider.data
+    : {};
+
+  return normalize(
+    getValue(order,['orderStatus','order_status']) ||
+    getValue(providerData,['orderStatus','order_status'])
+  );
+}
+
 function isWalletTopup(data) {
   return ['wallet_topup','wallet_funding','wallet','wallet_fund'].includes(
     normalize(getValue(data,['type','transactionType','transaction_type','service']))
   );
 }
+
 function isPaymentFailed(data) {
-  const payment = getPaymentStatus(data), status = getGeneralStatus(data);
+  const payment = getPaymentStatus(data);
+  const status = getGeneralStatus(data);
+
   return ['failed','failure','cancelled','canceled','rejected','unpaid','abandoned'].includes(payment) ||
     ['payment_failed','payment_failure','unpaid','abandoned','init_failed'].includes(status) ||
-    data.paymentVerified === false || data.payment_verified === false;
+    data.paymentVerified === false ||
+    data.payment_verified === false;
 }
+
 function isPaymentConfirmed(data) {
-  const payment = getPaymentStatus(data), status = getGeneralStatus(data);
+  const payment = getPaymentStatus(data);
+  const status = getGeneralStatus(data);
+
   return ['success','successful','paid','completed','verified'].includes(payment) ||
-    ['payment_verified','paid','delivered','delivery_failed','delivery_unknown','processing','delivery_processing'].includes(status) ||
-    data.paymentVerified === true || data.payment_verified === true || data.payment_verified === 1;
+    [
+      'payment_verified','paid','delivered','delivery_failed',
+      'delivery_unknown','processing','delivery_processing',
+      'refunded','cancelled'
+    ].includes(status) ||
+    data.paymentVerified === true ||
+    data.payment_verified === true ||
+    data.payment_verified === 1;
 }
-function isDelivered(data) {
+
+/*
+ * Delivery is determined only by an explicit delivery status
+ * or the DataMart order status. A general "completed" status
+ * must not be mistaken for successful delivery.
+ */
+function getDeliveryState(data) {
   const delivery = getDeliveryStatus(data);
-  const walletSuccess = isWalletTopup(data) && data.success === true;
-  return ['delivered','completed','success','successful'].includes(delivery) ||
-    walletSuccess || (data.delivered === true && data.success === true);
+  const providerStatus = getProviderOrderStatus(data);
+
+  if (delivery === 'delivered' || providerStatus === 'completed') {
+    return 'delivered';
+  }
+
+  if (['refunded','cancelled','failed'].includes(delivery)) {
+    return delivery;
+  }
+
+  if (['refunded','cancelled','failed'].includes(providerStatus)) {
+    return providerStatus;
+  }
+
+  if ([
+    'processing','pending','waiting','queued',
+    'in_progress','delivery_unknown','delivery_processing'
+  ].includes(delivery)) {
+    return 'processing';
+  }
+
+  if (['pending','waiting','processing'].includes(providerStatus)) {
+    return 'processing';
+  }
+
+  if (['delivery_failed','delivery_failure'].includes(getGeneralStatus(data))) {
+    return 'failed';
+  }
+
+  if (['delivered','done'].includes(getGeneralStatus(data))) {
+    return 'delivered';
+  }
+
+  return 'pending';
 }
+
+function isDelivered(data) {
+  return getDeliveryState(data) === 'delivered' ||
+    (isWalletTopup(data) && data.success === true);
+}
+
 function isDeliveryFailed(data) {
-  const delivery = getDeliveryStatus(data), status = getGeneralStatus(data);
-  return ['delivery_failed','failed','failure','rejected','cancelled','canceled','refunded'].includes(delivery) ||
-    ['delivery_failed','delivery_failure'].includes(status);
+  return ['failed','refunded','cancelled'].includes(getDeliveryState(data));
 }
+
 function isDeliveryProcessing(data) {
-  const delivery = getDeliveryStatus(data), status = getGeneralStatus(data);
-  return ['delivery_unknown','processing','pending','waiting','queued','in_progress','delivery_processing'].includes(delivery) ||
-    ['delivery_unknown','processing','pending','waiting','queued','in_progress','delivery_processing'].includes(status);
+  return getDeliveryState(data) === 'processing';
 }
+
 function titleCase(value) {
-  return String(value || '').replace(/_/g,' ').replace(/\b\w/g,c => c.toUpperCase());
+  return String(value || '')
+    .replace(/_/g,' ')
+    .replace(/\b\w/g,c => c.toUpperCase());
+}
+
+function getNetworkName(value) {
+  const network = normalize(value);
+
+  const names = {
+    yello: 'Yello',
+    mtn: 'MTN',
+    telecel: 'Telecel',
+    at_premium: 'AT Premium',
+    airteltigo: 'AT Premium',
+    airtel_tigo: 'AT Premium'
+  };
+
+  return names[network] || titleCase(value);
+}
+
+function getProductName(data) {
+  const service = normalize(getValue(data,['service','type']));
+  const explicit = String(
+    getValue(data,['product','bundleName','bundle_name']) || ''
+  ).trim();
+
+  const network = getValue(data,['network']);
+  const capacity = getValue(data,[
+    'capacity','bundleCapacity','bundle_capacity','gb','dataCapacity'
+  ]);
+
+  const checker = getValue(data,[
+    'checkerType','checker_type','productName','product_name'
+  ]);
+
+  if (service === 'data') {
+    const usableExplicit = explicit && !/^data bundle$/i.test(explicit);
+
+    if (usableExplicit) {
+      const hasNetwork = network &&
+        explicit.toLowerCase().includes(String(network).toLowerCase());
+
+      const hasCapacity = capacity &&
+        explicit.toLowerCase().includes(String(capacity).toLowerCase());
+
+      if (hasNetwork && hasCapacity) return explicit;
+
+      const networkName = getNetworkName(network || '');
+      const capacityText = capacity
+        ? `${String(capacity).toLowerCase().includes('gb') ? capacity : `${capacity}GB`}`
+        : '';
+
+      if (networkName && capacityText) {
+        return `${networkName} – ${capacityText}`;
+      }
+
+      return explicit;
+    }
+
+    const networkName = getNetworkName(network || 'Data');
+    const capacityText = capacity
+      ? `${String(capacity).toLowerCase().includes('gb') ? capacity : `${capacity}GB`}`
+      : '';
+
+    return `${networkName}${capacityText ? ` – ${capacityText}` : ' Data'}`;
+  }
+
+  if (service === 'checker' || checker) {
+    if (explicit && !/^result checker$/i.test(explicit)) return explicit;
+    return `${titleCase(checker || 'Result')} Checker`;
+  }
+
+  return explicit || titleCase(service || 'Purchase');
 }
 
 function renderReceipt(data) {
   const r = getReceiptData(data);
-  const service = normalize(getValue(r,['service','title','type']));
-  const network = getValue(r,['network']);
-  const capacity = getValue(r,['capacity','bundleCapacity','bundle_capacity']);
-  const checker = getValue(r,['checkerType','checker_type','productName','product_name']);
-  const explicitProduct = getValue(r,['product','bundleName','bundle_name']);
-  let product = explicitProduct;
+  const product = getProductName(r);
 
-  if (!product && service === 'data') {
-    const networkName = titleCase(network || 'Data');
-    const size = capacity ? `${String(capacity).toLowerCase().includes('gb') ? capacity : `${capacity}GB`}` : '';
-    product = `${networkName} Data${size ? ` – ${size}` : ''}`;
-  } else if (!product && (service === 'checker' || checker)) {
-    product = `${titleCase(checker || 'Result')} Checker`;
-  } else if (!product) {
-    product = titleCase(service || 'Purchase');
-  }
+  const recipient = getValue(r,[
+    'recipient','phone','phoneNumber','phone_number'
+  ]);
 
-  const recipient = getValue(r,['recipient','phone','phoneNumber','phone_number']);
-  const reference = getValue(r,['reference','transactionReference','transaction_reference']) || ref;
-  const amount = getValue(r,['amount','totalAmount','total_amount']);
-  const date = getValue(r,['paidAt','paid_at','verifiedAt','verified_at','createdAt','created_at']);
-  const serial = getValue(r,['serialNumber','serial_number','serial']);
-  const pin = getValue(r,['pin','PIN','checkerPin','checker_pin']);
+  const reference = getValue(r,[
+    'reference','transactionReference','transaction_reference'
+  ]) || ref;
+
+  const amount = getValue(r,[
+    'amount','totalAmount','total_amount'
+  ]);
+
+  const date = getValue(r,[
+    'paidAt','paid_at','verifiedAt','verified_at','createdAt','created_at'
+  ]);
+
+  const serial = getValue(r,[
+    'serialNumber','serial_number','serial'
+  ]);
+
+  const pin = getValue(r,[
+    'pin','PIN','checkerPin','checker_pin'
+  ]);
 
   $('receiptRef').textContent = reference || '-';
   $('receiptProduct').textContent = product || '-';
   $('receiptRecipient').textContent = recipient || '-';
   $('receiptAmount').textContent = formatMoney(amount);
   $('receiptDate').textContent = formatDate(date);
-  $('receiptPaymentValue').textContent = titleCase(getPaymentStatus(r) || 'paid').toUpperCase();
-
-  let delivery = 'AWAITING CONFIRMATION';
-  if (isDelivered(r)) delivery = 'DELIVERED';
-  else if (isDeliveryFailed(r)) delivery = 'DELIVERY FAILED';
-  else if (isDeliveryProcessing(r)) delivery = 'PROCESSING';
-  else if (getDeliveryStatus(r)) delivery = titleCase(getDeliveryStatus(r)).toUpperCase();
-  $('receiptDelivery').textContent = delivery;
-
+  $('receiptPaymentValue').textContent = 'CONFIRMED';
   $('receiptPaymentStatus').textContent = 'PAYMENT CONFIRMED';
+
+  const deliveryState = getDeliveryState(r);
+  const deliveryLabels = {
+    delivered: 'DELIVERED',
+    processing: 'PROCESSING',
+    pending: 'AWAITING CONFIRMATION',
+    failed: 'DELIVERY FAILED',
+    refunded: 'PROVIDER REFUNDED',
+    cancelled: 'ORDER CANCELLED'
+  };
+
+  $('receiptDelivery').textContent =
+    deliveryLabels[deliveryState] || 'AWAITING CONFIRMATION';
+
+  $('receiptDeliveryRow').classList.toggle(
+    'failed',
+    ['failed','refunded','cancelled'].includes(deliveryState)
+  );
 
   if (serial && pin) {
     $('receiptCheckerBox').classList.remove('hidden');
@@ -439,59 +617,91 @@ function renderReceipt(data) {
     $('receiptPin').textContent = '-';
   }
 
-  if (isDelivered(r)) {
-    $('receiptNotice').textContent = 'Your payment and delivery have been confirmed. Thank you for choosing AMG APP.';
-  } else if (isDeliveryFailed(r)) {
-    $('receiptNotice').textContent = 'Your payment is confirmed, but delivery was not completed. Please contact AMG support with your reference.';
+  if (deliveryState === 'delivered') {
+    $('receiptNotice').textContent =
+      'Your payment and delivery have been confirmed. Thank you for choosing AMG APP.';
+  } else if (deliveryState === 'failed') {
+    $('receiptNotice').textContent =
+      'Your payment is confirmed, but DataMart reports that delivery failed. Please contact AMG support with your reference. Do not make another payment.';
+  } else if (deliveryState === 'refunded') {
+    $('receiptNotice').textContent =
+      'DataMart reports that this provider order was refunded. This does not by itself confirm that your original Paystack payment has been refunded. Please contact AMG support.';
+  } else if (deliveryState === 'cancelled') {
+    $('receiptNotice').textContent =
+      'DataMart reports that this order was cancelled. Your Paystack payment remains confirmed. Contact AMG support for assistance with the payment.';
   } else {
-    $('receiptNotice').textContent = 'Your payment is confirmed. Delivery is being checked separately. Please do not pay again for this order.';
+    $('receiptNotice').textContent =
+      'Your payment is confirmed. Delivery is being checked separately. Please do not pay again for this order.';
   }
+
   showState('receiptSection');
 }
+
 function showFailure(message,title) {
   paymentConfirmed = false;
   showState('stateFail');
+
   $('failTitle').textContent = title || 'Payment Not Confirmed';
-  $('failText').textContent = message || 'We could not confirm your payment. If money was taken, contact AMG support.';
+  $('failText').textContent =
+    message || 'We could not confirm your payment. If money was taken, contact AMG support.';
   $('failRef').textContent = ref || '-';
 }
+
 function showVerification(message,title) {
   showState('stateLoading');
   $('loadingTitle').textContent = title || 'Verifying Payment';
-  $('loadingText').textContent = message || 'AMG is checking your payment. Please wait.';
+  $('loadingText').textContent =
+    message || 'AMG is checking your payment. Please wait.';
 }
+
 function setCheckingState(disabled) {
   ['loadingRetryButton','failRetryButton','checkOrderStatusButton'].forEach(id => {
     const button = $(id);
     if (button) button.disabled = disabled;
   });
+
   const button = $('checkOrderStatusButton');
-  if (button) button.innerHTML = disabled
-    ? '<i class="fa-solid fa-spinner fa-spin"></i> Checking...'
-    : '<i class="fa-solid fa-rotate"></i> Check Order Status';
+
+  if (button) {
+    button.innerHTML = disabled
+      ? '<i class="fa-solid fa-spinner fa-spin"></i> Checking...'
+      : '<i class="fa-solid fa-rotate"></i> Check Order Status';
+  }
 }
 
 async function checkStatus() {
   if (checking) return;
+
   if (!ref) {
-    showFailure('The payment reference is missing. Please return to AMG and check your transaction.');
+    showFailure(
+      'The payment reference is missing. Please return to AMG and check your transaction.'
+    );
     return;
   }
+
   checking = true;
   setCheckingState(true);
-  if (paymentConfirmed) setMessage('Checking the latest delivery status...');
+
+  if (paymentConfirmed) {
+    setMessage('Checking the latest delivery status...');
+  }
 
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(),30000);
+
     let response;
+
     try {
-      response = await fetch(`${VERIFY_URL}${encodeURIComponent(ref)}`,{
-        method:'GET',
-        headers:{Accept:'application/json'},
-        cache:'no-store',
-        signal:controller.signal
-      });
+      response = await fetch(
+        `${VERIFY_URL}${encodeURIComponent(ref)}`,
+        {
+          method:'GET',
+          headers:{Accept:'application/json'},
+          cache:'no-store',
+          signal:controller.signal
+        }
+      );
     } finally {
       clearTimeout(timeout);
     }
@@ -499,6 +709,7 @@ async function checkStatus() {
     const raw = await response.json().catch(() => {
       throw new Error('AMG returned an unreadable response. Please try again.');
     });
+
     const data = getResponseData(raw);
     latestResponse = data;
 
@@ -507,48 +718,79 @@ async function checkStatus() {
         showFailure(data.message || 'Payment was not confirmed by Paystack.');
         return;
       }
-      throw new Error(data.message || `AMG verification returned HTTP ${response.status}.`);
+
+      throw new Error(
+        data.message || `AMG verification returned HTTP ${response.status}.`
+      );
     }
+
     if (isPaymentFailed(data)) {
       showFailure(data.message || 'Paystack could not confirm this payment.');
       return;
     }
+
     if (isPaymentConfirmed(data)) {
       paymentConfirmed = true;
       renderReceipt(data);
-      setMessage(
-        isDelivered(getReceiptData(data))
-          ? 'Delivery confirmed successfully.'
-          : 'Order information refreshed.',
-        'success'
-      );
+
+      const deliveryState = getDeliveryState(getReceiptData(data));
+
+      if (deliveryState === 'delivered') {
+        setMessage('Delivery confirmed successfully.','success');
+      } else if (deliveryState === 'failed') {
+        setMessage('Payment confirmed. Delivery failed; contact AMG support.','error');
+      } else if (deliveryState === 'refunded') {
+        setMessage('Provider reports a refund. Contact AMG support about your payment.','error');
+      } else if (deliveryState === 'cancelled') {
+        setMessage('Provider reports this order was cancelled. Contact AMG support.','error');
+      } else {
+        setMessage('Payment confirmed. Order information refreshed.','success');
+      }
+
       return;
     }
-    showVerification(data.message || 'AMG is still checking your payment. Please check again shortly. Do not pay again.');
+
+    showVerification(
+      data.message ||
+      'AMG is still checking your payment. Please check again shortly. Do not pay again.'
+    );
   } catch (error) {
     console.error('AMG verification error:',error);
+
     if (paymentConfirmed && latestResponse) {
       showState('receiptSection');
-      setMessage(error.name === 'AbortError'
-        ? 'The status check timed out. Your receipt is still available.'
-        : 'Could not refresh the status. Your receipt is still available.','error');
+
+      setMessage(
+        error.name === 'AbortError'
+          ? 'The status check timed out. Your receipt is still available.'
+          : 'Could not refresh the status. Your receipt is still available.',
+        'error'
+      );
     } else {
-      showVerification(error.message || 'Could not reach AMG. Please try again. Do not make another payment.');
+      showVerification(
+        error.message ||
+        'Could not reach AMG. Please try again. Do not make another payment.'
+      );
     }
   } finally {
     checking = false;
     setCheckingState(false);
   }
 }
+
 function printReceipt() {
   if ($('receiptSection').classList.contains('hidden')) {
     alert('A confirmed payment receipt is not available yet.');
     return;
   }
+
   window.print();
 }
+
 async function copyPins() {
-  const text = `Serial Number: ${$('receiptSerial').textContent}\nPIN: ${$('receiptPin').textContent}`;
+  const text =
+    `Serial Number: ${$('receiptSerial').textContent}\nPIN: ${$('receiptPin').textContent}`;
+
   try {
     await navigator.clipboard.writeText(text);
     alert('Serial Number and PIN copied.');
@@ -558,9 +800,13 @@ async function copyPins() {
 }
 
 if (!ref) {
-  showFailure('No payment reference was received. Please return to AMG and check your transaction.');
+  showFailure(
+    'No payment reference was received. Please return to AMG and check your transaction.'
+  );
 } else {
-  showVerification('AMG is securely confirming your payment with Paystack.');
+  showVerification(
+    'AMG is securely confirming your payment with Paystack.'
+  );
   checkStatus();
 }
 </script>
