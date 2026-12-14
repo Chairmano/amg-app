@@ -11,13 +11,12 @@
 // - Preserves financial audit records.
 // - Does not move or invent real cash balances.
 //
-// Safety improvements:
-// - Safely restores withdrawals when no transfer was initiated.
-// - Prevents blind duplicate OTP submissions.
-// - Requires a valid transfer code for OTP finalization.
-// - Prevents admin deductions from creating negative wallets.
-// - Protects financial history when deleting users.
-// - Checks that price records exist before reporting success.
+// Sales reporting:
+// - Counts successful Data Bundle and Result Checker purchases only.
+// - Separates Quick Purchase and Wallet Purchase.
+// - Excludes deposits, withdrawals, refunds and adjustments.
+// - Preserves original transaction timestamps.
+// - Does not double-count transactions.
 
 import express from 'express';
 import crypto from 'crypto';
@@ -160,7 +159,226 @@ function routeError(res, error, fallback) {
   });
 }
 
-// Safely return a withdrawal to pending only when we know
+// --------------------------------------------------
+// PURCHASE REPORTING QUERY
+// --------------------------------------------------
+//
+// Actual transaction formats used by AMG:
+//
+// Quick Purchase:
+//   type: data or checker
+//   title: Quick Purchase - Data Bundle / Result Checker
+//   subtitle: Quick Purchase: PRODUCT | To PHONE
+//
+// Wallet Purchase:
+//   reference: AMG-BUY-...
+//   type: yello, telecel, at or checker
+//   title: actual bundle/checker package name
+//   subtitle: To PHONE
+//
+// Only successful transactions are counted by the
+// reporting queries below.
+//
+// One transaction produces one purchase row.
+// No business-ledger entries are joined, so sales
+// cannot be duplicated by ledger records.
+//
+
+const PURCHASE_ROWS_CTE = `
+WITH purchase_rows AS (
+  SELECT
+    t.id,
+    t.user_id,
+    t.type,
+    t.title,
+    t.subtitle,
+    t.reference,
+    t.amount,
+    t.status,
+    t.created_at,
+
+    u.full_name,
+    u.email,
+    u.phone AS customer_phone,
+
+    CASE
+      WHEN
+        COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+        OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+      THEN 'Quick Purchase'
+
+      WHEN
+        COALESCE(t.reference, '') LIKE 'AMG-BUY-%'
+        AND LOWER(COALESCE(t.type, '')) IN (
+          'yello',
+          'telecel',
+          'at',
+          'checker'
+        )
+      THEN 'Wallet Purchase'
+
+      ELSE NULL
+    END AS purchase_source,
+
+    CASE
+      WHEN LOWER(COALESCE(t.type, '')) = 'checker'
+      THEN 'Result Checker'
+
+      WHEN LOWER(COALESCE(t.type, '')) IN (
+        'data',
+        'yello',
+        'telecel',
+        'at',
+        'at_premium'
+      )
+      THEN 'Data Bundle'
+
+      ELSE NULL
+    END AS purchase_service,
+
+    CASE
+      WHEN
+        COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+        OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+      THEN
+        COALESCE(
+          NULLIF(
+            BTRIM(
+              SPLIT_PART(
+                SPLIT_PART(
+                  COALESCE(t.subtitle, ''),
+                  'Quick Purchase: ',
+                  2
+                ),
+                ' | To ',
+                1
+              )
+            ),
+            ''
+          ),
+          NULLIF(
+            BTRIM(
+              REGEXP_REPLACE(
+                COALESCE(t.title, ''),
+                '^Quick Purchase[[:space:]]*-[[:space:]]*',
+                '',
+                'i'
+              )
+            ),
+            ''
+          ),
+          'Package not recorded'
+        )
+
+      ELSE COALESCE(
+        NULLIF(BTRIM(t.title), ''),
+        'Package not recorded'
+      )
+    END AS package_name,
+
+    CASE
+      WHEN
+        COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+        OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+      THEN
+        COALESCE(
+          NULLIF(
+            BTRIM(
+              SPLIT_PART(
+                SPLIT_PART(
+                  COALESCE(t.subtitle, ''),
+                  ' | To ',
+                  2
+                ),
+                ' | ',
+                1
+              )
+            ),
+            ''
+          ),
+          NULLIF(BTRIM(u.phone), ''),
+          'Not recorded'
+        )
+
+      WHEN COALESCE(t.subtitle, '') ILIKE 'To %'
+      THEN
+        COALESCE(
+          NULLIF(
+            BTRIM(
+              REGEXP_REPLACE(
+                COALESCE(t.subtitle, ''),
+                '^To[[:space:]]*',
+                '',
+                'i'
+              )
+            ),
+            ''
+          ),
+          NULLIF(BTRIM(u.phone), ''),
+          'Not recorded'
+        )
+
+      ELSE COALESCE(
+        NULLIF(BTRIM(u.phone), ''),
+        'Not recorded'
+      )
+    END AS recipient_phone
+
+  FROM transactions t
+  LEFT JOIN users u ON u.id = t.user_id
+)
+`;
+
+// Reusable sales summary.
+// Deliberately uses status = 'success' only.
+// Wallet purchases are marked success after provider delivery.
+// Quick Purchases are recorded after successful payment verification.
+
+const PURCHASE_SALES_SUMMARY_SQL = `
+  ${PURCHASE_ROWS_CTE}
+
+  SELECT
+    COALESCE(
+      SUM(ABS(amount)),
+      0
+    )::float AS total_sales,
+
+    COALESCE(
+      SUM(ABS(amount)) FILTER (
+        WHERE purchase_source = 'Quick Purchase'
+      ),
+      0
+    )::float AS quick_purchase_sales,
+
+    COALESCE(
+      SUM(ABS(amount)) FILTER (
+        WHERE purchase_source = 'Wallet Purchase'
+      ),
+      0
+    )::float AS wallet_purchase_sales,
+
+    COALESCE(
+      SUM(ABS(amount)) FILTER (
+        WHERE purchase_service = 'Data Bundle'
+      ),
+      0
+    )::float AS data_bundle_sales,
+
+    COALESCE(
+      SUM(ABS(amount)) FILTER (
+        WHERE purchase_service = 'Result Checker'
+      ),
+      0
+    )::float AS result_checker_sales
+
+  FROM purchase_rows
+
+  WHERE LOWER(COALESCE(status, '')) = 'success'
+    AND purchase_source IS NOT NULL
+    AND purchase_service IS NOT NULL
+`;
+
+// Safely restores a withdrawal to pending only when we know
 // that no Paystack transfer request was initiated.
 //
 // This must NEVER be used after paystackTransfer() has been called.
@@ -421,15 +639,12 @@ router.get('/stats', async (req, res) => {
         AND status IN ('completed','success')
     `);
 
-    const spent = await query(`
-      SELECT COALESCE(SUM(ABS(amount)),0)::float AS s
-      FROM transactions
-      WHERE type IN (
-        'purchase','withdraw','withdrawal',
-        'airtime','data','payment'
-      )
-        AND status IN ('completed','success')
-    `);
+    // Only successful Data Bundle and Result Checker purchases.
+    // Deposits, withdrawals, adjustments and refunds are excluded.
+
+    const salesSummary = await query(
+      PURCHASE_SALES_SUMMARY_SQL
+    );
 
     const pendingW = await query(`
       SELECT COUNT(*)::int AS c
@@ -448,6 +663,8 @@ router.get('/stats', async (req, res) => {
       WHERE status = 'completed'
     `);
 
+    const sales = salesSummary.rows[0];
+
     return res.json({
       success: true,
       stats: {
@@ -457,7 +674,18 @@ router.get('/stats', async (req, res) => {
         totalWalletBalance: wallet.rows[0].total,
         totalTransactions: txns.rows[0].c,
         totalDeposits: deposits.rows[0].s,
-        totalSpent: spent.rows[0].s,
+
+        // Existing frontend field retained.
+        // It now correctly represents service purchase sales.
+        totalSpent: sales.total_sales,
+
+        // Additional sales breakdown.
+        totalSales: sales.total_sales,
+        quickPurchaseSales: sales.quick_purchase_sales,
+        walletPurchaseSales: sales.wallet_purchase_sales,
+        dataBundleSales: sales.data_bundle_sales,
+        resultCheckerSales: sales.result_checker_sales,
+
         pendingWithdrawals: pendingW.rows[0].c,
         withdrawalServiceFees: revenue.rows[0].service_fees,
         estimatedPaystackFees: revenue.rows[0].estimated_paystack_fees,
@@ -490,11 +718,48 @@ router.get('/dashboard', async (req, res) => {
       'SELECT COUNT(*)::int AS c FROM users'
     );
 
-    const sales = await query(`
-      SELECT COALESCE(SUM(amount),0)::float AS s
-      FROM transactions
-      WHERE status IN ('completed','success')
+    // Sales summary uses the same purchase-only definition
+    // as the /stats endpoint.
+
+    const salesSummary = await query(
+      PURCHASE_SALES_SUMMARY_SQL
+    );
+
+    // Successful service purchases for the Services section.
+    // Original transaction created_at is returned unchanged.
+
+    const recentSales = await query(`
+      ${PURCHASE_ROWS_CTE}
+
+      SELECT
+        id,
+        user_id,
+        full_name,
+        email,
+        type,
+        title,
+        subtitle,
+        reference,
+        amount,
+        status,
+        created_at,
+        purchase_source,
+        purchase_service,
+        package_name,
+        recipient_phone
+
+      FROM purchase_rows
+
+      WHERE LOWER(COALESCE(status, '')) = 'success'
+        AND purchase_source IS NOT NULL
+        AND purchase_service IS NOT NULL
+
+      ORDER BY created_at DESC
+      LIMIT 100
     `);
+
+    // Keep the existing recent transaction activity
+    // for the rest of the dashboard.
 
     const recent = await query(`
       SELECT t.*, u.full_name, u.email
@@ -504,15 +769,25 @@ router.get('/dashboard', async (req, res) => {
       LIMIT 10
     `);
 
+    // Top products now uses actual successful service purchases.
+    // It no longer mixes deposits, withdrawals or adjustments.
+
     const top = await query(`
+      ${PURCHASE_ROWS_CTE}
+
       SELECT
-        type,
-        COALESCE(title, type) AS name,
+        package_name AS name,
         COUNT(*)::int AS count,
-        COALESCE(SUM(amount),0)::float AS total
-      FROM transactions
-      GROUP BY type, COALESCE(title, type)
-      ORDER BY count DESC
+        COALESCE(SUM(ABS(amount)),0)::float AS total
+
+      FROM purchase_rows
+
+      WHERE LOWER(COALESCE(status, '')) = 'success'
+        AND purchase_source IS NOT NULL
+        AND purchase_service IS NOT NULL
+
+      GROUP BY package_name
+      ORDER BY count DESC, total DESC
       LIMIT 5
     `);
 
@@ -541,12 +816,30 @@ router.get('/dashboard', async (req, res) => {
       createdAt: a.created_at
     }));
 
+    const sales = salesSummary.rows[0];
+
     return res.json({
       success: true,
       greeting: me.rows[0]?.full_name || 'Admin',
       adminBalance: Number(me.rows[0]?.balance || 0),
       totalUsers: users.rows[0].c,
-      totalSales: sales.rows[0].s,
+
+      // Correct service-only sales total.
+      totalSales: sales.total_sales,
+
+      // Full sales breakdown.
+      salesSummary: {
+        totalSales: sales.total_sales,
+        quickPurchaseSales: sales.quick_purchase_sales,
+        walletPurchaseSales: sales.wallet_purchase_sales,
+        dataBundleSales: sales.data_bundle_sales,
+        resultCheckerSales: sales.result_checker_sales
+      },
+
+      // Successful service purchase records.
+      recentSales: recentSales.rows,
+
+      // Existing dashboard fields retained.
       recentOrders: recent.rows,
       topProducts: top.rows,
       agents: agentsWithTier
