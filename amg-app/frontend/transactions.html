@@ -1407,6 +1407,33 @@ async function loadTransactions(){
 
 }
 
+/* Check the status of an existing pending wallet data order only. */
+async function checkPendingWalletOrder(index,button){
+  const transaction=window._transactions?.[index];
+  if(!transaction?.reference)return;
+  const original=button.innerHTML;
+  button.disabled=true;
+  button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';
+  try{
+    const response=await fetch(`${API_BASE}/transactions/${encodeURIComponent(transaction.reference)}/status`,{
+      method:'GET',
+      headers:{'Authorization':'Bearer '+localStorage.getItem('amg_token')},
+      cache:'no-store'
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false){
+      throw new Error(data.message||'Could not refresh this order.');
+    }
+    alert(data.message||'Order status refreshed.');
+    await loadTransactions();
+  }catch(error){
+    alert(error.message||'Could not refresh order status.');
+  }finally{
+    button.disabled=false;
+    button.innerHTML=original;
+  }
+}
+
 /* RENDER TRANSACTIONS */
 
 function renderTransactions(list){
@@ -1499,9 +1526,12 @@ function renderTransactions(list){
         </td>
 
         <td>
-          <button class="details-button" onclick="openDetailsByIndex(${index})">
+          <button class="details-button" onclick="openDetailsByIndex(${index})" title="View transaction details">
             <i class="fa-solid fa-eye"></i>
           </button>
+          ${status==='pending' && String(t.type||'').toLowerCase()==='data'
+            ? `<button class="details-button" onclick="checkPendingWalletOrder(${index}, this)" title="Check delivery status"><i class="fa-solid fa-rotate"></i></button>`
+            : ''}
         </td>
 
       </tr>
