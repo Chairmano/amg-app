@@ -40,6 +40,85 @@ function money(value) {
     : null;
 }
 
+function getObject(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value;
+  }
+
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? parsed
+        : {};
+    } catch {
+      return {};
+    }
+  }
+
+  return {};
+}
+
+function getProviderOrderReference(providerResult) {
+  const root = getObject(providerResult);
+  const data = getObject(root.data);
+  const order = getObject(root.order);
+  const nestedOrder = getObject(data.order);
+
+  const candidates = [
+    data.orderReference, data.order_reference,
+    data.providerReference, data.provider_reference,
+    data.transactionReference, data.transaction_reference,
+    data.orderId, data.order_id, data.reference,
+    nestedOrder.orderReference, nestedOrder.order_reference,
+    nestedOrder.reference, order.orderReference,
+    order.order_reference, order.reference,
+    root.orderReference, root.order_reference,
+    root.providerReference, root.provider_reference,
+    root.transactionReference, root.transaction_reference,
+    root.orderId, root.order_id,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim() && candidate.length <= 200) {
+      return candidate.trim();
+    }
+    if (typeof candidate === 'number' && Number.isFinite(candidate)) {
+      return String(candidate);
+    }
+  }
+
+  return null;
+}
+
+const DATAMART_ORDER_STATUSES = [
+  'pending', 'waiting', 'processing', 'completed',
+  'failed', 'refunded', 'cancelled',
+];
+
+function extractDataMartOrderStatus(body) {
+  const root = getObject(body);
+  const data = getObject(root.data);
+  const order = getObject(data.order);
+  const rootOrder = getObject(root.order);
+
+  const candidates = [
+    data.orderStatus, data.order_status,
+    order.orderStatus, order.order_status, order.status,
+    root.orderStatus, root.order_status,
+    rootOrder.orderStatus, rootOrder.order_status, rootOrder.status,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string') {
+      const status = candidate.trim().toLowerCase();
+      if (DATAMART_ORDER_STATUSES.includes(status)) return status;
+    }
+  }
+
+  return null;
+}
+
 function datamartHeaders(extra = {}) {
   const key = process.env.DATAMART_API_KEY;
 
@@ -206,10 +285,7 @@ async function purchaseData({
     );
   }
 
-  if (
-    String(result.body?.data?.orderStatus || '').toLowerCase() !==
-    'completed'
-  ) {
+  if (extractDataMartOrderStatus(result.body) !== 'completed') {
     const error = new Error(
       'DataMart has not confirmed completed delivery.'
     );
@@ -327,9 +403,8 @@ async function recordBusinessPurchaseLedger(client, {
         source_id,
         reference,
         description,
-        account_id,
+        cash_account_id,
         status,
-        idempotency_key,
         metadata,
         created_at,
         updated_at
@@ -337,9 +412,11 @@ async function recordBusinessPurchaseLedger(client, {
      VALUES (
         $1, 'revenue', $2, 'credit', $3, 'GHS',
         'wallet_purchase', $4, $5, $6,
-        NULL, 'posted', $7, $8::jsonb, NOW(), NOW()
+        NULL, 'posted', $7::jsonb, NOW(), NOW()
      )
-     ON CONFLICT (idempotency_key) DO NOTHING`,
+     ON CONFLICT (source_type, source_id, entry_type, category)
+       WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+     DO NOTHING`,
     [
       crypto.randomUUID(),
       category,
@@ -347,7 +424,6 @@ async function recordBusinessPurchaseLedger(client, {
       transactionId,
       reference,
       description,
-      `purchase-sale-${transactionId}`,
       JSON.stringify({
         userId,
         service,
@@ -379,9 +455,8 @@ async function recordBusinessPurchaseLedger(client, {
           source_id,
           reference,
           description,
-          account_id,
+          cash_account_id,
           status,
-          idempotency_key,
           metadata,
           created_at,
           updated_at
@@ -390,16 +465,17 @@ async function recordBusinessPurchaseLedger(client, {
           $1, 'provider_cost', 'datamart_provider_cost',
           'debit', $2, 'GHS',
           'wallet_purchase', $3, $4, $5,
-          NULL, 'posted', $6, $7::jsonb, NOW(), NOW()
+          NULL, 'posted', $6::jsonb, NOW(), NOW()
        )
-       ON CONFLICT (idempotency_key) DO NOTHING`,
+       ON CONFLICT (source_type, source_id, entry_type, category)
+         WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+       DO NOTHING`,
       [
         crypto.randomUUID(),
         costAmount,
         transactionId,
         reference,
         `DataMart cost for ${description}`,
-        `purchase-cost-${transactionId}`,
         JSON.stringify({
           userId,
           service,
@@ -461,6 +537,7 @@ router.get('/me', authRequired, async (req, res) => {
       title: row.title || '',
       subtitle: row.subtitle || '',
       reference: row.reference,
+      providerReference: row.provider_reference || null,
       amount: Number(row.amount || 0),
       status: row.status,
       createdAt: row.created_at,
@@ -607,6 +684,240 @@ router.get('/prices', authRequired, async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Could not load wallet prices.',
+    });
+  }
+});
+
+// --------------------------------------------------
+// WALLET DATA ORDER STATUS RECONCILIATION
+// GET /api/transactions/:reference/status
+// Checks the existing DataMart order only; never submits a new one.
+// --------------------------------------------------
+
+router.get('/:reference/status', authRequired, async (req, res) => {
+  const reference = String(req.params.reference || '').trim();
+
+  try {
+    const found = await query(
+      `SELECT *
+       FROM transactions
+       WHERE reference = $1 AND user_id = $2
+       LIMIT 1`,
+      [reference, req.user.id]
+    );
+
+    if (!found.rows.length) {
+      return res.status(404).json({
+        success: false,
+        message: 'Wallet transaction was not found.',
+      });
+    }
+
+    const initial = found.rows[0];
+    const service = String(initial.type || '').toLowerCase();
+
+    if (service !== 'data') {
+      return res.json({
+        success: true,
+        reference,
+        status: initial.status,
+        deliveryStatus: initial.status === 'success'
+          ? 'delivered'
+          : initial.status === 'refunded' ? 'refunded' : 'processing',
+        message: 'Automatic status refresh is currently available for data purchases.',
+      });
+    }
+
+    if (initial.status === 'success') {
+      return res.json({
+        success: true,
+        reference,
+        status: 'success',
+        deliveryStatus: 'delivered',
+        message: 'Your data purchase was delivered successfully.',
+      });
+    }
+
+    if (initial.status === 'refunded') {
+      return res.json({
+        success: true,
+        reference,
+        status: 'refunded',
+        deliveryStatus: 'refunded',
+        message: 'The purchase amount has been returned to your wallet.',
+      });
+    }
+
+    if (initial.status !== 'pending') {
+      return res.json({
+        success: true,
+        reference,
+        status: initial.status,
+        deliveryStatus: initial.status,
+        message: 'This transaction is not awaiting delivery confirmation.',
+      });
+    }
+
+    const providerReference = initial.provider_reference || reference;
+    const statusResult = await datamartRequest(
+      `/order-status/${encodeURIComponent(providerReference)}`,
+      { method: 'GET' }
+    );
+
+    if (!statusResult.ok || statusResult.body?.status !== 'success') {
+      const error = new Error(
+        statusResult.body?.message || statusResult.body?.error ||
+        'Could not retrieve the DataMart order status.'
+      );
+      error.statusCode = statusResult.statusCode;
+      throw error;
+    }
+
+    const providerOrderStatus = extractDataMartOrderStatus(statusResult.body);
+    if (!providerOrderStatus) {
+      return res.status(502).json({
+        success: false,
+        reference,
+        status: 'pending',
+        deliveryStatus: 'unknown',
+        message: 'DataMart returned an unrecognised order status. Your wallet charge has been kept safe; please try again.',
+      });
+    }
+
+    const providerResponse = statusResult.body;
+    const mappedStatus = providerOrderStatus === 'completed'
+      ? 'success'
+      : ['failed', 'refunded', 'cancelled'].includes(providerOrderStatus)
+        ? 'refunded'
+        : 'pending';
+
+    const refreshed = await withTransaction(async client => {
+      const lockedResult = await client.query(
+        `SELECT * FROM transactions
+         WHERE reference = $1 AND user_id = $2
+         FOR UPDATE`,
+        [reference, req.user.id]
+      );
+
+      if (!lockedResult.rows.length) {
+        throw new Error('Wallet transaction was not found.');
+      }
+
+      const row = lockedResult.rows[0];
+      if (row.status === 'success' || row.status === 'refunded') {
+        return { row, changed: false };
+      }
+      if (row.status !== 'pending') {
+        return { row, changed: false };
+      }
+
+      if (mappedStatus === 'success') {
+        const update = await client.query(
+          `UPDATE transactions
+           SET status = 'success',
+               provider_reference = COALESCE(provider_reference, $2),
+               provider_response = $3::jsonb
+           WHERE id = $1 AND status = 'pending'
+           RETURNING *`,
+          [row.id, providerReference, JSON.stringify(providerResponse)]
+        );
+
+        if (update.rowCount === 1) {
+          const sellingPrice = Math.abs(Number(row.amount || 0));
+          const providerCost = Number(row.provider_cost || 0);
+          await recordBusinessPurchaseLedger(client, {
+            transactionId: row.id,
+            reference: row.reference,
+            userId: row.user_id,
+            service: 'data',
+            sellingPrice,
+            providerCost,
+            network: row.purchase_network || null,
+            checkerType: null,
+            phone: String(row.subtitle || '').replace(/^To\s+/i, ''),
+          });
+        }
+
+        return { row: update.rows[0] || row, changed: update.rowCount === 1 };
+      }
+
+      if (mappedStatus === 'refunded') {
+        const refundAmount = Math.abs(Number(row.amount || 0));
+        const userUpdate = await client.query(
+          `UPDATE users
+           SET balance = COALESCE(balance, 0) + $1,
+               total_spent = GREATEST(0, COALESCE(total_spent, 0) - $1)
+           WHERE id = $2
+           RETURNING balance`,
+          [refundAmount, row.user_id]
+        );
+
+        if (!userUpdate.rows.length) {
+          throw new Error('Could not return the purchase amount to the wallet.');
+        }
+
+        const update = await client.query(
+          `UPDATE transactions
+           SET status = 'refunded',
+               provider_reference = COALESCE(provider_reference, $2),
+               provider_response = $3::jsonb
+           WHERE id = $1 AND status = 'pending'
+           RETURNING *`,
+          [row.id, providerReference, JSON.stringify(providerResponse)]
+        );
+
+        return {
+          row: update.rows[0] || row,
+          changed: update.rowCount === 1,
+          balance: Number(userUpdate.rows[0].balance),
+        };
+      }
+
+      await client.query(
+        `UPDATE transactions
+         SET provider_reference = COALESCE(provider_reference, $2),
+             provider_response = $3::jsonb
+         WHERE id = $1 AND status = 'pending'`,
+        [row.id, providerReference, JSON.stringify(providerResponse)]
+      );
+
+      return { row, changed: false };
+    });
+
+    const deliveryStatus = mappedStatus === 'success'
+      ? 'delivered'
+      : mappedStatus === 'refunded'
+        ? 'refunded'
+        : 'processing';
+
+    return res.json({
+      success: true,
+      reference,
+      providerReference,
+      providerOrderStatus,
+      status: refreshed.row.status,
+      deliveryStatus,
+      ...(refreshed.balance !== undefined ? { balance: refreshed.balance } : {}),
+      message: deliveryStatus === 'delivered'
+        ? 'Data delivery confirmed successfully.'
+        : deliveryStatus === 'refunded'
+          ? 'DataMart confirmed that the order failed or was cancelled. The amount has been returned to your wallet.'
+          : 'Your order is still processing. No new purchase has been submitted.',
+    });
+
+  } catch (error) {
+    console.error('Wallet order status check failed:', {
+      reference,
+      message: error.message,
+      statusCode: error.statusCode || null,
+    });
+
+    return res.status(error.statusCode || 502).json({
+      success: false,
+      reference,
+      status: 'pending',
+      deliveryStatus: 'unknown',
+      message: error.message || 'Could not refresh this order. Your wallet charge has not been changed.',
     });
   }
 });
@@ -892,9 +1203,10 @@ router.post('/buy', authRequired, async (req, res) => {
       await client.query(
         `INSERT INTO transactions
           (id, user_id, type, title, subtitle, reference,
-           amount, status, provider_cost, profit, created_at)
+           amount, status, provider_cost, profit,
+           purchase_network, purchase_capacity, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7,
-                 'pending', $8, $9, NOW())`,
+                 'pending', $8, $9, $10, $11, NOW())`,
         [
           transactionId,
           req.user.id,
@@ -905,6 +1217,8 @@ router.post('/buy', authRequired, async (req, res) => {
           -sellingPrice,
           providerCost,
           money(sellingPrice - providerCost),
+          canonicalNetwork,
+          canonicalService === 'data' ? capacity : null,
         ]
       );
 
@@ -948,12 +1262,23 @@ router.post('/buy', authRequired, async (req, res) => {
       // --------------------------------------------
 
       if (providerError.uncertain) {
+        const uncertainProviderBody = providerError.providerBody || null;
+        const uncertainProviderReference = getProviderOrderReference(
+          uncertainProviderBody
+        );
+
         await query(
           `UPDATE transactions
-           SET status = 'pending'
+           SET status = 'pending',
+               provider_reference = COALESCE(provider_reference, $2),
+               provider_response = COALESCE($3::jsonb, provider_response)
            WHERE id = $1
              AND status = 'pending'`,
-          [transactionId]
+          [
+            transactionId,
+            uncertainProviderReference,
+            uncertainProviderBody ? JSON.stringify(uncertainProviderBody) : null,
+          ]
         );
 
         return res.status(200).json({
@@ -1096,11 +1421,17 @@ router.post('/buy', authRequired, async (req, res) => {
 
       const completed = await client.query(
         `UPDATE transactions
-         SET status = 'success'
+         SET status = 'success',
+             provider_reference = COALESCE(provider_reference, $2),
+             provider_response = COALESCE($3::jsonb, provider_response)
          WHERE id = $1
            AND status = 'pending'
          RETURNING id`,
-        [transactionId]
+        [
+          transactionId,
+          getProviderOrderReference(providerResult),
+          JSON.stringify(providerResult),
+        ]
       );
 
       // Only post the business ledger when this request
