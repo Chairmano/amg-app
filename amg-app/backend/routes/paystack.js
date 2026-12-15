@@ -2164,7 +2164,10 @@ async function handleVerify(req, res) {
       pin: providerData.pin || null,
       order: {
         orderReference:
-          getProviderOrderReference(providerResult) || reference,
+          getProviderOrderReference(providerResult, reference) ||
+          (!['YELLO', 'MTN'].includes(String(bundle.network || '').toUpperCase())
+            ? reference
+            : null),
         orderStatus: providerData.orderStatus || 'completed',
         network: providerData.network || bundle.network || null,
         capacity: providerData.capacity || bundle.capacity || null,
