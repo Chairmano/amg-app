@@ -138,8 +138,12 @@ function getProviderOrderReference(providerResult, amgReference = null) {
   const nestedOrder = getStoredObject(data.order);
 
   const candidates = [
+    // DataMart may return its generated ID under any of these documented
+    // response-style names, at the root, data, or nested order level.
     data.orderReference,
     data.order_reference,
+    data.providerOrderReference,
+    data.provider_order_reference,
     data.providerReference,
     data.provider_reference,
     data.transactionReference,
@@ -147,20 +151,31 @@ function getProviderOrderReference(providerResult, amgReference = null) {
     data.orderId,
     data.order_id,
     data.reference,
+    data.ref,
     nestedOrder.orderReference,
     nestedOrder.order_reference,
+    nestedOrder.providerOrderReference,
+    nestedOrder.provider_order_reference,
     nestedOrder.reference,
+    nestedOrder.ref,
     order.orderReference,
     order.order_reference,
+    order.providerOrderReference,
+    order.provider_order_reference,
     order.reference,
+    order.ref,
     root.orderReference,
     root.order_reference,
+    root.providerOrderReference,
+    root.provider_order_reference,
     root.providerReference,
     root.provider_reference,
     root.transactionReference,
     root.transaction_reference,
     root.orderId,
     root.order_id,
+    root.reference,
+    root.ref,
   ];
 
   for (const candidate of candidates) {
@@ -362,6 +377,7 @@ function extractDataMartOrderStatus(body) {
   const candidates = [
     data.orderStatus,
     data.order_status,
+    data.status,
     order.orderStatus,
     order.order_status,
     order.status,
@@ -417,7 +433,7 @@ async function checkDataMartOrderStatus(orderReference, amgReference) {
     ),
   });
 
-  if (!result.ok || result.body?.status !== 'success') {
+  if (!result.ok || !(result.body?.status === 'success' || result.body?.success === true)) {
     const error = new Error(
       getErrorMessage(
         result.body,
@@ -687,7 +703,7 @@ router.get('/data-packages', async (req, res) => {
 
     const result = await dataMartRequest(path, { method: 'GET' });
 
-    if (!result.ok || result.body?.status !== 'success') {
+    if (!result.ok || !(result.body?.status === 'success' || result.body?.success === true)) {
       console.error('DataMart data catalogue error:', result.body);
 
       return res.status(502).json({
@@ -749,7 +765,7 @@ router.get('/checkers/products', async (req, res) => {
       { method: 'GET' }
     );
 
-    if (!result.ok || result.body?.status !== 'success') {
+    if (!result.ok || !(result.body?.status === 'success' || result.body?.success === true)) {
       return res.status(502).json({
         status: 'error',
         success: false,
@@ -985,7 +1001,7 @@ async function checkCheckerStock(checkerType) {
     method: 'GET',
   });
 
-  if (!result.ok || result.body?.status !== 'success') {
+  if (!result.ok || !(result.body?.status === 'success' || result.body?.success === true)) {
     const error = new Error(
       getErrorMessage(result.body, 'Could not check result-checker stock.')
     );
@@ -1045,7 +1061,7 @@ async function purchaseData({ phone, network, capacity, reference }) {
     }),
   });
 
-  if (!result.ok || result.body?.status !== 'success') {
+  if (!result.ok || !(result.body?.status === 'success' || result.body?.success === true)) {
     const error = new Error(
       getErrorMessage(result.body, 'DataMart data purchase failed.')
     );
@@ -1090,7 +1106,7 @@ async function purchaseChecker({ phone, checkerType, reference }) {
     }),
   });
 
-  if (!result.ok || result.body?.status !== 'success') {
+  if (!result.ok || !(result.body?.status === 'success' || result.body?.success === true)) {
     const error = new Error(
       getErrorMessage(result.body, 'Result-checker purchase failed.')
     );
@@ -1426,7 +1442,7 @@ async function saveDeliveredOrder(reference, providerResult) {
            payment_status = 'paid',
            delivery_status = 'delivered',
            bundle = $2,
-           provider_reference = $3,
+           provider_reference = COALESCE($3, provider_reference),
            provider_response = $4,
            provider_error = NULL,
            delivered_at = COALESCE(delivered_at, NOW()),
@@ -2112,6 +2128,15 @@ async function handleVerify(req, res) {
     // ----------------------------------------------
     // SAVE CONFIRMED DELIVERY
     // ----------------------------------------------
+
+    const extractedProviderReference =
+      getProviderOrderReference(providerResult, reference);
+
+    console.info('AMG DataMart purchase accepted:', {
+      amgReference: reference,
+      providerReference: extractedProviderReference,
+      providerReferenceCaptured: Boolean(extractedProviderReference),
+    });
 
     const saved = await saveDeliveredOrder(reference, providerResult);
     const providerData = getProviderData(providerResult);
