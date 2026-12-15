@@ -19,7 +19,7 @@ const ALLOWED_NETWORKS = ['YELLO', 'TELECEL', 'AT_PREMIUM'];
 const ALLOWED_CHECKERS = ['WAEC', 'BECE'];
 
 const DATAMART_ORDER_STATUSES = [
-  'pending', 'waiting', 'queued', 'processing', 'completed',
+  'pending', 'waiting', 'processing', 'completed',
   'failed', 'refunded', 'cancelled',
 ];
 
@@ -131,64 +131,77 @@ function getProviderData(providerResult) {
 
 // Extract only known provider reference fields.
 // Do not accidentally use an unrelated customer or payment reference.
-function getProviderOrderReference(providerResult) {
+function getProviderOrderReference(providerResult, amgReference = null) {
   const root = getStoredObject(providerResult);
-  const allowedKeys = new Set([
-    'orderReference', 'order_reference', 'orderRef', 'order_ref',
-    'providerReference', 'provider_reference',
-    'providerOrderReference', 'provider_order_reference',
-    'transactionReference', 'transaction_reference',
-    'orderId', 'order_id', 'mnReference', 'mn_reference',
-    'agentReference', 'agent_reference',
-  ]);
+  const data = getStoredObject(root.data);
+  const order = getStoredObject(root.order);
+  const nestedOrder = getStoredObject(data.order);
 
-  const visited = new Set();
+  const candidates = [
+    data.orderReference,
+    data.order_reference,
+    data.providerReference,
+    data.provider_reference,
+    data.transactionReference,
+    data.transaction_reference,
+    data.orderId,
+    data.order_id,
+    data.reference,
+    nestedOrder.orderReference,
+    nestedOrder.order_reference,
+    nestedOrder.reference,
+    order.orderReference,
+    order.order_reference,
+    order.reference,
+    root.orderReference,
+    root.order_reference,
+    root.providerReference,
+    root.provider_reference,
+    root.transactionReference,
+    root.transaction_reference,
+    root.orderId,
+    root.order_id,
+  ];
 
-  function visit(value, depth = 0, path = []) {
-    if (!value || typeof value !== 'object' || depth > 7 || visited.has(value)) {
-      return null;
+  for (const candidate of candidates) {
+    if (
+      typeof candidate === 'string' &&
+      candidate.trim() &&
+      candidate.length <= 200 &&
+      (!amgReference || candidate.trim() !== String(amgReference).trim())
+    ) {
+      return candidate.trim();
     }
-    visited.add(value);
 
-    for (const [key, candidate] of Object.entries(value)) {
-      const isNestedProviderReference =
-        key === 'reference' &&
-        (path.includes('data') || path.includes('order'));
-
-      if (!allowedKeys.has(key) && !isNestedProviderReference) continue;
-
-      if (
-        (typeof candidate === 'string' && candidate.trim()) ||
-        (typeof candidate === 'number' && Number.isFinite(candidate))
-      ) {
-        const reference = String(candidate).trim();
-        if (reference && reference.length <= 200) return reference;
-      }
+    if (
+      typeof candidate === 'number' &&
+      Number.isFinite(candidate) &&
+      (!amgReference || String(candidate) !== String(amgReference).trim())
+    ) {
+      return String(candidate);
     }
-
-    for (const [key, candidate] of Object.entries(value)) {
-      if (candidate && typeof candidate === 'object') {
-        const found = visit(candidate, depth + 1, [...path, key]);
-        if (found) return found;
-      }
-    }
-
-    return null;
   }
 
-  // Deliberately never inspect the top-level `ref`: it is AMG's own
-  // client-supplied reference, not the DataMart-generated order reference.
-  return visit(root);
+  return null;
 }
 
 function getSavedOrderReference(row, bundle) {
   const provider = getStoredObject(bundle?.provider);
   const savedResponse = getStoredObject(row?.provider_response);
+  const amgReference = row?.reference || null;
+  const network = String(bundle?.network || row?.network || '').toUpperCase();
+  const isMtn = network === 'YELLO' || network === 'MTN';
+
+  // A provider reference equal to our internal AMG reference is not a
+  // DataMart-generated order reference. Never accept it for MTN/Yello.
+  const storedColumn = String(row?.provider_reference || '').trim();
+  if (storedColumn && (!isMtn || storedColumn !== String(amgReference || '').trim())) {
+    return storedColumn;
+  }
 
   return (
-    row?.provider_reference ||
-    getProviderOrderReference(provider) ||
-    getProviderOrderReference(savedResponse) ||
+    getProviderOrderReference(provider, amgReference) ||
+    getProviderOrderReference(savedResponse, amgReference) ||
     null
   );
 }
@@ -246,12 +259,15 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
     ? new Date(row.created_at).toISOString()
     : null;
 
+  const network = String(bundle.network || row.network || '').toUpperCase();
+  const isMtn = network === 'YELLO' || network === 'MTN';
+  const purchaseReference =
+    getSavedOrderReference(row, bundle) || (!isMtn ? row.reference : null);
+
   return {
     receipt: {
-      reference: row.reference,
-      amgReference: row.reference,
-      providerReference: getSavedOrderReference(row, bundle),
-      customerName: row.customer_name || null,
+      purchaseReference,
+      reference: purchaseReference,
       service: String(row.service || '').toLowerCase(),
       product: getProductName(row, bundle),
       phone: row.phone || null,
@@ -346,7 +362,6 @@ function extractDataMartOrderStatus(body) {
   const candidates = [
     data.orderStatus,
     data.order_status,
-    data.status,
     order.orderStatus,
     order.order_status,
     order.status,
@@ -442,10 +457,8 @@ async function checkDataMartOrderStatus(orderReference, amgReference) {
 // This function ONLY checks an existing provider order.
 // It never submits another purchase.
 //
-// Older orders may have the provider reference stored in
-// provider_response instead of bundle.provider. If no separate
-// reference exists, the original AMG reference is tried because
-// it was also sent to DataMart as the purchase ref.
+// MTN/Yello status lookups MUST use DataMart's generated order reference.
+// Telecel and AT may use the AMG ref as confirmed by DataMart support.
 
 async function refreshExistingDataOrder(reference) {
   const existing = await query(
@@ -483,21 +496,18 @@ async function refreshExistingDataOrder(reference) {
     initialBundle
   );
 
-  // DataMart support confirms MTN/Yello status lookups MUST use the
-  // DataMart-generated order reference. The AMG ref is not valid for
-  // MTN status lookup. Telecel and AT orders may use the AMG ref.
-  const network = String(
-    initialBundle.network || initialRow.network || ''
-  ).trim().toUpperCase();
+  const network = String(initialBundle.network || initialRow.network || '').toUpperCase();
+  const isMtn = network === 'YELLO' || network === 'MTN';
 
-  const orderReference = savedProviderReference ||
-    (network === 'YELLO' ? null : reference);
-
-  if (!orderReference) {
-    throw new Error(
-      'The DataMart order reference has not been saved for this MTN/Yello order. The original purchase response must be reconciled; no new purchase was submitted.'
+  if (isMtn && !savedProviderReference) {
+    const error = new Error(
+      'DataMart order reference is missing. The MTN/Yello order cannot be checked using the AMG reference.'
     );
+    error.statusCode = 409;
+    throw error;
   }
+
+  const orderReference = savedProviderReference || reference;
 
   console.info('AMG existing order reconciliation:', {
     reference,
@@ -1114,7 +1124,6 @@ router.post('/init', async (req, res) => {
     const {
       email,
       phone,
-      customerName,
       service,
       purpose,
       bundle,
@@ -1145,18 +1154,6 @@ router.post('/init', async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Enter a valid Ghana recipient phone number.',
-      });
-    }
-
-    const normalizedCustomerName = String(customerName || '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 100);
-
-    if (normalizedCustomerName.length < 2) {
-      return res.status(400).json({
-        success: false,
-        message: 'Enter the customer name (at least 2 characters).',
       });
     }
 
@@ -1253,19 +1250,18 @@ router.post('/init', async (req, res) => {
     await query(
       `INSERT INTO pending_payments
         (
-          reference, user_id, email, phone, customer_name, amount,
+          reference, user_id, email, phone, amount,
           service, bundle, status, network,
           provider_cost, profit, payment_status, delivery_status
         )
        VALUES
-        ($1, $2, $3, $4, $5, $6, $7, $8, 'pending',
-         $9, $10, $11, 'pending', 'pending')`,
+        ($1, $2, $3, $4, $5, $6, $7, 'pending',
+         $8, $9, $10, 'pending', 'pending')`,
       [
         reference,
         userId,
         userEmail,
         recipientPhone,
-        normalizedCustomerName,
         sellingPrice,
         canonicalService,
         JSON.stringify(savedBundle),
@@ -1284,7 +1280,6 @@ router.post('/init', async (req, res) => {
         metadata: {
           userId,
           phone: recipientPhone,
-          customerName: normalizedCustomerName,
           service: canonicalService,
           network: normNetwork,
           checkerType,
@@ -1423,7 +1418,7 @@ async function saveDeliveredOrder(reference, providerResult) {
     };
 
     const providerReference =
-      getProviderOrderReference(providerResult);
+      getProviderOrderReference(providerResult, reference);
 
     const update = await client.query(
       `UPDATE pending_payments
@@ -1431,7 +1426,7 @@ async function saveDeliveredOrder(reference, providerResult) {
            payment_status = 'paid',
            delivery_status = 'delivered',
            bundle = $2,
-           provider_reference = COALESCE($3, provider_reference),
+           provider_reference = $3,
            provider_response = $4,
            provider_error = NULL,
            delivered_at = COALESCE(delivered_at, NOW()),
@@ -2031,7 +2026,7 @@ async function handleVerify(req, res) {
 
       const providerBody = providerError.providerBody || null;
       const providerReference =
-        getProviderOrderReference(providerBody);
+        getProviderOrderReference(providerBody, reference);
 
       await withTransaction(async client => {
         const locked = await client.query(
