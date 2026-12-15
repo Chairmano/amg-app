@@ -421,11 +421,6 @@ function isPaymentConfirmed(data) {
     data.payment_verified === 1;
 }
 
-/*
- * Delivery is determined only by an explicit delivery status
- * or the DataMart order status. A general "completed" status
- * must not be mistaken for successful delivery.
- */
 function getDeliveryState(data) {
   const delivery = getDeliveryStatus(data);
   const providerStatus = getProviderOrderStatus(data);
@@ -553,6 +548,66 @@ function getProductName(data) {
   return explicit || titleCase(service || 'Purchase');
 }
 
+/*
+ * Only treat a reference as a DataMart reference when it has
+ * a provider-style prefix. Do not relabel AMG/TRX references
+ * as DataMart references.
+ */
+function isDataMartReference(value) {
+  const reference = String(value || '').trim();
+  return /^(MN|AGT|DATAMART)[-_][A-Z0-9-]+$/i.test(reference);
+}
+
+function getPurchaseReference(data) {
+  const candidates = [
+    data?.providerReference,
+    data?.provider_reference,
+    data?.datamartReference,
+    data?.datamart_reference,
+    data?.dataMartReference,
+    data?.data_mart_reference,
+    data?.orderReference,
+    data?.order_reference,
+    data?.purchaseReference,
+    data?.purchase_reference,
+    data?.provider?.reference,
+    data?.provider?.orderReference,
+    data?.provider?.order_reference,
+    data?.order?.reference,
+    data?.order?.orderReference,
+    data?.order?.order_reference
+  ];
+
+  const found = candidates.find(isDataMartReference);
+
+  if (found) return String(found).trim();
+
+  /*
+   * For Telecel/AT, the provider may use AMG's reference.
+   * For MTN/Yello, never pretend an AMG/TRX reference is
+   * the original DataMart reference.
+   */
+  const network = normalize(data?.network);
+
+  if (['telecel','at_premium','airtel_tigo','airteltigo'].includes(network)) {
+    return String(
+      getValue(data,[
+        'purchaseReference','purchase_reference',
+        'providerReference','provider_reference',
+        'reference','transactionReference','transaction_reference'
+      ]) || ref
+    ).trim();
+  }
+
+  return String(
+    getValue(data,[
+      'purchaseReference','purchase_reference',
+      'providerReference','provider_reference',
+      'reference','transactionReference','transaction_reference'
+    ]) || ref
+  ).trim();
+}
+
 function renderReceipt(data) {
   const r = getReceiptData(data);
   const product = getProductName(r);
@@ -561,11 +616,7 @@ function renderReceipt(data) {
     'recipient','phone','phoneNumber','phone_number'
   ]);
 
-  const reference = getValue(r,[
-    'purchaseReference','purchase_reference','providerReference','provider_reference'
-  ]) || getValue(r,[
-    'reference','transactionReference','transaction_reference'
-  ]) || ref;
+  const reference = getPurchaseReference(r);
 
   const amount = getValue(r,[
     'amount','totalAmount','total_amount'
