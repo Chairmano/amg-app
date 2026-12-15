@@ -227,14 +227,8 @@
         </div>
 
         <div class="receipt-rows">
-          <div class="receipt-row">
-            <span>Customer Name</span><strong id="receiptCustomerName">-</strong>
-          </div>
           <div class="receipt-row reference">
-            <span>AMG Transaction Reference</span><strong id="receiptRef">-</strong>
-          </div>
-          <div class="receipt-row reference">
-            <span>Provider Order Reference</span><strong id="receiptProviderRef">-</strong>
+            <span>Purchase Reference</span><strong id="receiptRef">-</strong>
           </div>
           <div class="receipt-row">
             <span>Product</span><strong id="receiptProduct">-</strong>
@@ -568,24 +562,17 @@ function renderReceipt(data) {
   ]);
 
   const reference = getValue(r,[
-    'amgReference','reference','transactionReference','transaction_reference'
+    'purchaseReference','purchase_reference','providerReference','provider_reference'
+  ]) || getValue(r,[
+    'reference','transactionReference','transaction_reference'
   ]) || ref;
-
-  const providerReference = getValue(r,[
-    'providerReference','provider_reference','orderReference','order_reference'
-  ]);
-
-  const customerName = getValue(r,[
-    'customerName','customer_name','name'
-  ]);
 
   const amount = getValue(r,[
     'amount','totalAmount','total_amount'
   ]);
 
   const date = getValue(r,[
-    'purchaseDateTime','purchase_datetime','date',
-    'createdAt','created_at','paidAt','paid_at','verifiedAt','verified_at'
+    'paidAt','paid_at','verifiedAt','verified_at','createdAt','created_at'
   ]);
 
   const serial = getValue(r,[
@@ -596,9 +583,7 @@ function renderReceipt(data) {
     'pin','PIN','checkerPin','checker_pin'
   ]);
 
-  $('receiptCustomerName').textContent = customerName || 'Not provided';
   $('receiptRef').textContent = reference || '-';
-  $('receiptProviderRef').textContent = providerReference || 'Awaiting provider reference';
   $('receiptProduct').textContent = product || '-';
   $('receiptRecipient').textContent = recipient || '-';
   $('receiptAmount').textContent = formatMoney(amount);
