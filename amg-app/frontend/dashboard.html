@@ -886,6 +886,56 @@ function showBuyForm(){
   document.getElementById('buyForm').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
+/* Refresh an existing pending wallet data order. This never submits a purchase. */
+async function checkWalletDataOrderStatus(reference, button, messageElement, purchaseButton){
+  if(!reference)return;
+  button.disabled=true;
+  button.textContent='Checking order status...';
+
+  try{
+    const response=await fetch(`${API_BASE}/transactions/${encodeURIComponent(reference)}/status`,{
+      method:'GET',headers:authHeaders(),cache:'no-store'
+    });
+    if(handleUnauthorized(response))return;
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false){
+      throw new Error(data.message||'Could not refresh this order.');
+    }
+
+    const delivery=String(data.deliveryStatus||'').toLowerCase();
+    if(delivery==='delivered'){
+      messageElement.textContent='Delivery confirmed. Your data order was completed successfully.';
+      button.textContent='Delivery Confirmed';
+      button.disabled=true;
+      purchaseButton.textContent='Delivered';
+      purchaseButton.disabled=true;
+      try{await refreshWalletBalance();}catch(e){console.error(e);}
+      try{await loadTransactions();}catch(e){console.error(e);}
+      return;
+    }
+
+    if(delivery==='refunded'){
+      messageElement.textContent=data.message||'The order failed. The amount has been returned to your wallet.';
+      button.textContent='Refund Confirmed';
+      button.disabled=true;
+      purchaseButton.textContent='Refunded';
+      purchaseButton.disabled=true;
+      try{await refreshWalletBalance();}catch(e){console.error(e);}
+      try{await loadTransactions();}catch(e){console.error(e);}
+      return;
+    }
+
+    messageElement.textContent=data.message||'Your order is still processing. Please check again shortly. Do not place another order.';
+    button.textContent='Check Order Status';
+    button.disabled=false;
+    try{await loadTransactions();}catch(e){console.error(e);}
+  }catch(error){
+    messageElement.textContent=error.message||'Could not refresh order status. Your wallet charge has not been changed.';
+    button.textContent='Check Order Status';
+    button.disabled=false;
+  }
+}
+
 /* SECURE CHECKER DETAILS: PIN IS FETCHED ONLY FROM THE OWNER-ONLY DETAILS ENDPOINT */
 async function showCheckerDetails(reference){
   const box=document.getElementById('checkerDetails');
@@ -1065,6 +1115,16 @@ async function doBuy(){
     if(deliveryStatus==='unknown'||status==='pending'||deliveryStatus==='pending'){
       msg.textContent=(d.message||'Your order is pending confirmation.')+' Do not place the same order again while it is being checked.';
       btn.textContent='Order Pending';
+      if(reference&&!isChecker){
+        document.getElementById('walletOrderStatusBtn')?.remove();
+        const statusButton=document.createElement('button');
+        statusButton.id='walletOrderStatusBtn';
+        statusButton.type='button';
+        statusButton.textContent='Check Order Status';
+        statusButton.style.cssText='display:block;margin-top:10px;padding:10px 14px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer';
+        statusButton.addEventListener('click',()=>checkWalletDataOrderStatus(reference,statusButton,msg,btn));
+        msg.insertAdjacentElement('afterend',statusButton);
+      }
       try{await refreshWalletBalance();}catch(e){console.error(e);}
       try{await loadTransactions();}catch(e){console.error(e);}
       return;
