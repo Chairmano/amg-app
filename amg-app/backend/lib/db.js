@@ -526,6 +526,11 @@ export async function initDB() {
 
       await client.query(`
         ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS customer_name TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE pending_payments
         ADD COLUMN IF NOT EXISTS network TEXT;
       `);
 
