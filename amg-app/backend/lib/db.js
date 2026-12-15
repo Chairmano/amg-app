@@ -156,6 +156,46 @@ export async function initDB() {
         ADD COLUMN IF NOT EXISTS profit NUMERIC;
       `);
 
+      // DataMart reconciliation for wallet purchases.
+      // These columns are separate from Paystack references.
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS provider_reference TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS provider_response JSONB;
+      `);
+
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS purchase_network TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS purchase_capacity NUMERIC;
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_provider_reference
+        ON transactions(provider_reference);
+      `);
+
+      // Secure storage for checker credentials returned by DataMart.
+      // The purchasing user is checked by the API before retrieval.
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS wallet_purchase_details (
+          id TEXT PRIMARY KEY,
+          transaction_id TEXT NOT NULL UNIQUE
+            REFERENCES transactions(id) ON DELETE CASCADE,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          provider_response JSONB NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
       // ==============================================
       // WITHDRAWAL TRACKING
       // ==============================================
