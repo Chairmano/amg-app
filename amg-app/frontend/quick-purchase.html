@@ -516,6 +516,19 @@
   function expandHTML() {
     return `
       <div class="expand">
+        <label>Customer Name</label>
+        <div class="input">
+          <i class="fa-solid fa-user"></i>
+          <input
+            type="text"
+            class="customerNameInput"
+            placeholder="Enter customer name"
+            maxlength="100"
+            autocomplete="name"
+            aria-label="Customer name"
+          >
+        </div>
+
         <label>Recipient Phone Number</label>
 
         <div class="input">
@@ -750,8 +763,16 @@
 
   async function payNow(button) {
     const card = button.closest('.bcard');
+    const nameInput = card?.querySelector('.customerNameInput');
+    const customerName = String(nameInput?.value || '').replace(/\s+/g, ' ').trim();
     const phoneInput = card?.querySelector('.phoneInput');
     const phone = String(phoneInput?.value || '').trim();
+
+    if (customerName.length < 2) {
+      setStatus('Enter the customer name (at least 2 characters).');
+      nameInput?.focus();
+      return;
+    }
 
     if (!/^0\d{9}$/.test(phone)) {
       setStatus('Enter a valid Ghana recipient number (10 digits starting with 0).');
@@ -791,6 +812,7 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
+          customerName,
           phone,
           bundle: bundleObj,
           service: selectedService,
