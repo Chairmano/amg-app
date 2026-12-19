@@ -2056,7 +2056,7 @@ router.post('/users/:id/reset-password', async (req, res) => {
       });
     }
 
-    const hashed = hashPassword(newPassword);
+const hashed = await hashPassword(newPassword);
 
     await query(
       'UPDATE users SET password = $1 WHERE id = $2',
