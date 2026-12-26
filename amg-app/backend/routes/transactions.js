@@ -511,7 +511,7 @@ router.get('/me', authRequired, async (req, res) => {
     const [result, summaryResult] = await Promise.all([
       query(
         `SELECT id, user_id, type, title, subtitle, reference,
-                amount, status, created_at
+                provider_reference, amount, status, created_at
          FROM transactions
          WHERE user_id = $1
          ORDER BY created_at DESC
@@ -715,8 +715,9 @@ router.get('/:reference/status', authRequired, async (req, res) => {
 
     const initial = found.rows[0];
     const service = String(initial.type || '').toLowerCase();
+    const isWalletDataPurchase = ['data', 'yello', 'telecel', 'at', 'at_premium'].includes(service);
 
-    if (service !== 'data') {
+    if (!isWalletDataPurchase) {
       return res.json({
         success: true,
         reference,
@@ -755,6 +756,22 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         status: initial.status,
         deliveryStatus: initial.status,
         message: 'This transaction is not awaiting delivery confirmation.',
+      });
+    }
+
+    const purchaseNetwork = String(initial.purchase_network || '').trim().toUpperCase();
+    const requiresProviderReference =
+      service === 'yello' ||
+      purchaseNetwork === 'YELLO' ||
+      purchaseNetwork === 'MTN';
+
+    if (requiresProviderReference && !initial.provider_reference) {
+      return res.status(409).json({
+        success: false,
+        reference,
+        status: 'pending',
+        deliveryStatus: 'unknown',
+        message: 'DataMart has not returned its order reference yet. AMG will not look up a Yello/MTN order using the AMG payment reference.',
       });
     }
 
@@ -884,18 +901,24 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       return { row, changed: false };
     });
 
-    const deliveryStatus = mappedStatus === 'success'
+    // A concurrent reconciliation may have changed the row after the provider
+    // lookup. Always report the final locked database state, not the stale
+    // provider mapping from this request.
+    const finalStatus = String(refreshed.row.status || 'pending').toLowerCase();
+    const deliveryStatus = finalStatus === 'success'
       ? 'delivered'
-      : mappedStatus === 'refunded'
+      : finalStatus === 'refunded'
         ? 'refunded'
-        : 'processing';
+        : finalStatus === 'pending' || finalStatus === 'processing'
+          ? 'processing'
+          : finalStatus;
 
     return res.json({
       success: true,
       reference,
       providerReference,
       providerOrderStatus,
-      status: refreshed.row.status,
+      status: finalStatus,
       deliveryStatus,
       ...(refreshed.balance !== undefined ? { balance: refreshed.balance } : {}),
       message: deliveryStatus === 'delivered'
