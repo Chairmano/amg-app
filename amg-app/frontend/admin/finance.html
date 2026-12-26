@@ -133,6 +133,7 @@ button:hover,.btn:hover{border-color:rgba(244,198,94,.6)}button:disabled{opacity
 const API='https://amg-app-1.onrender.com/api';
 let purchaseFilter='';
 let requestTimer=null;
+let detailsLoaded=false;
 function token(){return localStorage.getItem('amg_token')||'';}
 function fmt(value){
   if(value===null||value===undefined||value==='')return 'Not recorded';
@@ -214,7 +215,8 @@ function renderAttention(d){
   ));
   const orphanItems=orphans.map(row=>item(
     row.reference,
-    fmt(row.sale_amount)+' paid DataMart order has no matching transaction row. It is not counted as a completed sale; investigate before creating or repairing any record.'
+    fmt(row.sale_amount)+' paid DataMart order has no matching transaction row. It is not counted as a completed sale; investigate before creating or repairing any record.',
+    '<button class="copy" data-reference="'+esc(row.reference)+'" onclick="verifyFinancePayment(this)">Verify Paystack payment</button>'
   ));
   const walletItems=wallet.map(row=>item(
     row.reference,
@@ -327,8 +329,14 @@ async function loadAll(){
     document.getElementById('attentionQueue').innerHTML='<div class="error">'+esc(error.message)+'</div>';
     document.getElementById('cashAccounts').innerHTML='<div class="error">'+esc(error.message)+'</div>';
   }
-  await Promise.all([loadPurchases(),loadLedger()]);
+  if(detailsLoaded)await Promise.all([loadPurchases(),loadLedger()]);
 }
+document.querySelector('.detail-section')?.addEventListener('toggle',event=>{
+  if(event.currentTarget.open){
+    detailsLoaded=true;
+    Promise.all([loadPurchases(),loadLedger()]);
+  }
+});
 if(!token()){location.href='../index.html';}else{loadAll();}
 document.getElementById('search').addEventListener('input',()=>{clearTimeout(requestTimer);requestTimer=setTimeout(loadPurchases,250);});
 document.getElementById('ledgerSearch').addEventListener('input',()=>{clearTimeout(requestTimer);requestTimer=setTimeout(loadLedger,250);});
