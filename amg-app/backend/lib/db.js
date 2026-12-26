@@ -584,6 +584,28 @@ export async function initDB() {
         ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
       `);
 
+      // Provider-reported Paystack payment processing fee. NULL means
+      // unrecorded; paystack_fee_status distinguishes unavailable from zero.
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_fee NUMERIC(14,2);
+      `);
+
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_fee_status TEXT NOT NULL DEFAULT 'unknown';
+      `);
+
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_fee_confirmed_at TIMESTAMPTZ;
+      `);
+
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_channel TEXT;
+      `);
+
       // ==============================================
       // AMG SERVICE PRICES
       // ==============================================
