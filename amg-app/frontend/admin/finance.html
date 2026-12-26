@@ -51,6 +51,23 @@ button:hover,.btn:hover{border-color:rgba(244,198,94,.6)}button.active{backgroun
   <section class="section">
     <div class="section-head">
       <div>
+        <h2>Platform money controls</h2>
+        <div class="section-sub">Wallet liabilities, funding variances, withdrawals and operating expenses.</div>
+      </div>
+    </div>
+    <div class="grid" id="moneyControls">
+      <div class="stat"><small>CUSTOMER WALLET LIABILITY</small><strong>—</strong><span>Loading</span></div>
+      <div class="stat"><small>WALLET FUNDING VARIANCE</small><strong>—</strong><span>Loading</span></div>
+      <div class="stat"><small>FUNDS HELD FOR WITHDRAWALS</small><strong>—</strong><span>Loading</span></div>
+      <div class="stat"><small>PAID OPERATING EXPENSES</small><strong>—</strong><span>Loading</span></div>
+    </div>
+    <div id="cashAccounts" class="ledger-list"></div>
+    <div class="footnote">A negative wallet-funding variance means successful deposit transactions exceed the wallet top-ups marked paid in the payment table. It requires reference-by-reference Paystack verification. Cash-account book balances are accounting records, not live bank or Mobile Money balances.</div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
         <h2>Purchase activity</h2>
         <div class="section-sub">One row per AMG purchase. Payment, provider delivery and accounting are shown independently.</div>
       </div>
@@ -135,6 +152,25 @@ function renderSummary(d){
   const all=cards.concat(extra);
   document.getElementById('summary').innerHTML=all.map(x=>'<div class="stat"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span>'+esc(x[2])+'</span></div>').join('');
 }
+function renderMoneyControls(d){
+  const wallet=d.customerWallets||{};
+  const funding=d.walletFundingReconciliation||{};
+  const withdrawals=d.withdrawals||{};
+  const expenses=d.businessExpenses||{};
+  const fees=d.revenueAndFeeLedgerReconciliation||{};
+  const items=[
+    ['CUSTOMER WALLET LIABILITY',fmt(wallet.customer_wallet_liability),(wallet.customer_count||0)+' customer wallets · balances are AMG liabilities'],
+    ['WALLET FUNDING VARIANCE',fmt(funding.amountVariance),(funding.countVariance||0)+' record-count variance · compare Paystack references'],
+    ['FUNDS HELD FOR WITHDRAWALS',fmt(withdrawals.customer_funds_held_for_withdrawals),(withdrawals.outstanding_withdrawals||0)+' withdrawals still outstanding'],
+    ['PAID OPERATING EXPENSES',fmt(expenses.paid_expense_total),(expenses.pending_expense_count||0)+' pending expenses · '+fmt(expenses.pending_expense_total)]
+  ];
+  document.getElementById('moneyControls').innerHTML=items.map(x=>'<div class="stat"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span>'+esc(x[2])+'</span></div>').join('');
+  const cash=d.cashAccounts||[];
+  const completed='<div class="ledger"><div><b>Completed withdrawal principal</b><div class="meta">'+(withdrawals.completed_withdrawal_transactions||0)+' completed payouts · AMG service fee revenue '+fmt(withdrawals.completed_amg_service_fees)+'</div></div><div class="amount">'+fmt(withdrawals.completed_withdrawal_transaction_principal)+'</div></div>';
+  const feeCheck='<div class="ledger"><div><b>Paystack payment-fee ledger check</b><div class="meta">Confirmed fees from payment verification compared with posted payment-fee ledger entries</div></div><div class="amount">'+fmt(fees.payment_fees_posted)+' · variance '+fmt(fees.paymentFeeVariance)+'</div></div>';
+  const accounts=cash.length?cash.map(a=>'<div class="ledger"><div><b>'+esc(a.account_name)+'</b><div class="meta">'+esc(a.account_type)+' · '+esc(a.provider||'provider not assigned')+' · book balance (not live statement)</div></div><div class="amount">'+fmt(a.book_balance)+'</div></div>').join(''):'<div class="empty">No active cash accounts are configured yet.</div>';
+  document.getElementById('cashAccounts').innerHTML=completed+feeCheck+'<div class="meta" style="margin:12px 0 7px">Registered cash-account book balances</div>'+accounts;
+}
 function renderPurchase(p){
   const delivered=String(p.transaction_status).toLowerCase()==='success'&&String(p.delivery_status).toLowerCase()==='delivered';
   const actualKnown=p.actual_provider_cost_status==='confirmed'&&p.actual_provider_cost!==null;
@@ -182,6 +218,7 @@ async function loadAll(){
   try{
     const d=await api('/admin/finance/reconciliation');
     renderSummary(d);
+    renderMoneyControls(d);
   }catch(e){document.getElementById('summary').innerHTML='<div class="error">'+esc(e.message)+'</div>';}
   await Promise.all([loadPurchases(),loadLedger()]);
 }
