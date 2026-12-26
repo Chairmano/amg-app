@@ -222,6 +222,21 @@ export async function initDB() {
 
       await client.query(`
         ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS payout_fee NUMERIC(14,2);
+      `);
+
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS payout_fee_status TEXT NOT NULL DEFAULT 'unknown';
+      `);
+
+      await client.query(`
+        ALTER TABLE transactions
+        ADD COLUMN IF NOT EXISTS payout_fee_confirmed_at TIMESTAMPTZ;
+      `);
+
+      await client.query(`
+        ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS processed_by TEXT;
       `);
 
@@ -291,6 +306,22 @@ export async function initDB() {
       await client.query(`
         ALTER TABLE withdrawal_revenue
         ADD COLUMN IF NOT EXISTS paystack_response JSONB;
+      `);
+
+      // Preserve any previously verified payout fees in the transaction row
+      // so pending/failed payout attempts remain visible in finance reporting.
+      await client.query(`
+        UPDATE transactions t
+        SET payout_fee = r.paystack_fee,
+            payout_fee_status = 'confirmed',
+            payout_fee_confirmed_at = COALESCE(
+              t.payout_fee_confirmed_at,
+              r.paystack_fee_confirmed_at
+            )
+        FROM withdrawal_revenue r
+        WHERE r.transaction_id = t.id
+          AND r.paystack_fee_status = 'confirmed'
+          AND COALESCE(t.payout_fee_status, 'unknown') <> 'confirmed';
       `);
 
       // ==============================================
