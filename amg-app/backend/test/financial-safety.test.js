@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 
 import {
   getQuickPurchaseTransactionStatus,
+  resolveWalletDataNetwork,
   validatePaystackPayoutIdentity,
 } from '../lib/financial-safety.js';
+import { extractActualProviderCost } from '../lib/provider-cost.js';
 import {
   recordBusinessPurchaseLedger,
   recordPaystackPaymentFee,
@@ -203,21 +205,28 @@ test('zero provider cost does not create a false cost entry', async () => {
   assert.match(calls[0].sql, /'revenue'/);
 });
 
-test('rejects a purchase whose provider cost exceeds the selling price', async () => {
-  const client = { async query() { throw new Error('must not write'); } };
+test('records a verified provider cost above the selling price as a loss', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
 
-  await assert.rejects(
-    recordBusinessPurchaseLedger(client, {
-      transactionId: 'txn-invalid',
-      reference: 'AMG-invalid',
-      userId: null,
-      service: 'data',
-      sellingPrice: 5,
-      providerCost: 5.01,
-      sourceType: 'quick_purchase',
-    }),
-    /Invalid service-purchase accounting data/
-  );
+  await recordBusinessPurchaseLedger(client, {
+    transactionId: 'txn-loss',
+    reference: 'AMG-loss',
+    userId: null,
+    service: 'data',
+    sellingPrice: 5,
+    providerCost: 5.01,
+    sourceType: 'quick_purchase',
+  });
+
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].params[1], 5.01);
+  assert.match(calls[0].params[7], /grossProfit/);
 });
 
 test('posts the exact Paystack payment fee in GHS from pesewas', async () => {
@@ -356,4 +365,53 @@ test('a verified zero payout fee is stored and clears any stale non-zero fee', a
   assert.equal(calls.length, 2);
   assert.equal(calls[0].params[1], 0);
   assert.equal(calls[1].params[1], 0);
+});
+
+
+test('extracts actual DataMart debit from matching before/after balance movement', () => {
+  const evidence = extractActualProviderCost({
+    status: 'success',
+    data: { price: 3.99, balanceBefore: 35.68, balanceAfter: 31.69 },
+  });
+
+  assert.equal(evidence.status, 'confirmed');
+  assert.equal(evidence.actualProviderCost, 3.99);
+  assert.equal(evidence.reportedPrice, 3.99);
+  assert.equal(evidence.source, 'balance_delta');
+});
+
+test('does not call a provider-reported price an actual debit without balance evidence', () => {
+  const evidence = extractActualProviderCost({
+    status: 'success',
+    data: { price: 3.99, orderStatus: 'pending' },
+  });
+
+  assert.equal(evidence.status, 'reported_only');
+  assert.equal(evidence.actualProviderCost, null);
+  assert.equal(evidence.reportedPrice, 3.99);
+});
+
+test('rejects provider charge evidence when reported price disagrees with balance movement', () => {
+  const evidence = extractActualProviderCost({
+    status: 'success',
+    data: { price: 4.10, balanceBefore: 35.68, balanceAfter: 31.69 },
+  });
+
+  assert.equal(evidence.status, 'mismatch');
+  assert.equal(evidence.actualProviderCost, null);
+  assert.equal(evidence.balanceDelta, 3.99);
+});
+
+test('marks missing provider charge evidence unavailable rather than zero', () => {
+  const evidence = extractActualProviderCost({ status: 'success', data: { orderStatus: 'pending' } });
+  assert.equal(evidence.status, 'unavailable');
+  assert.equal(evidence.actualProviderCost, null);
+});
+
+test('normalizes wallet purchase requests that send service=data and network=MTN', () => {
+  assert.equal(resolveWalletDataNetwork({ service: 'data', network: 'MTN' }), 'YELLO');
+});
+
+test('retains compatibility with wallet clients that send service=MTN', () => {
+  assert.equal(resolveWalletDataNetwork({ service: 'MTN' }), 'YELLO');
 });
