@@ -747,6 +747,53 @@ export async function initDB() {
           );
       `);
 
+      // Record wallet-purchase provider debits separately from Quick Purchase.
+      await client.query(`
+        INSERT INTO business_ledger_entries (
+          id, entry_type, category, direction, amount, currency,
+          source_type, source_id, reference, description, status,
+          cash_account_id, metadata, created_at, updated_at
+        )
+        SELECT
+          'provider-cost-' || t.id,
+          'provider_cost',
+          'datamart_provider_cost',
+          'debit',
+          t.actual_provider_cost,
+          'GHS',
+          'wallet_purchase',
+          t.id,
+          t.reference,
+          'DataMart provider debit for wallet purchase; delivery recognition follows provider confirmation.',
+          CASE WHEN t.status = 'success' THEN 'posted' ELSE 'pending' END,
+          NULL,
+          jsonb_build_object(
+            'configuredProviderCost', t.provider_cost,
+            'actualProviderCost', t.actual_provider_cost,
+            'reportedProviderPrice', t.provider_reported_price,
+            'evidenceSource', t.actual_provider_cost_source,
+            'transactionStatus', t.status
+          ),
+          NOW(),
+          NOW()
+        FROM transactions t
+        WHERE t.reference LIKE 'AMG-BUY-%'
+          AND t.actual_provider_cost_status = 'confirmed'
+          AND t.actual_provider_cost > 0
+          AND t.status <> 'refunded'
+        ON CONFLICT (source_type, source_id, entry_type, category)
+          WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+        DO UPDATE SET
+          amount = EXCLUDED.amount,
+          metadata = EXCLUDED.metadata,
+          status = CASE
+            WHEN business_ledger_entries.status = 'reversed'
+              THEN 'reversed'
+            ELSE EXCLUDED.status
+          END,
+          updated_at = NOW();
+      `);
+
       // ==============================================
       // AMG SERVICE PRICES
       // ==============================================
@@ -2335,6 +2382,1911 @@ export default pool;
               AND p.provider_reference <> p.reference
             )
           );
+      `);
+
+      // Backfill the same verified balance-delta evidence for wallet purchases.
+      // The provider response is evidence only; no customer balance is changed.
+      await client.query(`
+        WITH raw_evidence AS (
+          SELECT
+            t.id,
+            COALESCE(t.provider_response->'data'->>'balanceBefore') AS before_text,
+            COALESCE(t.provider_response->'data'->>'balanceAfter') AS after_text,
+            COALESCE(t.provider_response->'data'->>'price') AS price_text
+          FROM transactions t
+          WHERE t.reference LIKE 'AMG-BUY-%'
+        ),
+        parsed AS (
+          SELECT id,
+            CASE WHEN before_text ~ '^-?[0-9]+([.][0-9]+)?
+      await client.query(`
+        INSERT INTO business_ledger_entries (
+          id, entry_type, category, direction, amount, currency,
+          source_type, source_id, reference, description, status,
+          cash_account_id, metadata, created_at, updated_at
+        )
+        SELECT
+          'provider-cost-' || t.id,
+          'provider_cost',
+          'datamart_provider_cost',
+          'debit',
+          p.actual_provider_cost,
+          'GHS',
+          'quick_purchase',
+          t.id,
+          t.reference,
+          'DataMart provider debit for Quick Purchase; delivery recognition follows provider confirmation.',
+          CASE
+            WHEN t.status = 'success'
+              AND (p.status IN ('delivered','done') OR p.delivery_status = 'delivered')
+            THEN 'posted'
+            ELSE 'pending'
+          END,
+          NULL,
+          jsonb_build_object(
+            'configuredProviderCost', p.provider_cost,
+            'actualProviderCost', p.actual_provider_cost,
+            'reportedProviderPrice', p.provider_reported_price,
+            'evidenceSource', p.actual_provider_cost_source,
+            'paymentStatus', p.payment_status,
+            'deliveryStatus', p.delivery_status
+          ),
+          NOW(),
+          NOW()
+        FROM pending_payments p
+        JOIN transactions t ON t.reference = p.reference
+        WHERE p.actual_provider_cost_status = 'confirmed'
+          AND p.actual_provider_cost > 0
+          AND (
+            COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+          )
+        ON CONFLICT (source_type, source_id, entry_type, category)
+          WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+        DO UPDATE SET
+          amount = EXCLUDED.amount,
+          metadata = EXCLUDED.metadata,
+          status = CASE
+            WHEN business_ledger_entries.status = 'reversed'
+              THEN 'reversed'
+            ELSE EXCLUDED.status
+          END,
+          updated_at = NOW();
+      `);
+
+      // Historical Quick Purchase rows were sometimes marked successful
+      // when payment was confirmed, even though DataMart delivery remained
+      // unknown. Reclassify only those unconfirmed deliveries; do not refund
+      // customer wallets or alter the verified Paystack payment status.
+      await client.query(`
+        UPDATE transactions t
+        SET status = CASE
+          WHEN EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND (
+                p.status = 'delivery_failed'
+                OR p.delivery_status IN ('failed','delivery_failed','cancelled')
+              )
+          ) THEN 'delivery_failed'
+          ELSE 'pending'
+        END
+        WHERE LOWER(COALESCE(t.status,'')) = 'success'
+          AND (
+            COALESCE(t.title,'') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%'
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND p.payment_status = 'paid'
+              AND (
+                p.status IN ('delivered','done')
+                OR p.delivery_status = 'delivered'
+              )
+          );
+      `);
+
+      // ==============================================
+      // AMG SERVICE PRICES
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS service_prices (
+          id TEXT PRIMARY KEY,
+          service TEXT NOT NULL,
+          bundle_name TEXT NOT NULL,
+          agent_price NUMERIC DEFAULT 0,
+          quick_price NUMERIC DEFAULT 0,
+          updated_at TIMESTAMPTZ DEFAULT NOW(),
+          UNIQUE(service, bundle_name)
+        );
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_price NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS network TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS capacity NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS checker_type TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_product_key TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_available BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      // ==============================================
+      // ADMIN PROMOTION
+      // ==============================================
+
+      const adminEmail = process.env.ADMIN_EMAIL?.trim();
+
+      if (adminEmail) {
+        const result = await client.query(
+          `UPDATE users
+           SET role = 'admin'
+           WHERE LOWER(TRIM(email)) = LOWER($1)
+           RETURNING id, email, role;`,
+          [adminEmail]
+        );
+
+        console.log(
+          'ADMIN PROMOTION RESULT:',
+          result.rows.length,
+          result.rows.map(user => ({
+            email: user.email,
+            role: user.role
+          }))
+        );
+      } else {
+        console.log(
+          'ADMIN PROMOTION SKIPPED: ADMIN_EMAIL is missing'
+        );
+      }
+
+      // ==============================================
+      // INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_user
+        ON transactions(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_status
+        ON transactions(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_reference
+        ON transactions(reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_withdrawals
+        ON transactions(type, status)
+        WHERE type IN ('withdraw', 'withdrawal');
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_payout_reference
+        ON transactions(payout_reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_user
+        ON pending_payments(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_status
+        ON pending_payments(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_delivery_status
+        ON pending_payments(delivery_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_payment_status
+        ON pending_payments(payment_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_service
+        ON service_prices(service);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_network
+        ON service_prices(network);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_active
+        ON service_prices(is_active);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_data_lookup
+        ON service_prices(service, network, capacity);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_checker_lookup
+        ON service_prices(service, checker_type);
+      `);
+
+      // ==============================================
+      // WITHDRAWAL REVENUE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_status
+        ON withdrawal_revenue(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_user
+        ON withdrawal_revenue(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_created
+        ON withdrawal_revenue(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_payout
+        ON withdrawal_revenue(payout_reference);
+      `);
+
+      // ==============================================
+      // BUSINESS FINANCE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_type
+        ON business_ledger_entries(entry_type);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_category
+        ON business_ledger_entries(category);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_status
+        ON business_ledger_entries(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_created
+        ON business_ledger_entries(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_account
+        ON business_ledger_entries(cash_account_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_status
+        ON business_expenses(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_date
+        ON business_expenses(expense_date);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_status
+        ON business_cash_movements(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_created
+        ON business_cash_movements(created_at);
+      `);
+
+      // ==============================================
+      // COMPLETE
+      // ==============================================
+
+      await client.query('COMMIT');
+
+      initialized = true;
+
+      console.log(
+        '✅ DB tables, withdrawal revenue ledger, AMG business finance tables and migrations ready'
+      );
+
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+
+      console.error(
+        '❌ Database initialization error:',
+        error.message
+      );
+
+      throw error;
+
+    } finally {
+      client.release();
+    }
+  })();
+
+  try {
+    await initPromise;
+  } catch (error) {
+    initPromise = null;
+    initialized = false;
+    throw error;
+  }
+}
+
+// --------------------------------------------------
+// EXPORTS
+// --------------------------------------------------
+
+export { pool };
+
+export default pool;
+ THEN before_text::numeric END AS balance_before,
+            CASE WHEN after_text ~ '^-?[0-9]+([.][0-9]+)?
+      await client.query(`
+        INSERT INTO business_ledger_entries (
+          id, entry_type, category, direction, amount, currency,
+          source_type, source_id, reference, description, status,
+          cash_account_id, metadata, created_at, updated_at
+        )
+        SELECT
+          'provider-cost-' || t.id,
+          'provider_cost',
+          'datamart_provider_cost',
+          'debit',
+          p.actual_provider_cost,
+          'GHS',
+          'quick_purchase',
+          t.id,
+          t.reference,
+          'DataMart provider debit for Quick Purchase; delivery recognition follows provider confirmation.',
+          CASE
+            WHEN t.status = 'success'
+              AND (p.status IN ('delivered','done') OR p.delivery_status = 'delivered')
+            THEN 'posted'
+            ELSE 'pending'
+          END,
+          NULL,
+          jsonb_build_object(
+            'configuredProviderCost', p.provider_cost,
+            'actualProviderCost', p.actual_provider_cost,
+            'reportedProviderPrice', p.provider_reported_price,
+            'evidenceSource', p.actual_provider_cost_source,
+            'paymentStatus', p.payment_status,
+            'deliveryStatus', p.delivery_status
+          ),
+          NOW(),
+          NOW()
+        FROM pending_payments p
+        JOIN transactions t ON t.reference = p.reference
+        WHERE p.actual_provider_cost_status = 'confirmed'
+          AND p.actual_provider_cost > 0
+          AND (
+            COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+          )
+        ON CONFLICT (source_type, source_id, entry_type, category)
+          WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+        DO UPDATE SET
+          amount = EXCLUDED.amount,
+          metadata = EXCLUDED.metadata,
+          status = CASE
+            WHEN business_ledger_entries.status = 'reversed'
+              THEN 'reversed'
+            ELSE EXCLUDED.status
+          END,
+          updated_at = NOW();
+      `);
+
+      // Historical Quick Purchase rows were sometimes marked successful
+      // when payment was confirmed, even though DataMart delivery remained
+      // unknown. Reclassify only those unconfirmed deliveries; do not refund
+      // customer wallets or alter the verified Paystack payment status.
+      await client.query(`
+        UPDATE transactions t
+        SET status = CASE
+          WHEN EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND (
+                p.status = 'delivery_failed'
+                OR p.delivery_status IN ('failed','delivery_failed','cancelled')
+              )
+          ) THEN 'delivery_failed'
+          ELSE 'pending'
+        END
+        WHERE LOWER(COALESCE(t.status,'')) = 'success'
+          AND (
+            COALESCE(t.title,'') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%'
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND p.payment_status = 'paid'
+              AND (
+                p.status IN ('delivered','done')
+                OR p.delivery_status = 'delivered'
+              )
+          );
+      `);
+
+      // ==============================================
+      // AMG SERVICE PRICES
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS service_prices (
+          id TEXT PRIMARY KEY,
+          service TEXT NOT NULL,
+          bundle_name TEXT NOT NULL,
+          agent_price NUMERIC DEFAULT 0,
+          quick_price NUMERIC DEFAULT 0,
+          updated_at TIMESTAMPTZ DEFAULT NOW(),
+          UNIQUE(service, bundle_name)
+        );
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_price NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS network TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS capacity NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS checker_type TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_product_key TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_available BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      // ==============================================
+      // ADMIN PROMOTION
+      // ==============================================
+
+      const adminEmail = process.env.ADMIN_EMAIL?.trim();
+
+      if (adminEmail) {
+        const result = await client.query(
+          `UPDATE users
+           SET role = 'admin'
+           WHERE LOWER(TRIM(email)) = LOWER($1)
+           RETURNING id, email, role;`,
+          [adminEmail]
+        );
+
+        console.log(
+          'ADMIN PROMOTION RESULT:',
+          result.rows.length,
+          result.rows.map(user => ({
+            email: user.email,
+            role: user.role
+          }))
+        );
+      } else {
+        console.log(
+          'ADMIN PROMOTION SKIPPED: ADMIN_EMAIL is missing'
+        );
+      }
+
+      // ==============================================
+      // INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_user
+        ON transactions(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_status
+        ON transactions(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_reference
+        ON transactions(reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_withdrawals
+        ON transactions(type, status)
+        WHERE type IN ('withdraw', 'withdrawal');
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_payout_reference
+        ON transactions(payout_reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_user
+        ON pending_payments(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_status
+        ON pending_payments(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_delivery_status
+        ON pending_payments(delivery_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_payment_status
+        ON pending_payments(payment_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_service
+        ON service_prices(service);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_network
+        ON service_prices(network);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_active
+        ON service_prices(is_active);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_data_lookup
+        ON service_prices(service, network, capacity);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_checker_lookup
+        ON service_prices(service, checker_type);
+      `);
+
+      // ==============================================
+      // WITHDRAWAL REVENUE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_status
+        ON withdrawal_revenue(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_user
+        ON withdrawal_revenue(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_created
+        ON withdrawal_revenue(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_payout
+        ON withdrawal_revenue(payout_reference);
+      `);
+
+      // ==============================================
+      // BUSINESS FINANCE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_type
+        ON business_ledger_entries(entry_type);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_category
+        ON business_ledger_entries(category);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_status
+        ON business_ledger_entries(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_created
+        ON business_ledger_entries(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_account
+        ON business_ledger_entries(cash_account_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_status
+        ON business_expenses(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_date
+        ON business_expenses(expense_date);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_status
+        ON business_cash_movements(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_created
+        ON business_cash_movements(created_at);
+      `);
+
+      // ==============================================
+      // COMPLETE
+      // ==============================================
+
+      await client.query('COMMIT');
+
+      initialized = true;
+
+      console.log(
+        '✅ DB tables, withdrawal revenue ledger, AMG business finance tables and migrations ready'
+      );
+
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+
+      console.error(
+        '❌ Database initialization error:',
+        error.message
+      );
+
+      throw error;
+
+    } finally {
+      client.release();
+    }
+  })();
+
+  try {
+    await initPromise;
+  } catch (error) {
+    initPromise = null;
+    initialized = false;
+    throw error;
+  }
+}
+
+// --------------------------------------------------
+// EXPORTS
+// --------------------------------------------------
+
+export { pool };
+
+export default pool;
+ THEN after_text::numeric END AS balance_after,
+            CASE WHEN price_text ~ '^-?[0-9]+([.][0-9]+)?
+      await client.query(`
+        INSERT INTO business_ledger_entries (
+          id, entry_type, category, direction, amount, currency,
+          source_type, source_id, reference, description, status,
+          cash_account_id, metadata, created_at, updated_at
+        )
+        SELECT
+          'provider-cost-' || t.id,
+          'provider_cost',
+          'datamart_provider_cost',
+          'debit',
+          p.actual_provider_cost,
+          'GHS',
+          'quick_purchase',
+          t.id,
+          t.reference,
+          'DataMart provider debit for Quick Purchase; delivery recognition follows provider confirmation.',
+          CASE
+            WHEN t.status = 'success'
+              AND (p.status IN ('delivered','done') OR p.delivery_status = 'delivered')
+            THEN 'posted'
+            ELSE 'pending'
+          END,
+          NULL,
+          jsonb_build_object(
+            'configuredProviderCost', p.provider_cost,
+            'actualProviderCost', p.actual_provider_cost,
+            'reportedProviderPrice', p.provider_reported_price,
+            'evidenceSource', p.actual_provider_cost_source,
+            'paymentStatus', p.payment_status,
+            'deliveryStatus', p.delivery_status
+          ),
+          NOW(),
+          NOW()
+        FROM pending_payments p
+        JOIN transactions t ON t.reference = p.reference
+        WHERE p.actual_provider_cost_status = 'confirmed'
+          AND p.actual_provider_cost > 0
+          AND (
+            COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+          )
+        ON CONFLICT (source_type, source_id, entry_type, category)
+          WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+        DO UPDATE SET
+          amount = EXCLUDED.amount,
+          metadata = EXCLUDED.metadata,
+          status = CASE
+            WHEN business_ledger_entries.status = 'reversed'
+              THEN 'reversed'
+            ELSE EXCLUDED.status
+          END,
+          updated_at = NOW();
+      `);
+
+      // Historical Quick Purchase rows were sometimes marked successful
+      // when payment was confirmed, even though DataMart delivery remained
+      // unknown. Reclassify only those unconfirmed deliveries; do not refund
+      // customer wallets or alter the verified Paystack payment status.
+      await client.query(`
+        UPDATE transactions t
+        SET status = CASE
+          WHEN EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND (
+                p.status = 'delivery_failed'
+                OR p.delivery_status IN ('failed','delivery_failed','cancelled')
+              )
+          ) THEN 'delivery_failed'
+          ELSE 'pending'
+        END
+        WHERE LOWER(COALESCE(t.status,'')) = 'success'
+          AND (
+            COALESCE(t.title,'') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%'
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND p.payment_status = 'paid'
+              AND (
+                p.status IN ('delivered','done')
+                OR p.delivery_status = 'delivered'
+              )
+          );
+      `);
+
+      // ==============================================
+      // AMG SERVICE PRICES
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS service_prices (
+          id TEXT PRIMARY KEY,
+          service TEXT NOT NULL,
+          bundle_name TEXT NOT NULL,
+          agent_price NUMERIC DEFAULT 0,
+          quick_price NUMERIC DEFAULT 0,
+          updated_at TIMESTAMPTZ DEFAULT NOW(),
+          UNIQUE(service, bundle_name)
+        );
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_price NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS network TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS capacity NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS checker_type TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_product_key TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_available BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      // ==============================================
+      // ADMIN PROMOTION
+      // ==============================================
+
+      const adminEmail = process.env.ADMIN_EMAIL?.trim();
+
+      if (adminEmail) {
+        const result = await client.query(
+          `UPDATE users
+           SET role = 'admin'
+           WHERE LOWER(TRIM(email)) = LOWER($1)
+           RETURNING id, email, role;`,
+          [adminEmail]
+        );
+
+        console.log(
+          'ADMIN PROMOTION RESULT:',
+          result.rows.length,
+          result.rows.map(user => ({
+            email: user.email,
+            role: user.role
+          }))
+        );
+      } else {
+        console.log(
+          'ADMIN PROMOTION SKIPPED: ADMIN_EMAIL is missing'
+        );
+      }
+
+      // ==============================================
+      // INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_user
+        ON transactions(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_status
+        ON transactions(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_reference
+        ON transactions(reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_withdrawals
+        ON transactions(type, status)
+        WHERE type IN ('withdraw', 'withdrawal');
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_payout_reference
+        ON transactions(payout_reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_user
+        ON pending_payments(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_status
+        ON pending_payments(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_delivery_status
+        ON pending_payments(delivery_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_payment_status
+        ON pending_payments(payment_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_service
+        ON service_prices(service);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_network
+        ON service_prices(network);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_active
+        ON service_prices(is_active);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_data_lookup
+        ON service_prices(service, network, capacity);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_checker_lookup
+        ON service_prices(service, checker_type);
+      `);
+
+      // ==============================================
+      // WITHDRAWAL REVENUE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_status
+        ON withdrawal_revenue(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_user
+        ON withdrawal_revenue(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_created
+        ON withdrawal_revenue(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_payout
+        ON withdrawal_revenue(payout_reference);
+      `);
+
+      // ==============================================
+      // BUSINESS FINANCE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_type
+        ON business_ledger_entries(entry_type);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_category
+        ON business_ledger_entries(category);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_status
+        ON business_ledger_entries(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_created
+        ON business_ledger_entries(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_account
+        ON business_ledger_entries(cash_account_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_status
+        ON business_expenses(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_date
+        ON business_expenses(expense_date);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_status
+        ON business_cash_movements(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_created
+        ON business_cash_movements(created_at);
+      `);
+
+      // ==============================================
+      // COMPLETE
+      // ==============================================
+
+      await client.query('COMMIT');
+
+      initialized = true;
+
+      console.log(
+        '✅ DB tables, withdrawal revenue ledger, AMG business finance tables and migrations ready'
+      );
+
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+
+      console.error(
+        '❌ Database initialization error:',
+        error.message
+      );
+
+      throw error;
+
+    } finally {
+      client.release();
+    }
+  })();
+
+  try {
+    await initPromise;
+  } catch (error) {
+    initPromise = null;
+    initialized = false;
+    throw error;
+  }
+}
+
+// --------------------------------------------------
+// EXPORTS
+// --------------------------------------------------
+
+export { pool };
+
+export default pool;
+ THEN price_text::numeric END AS reported_price
+          FROM raw_evidence
+        ),
+        evidence AS (
+          SELECT id,
+            ROUND(balance_before - balance_after, 2) AS balance_delta,
+            ROUND(reported_price, 2) AS reported_price
+          FROM parsed
+          WHERE balance_before IS NOT NULL AND balance_after IS NOT NULL
+        )
+        UPDATE transactions t
+        SET actual_provider_cost = e.balance_delta,
+            provider_reported_price = e.reported_price,
+            actual_provider_cost_status = 'confirmed',
+            actual_provider_cost_source = 'datamart_balance_delta',
+            actual_provider_cost_confirmed_at = COALESCE(
+              t.actual_provider_cost_confirmed_at, NOW()
+            )
+        FROM evidence e
+        WHERE t.id = e.id
+          AND t.actual_provider_cost_status <> 'confirmed'
+          AND e.balance_delta >= 0
+          AND (
+            e.reported_price IS NULL
+            OR ABS(e.balance_delta - e.reported_price) <= 0.01
+          );
+      `);
+
+      await client.query(`
+        UPDATE transactions t
+        SET provider_reported_price = COALESCE(
+              t.provider_reported_price,
+              CASE
+                WHEN t.provider_response->'data'->>'price' ~ '^-?[0-9]+([.][0-9]+)?
+      await client.query(`
+        INSERT INTO business_ledger_entries (
+          id, entry_type, category, direction, amount, currency,
+          source_type, source_id, reference, description, status,
+          cash_account_id, metadata, created_at, updated_at
+        )
+        SELECT
+          'provider-cost-' || t.id,
+          'provider_cost',
+          'datamart_provider_cost',
+          'debit',
+          p.actual_provider_cost,
+          'GHS',
+          'quick_purchase',
+          t.id,
+          t.reference,
+          'DataMart provider debit for Quick Purchase; delivery recognition follows provider confirmation.',
+          CASE
+            WHEN t.status = 'success'
+              AND (p.status IN ('delivered','done') OR p.delivery_status = 'delivered')
+            THEN 'posted'
+            ELSE 'pending'
+          END,
+          NULL,
+          jsonb_build_object(
+            'configuredProviderCost', p.provider_cost,
+            'actualProviderCost', p.actual_provider_cost,
+            'reportedProviderPrice', p.provider_reported_price,
+            'evidenceSource', p.actual_provider_cost_source,
+            'paymentStatus', p.payment_status,
+            'deliveryStatus', p.delivery_status
+          ),
+          NOW(),
+          NOW()
+        FROM pending_payments p
+        JOIN transactions t ON t.reference = p.reference
+        WHERE p.actual_provider_cost_status = 'confirmed'
+          AND p.actual_provider_cost > 0
+          AND (
+            COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+          )
+        ON CONFLICT (source_type, source_id, entry_type, category)
+          WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+        DO UPDATE SET
+          amount = EXCLUDED.amount,
+          metadata = EXCLUDED.metadata,
+          status = CASE
+            WHEN business_ledger_entries.status = 'reversed'
+              THEN 'reversed'
+            ELSE EXCLUDED.status
+          END,
+          updated_at = NOW();
+      `);
+
+      // Historical Quick Purchase rows were sometimes marked successful
+      // when payment was confirmed, even though DataMart delivery remained
+      // unknown. Reclassify only those unconfirmed deliveries; do not refund
+      // customer wallets or alter the verified Paystack payment status.
+      await client.query(`
+        UPDATE transactions t
+        SET status = CASE
+          WHEN EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND (
+                p.status = 'delivery_failed'
+                OR p.delivery_status IN ('failed','delivery_failed','cancelled')
+              )
+          ) THEN 'delivery_failed'
+          ELSE 'pending'
+        END
+        WHERE LOWER(COALESCE(t.status,'')) = 'success'
+          AND (
+            COALESCE(t.title,'') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%'
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND p.payment_status = 'paid'
+              AND (
+                p.status IN ('delivered','done')
+                OR p.delivery_status = 'delivered'
+              )
+          );
+      `);
+
+      // ==============================================
+      // AMG SERVICE PRICES
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS service_prices (
+          id TEXT PRIMARY KEY,
+          service TEXT NOT NULL,
+          bundle_name TEXT NOT NULL,
+          agent_price NUMERIC DEFAULT 0,
+          quick_price NUMERIC DEFAULT 0,
+          updated_at TIMESTAMPTZ DEFAULT NOW(),
+          UNIQUE(service, bundle_name)
+        );
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_price NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS network TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS capacity NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS checker_type TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_product_key TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_available BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      // ==============================================
+      // ADMIN PROMOTION
+      // ==============================================
+
+      const adminEmail = process.env.ADMIN_EMAIL?.trim();
+
+      if (adminEmail) {
+        const result = await client.query(
+          `UPDATE users
+           SET role = 'admin'
+           WHERE LOWER(TRIM(email)) = LOWER($1)
+           RETURNING id, email, role;`,
+          [adminEmail]
+        );
+
+        console.log(
+          'ADMIN PROMOTION RESULT:',
+          result.rows.length,
+          result.rows.map(user => ({
+            email: user.email,
+            role: user.role
+          }))
+        );
+      } else {
+        console.log(
+          'ADMIN PROMOTION SKIPPED: ADMIN_EMAIL is missing'
+        );
+      }
+
+      // ==============================================
+      // INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_user
+        ON transactions(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_status
+        ON transactions(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_reference
+        ON transactions(reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_withdrawals
+        ON transactions(type, status)
+        WHERE type IN ('withdraw', 'withdrawal');
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_payout_reference
+        ON transactions(payout_reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_user
+        ON pending_payments(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_status
+        ON pending_payments(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_delivery_status
+        ON pending_payments(delivery_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_payment_status
+        ON pending_payments(payment_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_service
+        ON service_prices(service);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_network
+        ON service_prices(network);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_active
+        ON service_prices(is_active);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_data_lookup
+        ON service_prices(service, network, capacity);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_checker_lookup
+        ON service_prices(service, checker_type);
+      `);
+
+      // ==============================================
+      // WITHDRAWAL REVENUE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_status
+        ON withdrawal_revenue(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_user
+        ON withdrawal_revenue(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_created
+        ON withdrawal_revenue(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_payout
+        ON withdrawal_revenue(payout_reference);
+      `);
+
+      // ==============================================
+      // BUSINESS FINANCE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_type
+        ON business_ledger_entries(entry_type);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_category
+        ON business_ledger_entries(category);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_status
+        ON business_ledger_entries(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_created
+        ON business_ledger_entries(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_account
+        ON business_ledger_entries(cash_account_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_status
+        ON business_expenses(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_date
+        ON business_expenses(expense_date);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_status
+        ON business_cash_movements(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_created
+        ON business_cash_movements(created_at);
+      `);
+
+      // ==============================================
+      // COMPLETE
+      // ==============================================
+
+      await client.query('COMMIT');
+
+      initialized = true;
+
+      console.log(
+        '✅ DB tables, withdrawal revenue ledger, AMG business finance tables and migrations ready'
+      );
+
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+
+      console.error(
+        '❌ Database initialization error:',
+        error.message
+      );
+
+      throw error;
+
+    } finally {
+      client.release();
+    }
+  })();
+
+  try {
+    await initPromise;
+  } catch (error) {
+    initPromise = null;
+    initialized = false;
+    throw error;
+  }
+}
+
+// --------------------------------------------------
+// EXPORTS
+// --------------------------------------------------
+
+export { pool };
+
+export default pool;
+
+                THEN (t.provider_response->'data'->>'price')::numeric
+              END
+            ),
+            actual_provider_cost_status = CASE
+              WHEN t.actual_provider_cost_status = 'unknown'
+                AND t.provider_response->'data'->>'price' ~ '^-?[0-9]+([.][0-9]+)?
+      await client.query(`
+        INSERT INTO business_ledger_entries (
+          id, entry_type, category, direction, amount, currency,
+          source_type, source_id, reference, description, status,
+          cash_account_id, metadata, created_at, updated_at
+        )
+        SELECT
+          'provider-cost-' || t.id,
+          'provider_cost',
+          'datamart_provider_cost',
+          'debit',
+          p.actual_provider_cost,
+          'GHS',
+          'quick_purchase',
+          t.id,
+          t.reference,
+          'DataMart provider debit for Quick Purchase; delivery recognition follows provider confirmation.',
+          CASE
+            WHEN t.status = 'success'
+              AND (p.status IN ('delivered','done') OR p.delivery_status = 'delivered')
+            THEN 'posted'
+            ELSE 'pending'
+          END,
+          NULL,
+          jsonb_build_object(
+            'configuredProviderCost', p.provider_cost,
+            'actualProviderCost', p.actual_provider_cost,
+            'reportedProviderPrice', p.provider_reported_price,
+            'evidenceSource', p.actual_provider_cost_source,
+            'paymentStatus', p.payment_status,
+            'deliveryStatus', p.delivery_status
+          ),
+          NOW(),
+          NOW()
+        FROM pending_payments p
+        JOIN transactions t ON t.reference = p.reference
+        WHERE p.actual_provider_cost_status = 'confirmed'
+          AND p.actual_provider_cost > 0
+          AND (
+            COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+          )
+        ON CONFLICT (source_type, source_id, entry_type, category)
+          WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+        DO UPDATE SET
+          amount = EXCLUDED.amount,
+          metadata = EXCLUDED.metadata,
+          status = CASE
+            WHEN business_ledger_entries.status = 'reversed'
+              THEN 'reversed'
+            ELSE EXCLUDED.status
+          END,
+          updated_at = NOW();
+      `);
+
+      // Historical Quick Purchase rows were sometimes marked successful
+      // when payment was confirmed, even though DataMart delivery remained
+      // unknown. Reclassify only those unconfirmed deliveries; do not refund
+      // customer wallets or alter the verified Paystack payment status.
+      await client.query(`
+        UPDATE transactions t
+        SET status = CASE
+          WHEN EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND (
+                p.status = 'delivery_failed'
+                OR p.delivery_status IN ('failed','delivery_failed','cancelled')
+              )
+          ) THEN 'delivery_failed'
+          ELSE 'pending'
+        END
+        WHERE LOWER(COALESCE(t.status,'')) = 'success'
+          AND (
+            COALESCE(t.title,'') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%'
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND p.payment_status = 'paid'
+              AND (
+                p.status IN ('delivered','done')
+                OR p.delivery_status = 'delivered'
+              )
+          );
+      `);
+
+      // ==============================================
+      // AMG SERVICE PRICES
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS service_prices (
+          id TEXT PRIMARY KEY,
+          service TEXT NOT NULL,
+          bundle_name TEXT NOT NULL,
+          agent_price NUMERIC DEFAULT 0,
+          quick_price NUMERIC DEFAULT 0,
+          updated_at TIMESTAMPTZ DEFAULT NOW(),
+          UNIQUE(service, bundle_name)
+        );
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_price NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS network TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS capacity NUMERIC;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS checker_type TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_product_key TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_available BOOLEAN NOT NULL DEFAULT true;
+      `);
+
+      // ==============================================
+      // ADMIN PROMOTION
+      // ==============================================
+
+      const adminEmail = process.env.ADMIN_EMAIL?.trim();
+
+      if (adminEmail) {
+        const result = await client.query(
+          `UPDATE users
+           SET role = 'admin'
+           WHERE LOWER(TRIM(email)) = LOWER($1)
+           RETURNING id, email, role;`,
+          [adminEmail]
+        );
+
+        console.log(
+          'ADMIN PROMOTION RESULT:',
+          result.rows.length,
+          result.rows.map(user => ({
+            email: user.email,
+            role: user.role
+          }))
+        );
+      } else {
+        console.log(
+          'ADMIN PROMOTION SKIPPED: ADMIN_EMAIL is missing'
+        );
+      }
+
+      // ==============================================
+      // INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_user
+        ON transactions(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_status
+        ON transactions(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_reference
+        ON transactions(reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_withdrawals
+        ON transactions(type, status)
+        WHERE type IN ('withdraw', 'withdrawal');
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_payout_reference
+        ON transactions(payout_reference);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_user
+        ON pending_payments(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_status
+        ON pending_payments(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_delivery_status
+        ON pending_payments(delivery_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_payment_status
+        ON pending_payments(payment_status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_service
+        ON service_prices(service);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_network
+        ON service_prices(network);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_active
+        ON service_prices(is_active);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_data_lookup
+        ON service_prices(service, network, capacity);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_service_prices_checker_lookup
+        ON service_prices(service, checker_type);
+      `);
+
+      // ==============================================
+      // WITHDRAWAL REVENUE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_status
+        ON withdrawal_revenue(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_user
+        ON withdrawal_revenue(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_created
+        ON withdrawal_revenue(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_withdrawal_revenue_payout
+        ON withdrawal_revenue(payout_reference);
+      `);
+
+      // ==============================================
+      // BUSINESS FINANCE INDEXES
+      // ==============================================
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_type
+        ON business_ledger_entries(entry_type);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_category
+        ON business_ledger_entries(category);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_status
+        ON business_ledger_entries(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_created
+        ON business_ledger_entries(created_at);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_ledger_account
+        ON business_ledger_entries(cash_account_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_status
+        ON business_expenses(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_expenses_date
+        ON business_expenses(expense_date);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_status
+        ON business_cash_movements(status);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_business_cash_movements_created
+        ON business_cash_movements(created_at);
+      `);
+
+      // ==============================================
+      // COMPLETE
+      // ==============================================
+
+      await client.query('COMMIT');
+
+      initialized = true;
+
+      console.log(
+        '✅ DB tables, withdrawal revenue ledger, AMG business finance tables and migrations ready'
+      );
+
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+
+      console.error(
+        '❌ Database initialization error:',
+        error.message
+      );
+
+      throw error;
+
+    } finally {
+      client.release();
+    }
+  })();
+
+  try {
+    await initPromise;
+  } catch (error) {
+    initPromise = null;
+    initialized = false;
+    throw error;
+  }
+}
+
+// --------------------------------------------------
+// EXPORTS
+// --------------------------------------------------
+
+export { pool };
+
+export default pool;
+
+              THEN 'reported_only'
+              ELSE t.actual_provider_cost_status
+            END
+        WHERE t.reference LIKE 'AMG-BUY-%'
+          AND t.actual_provider_cost_status = 'unknown';
+      `);
+
+      // realized profit is gross margin from the verified actual provider debit.
+      // Pending purchases must not carry a realized profit figure.
+      await client.query(`
+        UPDATE transactions
+        SET profit = CASE
+          WHEN status = 'success'
+            AND actual_provider_cost_status = 'confirmed'
+            AND actual_provider_cost IS NOT NULL
+          THEN ROUND(ABS(amount) - actual_provider_cost, 2)
+          ELSE NULL
+        END
+        WHERE amount < 0
+          AND (
+            reference LIKE 'AMG-BUY-%'
+            OR COALESCE(title,'') ILIKE 'Quick Purchase -%'
+            OR COALESCE(subtitle,'') ILIKE 'Quick Purchase:%'
+          );
+      `);
+
+      await client.query(`
+        UPDATE pending_payments
+        SET profit = CASE
+          WHEN payment_status = 'paid'
+            AND (status IN ('delivered','done') OR delivery_status = 'delivered')
+            AND actual_provider_cost_status = 'confirmed'
+            AND actual_provider_cost IS NOT NULL
+          THEN ROUND(amount - actual_provider_cost, 2)
+          ELSE NULL
+        END
+        WHERE LOWER(COALESCE(service,'')) IN ('data','checker');
       `);
 
       // Create or repair the pending provider-debit entry from verified
