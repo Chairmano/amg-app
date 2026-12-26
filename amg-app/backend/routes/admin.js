@@ -1000,9 +1000,10 @@ router.get('/finance/reconciliation', async (req, res) => {
             COALESCE(SUM(ABS(t.amount)) FILTER (WHERE t.status = 'completed' AND r.transaction_id IS NULL),0)::numeric(14,2) AS completed_withdrawal_principal_missing_revenue_record,
             COALESCE(SUM(r.withdrawal_amount),0)::numeric(14,2) AS completed_withdrawal_principal,
             COALESCE(SUM(r.service_fee),0)::numeric(14,2) AS completed_amg_service_fees,
-            COALESCE(SUM(r.paystack_fee) FILTER (WHERE r.paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_paystack_transfer_fees,
-            COALESCE(SUM(r.paystack_fee) FILTER (WHERE r.paystack_fee_status <> 'confirmed'),0)::numeric(14,2) AS estimated_paystack_transfer_fees,
-            COUNT(*) FILTER (WHERE r.transaction_id IS NOT NULL AND r.paystack_fee_status <> 'confirmed')::int AS payouts_with_estimated_fee
+            COALESCE(SUM(t.payout_fee) FILTER (WHERE t.payout_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_paystack_transfer_fees,
+            COALESCE(SUM(r.paystack_fee) FILTER (WHERE r.status = 'completed' AND r.paystack_fee_status <> 'confirmed'),0)::numeric(14,2) AS estimated_paystack_transfer_fees,
+            COUNT(*) FILTER (WHERE r.transaction_id IS NOT NULL AND r.paystack_fee_status <> 'confirmed')::int AS completed_payouts_with_estimated_fee,
+            COUNT(*) FILTER (WHERE t.payout_reference IS NOT NULL AND COALESCE(t.payout_fee_status, 'unknown') <> 'confirmed')::int AS payout_attempts_without_confirmed_fee
           FROM transactions t
           LEFT JOIN withdrawal_revenue r
             ON r.transaction_id = t.id AND r.status = 'completed'
@@ -1056,7 +1057,7 @@ router.get('/finance/reconciliation', async (req, res) => {
           SELECT
             COALESCE((SELECT SUM(service_fee) FROM withdrawal_revenue WHERE status = 'completed'),0)::numeric(14,2) AS withdrawal_service_fees_expected,
             COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'withdrawal' AND entry_type = 'revenue' AND category = 'withdrawal_service_fee' AND status = 'posted'),0)::numeric(14,2) AS withdrawal_service_fees_posted,
-            COALESCE((SELECT SUM(paystack_fee) FROM withdrawal_revenue WHERE status = 'completed' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS payout_fees_expected,
+            COALESCE((SELECT SUM(payout_fee) FROM transactions WHERE payout_fee_status = 'confirmed'),0)::numeric(14,2) AS payout_fees_expected,
             COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'withdrawal_payout' AND entry_type = 'expense' AND category = 'paystack_withdrawal_transfer_fee' AND status = 'posted'),0)::numeric(14,2) AS payout_fees_posted,
             COALESCE((SELECT SUM(paystack_fee) FROM pending_payments WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS payment_fees_expected,
             COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'paystack_payment' AND entry_type = 'expense' AND category = 'paystack_payment_processing_fee' AND status = 'posted'),0)::numeric(14,2) AS payment_fees_posted
