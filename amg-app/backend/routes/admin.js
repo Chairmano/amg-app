@@ -1495,7 +1495,10 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         const checkerType = /BECE/i.test(String(row.title || bundle.checkerType || '')) ? 'BECE' : service === 'checker' ? 'WAEC' : null;
         const subtitle = String(row.subtitle || '');
         const phone = subtitle.includes('| To ') ? subtitle.split('| To ').pop().trim() : subtitle.replace(/^To\\s+/i, '').trim();
-        const providerCostStatus = String(row.actual_provider_cost_status || row.pending_actual_provider_cost_status || 'unknown');
+        const transactionCostStatus = String(row.actual_provider_cost_status || '');
+        const providerCostStatus = transactionCostStatus === 'confirmed'
+          ? transactionCostStatus
+          : String(row.pending_actual_provider_cost_status || transactionCostStatus || 'unknown');
         const providerCost = providerCostStatus === 'confirmed'
           ? (row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
               ? Number(row.actual_provider_cost)
@@ -3654,7 +3657,10 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         const checkerType = /BECE/i.test(String(row.title || bundle.checkerType || '')) ? 'BECE' : service === 'checker' ? 'WAEC' : null;
         const subtitle = String(row.subtitle || '');
         const phone = subtitle.includes('| To ') ? subtitle.split('| To ').pop().trim() : subtitle.replace(/^To\\s+/i, '').trim();
-        const providerCostStatus = String(row.actual_provider_cost_status || row.pending_actual_provider_cost_status || 'unknown');
+        const transactionCostStatus = String(row.actual_provider_cost_status || '');
+        const providerCostStatus = transactionCostStatus === 'confirmed'
+          ? transactionCostStatus
+          : String(row.pending_actual_provider_cost_status || transactionCostStatus || 'unknown');
         const providerCost = providerCostStatus === 'confirmed'
           ? (row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
               ? Number(row.actual_provider_cost)
@@ -5812,7 +5818,10 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         const checkerType = /BECE/i.test(String(row.title || bundle.checkerType || '')) ? 'BECE' : service === 'checker' ? 'WAEC' : null;
         const subtitle = String(row.subtitle || '');
         const phone = subtitle.includes('| To ') ? subtitle.split('| To ').pop().trim() : subtitle.replace(/^To\\s+/i, '').trim();
-        const providerCostStatus = String(row.actual_provider_cost_status || row.pending_actual_provider_cost_status || 'unknown');
+        const transactionCostStatus = String(row.actual_provider_cost_status || '');
+        const providerCostStatus = transactionCostStatus === 'confirmed'
+          ? transactionCostStatus
+          : String(row.pending_actual_provider_cost_status || transactionCostStatus || 'unknown');
         const providerCost = providerCostStatus === 'confirmed'
           ? (row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
               ? Number(row.actual_provider_cost)
