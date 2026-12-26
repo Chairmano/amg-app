@@ -157,3 +157,93 @@ export async function recordPaystackPaymentFee(client, {
 
   return { confirmed: true, feeGHS };
 }
+
+
+// Record Paystack's actual fee as soon as a transfer has a verified reference.
+// This is separate from withdrawal service-fee revenue: failed/reversed payouts
+// can still incur a provider cost even though AMG earns no withdrawal fee.
+export async function recordPaystackWithdrawalFee(client, {
+  transactionId,
+  payoutReference,
+  feePesewas,
+  transferStatus = null,
+  createdBy = null,
+}) {
+  if (!transactionId || !payoutReference) {
+    throw new Error('Withdrawal ID and Paystack payout reference are required.');
+  }
+
+  const validFee = Number.isSafeInteger(feePesewas) && feePesewas >= 0;
+
+  if (!validFee) {
+    await client.query(
+      `UPDATE transactions
+       SET payout_fee_status = 'unavailable'
+       WHERE id = $1
+         AND payout_reference = $2
+         AND COALESCE(payout_fee_status, 'unknown') <> 'confirmed'`,
+      [transactionId, payoutReference]
+    );
+    return { confirmed: false, feeGHS: null };
+  }
+
+  const feeGHS = money(feePesewas / 100);
+  if (feeGHS === null || feeGHS < 0) {
+    throw new Error('Paystack returned an invalid withdrawal transfer fee.');
+  }
+
+  const updated = await client.query(
+    `UPDATE transactions
+     SET payout_fee = $2,
+         payout_fee_status = 'confirmed',
+         payout_fee_confirmed_at = COALESCE(payout_fee_confirmed_at, NOW())
+     WHERE id = $1
+       AND payout_reference = $3
+     RETURNING id`,
+    [transactionId, feeGHS, payoutReference]
+  );
+
+  if (!updated.rows.length) {
+    throw new Error('Could not attach the verified Paystack fee to this withdrawal.');
+  }
+
+  // Zero is a valid confirmed fee. Upsert it too, so stale non-zero records
+  // cannot remain in the ledger after a later verified zero-fee response.
+  await client.query(
+    `INSERT INTO business_ledger_entries (
+      id, entry_type, category, direction, amount, currency,
+      source_type, source_id, reference, description, status,
+      cash_account_id, metadata, created_by, created_at, updated_at
+    )
+    VALUES (
+      $1,'expense','paystack_withdrawal_transfer_fee','debit',$2,'GHS',
+      'withdrawal_payout',$3,$4,$5,'posted',NULL,$6::jsonb,$7,NOW(),NOW()
+    )
+    ON CONFLICT (
+      source_type, source_id, entry_type, category
+    )
+    WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+    DO UPDATE SET
+      amount = EXCLUDED.amount,
+      metadata = EXCLUDED.metadata,
+      updated_at = NOW()`,
+    [
+      crypto.randomUUID(),
+      feeGHS,
+      transactionId,
+      payoutReference,
+      'Actual Paystack transfer fee confirmed by verify-transfer.',
+      JSON.stringify({
+        withdrawalTransactionId: transactionId,
+        payoutReference,
+        feeChargedPesewas: feePesewas,
+        feeChargedGHS: feeGHS,
+        currency: 'GHS',
+        transferStatus,
+      }),
+      createdBy,
+    ]
+  );
+
+  return { confirmed: true, feeGHS };
+}
