@@ -52,7 +52,15 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({
+  limit: '100kb',
+  verify: (req, res, buffer) => {
+    const requestPath = String(req.originalUrl || '').split('?')[0];
+    if (requestPath === '/api/paystack/webhook') {
+      req.rawBody = Buffer.from(buffer);
+    }
+  },
+}));
 app.use(cookieParser());
 
 // --- Rate limits ---
@@ -74,6 +82,8 @@ const payLimiter = rateLimit({
     message: 'Too many payment attempts. Wait a minute.',
   },
   standardHeaders: true,
+  // Provider callbacks must not be blocked by customer-facing payment limits.
+  skip: req => String(req.originalUrl || '').split('?')[0] === '/api/paystack/webhook',
 });
 
 const buyLimiter = rateLimit({
