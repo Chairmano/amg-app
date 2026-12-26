@@ -1395,8 +1395,8 @@ async function recordPaidPurchase(client, row) {
   await client.query(
     `UPDATE transactions
      SET status = CASE
-       WHEN $2 = 'success' THEN 'success'
        WHEN status = 'refunded' THEN status
+       WHEN $2 = 'success' THEN 'success'
        ELSE $2
      END
      WHERE reference = $1`,
@@ -1514,6 +1514,73 @@ async function saveDeliveredOrder(reference, providerResult) {
   });
 }
 
+
+async function refreshPaystackFeeIfMissing(pending) {
+  if (
+    !pending ||
+    pending.payment_status !== 'paid' ||
+    String(pending.paystack_fee_status || 'unknown') !== 'unknown'
+  ) {
+    return pending;
+  }
+
+  try {
+    const reference = String(pending.reference || '');
+    const verified = await paystackVerify(reference);
+    const expectedPesewas = toPesewas(pending.amount);
+    const paidPesewas = toPesewas(verified.amountGHS);
+
+    if (
+      !verified.paid ||
+      verified.reference !== reference ||
+      String(verified.currency || '').toUpperCase() !== 'GHS' ||
+      !Number.isFinite(expectedPesewas) ||
+      expectedPesewas <= 0 ||
+      paidPesewas !== expectedPesewas
+    ) {
+      return pending;
+    }
+
+    await withTransaction(async client => {
+      const locked = await client.query(
+        `SELECT payment_status, paystack_fee_status
+         FROM pending_payments
+         WHERE reference = $1
+         FOR UPDATE`,
+        [reference]
+      );
+
+      if (
+        locked.rows[0]?.payment_status === 'paid' &&
+        String(locked.rows[0]?.paystack_fee_status || 'unknown') === 'unknown'
+      ) {
+        await recordPaystackPaymentFee(client, {
+          reference,
+          feePesewas: verified.feePesewas,
+          channel: verified.channel,
+        });
+      }
+    });
+
+    const refreshed = await query(
+      `SELECT *
+       FROM pending_payments
+       WHERE reference = $1
+       LIMIT 1`,
+      [reference]
+    );
+    return refreshed.rows[0] || pending;
+  } catch (error) {
+    // A fee lookup must never turn a previously verified customer payment
+    // into a failed request. The fee remains explicitly unconfirmed.
+    console.warn('Could not refresh Paystack payment fee:', {
+      reference: pending.reference,
+      message: error.message,
+    });
+    return pending;
+  }
+}
+
 // --------------------------------------------------
 // VERIFY PAYSTACK PAYMENT AND PROCESS DELIVERY
 // --------------------------------------------------
@@ -1554,6 +1621,13 @@ async function handleVerify(req, res) {
     }
 
     let pending = pendingResult.rows[0];
+
+    // Backfill Paystack's provider-reported charge fee for already-paid
+    // records created before fee tracking was introduced.
+    if (pending.payment_status === 'paid') {
+      pending = await refreshPaystackFeeIfMissing(pending);
+    }
+
     let service = String(pending.service || '').toLowerCase();
     let bundle = getBundleObject(pending.bundle);
 
