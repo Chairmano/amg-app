@@ -1547,7 +1547,9 @@ async function saveDeliveredOrder(reference, providerResult) {
            actual_provider_cost = CASE WHEN $5 = 'confirmed' THEN $6 ELSE actual_provider_cost END,
            provider_reported_price = COALESCE($7, provider_reported_price),
            actual_provider_cost_status = CASE
-             WHEN $5 IN ('confirmed','reported_only','mismatch') THEN $5
+             WHEN $5 = 'confirmed' THEN 'confirmed'
+             WHEN $5 IN ('reported_only','mismatch')
+               AND actual_provider_cost_status <> 'confirmed' THEN $5
              ELSE actual_provider_cost_status
            END,
            actual_provider_cost_source = COALESCE($8, actual_provider_cost_source),
@@ -2291,7 +2293,9 @@ async function handleVerify(req, res) {
                actual_provider_cost = CASE WHEN $8 = 'confirmed' THEN $9 ELSE actual_provider_cost END,
                provider_reported_price = COALESCE($10, provider_reported_price),
                actual_provider_cost_status = CASE
-                 WHEN $8 IN ('confirmed','reported_only','mismatch') THEN $8
+                 WHEN $8 = 'confirmed' THEN 'confirmed'
+                 WHEN $8 IN ('reported_only','mismatch')
+                   AND actual_provider_cost_status <> 'confirmed' THEN $8
                  ELSE actual_provider_cost_status
                END,
                actual_provider_cost_source = COALESCE($11, actual_provider_cost_source),
