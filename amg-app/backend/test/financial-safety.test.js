@@ -41,6 +41,27 @@ test('only provider-confirmed delivery becomes a successful sale', () => {
   );
 });
 
+test('delivery status alone confirms a quick purchase even when order status lags', () => {
+  assert.equal(
+    getQuickPurchaseTransactionStatus({
+      status: 'delivery_unknown',
+      delivery_status: 'delivered',
+    }),
+    'success'
+  );
+});
+
+test('legacy paid purchase with unknown delivery never becomes a successful sale', () => {
+  assert.equal(
+    getQuickPurchaseTransactionStatus({
+      status: 'delivery_unknown',
+      payment_status: 'paid',
+      delivery_status: 'processing',
+    }),
+    'pending'
+  );
+});
+
 test('accepts a payout with the exact reference, GHS currency and principal', () => {
   assert.equal(
     validatePaystackPayoutIdentity(
