@@ -87,6 +87,23 @@ test('rejects payout currency mismatch', () => {
   );
 });
 
+test('rejects missing payout currency instead of assuming GHS', () => {
+  assert.match(
+    validatePaystackPayoutIdentity(
+      {
+        reference: 'amg-payout-test-123456789',
+        currency: '',
+        amountGHS: 125.5,
+      },
+      {
+        payout_reference: 'amg-payout-test-123456789',
+        amount: '-125.50',
+      }
+    ),
+    /currency is not GHS/
+  );
+});
+
 test('rejects a payout amount differing by one pesewa', () => {
   assert.match(
     validatePaystackPayoutIdentity(
