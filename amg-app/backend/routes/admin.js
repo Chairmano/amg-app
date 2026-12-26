@@ -34,6 +34,7 @@ import {
 
 import {
   paystackCheckTransferBalance,
+  paystackGetBalance,
   paystackCreateMomoRecipient,
   paystackTransfer,
   paystackVerifyTransfer,
@@ -1042,8 +1043,40 @@ router.get('/finance/reconciliation', async (req, res) => {
         `)
       ]);
 
+    let livePaystackBalance = {
+      available: false,
+      currency: 'GHS',
+      error: 'Live Paystack balance is unavailable.',
+    };
+
+    try {
+      const balance = await paystackGetBalance('GHS');
+      const paystackBookAccount = cashAccounts.rows.find(account =>
+        String(account.provider || '').toLowerCase().includes('paystack') ||
+        String(account.account_name || '').toLowerCase().includes('paystack')
+      );
+
+      livePaystackBalance = {
+        available: true,
+        currency: 'GHS',
+        availableBalance: balance.balanceGHS,
+        bookBalance: paystackBookAccount
+          ? Number(paystackBookAccount.book_balance)
+          : null,
+        varianceVsBookBalance: paystackBookAccount
+          ? Number((balance.balanceGHS - Number(paystackBookAccount.book_balance)).toFixed(2))
+          : null,
+        matchedCashAccountId: paystackBookAccount?.id || null,
+        note: 'Live available merchant balance from Paystack. A difference from the book balance means cash movements/opening balances need reconciliation.',
+      };
+    } catch (balanceError) {
+      console.error('Live Paystack balance lookup failed:', balanceError.message);
+      livePaystackBalance.error = 'Could not retrieve the live Paystack merchant balance.';
+    }
+
     return res.json({
       success: true, currency: 'GHS', asOf: new Date().toISOString(),
+      livePaystackBalance,
       customerWallets: wallet.rows[0],
       paystackCollections: {
         ...payments.rows[0],
