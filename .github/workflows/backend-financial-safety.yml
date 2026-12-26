@@ -32,3 +32,13 @@ jobs:
       - name: Run financial safety tests
         working-directory: amg-app/backend
         run: npm test
+      - name: Check admin Finance dashboard JavaScript
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('amg-app/frontend/admin/finance.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+          if (!scripts.length) throw new Error('Finance dashboard inline script was not found.');
+          fs.writeFileSync('/tmp/amg-finance-dashboard.js', scripts[scripts.length - 1][1]);
+          NODE
+          node --check /tmp/amg-finance-dashboard.js

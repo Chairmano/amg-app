@@ -66,3 +66,28 @@ export function validatePaystackPayoutIdentity(verified = {}, withdrawal = {}) {
 
   return null;
 }
+
+const WALLET_DATA_NETWORKS = Object.freeze({
+  MTN: 'YELLO',
+  YELLO: 'YELLO',
+  TELECEL: 'TELECEL',
+  AT: 'AT_PREMIUM',
+  AT_PREMIUM: 'AT_PREMIUM',
+});
+
+// Accept both legacy service=MTN and service=data with an explicit network.
+export function resolveWalletDataNetwork({ service, tab, network } = {}) {
+  const selected = String(service || tab || '').trim().toUpperCase();
+  const selectedNetwork = String(network || '').trim().toUpperCase();
+
+  if (Object.hasOwn(WALLET_DATA_NETWORKS, selected)) {
+    return WALLET_DATA_NETWORKS[selected];
+  }
+  if (['DATA', 'DATA_BUNDLE'].includes(selected) && Object.hasOwn(WALLET_DATA_NETWORKS, selectedNetwork)) {
+    return WALLET_DATA_NETWORKS[selectedNetwork];
+  }
+  if (!selected && Object.hasOwn(WALLET_DATA_NETWORKS, selectedNetwork)) {
+    return WALLET_DATA_NETWORKS[selectedNetwork];
+  }
+  return null;
+}

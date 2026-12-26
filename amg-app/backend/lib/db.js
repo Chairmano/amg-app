@@ -167,6 +167,13 @@ export async function initDB() {
         ALTER TABLE transactions
         ADD COLUMN IF NOT EXISTS provider_response JSONB;
       `);
+      await client.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS actual_provider_cost NUMERIC(14,2);`);
+      await client.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS provider_reported_price NUMERIC(14,2);`);
+      await client.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS actual_provider_cost_status TEXT NOT NULL DEFAULT 'unknown';`);
+      await client.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS actual_provider_cost_source TEXT;`);
+      await client.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS actual_provider_balance_before NUMERIC(14,2);`);
+      await client.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS actual_provider_balance_after NUMERIC(14,2);`);
+      await client.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS actual_provider_cost_confirmed_at TIMESTAMPTZ;`);
 
       await client.query(`
         ALTER TABLE transactions
@@ -594,6 +601,13 @@ export async function initDB() {
         ALTER TABLE pending_payments
         ADD COLUMN IF NOT EXISTS provider_response JSONB;
       `);
+      await client.query(`ALTER TABLE pending_payments ADD COLUMN IF NOT EXISTS actual_provider_cost NUMERIC(14,2);`);
+      await client.query(`ALTER TABLE pending_payments ADD COLUMN IF NOT EXISTS provider_reported_price NUMERIC(14,2);`);
+      await client.query(`ALTER TABLE pending_payments ADD COLUMN IF NOT EXISTS actual_provider_cost_status TEXT NOT NULL DEFAULT 'unknown';`);
+      await client.query(`ALTER TABLE pending_payments ADD COLUMN IF NOT EXISTS actual_provider_cost_source TEXT;`);
+      await client.query(`ALTER TABLE pending_payments ADD COLUMN IF NOT EXISTS actual_provider_balance_before NUMERIC(14,2);`);
+      await client.query(`ALTER TABLE pending_payments ADD COLUMN IF NOT EXISTS actual_provider_balance_after NUMERIC(14,2);`);
+      await client.query(`ALTER TABLE pending_payments ADD COLUMN IF NOT EXISTS actual_provider_cost_confirmed_at TIMESTAMPTZ;`);
 
       await client.query(`
         ALTER TABLE pending_payments
@@ -635,6 +649,173 @@ export async function initDB() {
       await client.query(`
         ALTER TABLE pending_payments
         ADD COLUMN IF NOT EXISTS paystack_channel TEXT;
+      `);
+      // Backfill DataMart charges only where reported price and balance delta agree.
+      await client.query(`
+        WITH raw AS (
+          SELECT reference,
+            COALESCE(provider_response->'data'->>'balanceBefore',bundle->'provider'->'data'->>'balanceBefore') AS before_text,
+            COALESCE(provider_response->'data'->>'balanceAfter',bundle->'provider'->'data'->>'balanceAfter') AS after_text,
+            COALESCE(provider_response->'data'->>'price',bundle->'provider'->'data'->>'price') AS price_text
+          FROM pending_payments WHERE actual_provider_cost_status='unknown'
+        ),
+        parsed AS (
+          SELECT reference,
+            CASE WHEN before_text ~ '^-?[0-9]+([.][0-9]+)?$' THEN before_text::numeric END AS balance_before,
+            CASE WHEN after_text ~ '^-?[0-9]+([.][0-9]+)?$' THEN after_text::numeric END AS balance_after,
+            CASE WHEN price_text ~ '^-?[0-9]+([.][0-9]+)?$' THEN price_text::numeric END AS reported_price
+          FROM raw
+        ),
+        evidence AS (
+          SELECT *, ROUND(balance_before-balance_after,2) AS debit,
+            ROUND(reported_price,2) AS price FROM parsed
+        )
+        UPDATE pending_payments p
+        SET actual_provider_cost = CASE WHEN e.debit>=0
+              AND (e.price IS NULL OR ABS(e.debit-e.price)<=0.01) THEN e.debit ELSE NULL END,
+            provider_reported_price = e.price,
+            actual_provider_cost_status = CASE
+              WHEN e.balance_before IS NOT NULL AND e.balance_after IS NOT NULL
+                AND (e.debit<0 OR (e.price IS NOT NULL AND ABS(e.debit-e.price)>0.01)) THEN 'mismatch'
+              WHEN e.balance_before IS NOT NULL AND e.balance_after IS NOT NULL THEN 'confirmed'
+              WHEN e.price IS NOT NULL THEN 'reported_only' ELSE 'unknown' END,
+            actual_provider_cost_source = CASE
+              WHEN e.balance_before IS NOT NULL AND e.balance_after IS NOT NULL THEN 'datamart_balance_delta'
+              WHEN e.price IS NOT NULL THEN 'provider_reported_price' ELSE NULL END,
+            actual_provider_balance_before = e.balance_before,
+            actual_provider_balance_after = e.balance_after,
+            actual_provider_cost_confirmed_at = CASE WHEN e.balance_before IS NOT NULL AND e.balance_after IS NOT NULL
+              AND e.debit>=0 AND (e.price IS NULL OR ABS(e.debit-e.price)<=0.01)
+              THEN COALESCE(p.actual_provider_cost_confirmed_at,NOW()) ELSE p.actual_provider_cost_confirmed_at END,
+            updated_at = NOW()
+        FROM evidence e
+        WHERE p.reference=e.reference;
+      `);
+
+      await client.query(`
+        UPDATE transactions t
+        SET provider_reference=COALESCE(NULLIF(p.provider_reference,p.reference),t.provider_reference),
+            provider_response=COALESCE(t.provider_response,p.provider_response),
+            actual_provider_cost=COALESCE(p.actual_provider_cost,t.actual_provider_cost),
+            provider_reported_price=COALESCE(p.provider_reported_price,t.provider_reported_price),
+            actual_provider_cost_status=CASE WHEN p.actual_provider_cost_status<>'unknown'
+              THEN p.actual_provider_cost_status ELSE t.actual_provider_cost_status END,
+            actual_provider_cost_source=COALESCE(p.actual_provider_cost_source,t.actual_provider_cost_source),
+            actual_provider_balance_before=COALESCE(p.actual_provider_balance_before,t.actual_provider_balance_before),
+            actual_provider_balance_after=COALESCE(p.actual_provider_balance_after,t.actual_provider_balance_after),
+            actual_provider_cost_confirmed_at=COALESCE(p.actual_provider_cost_confirmed_at,t.actual_provider_cost_confirmed_at)
+        FROM pending_payments p WHERE p.reference=t.reference;
+      `);
+
+      // Wallet purchases carry their DataMart response directly on transactions.
+      await client.query(`
+        WITH raw AS (
+          SELECT t.id,
+            CASE WHEN t.provider_response->'data'->>'balanceBefore' ~ '^-?[0-9]+([.][0-9]+)?$'
+              THEN (t.provider_response->'data'->>'balanceBefore')::numeric END AS balance_before,
+            CASE WHEN t.provider_response->'data'->>'balanceAfter' ~ '^-?[0-9]+([.][0-9]+)?$'
+              THEN (t.provider_response->'data'->>'balanceAfter')::numeric END AS balance_after,
+            CASE WHEN t.provider_response->'data'->>'price' ~ '^-?[0-9]+([.][0-9]+)?$'
+              THEN (t.provider_response->'data'->>'price')::numeric END AS reported_price
+          FROM transactions t
+          WHERE t.reference LIKE 'AMG-BUY-%'
+            AND t.actual_provider_cost_status='unknown'
+        ),
+        parsed AS (
+          SELECT *, ROUND(balance_before-balance_after,2) AS debit,
+            ROUND(reported_price,2) AS price FROM raw
+        )
+        UPDATE transactions t
+        SET actual_provider_cost=CASE WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL
+              AND x.debit>=0 AND (x.price IS NULL OR ABS(x.debit-x.price)<=0.01)
+              THEN x.debit ELSE NULL END,
+            provider_reported_price=x.price,
+            actual_provider_cost_status=CASE
+              WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL
+                AND (x.debit<0 OR (x.price IS NOT NULL AND ABS(x.debit-x.price)>0.01)) THEN 'mismatch'
+              WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL THEN 'confirmed'
+              WHEN x.price IS NOT NULL THEN 'reported_only' ELSE 'unknown' END,
+            actual_provider_cost_source=CASE WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL
+              THEN 'datamart_balance_delta' WHEN x.price IS NOT NULL THEN 'provider_reported_price' ELSE NULL END,
+            actual_provider_balance_before=x.balance_before,
+            actual_provider_balance_after=x.balance_after,
+            actual_provider_cost_confirmed_at=CASE WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL
+              AND x.debit>=0 AND (x.price IS NULL OR ABS(x.debit-x.price)<=0.01)
+              THEN COALESCE(t.actual_provider_cost_confirmed_at,NOW()) ELSE t.actual_provider_cost_confirmed_at END
+        FROM parsed x WHERE t.id=x.id;
+      `);
+
+      await client.query(`
+        UPDATE transactions
+        SET profit=CASE WHEN status='success' AND actual_provider_cost_status='confirmed'
+          AND actual_provider_cost IS NOT NULL THEN ROUND(ABS(amount)-actual_provider_cost,2)
+          ELSE NULL END
+        WHERE reference LIKE 'AMG-BUY-%' AND amount<0;
+      `);
+
+      await client.query(`
+        UPDATE business_ledger_entries e
+        SET status='pending',
+            description='Unverified historical DataMart cost; awaiting actual provider debit evidence.',
+            metadata=COALESCE(e.metadata,'{}'::jsonb)||jsonb_build_object('reclassification','configured_provider_cost_unverified'),
+            updated_at=NOW()
+        FROM transactions t LEFT JOIN pending_payments p ON p.reference=t.reference
+        WHERE e.source_id=t.id
+          AND e.source_type=CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
+          AND e.entry_type='provider_cost' AND e.category='datamart_provider_cost'
+          AND e.status='posted'
+          AND COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'),p.actual_provider_cost_status,'unknown')<>'confirmed'
+          AND ABS(e.amount-COALESCE(t.provider_cost,p.provider_cost,0))<=0.01;
+      `);
+
+      await client.query(`
+        UPDATE transactions t
+        SET profit=CASE WHEN t.status='success'
+          AND COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'),p.actual_provider_cost_status)='confirmed'
+          AND COALESCE(t.actual_provider_cost,p.actual_provider_cost) IS NOT NULL
+          THEN ROUND(ABS(t.amount)-COALESCE(t.actual_provider_cost,p.actual_provider_cost),2)
+          ELSE NULL END
+        FROM pending_payments p WHERE p.reference=t.reference AND t.amount<0;
+      `);
+      await client.query(`
+        UPDATE pending_payments
+        SET profit=CASE WHEN payment_status='paid'
+          AND (status IN ('delivered','done') OR delivery_status='delivered')
+          AND actual_provider_cost_status='confirmed' AND actual_provider_cost IS NOT NULL
+          THEN ROUND(amount-actual_provider_cost,2) ELSE NULL END
+        WHERE LOWER(COALESCE(service,'')) IN ('data','checker');
+      `);
+
+      await client.query(`
+        INSERT INTO business_ledger_entries (
+          id,entry_type,category,direction,amount,currency,source_type,source_id,
+          reference,description,status,metadata,created_at,updated_at
+        )
+        SELECT 'provider-cost-'||t.id,'provider_cost','datamart_provider_cost','debit',
+          COALESCE(t.actual_provider_cost,p.actual_provider_cost),'GHS',
+          CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END,
+          t.id,t.reference,'DataMart actual debit; ledger status follows delivery.',
+          CASE WHEN t.status='success' AND
+            (t.reference LIKE 'AMG-BUY-%' OR p.delivery_status='delivered' OR p.status IN ('delivered','done'))
+            THEN 'posted' ELSE 'pending' END,
+          jsonb_build_object('configuredProviderCost',t.provider_cost,
+            'actualProviderCost',COALESCE(t.actual_provider_cost,p.actual_provider_cost),
+            'reportedProviderPrice',COALESCE(t.provider_reported_price,p.provider_reported_price),
+            'balanceBefore',COALESCE(t.actual_provider_balance_before,p.actual_provider_balance_before),
+            'balanceAfter',COALESCE(t.actual_provider_balance_after,p.actual_provider_balance_after)),
+          NOW(),NOW()
+        FROM transactions t LEFT JOIN pending_payments p ON p.reference=t.reference
+        WHERE COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'),p.actual_provider_cost_status)='confirmed'
+          AND COALESCE(t.actual_provider_cost,p.actual_provider_cost)>0
+          AND t.status<>'refunded' AND t.amount<0
+          AND (t.reference LIKE 'AMG-BUY-%'
+            OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
+        ON CONFLICT (source_type,source_id,entry_type,category)
+          WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+        DO UPDATE SET amount=EXCLUDED.amount,metadata=EXCLUDED.metadata,
+          status=CASE WHEN business_ledger_entries.status='reversed' THEN 'reversed'
+            ELSE EXCLUDED.status END,updated_at=NOW();
       `);
 
       // Historical Quick Purchase rows were sometimes marked successful

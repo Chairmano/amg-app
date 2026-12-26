@@ -3,7 +3,12 @@ import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
 import { paystackInit, paystackVerify } from '../lib/paystack.js';
 import { getQuickPurchaseTransactionStatus } from '../lib/financial-safety.js';
-import { recordBusinessPurchaseLedger, recordPaystackPaymentFee } from '../lib/business-ledger.js';
+import {
+  recordBusinessPurchaseLedger,
+  recordPendingProviderCost,
+  recordPaystackPaymentFee,
+} from '../lib/business-ledger.js';
+import { extractActualProviderCost } from '../lib/provider-cost.js';
 
 const router = express.Router();
 
@@ -1241,7 +1246,6 @@ router.post('/init', async (req, res) => {
 
     const sellingPrice = product.sellingPrice;
     const providerCost = product.providerPrice;
-    const expectedProfit = product.profit;
 
     if (toPesewas(sellingPrice) <= 0) {
       return res.status(503).json({
@@ -1285,7 +1289,7 @@ router.post('/init', async (req, res) => {
         JSON.stringify(savedBundle),
         normNetwork,
         providerCost,
-        expectedProfit,
+        null,
       ]
     );
 
@@ -1365,11 +1369,17 @@ async function recordPaidPurchase(client, row) {
     `INSERT INTO transactions
       (
         id, user_id, type, title, subtitle,
-        reference, amount, status, provider_cost, profit, created_at
+        reference, amount, status, provider_cost, profit,
+        provider_reference, provider_response, actual_provider_cost,
+        provider_reported_price, actual_provider_cost_status,
+        actual_provider_cost_source, actual_provider_balance_before,
+        actual_provider_balance_after, actual_provider_cost_confirmed_at,
+        created_at
       )
      SELECT
         $1, $2, $3, $4, $5, $6, $7,
-        $8, $9, $10, COALESCE($11, NOW())
+        $8, $9, $10, $11, $12::jsonb, $13, $14, $15,
+        $16, $17, $18, $19, COALESCE($20, NOW())
      WHERE NOT EXISTS (
         SELECT 1
         FROM transactions
@@ -1385,7 +1395,18 @@ async function recordPaidPurchase(client, row) {
       -Math.abs(Number(row.amount)),
       transactionStatus,
       Number(row.provider_cost || 0),
-      Number(row.profit || 0),
+      transactionStatus === 'success' && row.actual_provider_cost_status === 'confirmed'
+        ? Math.abs(Number(row.amount)) - Number(row.actual_provider_cost)
+        : null,
+      row.provider_reference || null,
+      row.provider_response ? JSON.stringify(row.provider_response) : null,
+      row.actual_provider_cost_status === 'confirmed' ? Number(row.actual_provider_cost) : null,
+      row.provider_reported_price === null || row.provider_reported_price === undefined ? null : Number(row.provider_reported_price),
+      row.actual_provider_cost_status || 'unknown',
+      row.actual_provider_cost_source || null,
+      row.actual_provider_balance_before ?? null,
+      row.actual_provider_balance_after ?? null,
+      row.actual_provider_cost_confirmed_at || null,
       row.created_at || null,
     ]
   );
@@ -1398,9 +1419,38 @@ async function recordPaidPurchase(client, row) {
        WHEN status = 'refunded' THEN status
        WHEN $2 = 'success' THEN 'success'
        ELSE $2
+     END,
+     provider_reference = COALESCE(provider_reference, $3),
+     provider_response = COALESCE(provider_response, $4::jsonb),
+     actual_provider_cost = COALESCE($5, actual_provider_cost),
+     provider_reported_price = COALESCE($6, provider_reported_price),
+     actual_provider_cost_status = CASE
+       WHEN $7 IN ('confirmed','reported_only','mismatch') THEN $7
+       ELSE actual_provider_cost_status
+     END,
+     actual_provider_cost_source = COALESCE($8, actual_provider_cost_source),
+     actual_provider_balance_before = COALESCE($9, actual_provider_balance_before),
+     actual_provider_balance_after = COALESCE($10, actual_provider_balance_after),
+     actual_provider_cost_confirmed_at = COALESCE($11, actual_provider_cost_confirmed_at),
+     profit = CASE
+       WHEN $2 = 'success' AND $7 = 'confirmed' AND $5 IS NOT NULL
+       THEN ROUND(ABS(amount) - $5, 2)
+       ELSE NULL
      END
      WHERE reference = $1`,
-    [row.reference, transactionStatus]
+    [
+      row.reference,
+      transactionStatus,
+      row.provider_reference || null,
+      row.provider_response ? JSON.stringify(row.provider_response) : null,
+      row.actual_provider_cost_status === 'confirmed' ? Number(row.actual_provider_cost) : null,
+      row.provider_reported_price ?? null,
+      row.actual_provider_cost_status || 'unknown',
+      row.actual_provider_cost_source || null,
+      row.actual_provider_balance_before ?? null,
+      row.actual_provider_balance_after ?? null,
+      row.actual_provider_cost_confirmed_at || null,
+    ]
   );
 
   if (transactionStatus === 'success') {
@@ -1423,7 +1473,9 @@ async function recordPaidPurchase(client, row) {
         userId: row.user_id,
         service,
         sellingPrice: Math.abs(Number(row.amount)),
-        providerCost: Number(row.provider_cost || 0),
+        providerCost: row.actual_provider_cost_status === 'confirmed'
+          ? Number(row.actual_provider_cost)
+          : 0,
         network,
         checkerType,
         phone: row.phone || null,
@@ -1481,6 +1533,7 @@ async function saveDeliveredOrder(reference, providerResult) {
 
     const providerReference =
       getProviderOrderReference(providerResult, reference);
+    const costEvidence = extractActualProviderCost(providerResult);
 
     const update = await client.query(
       `UPDATE pending_payments
@@ -1491,6 +1544,27 @@ async function saveDeliveredOrder(reference, providerResult) {
            provider_reference = COALESCE($3, provider_reference),
            provider_response = $4,
            provider_error = NULL,
+           actual_provider_cost = CASE WHEN $5 = 'confirmed' THEN $6 ELSE actual_provider_cost END,
+           provider_reported_price = COALESCE($7, provider_reported_price),
+           actual_provider_cost_status = CASE
+             WHEN $5 = 'confirmed' THEN 'confirmed'
+             WHEN $5 IN ('reported_only','mismatch')
+               AND actual_provider_cost_status <> 'confirmed' THEN $5
+             ELSE actual_provider_cost_status
+           END,
+           actual_provider_cost_source = COALESCE($8, actual_provider_cost_source),
+           actual_provider_balance_before = COALESCE($9, actual_provider_balance_before),
+           actual_provider_balance_after = COALESCE($10, actual_provider_balance_after),
+           actual_provider_cost_confirmed_at = CASE
+             WHEN $5 = 'confirmed' THEN COALESCE(actual_provider_cost_confirmed_at, NOW())
+             ELSE actual_provider_cost_confirmed_at
+           END,
+           profit = CASE
+             WHEN ($5 = 'confirmed' AND $6 IS NOT NULL)
+               OR (actual_provider_cost_status = 'confirmed' AND actual_provider_cost IS NOT NULL)
+             THEN ROUND(amount - COALESCE($6, actual_provider_cost), 2)
+             ELSE NULL
+           END,
            delivered_at = COALESCE(delivered_at, NOW()),
            updated_at = NOW()
        WHERE reference = $1
@@ -1500,6 +1574,12 @@ async function saveDeliveredOrder(reference, providerResult) {
         JSON.stringify(savedBundle),
         providerReference,
         JSON.stringify(providerResult),
+        costEvidence.status,
+        costEvidence.actualProviderCost,
+        costEvidence.reportedPrice,
+        costEvidence.source,
+        costEvidence.balanceBefore,
+        costEvidence.balanceAfter,
       ]
     );
 
@@ -2200,7 +2280,8 @@ async function handleVerify(req, res) {
             }
           : currentBundle;
 
-        await client.query(
+        const costEvidence = extractActualProviderCost(providerBody);
+        const updated = await client.query(
           `UPDATE pending_payments
            SET status = $2,
                payment_status = 'paid',
@@ -2209,8 +2290,25 @@ async function handleVerify(req, res) {
                provider_reference = COALESCE(provider_reference, $5),
                provider_error = $6,
                provider_response = COALESCE($7, provider_response),
+               actual_provider_cost = CASE WHEN $8 = 'confirmed' THEN $9 ELSE actual_provider_cost END,
+               provider_reported_price = COALESCE($10, provider_reported_price),
+               actual_provider_cost_status = CASE
+                 WHEN $8 = 'confirmed' THEN 'confirmed'
+                 WHEN $8 IN ('reported_only','mismatch')
+                   AND actual_provider_cost_status <> 'confirmed' THEN $8
+                 ELSE actual_provider_cost_status
+               END,
+               actual_provider_cost_source = COALESCE($11, actual_provider_cost_source),
+               actual_provider_balance_before = COALESCE($12, actual_provider_balance_before),
+               actual_provider_balance_after = COALESCE($13, actual_provider_balance_after),
+               actual_provider_cost_confirmed_at = CASE
+                 WHEN $8 = 'confirmed' THEN COALESCE(actual_provider_cost_confirmed_at, NOW())
+                 ELSE actual_provider_cost_confirmed_at
+               END,
+               profit = NULL,
                updated_at = NOW()
-           WHERE reference = $1`,
+           WHERE reference = $1
+           RETURNING *`,
           [
             reference,
             nextStatus,
@@ -2219,13 +2317,36 @@ async function handleVerify(req, res) {
             providerReference,
             providerError.message,
             providerBody ? JSON.stringify(providerBody) : null,
+            costEvidence.status,
+            costEvidence.actualProviderCost,
+            costEvidence.reportedPrice,
+            costEvidence.source,
+            costEvidence.balanceBefore,
+            costEvidence.balanceAfter,
           ]
         );
 
-        await recordPaidPurchase(client, {
-          ...current,
-          bundle: updatedBundle,
-        });
+        const updatedRow = updated.rows[0] || current;
+        await recordPaidPurchase(client, updatedRow);
+
+        if (costEvidence.status === 'confirmed') {
+          const transaction = await client.query(
+            `SELECT id FROM transactions WHERE reference = $1 LIMIT 1`,
+            [reference]
+          );
+          if (transaction.rows[0]?.id) {
+            await recordPendingProviderCost(client, {
+              transactionId: transaction.rows[0].id,
+              reference,
+              userId: current.user_id,
+              service,
+              network: String(updatedRow.network || currentBundle.network || '').toUpperCase() || null,
+              phone: updatedRow.phone || current.phone || null,
+              sourceType: 'quick_purchase',
+              evidence: costEvidence,
+            });
+          }
+        }
       });
 
       const latest = await query(

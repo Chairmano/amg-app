@@ -974,6 +974,175 @@ router.get('/withdrawal-revenue', async (req, res) => {
 });
 
 // --------------------------------------------------
+// --------------------------------------------------
+// FINANCE DETAIL: PURCHASES AND BUSINESS LEDGER
+// These routes inherit authRequired + adminRequired from router.use().
+// --------------------------------------------------
+
+router.get('/finance/purchases', async (req, res) => {
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit || '50', 10) || 50));
+    const offset = (page - 1) * limit;
+    const status = String(req.query.status || '').trim().toLowerCase().slice(0, 40);
+    const search = String(req.query.search || '').trim().slice(0, 120);
+
+    const result = await query(
+      `SELECT
+         t.id AS transaction_id,
+         t.reference,
+         CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END AS source_type,
+         CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'Wallet Purchase' ELSE 'Quick Purchase' END AS source_channel,
+         t.type AS service_type,
+         t.title,
+         t.subtitle,
+         u.full_name AS customer_name,
+         u.email AS customer_email,
+         ABS(t.amount)::numeric(14,2) AS selling_price,
+         t.status AS transaction_status,
+         t.created_at,
+         COALESCE(NULLIF(p.provider_reference, p.reference), t.provider_reference) AS provider_reference,
+         COALESCE(p.payment_status, CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_debited' ELSE 'unknown' END) AS payment_status,
+         COALESCE(p.delivery_status,
+           CASE WHEN t.status = 'success' THEN 'delivered'
+                WHEN t.status = 'refunded' THEN 'refunded'
+                ELSE 'unknown' END
+         ) AS delivery_status,
+         COALESCE(
+           p.provider_response->'data'->>'orderStatus',
+           p.bundle->'provider'->'data'->>'orderStatus',
+           t.provider_response->'data'->>'orderStatus'
+         ) AS provider_order_status,
+         p.provider_error,
+         COALESCE(t.provider_cost, p.provider_cost)::numeric(14,2) AS configured_provider_cost,
+         COALESCE(t.actual_provider_cost, p.actual_provider_cost)::numeric(14,2) AS actual_provider_cost,
+         COALESCE(t.provider_reported_price, p.provider_reported_price)::numeric(14,2) AS provider_reported_price,
+         COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
+         COALESCE(t.actual_provider_cost_source, p.actual_provider_cost_source) AS actual_provider_cost_source,
+         COALESCE(t.actual_provider_balance_before, p.actual_provider_balance_before)::numeric(14,2) AS provider_balance_before,
+         COALESCE(t.actual_provider_balance_after, p.actual_provider_balance_after)::numeric(14,2) AS provider_balance_after,
+         COALESCE(t.actual_provider_cost_confirmed_at, p.actual_provider_cost_confirmed_at) AS actual_provider_cost_confirmed_at,
+         p.paystack_fee,
+         COALESCE(p.paystack_fee_status, 'not_applicable') AS paystack_fee_status,
+         p.paystack_channel,
+         CASE
+           WHEN t.status = 'success'
+             AND COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status) = 'confirmed'
+             AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
+           THEN ROUND(ABS(t.amount) - COALESCE(t.actual_provider_cost, p.actual_provider_cost), 2)
+           ELSE NULL
+         END AS realized_gross_margin,
+         CASE
+           WHEN t.status = 'success'
+             AND COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status) = 'confirmed'
+             AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
+             AND (t.reference LIKE 'AMG-BUY-%' OR p.paystack_fee_status = 'confirmed')
+           THEN ROUND(
+             ABS(t.amount) - COALESCE(t.actual_provider_cost, p.actual_provider_cost)
+             - CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 0 ELSE COALESCE(p.paystack_fee, 0) END,
+             2
+           )
+           ELSE NULL
+         END AS realized_net_contribution,
+         COUNT(*) OVER()::int AS total_count
+       FROM transactions t
+       LEFT JOIN pending_payments p ON p.reference = t.reference
+       LEFT JOIN users u ON u.id = t.user_id
+       WHERE t.amount < 0
+         AND LOWER(COALESCE(t.type, '')) IN ('data','checker','yello','telecel','at','at_premium')
+         AND (
+           t.reference LIKE 'AMG-BUY-%'
+           OR COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+           OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+         )
+         AND (
+           $3 = ''
+           OR LOWER(t.status) = $3
+           OR LOWER(COALESCE(p.delivery_status,'')) = $3
+           OR LOWER(COALESCE(p.payment_status,'')) = $3
+           OR ($3 = 'delivered' AND t.status = 'success')
+         )
+         AND (
+           $4 = ''
+           OR t.reference ILIKE '%' || $4 || '%'
+           OR COALESCE(t.subtitle,'') ILIKE '%' || $4 || '%'
+           OR COALESCE(u.full_name,'') ILIKE '%' || $4 || '%'
+           OR COALESCE(u.email,'') ILIKE '%' || $4 || '%'
+           OR COALESCE(p.provider_reference,'') ILIKE '%' || $4 || '%'
+         )
+       ORDER BY t.created_at DESC
+       LIMIT $1 OFFSET $2`,
+      [limit, offset, status, search]
+    );
+
+    return res.json({
+      success: true,
+      page,
+      limit,
+      total: result.rows[0]?.total_count || 0,
+      purchases: result.rows.map(({ total_count, ...row }) => ({
+        ...row,
+        selling_price: Number(row.selling_price || 0),
+        configured_provider_cost: row.configured_provider_cost === null ? null : Number(row.configured_provider_cost),
+        actual_provider_cost: row.actual_provider_cost === null ? null : Number(row.actual_provider_cost),
+        provider_reported_price: row.provider_reported_price === null ? null : Number(row.provider_reported_price),
+        provider_balance_before: row.provider_balance_before === null ? null : Number(row.provider_balance_before),
+        provider_balance_after: row.provider_balance_after === null ? null : Number(row.provider_balance_after),
+        paystack_fee: row.paystack_fee === null ? null : Number(row.paystack_fee),
+        realized_gross_margin: row.realized_gross_margin === null ? null : Number(row.realized_gross_margin),
+        realized_net_contribution: row.realized_net_contribution === null ? null : Number(row.realized_net_contribution),
+      })),
+    });
+  } catch (error) {
+    console.error('Finance purchase activity:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not load purchase finance activity.' });
+  }
+});
+
+router.get('/finance/ledger', async (req, res) => {
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit || '100', 10) || 100));
+    const offset = (page - 1) * limit;
+    const status = String(req.query.status || '').trim().toLowerCase().slice(0, 20);
+    const search = String(req.query.search || '').trim().slice(0, 120);
+
+    const result = await query(
+      `SELECT
+         id, entry_type, category, direction, amount, currency,
+         source_type, source_id, reference, description, status,
+         metadata, created_by, created_at,
+         COUNT(*) OVER()::int AS total_count
+       FROM business_ledger_entries
+       WHERE ($3 = '' OR LOWER(status) = $3)
+         AND (
+           $4 = ''
+           OR reference ILIKE '%' || $4 || '%'
+           OR category ILIKE '%' || $4 || '%'
+           OR description ILIKE '%' || $4 || '%'
+           OR source_type ILIKE '%' || $4 || '%'
+         )
+       ORDER BY created_at DESC
+       LIMIT $1 OFFSET $2`,
+      [limit, offset, status, search]
+    );
+
+    return res.json({
+      success: true,
+      page,
+      limit,
+      total: result.rows[0]?.total_count || 0,
+      entries: result.rows.map(({ total_count, ...row }) => ({
+        ...row,
+        amount: Number(row.amount || 0),
+      })),
+    });
+  } catch (error) {
+    console.error('Finance ledger activity:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not load business ledger activity.' });
+  }
+});
+
 // CENTRAL FINANCE RECONCILIATION
 // Book balances are based on recorded data. They are not external bank
 // statement balances; customer wallets are liabilities, not revenue.
@@ -981,7 +1150,7 @@ router.get('/withdrawal-revenue', async (req, res) => {
 
 router.get('/finance/reconciliation', async (req, res) => {
   try {
-    const [wallet, walletFunding, payments, withdrawals, purchases, businessExpenses, ledgerFees, ledger, cashAccounts] =
+    const [wallet, walletFunding, payments, withdrawals, purchases, pendingPurchases, businessExpenses, ledgerFees, ledger, cashAccounts] =
       await Promise.all([
         query(`
           SELECT COUNT(*)::int AS customer_count,
@@ -1037,7 +1206,9 @@ router.get('/finance/reconciliation', async (req, res) => {
         query(`
           WITH successful_purchases AS (
             SELECT t.id, t.reference, ABS(t.amount)::numeric(14,2) AS sale_amount,
-              COALESCE(t.provider_cost, p.provider_cost, 0)::numeric(14,2) AS provider_cost,
+              COALESCE(t.provider_cost, p.provider_cost, 0)::numeric(14,2) AS configured_provider_cost,
+              COALESCE(t.actual_provider_cost, p.actual_provider_cost)::numeric(14,2) AS provider_cost,
+              COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
               CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END AS source_type,
               CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END AS category
             FROM transactions t
@@ -1060,10 +1231,26 @@ router.get('/finance/reconciliation', async (req, res) => {
             COUNT(*) FILTER (WHERE e.id IS NULL)::int AS purchases_missing_revenue_entry,
             COALESCE(SUM(s.sale_amount) FILTER (WHERE e.id IS NULL),0)::numeric(14,2) AS sales_missing_revenue_entry,
             COUNT(*) FILTER (
-              WHERE COALESCE(s.provider_cost, 0) > 0 AND ec.id IS NULL
+              WHERE s.actual_provider_cost_status <> 'confirmed'
+                 OR s.provider_cost IS NULL
+            )::int AS delivered_purchases_missing_confirmed_actual_cost,
+            COALESCE(SUM(s.provider_cost) FILTER (
+              WHERE s.actual_provider_cost_status = 'confirmed'
+                AND s.provider_cost IS NOT NULL
+            ),0)::numeric(14,2) AS delivered_actual_provider_cost,
+            COALESCE(SUM(s.sale_amount - s.provider_cost) FILTER (
+              WHERE s.actual_provider_cost_status = 'confirmed'
+                AND s.provider_cost IS NOT NULL
+            ),0)::numeric(14,2) AS actual_gross_margin_with_confirmed_cost,
+            COUNT(*) FILTER (
+              WHERE s.actual_provider_cost_status = 'confirmed'
+                AND s.provider_cost > 0
+                AND ec.id IS NULL
             )::int AS purchases_missing_provider_cost_entry,
             COALESCE(SUM(s.provider_cost) FILTER (
-              WHERE COALESCE(s.provider_cost, 0) > 0 AND ec.id IS NULL
+              WHERE s.actual_provider_cost_status = 'confirmed'
+                AND s.provider_cost > 0
+                AND ec.id IS NULL
             ),0)::numeric(14,2) AS provider_cost_missing_amount
           FROM successful_purchases s
           LEFT JOIN business_ledger_entries e
@@ -1074,6 +1261,37 @@ router.get('/finance/reconciliation', async (req, res) => {
            AND ec.entry_type = 'provider_cost'
            AND ec.category = 'datamart_provider_cost'
            AND ec.status = 'posted'
+        `),
+
+        query(`
+          SELECT
+            COUNT(*)::int AS unresolved_paid_purchase_count,
+            COALESCE(SUM(ABS(t.amount)),0)::numeric(14,2) AS customer_amount_awaiting_delivery,
+            COUNT(*) FILTER (
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status) = 'confirmed'
+            )::int AS unresolved_orders_with_confirmed_provider_debit,
+            COALESCE(SUM(COALESCE(t.actual_provider_cost, p.actual_provider_cost)) FILTER (
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status) = 'confirmed'
+            ),0)::numeric(14,2) AS confirmed_provider_debits_awaiting_delivery,
+            COUNT(*) FILTER (
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status, 'unknown') <> 'confirmed'
+            )::int AS unresolved_orders_missing_actual_cost_evidence
+          FROM transactions t
+          LEFT JOIN pending_payments p ON p.reference = t.reference
+          WHERE t.amount < 0
+            AND (
+              t.reference LIKE 'AMG-BUY-%'
+              OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%'
+              OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%'
+            )
+            AND (
+              (t.reference LIKE 'AMG-BUY-%' AND t.status IN ('pending','processing'))
+              OR (
+                p.reference IS NOT NULL
+                AND p.payment_status = 'paid'
+                AND NOT (p.status IN ('delivered','done') OR p.delivery_status = 'delivered')
+              )
+            )
         `),
 
         query(`
@@ -1182,6 +1400,7 @@ router.get('/finance/reconciliation', async (req, res) => {
       },
       withdrawals: withdrawals.rows[0],
       servicePurchases: purchases.rows[0],
+      pendingPurchases: pendingPurchases.rows[0],
       businessExpenses: businessExpenses.rows[0],
       businessLedger: ledger.rows[0],
       revenueAndFeeLedgerReconciliation: {
@@ -1215,8 +1434,10 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
     const result = await withTransaction(async client => {
       const missing = await client.query(`
         SELECT t.id, t.user_id, t.type, t.title, t.subtitle, t.reference,
-          t.amount, t.provider_cost, t.purchase_network,
-          p.network AS pending_network, p.provider_cost AS pending_provider_cost, p.bundle
+          t.amount, t.provider_cost, t.actual_provider_cost, t.actual_provider_cost_status, t.purchase_network,
+          p.network AS pending_network, p.provider_cost AS pending_provider_cost,
+          p.actual_provider_cost AS pending_actual_provider_cost,
+          p.actual_provider_cost_status AS pending_actual_provider_cost_status, p.bundle
         FROM transactions t
         LEFT JOIN pending_payments p ON p.reference = t.reference
         WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
@@ -1240,7 +1461,8 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
                 AND e.status = 'posted'
             )
             OR (
-              COALESCE(t.provider_cost, p.provider_cost, 0) > 0
+              COALESCE(t.actual_provider_cost, p.actual_provider_cost, 0) > 0
+              AND COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status, 'unknown') = 'confirmed'
               AND NOT EXISTS (
                 SELECT 1 FROM business_ledger_entries ec
                 WHERE ec.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
@@ -1267,7 +1489,12 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
               String(row.type || '').toLowerCase()
             ) ? 'data' : 'checker',
             amount: Math.abs(Number(row.amount)),
-            providerCost: row.provider_cost !== null && row.provider_cost !== undefined
+            providerCost: String(row.actual_provider_cost_status || '') === 'confirmed'
+              ? Number(row.actual_provider_cost)
+              : String(row.pending_actual_provider_cost_status || '') === 'confirmed'
+                ? Number(row.pending_actual_provider_cost)
+                : null,
+            configuredProviderCost: row.provider_cost !== null && row.provider_cost !== undefined
               ? Number(row.provider_cost)
               : Number(row.pending_provider_cost || 0),
           })),
@@ -1282,7 +1509,15 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         const checkerType = /BECE/i.test(String(row.title || bundle.checkerType || '')) ? 'BECE' : service === 'checker' ? 'WAEC' : null;
         const subtitle = String(row.subtitle || '');
         const phone = subtitle.includes('| To ') ? subtitle.split('| To ').pop().trim() : subtitle.replace(/^To\\s+/i, '').trim();
-        const providerCost = row.provider_cost !== null && row.provider_cost !== undefined ? Number(row.provider_cost) : Number(row.pending_provider_cost || 0);
+        const statusOnTransaction = String(row.actual_provider_cost_status || '');
+        const providerCostStatus = statusOnTransaction === 'confirmed'
+          ? statusOnTransaction
+          : String(row.pending_actual_provider_cost_status || statusOnTransaction || 'unknown');
+        const providerCost = providerCostStatus === 'confirmed'
+          ? (row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
+              ? Number(row.actual_provider_cost)
+              : Number(row.pending_actual_provider_cost || 0))
+          : 0;
 
         await recordBusinessPurchaseLedger(client, {
           transactionId: row.id, reference: row.reference, userId: row.user_id, service,

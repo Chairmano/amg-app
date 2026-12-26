@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance & Ledger | AMG Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07051d;--panel:#120f32;--line:rgba(255,255,255,.10);--muted:#a7a2c4;--text:#f8f7ff;--gold:#f4c65e;--green:#35d99b;--red:#ff7b8b;--amber:#ffd36c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#191247 0,#090620 38%,var(--bg) 75%);color:var(--text);font-family:Inter,Arial,sans-serif;padding:18px;min-height:100vh}
+main{max-width:1240px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 20px}.brand{font-size:12px;letter-spacing:.13em;color:var(--gold);font-weight:800}.top h1{font-size:24px;margin:6px 0}.top p{color:var(--muted);font-size:12px;margin:0}.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{border:1px solid var(--line);background:#201b4a;color:white;padding:10px 13px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{border-color:rgba(244,198,94,.6)}button:disabled{opacity:.55;cursor:wait}button.active{background:rgba(244,198,94,.15);border-color:var(--gold);color:var(--gold)}
+.notice{border:1px solid rgba(244,198,94,.28);background:rgba(244,198,94,.08);border-radius:13px;padding:14px 16px;color:#f6e7bd;font-size:12px;line-height:1.65;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:12px 0 22px}.stat{border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,rgba(27,22,69,.96),rgba(15,12,42,.95));padding:15px;min-height:102px}.stat small{display:block;color:var(--muted);font-size:9px;letter-spacing:.08em;font-weight:800}.stat strong{display:block;font-size:22px;margin:10px 0 4px;letter-spacing:-.04em}.stat span{font-size:10px;color:var(--muted);line-height:1.45}
+.section{border:1px solid var(--line);background:rgba(18,15,50,.82);border-radius:16px;padding:16px;margin:14px 0}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.section h2{font-size:16px;margin:0}.section-sub{color:var(--muted);font-size:11px;margin-top:5px}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.controls input,.controls select{background:#090720;color:white;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:12px;min-width:190px}.filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.purchase-list,.ledger-list{display:grid;gap:10px}.purchase{border:1px solid var(--line);border-radius:13px;background:rgba(7,6,29,.6);padding:14px}.purchase-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.purchase-title{font-weight:800;font-size:14px}.price{font-size:17px;font-weight:800;color:var(--gold);white-space:nowrap}.meta{color:var(--muted);font-size:10px;line-height:1.6;margin-top:5px;overflow-wrap:anywhere}
+.pills{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.pill{font-size:9px;border:1px solid var(--line);border-radius:20px;padding:4px 8px;color:#d9d5ee}.pill.good{border-color:rgba(53,217,155,.35);color:var(--green);background:rgba(53,217,155,.08)}.pill.warn{border-color:rgba(255,211,108,.35);color:var(--amber);background:rgba(255,211,108,.08)}.pill.bad{border-color:rgba(255,123,139,.35);color:var(--red);background:rgba(255,123,139,.08)}
+.breakdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.metric{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);border-radius:9px;padding:9px}.metric small{display:block;color:var(--muted);font-size:8px;text-transform:uppercase;letter-spacing:.06em}.metric b{display:block;font-size:12px;margin-top:5px}.refs{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)}.ref{font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#d8d3f0;overflow-wrap:anywhere}.copy{padding:5px 8px;font-size:9px;margin-left:5px}.footnote{color:var(--muted);font-size:10px;line-height:1.6;margin-top:12px}.error{color:var(--red);padding:12px;font-size:12px}.loading{color:var(--muted);font-size:12px;padding:18px}.empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
+.ledger{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;background:rgba(7,6,29,.55);padding:12px}.ledger b{font-size:12px}.ledger .amount{font-weight:800;white-space:nowrap}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){body{padding:12px}.top h1{font-size:20px}.grid{gap:8px}.stat{padding:12px;min-height:92px}.stat strong{font-size:18px}.section{padding:12px}.controls input,.controls select{min-width:100%;width:100%}.breakdown{gap:6px}.purchase{padding:11px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <div class="brand">AMG · ADMIN CONTROL</div>
+      <h1>Finance & Ledger</h1>
+      <p>Understand every customer payment, provider debit, delivery and business ledger entry.</p>
+    </div>
+    <div class="actions">
+      <button onclick="loadAll()">↻ Refresh figures</button>
+      <a class="btn" href="index.html">← Admin dashboard</a>
+    </div>
+  </header>
+
+  <div class="notice">
+    <b>How to read these figures:</b> configured provider price is AMG's catalogue/pricing reference, not proof of money charged by DataMart. Actual provider debit is confirmed only when the provider's before/after balance movement agrees with its reported price. A confirmed debit on an undelivered order is shown as pending fulfilment, not earned profit. A book balance is not a live bank balance.
+  </div>
+
+  <section class="grid" id="summary">
+    <div class="stat"><small>PAID ORDERS AWAITING DELIVERY</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>CONFIRMED PROVIDER DEBITS AWAITING DELIVERY</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>ACTUAL PAYSTACK PAYMENT FEES</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>LIVE PAYSTACK AVAILABLE BALANCE</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>DELIVERED PURCHASE SALES</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>GROSS MARGIN WITH VERIFIED PROVIDER COST</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>POSTED LEDGER REVENUE</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>POSTED COSTS & EXPENSES</small><strong>—</strong><span>Loading</span></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Platform money controls</h2>
+        <div class="section-sub">Customer wallet liabilities, funding variances, withdrawals and operating expenses.</div>
+      </div>
+    </div>
+    <div class="grid" id="moneyControls">
+      <div class="stat"><small>CUSTOMER WALLET LIABILITY</small><strong>—</strong><span>Loading</span></div>
+      <div class="stat"><small>WALLET FUNDING VARIANCE</small><strong>—</strong><span>Loading</span></div>
+      <div class="stat"><small>FUNDS HELD FOR WITHDRAWALS</small><strong>—</strong><span>Loading</span></div>
+      <div class="stat"><small>PAID OPERATING EXPENSES</small><strong>—</strong><span>Loading</span></div>
+    </div>
+    <div id="cashAccounts" class="ledger-list"></div>
+    <div class="footnote">A negative wallet-funding variance means successful deposit transactions exceed wallet top-ups marked paid in the payment table. It must be reconciled by reference. Customer wallet balances are liabilities, not revenue. Cash-account book balances are not live bank or provider balances.</div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Purchase activity</h2>
+        <div class="section-sub">Payment, DataMart status and accounting are shown separately for every purchase.</div>
+      </div>
+      <div class="controls">
+        <input id="search" placeholder="Search AMG ref, provider ref, phone, customer">
+      </div>
+    </div>
+    <div class="filters">
+      <button class="active" data-status="" onclick="setFilter('',this)">All purchases</button>
+      <button data-status="pending" onclick="setFilter('pending',this)">Pending</button>
+      <button data-status="success" onclick="setFilter('success',this)">Delivered</button>
+      <button data-status="refunded" onclick="setFilter('refunded',this)">Refunded</button>
+    </div>
+    <div id="purchaseList" class="purchase-list"><div class="loading">Loading purchase activity...</div></div>
+    <div class="footnote">Potential contribution on a pending purchase is not realized profit. The "re-check" action only requests status for the existing AMG reference; it does not create another purchase.</div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Business ledger entries</h2>
+        <div class="section-sub">Posted entries are recognized in realized totals. Pending entries expose supplier cash movements awaiting fulfilment.</div>
+      </div>
+      <div class="controls">
+        <input id="ledgerSearch" placeholder="Search ledger reference or category">
+        <select id="ledgerStatus" onchange="loadLedger()">
+          <option value="">All statuses</option>
+          <option value="posted">Posted</option>
+          <option value="pending">Pending</option>
+          <option value="reversed">Reversed</option>
+          <option value="failed">Failed</option>
+        </select>
+      </div>
+    </div>
+    <div id="ledgerList" class="ledger-list"><div class="loading">Loading ledger...</div></div>
+  </section>
+</main>
+<script>
+const API='https://amg-app-1.onrender.com/api';
+let purchaseFilter='';
+let requestTimer=null;
+function token(){return localStorage.getItem('amg_token')||'';}
+function fmt(value){
+  if(value===null||value===undefined||value==='')return 'Not recorded';
+  const n=Number(value);
+  return Number.isFinite(n)?'GH₵ '+n.toFixed(2):'Not recorded';
+}
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pill(value){
+  const s=String(value||'unknown').toLowerCase();
+  const cls=['delivered','success','paid','confirmed','posted','completed','wallet debited'].includes(s)?'good':
+    ['pending','processing','delivery_unknown','reported_only','unknown','not_applicable','wallet_debited'].includes(s)?'warn':'bad';
+  return '<span class="pill '+cls+'">'+esc(s.replaceAll('_',' '))+'</span>';
+}
+async function api(path){
+  const response=await fetch(API+path,{headers:{Authorization:'Bearer '+token()}});
+  const data=await response.json().catch(()=>({}));
+  if(response.status===401||response.status===403){location.href='../index.html';throw new Error('Admin session expired or not authorized.');}
+  if(!response.ok||data.success===false)throw new Error(data.error||data.message||'Request failed');
+  return data;
+}
+function renderSummary(d){
+  const pending=d.pendingPurchases||{};
+  const payments=d.paystackCollections||{};
+  const live=d.livePaystackBalance||{};
+  const purchases=d.servicePurchases||{};
+  const ledger=d.businessLedger||{};
+  const cards=[
+    ['PAID ORDERS AWAITING DELIVERY',pending.unresolved_paid_purchase_count||0,fmt(pending.customer_amount_awaiting_delivery)+' customer payments in fulfilment'],
+    ['CONFIRMED PROVIDER DEBITS AWAITING DELIVERY',fmt(pending.confirmed_provider_debits_awaiting_delivery),(pending.unresolved_orders_with_confirmed_provider_debit||0)+' orders with verified provider debit'],
+    ['ACTUAL PAYSTACK PAYMENT FEES',fmt(payments.actual_payment_fees),(payments.payments_with_confirmed_fee||0)+' confirmed · '+(payments.payments_missing_confirmed_fee||0)+' require fee verification'],
+    ['LIVE PAYSTACK AVAILABLE BALANCE',live.available?fmt(live.availableBalance):'Unavailable',live.note||live.error||'Live balance was not returned'],
+    ['DELIVERED PURCHASE SALES',fmt(purchases.delivered_sales),(purchases.successful_delivered_purchases||0)+' provider-confirmed sales'],
+    ['GROSS MARGIN WITH VERIFIED PROVIDER COST',fmt(purchases.actual_gross_margin_with_confirmed_cost),(purchases.delivered_purchases_missing_confirmed_actual_cost||0)+' delivered purchases lack verified cost'],
+    ['POSTED LEDGER REVENUE',fmt(ledger.posted_revenue),'Recognized AMG revenue entries'],
+    ['POSTED COSTS & EXPENSES',fmt(ledger.posted_costs_and_expenses),'Recognized provider costs and expenses']
+  ];
+  document.getElementById('summary').innerHTML=cards.map(x=>'<div class="stat"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span>'+esc(x[2])+'</span></div>').join('');
+}
+function renderMoneyControls(d){
+  const wallet=d.customerWallets||{};
+  const funding=d.walletFundingReconciliation||{};
+  const withdrawals=d.withdrawals||{};
+  const expenses=d.businessExpenses||{};
+  const fees=d.revenueAndFeeLedgerReconciliation||{};
+  const items=[
+    ['CUSTOMER WALLET LIABILITY',fmt(wallet.customer_wallet_liability),(wallet.customer_count||0)+' customer wallets · liabilities'],
+    ['WALLET FUNDING VARIANCE',fmt(funding.amountVariance),(funding.countVariance||0)+' record-count variance · reconcile references'],
+    ['FUNDS HELD FOR WITHDRAWALS',fmt(withdrawals.customer_funds_held_for_withdrawals),(withdrawals.outstanding_withdrawals||0)+' outstanding withdrawals'],
+    ['PAID OPERATING EXPENSES',fmt(expenses.paid_expense_total),(expenses.pending_expense_count||0)+' pending · '+fmt(expenses.pending_expense_total)]
+  ];
+  document.getElementById('moneyControls').innerHTML=items.map(x=>'<div class="stat"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span>'+esc(x[2])+'</span></div>').join('');
+  const cash=d.cashAccounts||[];
+  const completed='<div class="ledger"><div><b>Completed withdrawal principal</b><div class="meta">'+(withdrawals.completed_withdrawal_transactions||0)+' completed payouts · AMG service-fee revenue '+fmt(withdrawals.completed_amg_service_fees)+'</div></div><div class="amount">'+fmt(withdrawals.completed_withdrawal_transaction_principal)+'</div></div>';
+  const feeCheck='<div class="ledger"><div><b>Paystack payment-fee ledger check</b><div class="meta">Verified fees compared with posted fee entries</div></div><div class="amount">'+fmt(fees.payment_fees_posted)+' · variance '+fmt(fees.paymentFeeVariance)+'</div></div>';
+  const accounts=cash.length?cash.map(a=>'<div class="ledger"><div><b>'+esc(a.account_name)+'</b><div class="meta">'+esc(a.account_type)+' · '+esc(a.provider||'provider not assigned')+' · book balance (not live statement)</div></div><div class="amount">'+fmt(a.book_balance)+'</div></div>').join(''):'<div class="empty">No active cash accounts are configured.</div>';
+  document.getElementById('cashAccounts').innerHTML=completed+feeCheck+'<div class="meta" style="margin:12px 0 7px">Registered cash-account book balances</div>'+accounts;
+}
+function renderPurchase(p){
+  const delivered=String(p.transaction_status).toLowerCase()==='success'&&String(p.delivery_status).toLowerCase()==='delivered';
+  const actualKnown=p.actual_provider_cost_status==='confirmed'&&p.actual_provider_cost!==null;
+  const feeKnown=p.source_channel==='Wallet Purchase'||p.paystack_fee_status==='confirmed';
+  const potential=actualKnown&&feeKnown
+    ? Number(p.selling_price)-Number(p.actual_provider_cost)-(p.source_channel==='Quick Purchase'?Number(p.paystack_fee||0):0)
+    : null;
+  const margin=delivered&&p.realized_net_contribution!==null?p.realized_net_contribution:null;
+  const phone=(p.subtitle||'').split('| To ').pop();
+  const date=p.created_at?new Date(p.created_at).toLocaleString('en-GB'):'';
+  const deliveryLabel=delivered?'delivered':p.delivery_status||p.transaction_status;
+  const ref=esc(p.reference);
+  const providerRef=esc(p.provider_reference||'Not returned');
+  return '<article class="purchase">'+
+    '<div class="purchase-top"><div><div class="purchase-title">'+esc(p.title||p.service_type||'Service purchase')+' · '+esc(p.source_channel)+'</div><div class="meta">'+esc(p.customer_name||'Customer / guest')+(p.customer_email?' · '+esc(p.customer_email):'')+' · '+esc(phone)+' · '+esc(date)+'</div><div class="pills">'+pill(p.payment_status||'unknown')+pill(p.transaction_status)+pill(deliveryLabel)+pill(p.provider_order_status||'unknown')+'</div></div><div class="price">'+fmt(p.selling_price)+'</div></div>'+
+    '<div class="breakdown">'+
+      '<div class="metric"><small>Configured provider price</small><b>'+fmt(p.configured_provider_cost)+'</b></div>'+
+      '<div class="metric"><small>Actual provider debit</small><b>'+(actualKnown?fmt(p.actual_provider_cost):esc(p.actual_provider_cost_status||'unknown'))+'</b></div>'+
+      '<div class="metric"><small>Paystack fee</small><b>'+fmt(p.paystack_fee)+' · '+esc(p.paystack_fee_status||'n/a')+'</b></div>'+
+      '<div class="metric"><small>'+(delivered?'Realized net contribution':'Potential contribution · not realized')+'</small><b>'+fmt(delivered?margin:potential)+'</b></div>'+
+    '</div>'+
+    '<div class="meta">DataMart reported price: '+fmt(p.provider_reported_price)+' · provider balance snapshot: '+fmt(p.provider_balance_before)+' → '+fmt(p.provider_balance_after)+' · payment channel: '+esc(p.paystack_channel||p.source_channel)+'</div>'+
+    '<div class="refs"><div><div class="meta">AMG reference</div><div class="ref">'+ref+' <button class="copy" data-copy="'+ref+'" onclick="copyFrom(this)">Copy</button></div></div><div><div class="meta">DataMart provider reference</div><div class="ref">'+providerRef+(p.provider_reference?'<button class="copy" data-copy="'+providerRef+'" onclick="copyFrom(this)">Copy</button>':'')+'</div></div></div>'+
+    (p.source_channel==='Quick Purchase'&&p.payment_status==='paid'&&!delivered?'<div style="margin-top:10px"><button class="copy" data-reference="'+ref+'" onclick="refreshExistingOrder(this)">↻ Re-check existing order</button></div>':'')+
+    (p.provider_error?'<div class="meta" style="color:var(--amber)">Provider message: '+esc(p.provider_error)+'</div>':'')+
+    '<div class="meta">Actual-cost evidence: '+esc(p.actual_provider_cost_status||'unknown')+' · '+esc(p.actual_provider_cost_source||'not available')+(p.actual_provider_cost_confirmed_at?' · '+esc(new Date(p.actual_provider_cost_confirmed_at).toLocaleString('en-GB')):'')+'</div>'+
+  '</article>';
+}
+async function loadPurchases(){
+  const list=document.getElementById('purchaseList');
+  list.innerHTML='<div class="loading">Loading purchase activity...</div>';
+  try{
+    const search=encodeURIComponent(document.getElementById('search').value.trim());
+    const d=await api('/admin/finance/purchases?limit=100&status='+encodeURIComponent(purchaseFilter)+'&search='+search);
+    list.innerHTML=d.purchases?.length?d.purchases.map(renderPurchase).join(''):'<div class="empty">No purchases match this filter.</div>';
+  }catch(e){list.innerHTML='<div class="error">'+esc(e.message)+'</div>';}
+}
+async function loadLedger(){
+  const list=document.getElementById('ledgerList');
+  list.innerHTML='<div class="loading">Loading ledger...</div>';
+  try{
+    const search=encodeURIComponent(document.getElementById('ledgerSearch').value.trim());
+    const status=encodeURIComponent(document.getElementById('ledgerStatus').value);
+    const d=await api('/admin/finance/ledger?limit=100&status='+status+'&search='+search);
+    list.innerHTML=d.entries?.length?d.entries.map(e=>'<div class="ledger"><div><b>'+esc((e.category||'').replaceAll('_',' '))+' · '+esc(e.entry_type)+'</b><div class="meta">'+esc(e.description||'')+' · '+esc(e.source_type||'')+' · '+esc(e.created_at?new Date(e.created_at).toLocaleString('en-GB'):'')+'</div><div class="ref">'+esc(e.reference||'No reference')+'</div><div class="pills">'+pill(e.status)+'<span class="pill">'+esc(e.direction)+' · '+esc(e.currency)+'</span></div></div><div class="amount">'+fmt(e.amount)+'</div></div>').join(''):'<div class="empty">No ledger entries found.</div>';
+  }catch(e){list.innerHTML='<div class="error">'+esc(e.message)+'</div>';}
+}
+async function refreshExistingOrder(button){
+  const reference=button?.dataset?.reference||'';
+  if(!reference)return;
+  button.disabled=true;
+  const original=button.textContent;
+  button.textContent='Checking provider status...';
+  try{
+    const response=await fetch(API+'/paystack/verify/'+encodeURIComponent(reference));
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||result.success===false)throw new Error(result.message||'Provider status could not be refreshed.');
+    await loadAll();
+  }catch(error){alert(error.message||'Could not check the existing order. No new purchase was submitted.');}
+  finally{button.disabled=false;button.textContent=original;}
+}
+function copyText(value){
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).catch(()=>{});
+}
+function copyFrom(button){copyText(button?.dataset?.copy||'');}
+function setFilter(value,button){
+  purchaseFilter=value;
+  document.querySelectorAll('.filters button').forEach(item=>item.classList.remove('active'));
+  button.classList.add('active');
+  loadPurchases();
+}
+async function loadAll(){
+  try{
+    const d=await api('/admin/finance/reconciliation');
+    renderSummary(d);
+    renderMoneyControls(d);
+  }catch(error){
+    document.getElementById('summary').innerHTML='<div class="error">'+esc(error.message)+'</div>';
+    document.getElementById('moneyControls').innerHTML='<div class="error">'+esc(error.message)+'</div>';
+  }
+  await Promise.all([loadPurchases(),loadLedger()]);
+}
+if(!token()){location.href='../index.html';}else{loadAll();}
+document.getElementById('search').addEventListener('input',()=>{clearTimeout(requestTimer);requestTimer=setTimeout(loadPurchases,250);});
+document.getElementById('ledgerSearch').addEventListener('input',()=>{clearTimeout(requestTimer);requestTimer=setTimeout(loadLedger,250);});
+</script>
+</body>
+</html>
