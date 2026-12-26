@@ -966,7 +966,7 @@ router.get('/withdrawal-revenue', async (req, res) => {
 
 router.get('/finance/reconciliation', async (req, res) => {
   try {
-    const [wallet, walletFunding, payments, withdrawals, purchases, ledgerFees, ledger, cashAccounts] =
+    const [wallet, walletFunding, payments, withdrawals, purchases, businessExpenses, ledgerFees, ledger, cashAccounts] =
       await Promise.all([
         query(`
           SELECT COUNT(*)::int AS customer_count,
@@ -1053,6 +1053,16 @@ router.get('/finance/reconciliation', async (req, res) => {
 
         query(`
           SELECT
+            COUNT(*) FILTER (WHERE status = 'paid')::int AS paid_expense_count,
+            COALESCE(SUM(amount) FILTER (WHERE status = 'paid'),0)::numeric(14,2) AS paid_expense_total,
+            COUNT(*) FILTER (WHERE status = 'pending')::int AS pending_expense_count,
+            COALESCE(SUM(amount) FILTER (WHERE status = 'pending'),0)::numeric(14,2) AS pending_expense_total,
+            COUNT(*) FILTER (WHERE status = 'paid' AND cash_account_id IS NULL)::int AS paid_expenses_without_cash_account
+          FROM business_expenses
+        `),
+
+        query(`
+          SELECT
             COALESCE((SELECT SUM(service_fee) FROM withdrawal_revenue WHERE status = 'completed'),0)::numeric(14,2) AS withdrawal_service_fees_expected,
             COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'withdrawal' AND entry_type = 'revenue' AND category = 'withdrawal_service_fee' AND status = 'posted'),0)::numeric(14,2) AS withdrawal_service_fees_posted,
             COALESCE((SELECT SUM(paystack_fee) FROM withdrawal_revenue WHERE status = 'completed' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS payout_fees_expected,
@@ -1134,6 +1144,7 @@ router.get('/finance/reconciliation', async (req, res) => {
       },
       withdrawals: withdrawals.rows[0],
       servicePurchases: purchases.rows[0],
+      businessExpenses: businessExpenses.rows[0],
       businessLedger: ledger.rows[0],
       revenueAndFeeLedgerReconciliation: {
         ...ledgerFees.rows[0],
