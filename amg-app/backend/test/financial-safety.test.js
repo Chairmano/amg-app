@@ -8,6 +8,7 @@ import {
 import {
   recordBusinessPurchaseLedger,
   recordPaystackPaymentFee,
+  recordPaystackWithdrawalFee,
 } from '../lib/business-ledger.js';
 
 test('quick purchase remains pending until delivery is confirmed', () => {
@@ -262,4 +263,76 @@ test('zero Paystack fee is confirmed and written as zero to clear stale fee entr
   assert.equal(calls.length, 2);
   assert.equal(calls[1].params[1], 0);
   assert.match(calls[1].sql, /paystack_payment_processing_fee/);
+});
+
+
+test('records a verified Paystack payout fee even before withdrawal revenue is earned', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1, rows: [{ id: 'withdrawal-1' }] };
+    },
+  };
+
+  const result = await recordPaystackWithdrawalFee(client, {
+    transactionId: 'withdrawal-1',
+    payoutReference: 'amg-payout-123456789',
+    feePesewas: 150,
+    transferStatus: 'failed',
+  });
+
+  assert.equal(result.confirmed, true);
+  assert.equal(result.feeGHS, 1.5);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /payout_fee_status = 'confirmed'/);
+  assert.equal(calls[0].params[1], 1.5);
+  assert.match(calls[1].sql, /paystack_withdrawal_transfer_fee/);
+  assert.equal(calls[1].params[1], 1.5);
+  assert.equal(calls[1].params[2], 'withdrawal-1');
+});
+
+test('a missing payout fee is marked unavailable without inventing an expense', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  const result = await recordPaystackWithdrawalFee(client, {
+    transactionId: 'withdrawal-2',
+    payoutReference: 'amg-payout-223456789',
+    feePesewas: null,
+    transferStatus: 'pending',
+  });
+
+  assert.equal(result.confirmed, false);
+  assert.equal(result.feeGHS, null);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /payout_fee_status = 'unavailable'/);
+});
+
+test('a verified zero payout fee is stored and clears any stale non-zero fee', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1, rows: [{ id: 'withdrawal-3' }] };
+    },
+  };
+
+  const result = await recordPaystackWithdrawalFee(client, {
+    transactionId: 'withdrawal-3',
+    payoutReference: 'amg-payout-323456789',
+    feePesewas: 0,
+    transferStatus: 'success',
+  });
+
+  assert.equal(result.confirmed, true);
+  assert.equal(result.feeGHS, 0);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].params[1], 0);
+  assert.equal(calls[1].params[1], 0);
 });
