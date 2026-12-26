@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
 import { paystackInit, paystackVerify } from '../lib/paystack.js';
 import { getQuickPurchaseTransactionStatus } from '../lib/financial-safety.js';
+import { recordBusinessPurchaseLedger, recordPaystackPaymentFee } from '../lib/business-ledger.js';
 
 const router = express.Router();
 
@@ -1401,6 +1402,35 @@ async function recordPaidPurchase(client, row) {
      WHERE reference = $1`,
     [row.reference, transactionStatus]
   );
+
+  if (transactionStatus === 'success') {
+    const transaction = await client.query(
+      `SELECT id, status
+       FROM transactions
+       WHERE reference = $1
+       LIMIT 1`,
+      [row.reference]
+    );
+
+    const savedTransaction = transaction.rows[0];
+    if (savedTransaction?.status === 'success') {
+      const network = String(bundle.network || row.network || '').toUpperCase() || null;
+      const checkerType = getCheckerType(bundle);
+
+      await recordBusinessPurchaseLedger(client, {
+        transactionId: savedTransaction.id,
+        reference: row.reference,
+        userId: row.user_id,
+        service,
+        sellingPrice: Math.abs(Number(row.amount)),
+        providerCost: Number(row.provider_cost || 0),
+        network,
+        checkerType,
+        phone: row.phone || null,
+        sourceType: 'quick_purchase',
+      });
+    }
+  }
 }
 
 // --------------------------------------------------
@@ -1797,6 +1827,12 @@ async function handleVerify(req, res) {
 
         const row = locked.rows[0];
 
+        await recordPaystackPaymentFee(client, {
+          reference,
+          feePesewas: verified.feePesewas,
+          channel: verified.channel,
+        });
+
         if (row.status === 'done' || row.payment_status === 'paid') {
           return {
             alreadyDone: true,
@@ -1888,6 +1924,12 @@ async function handleVerify(req, res) {
       }
 
       const row = locked.rows[0];
+
+      await recordPaystackPaymentFee(client, {
+        reference,
+        feePesewas: verified.feePesewas,
+        channel: verified.channel,
+      });
 
       if (row.status === 'delivered' || row.status === 'done') {
         await recordPaidPurchase(client, row);
