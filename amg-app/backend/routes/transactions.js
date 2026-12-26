@@ -8,7 +8,12 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { authRequired } from '../lib/auth.js';
 import { query, withTransaction } from '../lib/db.js';
-import { recordBusinessPurchaseLedger } from '../lib/business-ledger.js';
+import {
+  recordBusinessPurchaseLedger,
+  recordPendingProviderCost,
+} from '../lib/business-ledger.js';
+import { extractActualProviderCost } from '../lib/provider-cost.js';
+import { resolveWalletDataNetwork } from '../lib/financial-safety.js';
 
 const router = express.Router();
 
@@ -871,8 +876,16 @@ router.post('/buy', authRequired, async (req, res) => {
   }
 
   const suppliedService = String(
-    service || tab || network || ''
+    service || tab || ''
   ).trim().toLowerCase();
+
+  // Newer clients may send service='data' and network='MTN'; older clients
+  // sometimes send service='mtn'. Normalize both without guessing a network.
+  const selectedDataNetwork = resolveWalletDataNetwork({
+    service,
+    tab,
+    network,
+  });
 
   const rawBundle = String(
     typeof bundle === 'object'
@@ -897,13 +910,8 @@ router.post('/buy', authRequired, async (req, res) => {
     // DATA BUNDLE
     // ----------------------------------------------
 
-    if (
-      ['mtn', 'yello', 'telecel', 'at', 'at_premium']
-        .includes(suppliedService)
-    ) {
-      canonicalNetwork = NETWORKS[
-        suppliedService.toUpperCase()
-      ];
+    if (selectedDataNetwork) {
+      canonicalNetwork = selectedDataNetwork;
 
       const match = rawBundle.match(/(\d+(?:\.\d+)?)/);
       capacity = match ? Number(match[1]) : null;
@@ -1146,20 +1154,51 @@ router.post('/buy', authRequired, async (req, res) => {
         const uncertainProviderReference = getProviderOrderReference(
           uncertainProviderBody
         );
+        const costEvidence = extractActualProviderCost(uncertainProviderBody);
 
-        await query(
-          `UPDATE transactions
-           SET status = 'pending',
-               provider_reference = COALESCE(provider_reference, $2),
-               provider_response = COALESCE($3::jsonb, provider_response)
-           WHERE id = $1
-             AND status = 'pending'`,
-          [
-            transactionId,
-            uncertainProviderReference,
-            uncertainProviderBody ? JSON.stringify(uncertainProviderBody) : null,
-          ]
-        );
+        await withTransaction(async client => {
+          await client.query(
+            `UPDATE transactions
+             SET status = 'pending',
+                 provider_reference = COALESCE(provider_reference, $2),
+                 provider_response = COALESCE($3::jsonb, provider_response),
+                 actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,
+                 provider_reported_price = COALESCE($6, provider_reported_price),
+                 actual_provider_cost_status = CASE
+                   WHEN $4 IN ('confirmed','reported_only','mismatch') THEN $4
+                   ELSE actual_provider_cost_status
+                 END,
+                 actual_provider_cost_source = COALESCE($7, actual_provider_cost_source),
+                 actual_provider_cost_confirmed_at = CASE
+                   WHEN $4 = 'confirmed' THEN COALESCE(actual_provider_cost_confirmed_at, NOW())
+                   ELSE actual_provider_cost_confirmed_at
+                 END
+             WHERE id = $1
+               AND status = 'pending'`,
+            [
+              transactionId,
+              uncertainProviderReference,
+              uncertainProviderBody ? JSON.stringify(uncertainProviderBody) : null,
+              costEvidence.status,
+              costEvidence.actualProviderCost,
+              costEvidence.reportedPrice,
+              costEvidence.source,
+            ]
+          );
+
+          if (costEvidence.status === 'confirmed') {
+            await recordPendingProviderCost(client, {
+              transactionId,
+              reference,
+              userId: req.user.id,
+              service: canonicalService,
+              network: canonicalNetwork,
+              phone: phoneNumber,
+              sourceType: 'wallet_purchase',
+              evidence: costEvidence,
+            });
+          }
+        });
 
         return res.status(200).json({
           success: true,
@@ -1253,6 +1292,9 @@ router.post('/buy', authRequired, async (req, res) => {
       });
     }
 
+    // A provider-reported price alone is not treated as a cash debit.
+    const costEvidence = extractActualProviderCost(providerResult);
+
     // ----------------------------------------------
     // PROVIDER CONFIRMED DELIVERY
     // SAVE SUCCESS, CHECKER DETAILS AND BUSINESS
@@ -1303,7 +1345,22 @@ router.post('/buy', authRequired, async (req, res) => {
         `UPDATE transactions
          SET status = 'success',
              provider_reference = COALESCE(provider_reference, $2),
-             provider_response = COALESCE($3::jsonb, provider_response)
+             provider_response = COALESCE($3::jsonb, provider_response),
+             actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,
+             provider_reported_price = COALESCE($6, provider_reported_price),
+             actual_provider_cost_status = CASE
+               WHEN $4 IN ('confirmed','reported_only','mismatch') THEN $4
+               ELSE actual_provider_cost_status
+             END,
+             actual_provider_cost_source = COALESCE($7, actual_provider_cost_source),
+             actual_provider_cost_confirmed_at = CASE
+               WHEN $4 = 'confirmed' THEN COALESCE(actual_provider_cost_confirmed_at, NOW())
+               ELSE actual_provider_cost_confirmed_at
+             END,
+             profit = CASE WHEN $4 = 'confirmed'
+               THEN ROUND(ABS(amount) - $5, 2)
+               ELSE NULL
+             END
          WHERE id = $1
            AND status = 'pending'
          RETURNING id`,
@@ -1311,6 +1368,10 @@ router.post('/buy', authRequired, async (req, res) => {
           transactionId,
           getProviderOrderReference(providerResult),
           JSON.stringify(providerResult),
+          costEvidence.status,
+          costEvidence.actualProviderCost,
+          costEvidence.reportedPrice,
+          costEvidence.source,
         ]
       );
 
@@ -1323,7 +1384,9 @@ router.post('/buy', authRequired, async (req, res) => {
           userId: req.user.id,
           service: canonicalService,
           sellingPrice,
-          providerCost,
+          providerCost: costEvidence.status === 'confirmed'
+            ? costEvidence.actualProviderCost
+            : 0,
           network: canonicalNetwork,
           checkerType,
           phone: phoneNumber,
