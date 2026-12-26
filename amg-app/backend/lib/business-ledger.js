@@ -27,7 +27,6 @@ export async function recordBusinessPurchaseLedger(client, {
   if (
     !transactionId ||
     !reference ||
-    !userId ||
     !['data', 'checker'].includes(String(service).toLowerCase()) ||
     saleAmount === null ||
     costAmount === null ||
