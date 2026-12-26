@@ -41,7 +41,10 @@ import {
   paystackFinalizeTransfer
 } from '../lib/paystack.js';
 
-import { recordBusinessPurchaseLedger } from '../lib/business-ledger.js';
+import {
+  recordBusinessPurchaseLedger,
+  recordPaystackWithdrawalFee,
+} from '../lib/business-ledger.js';
 import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
 
 const router = express.Router();
@@ -430,12 +433,27 @@ async function recordWithdrawalRevenue(client, txn, verifiedPayout = null) {
   // Paystack transfer verification reports fee_charged in the currency
   // subunit (pesewas for GHS). Only that provider-confirmed value is booked
   // as an actual expense. The GH₵1 fallback remains explicitly estimated.
-  const actualFeePesewas = verifiedPayout?.feeChargedPesewas;
+  const providerFeePesewas = verifiedPayout?.feeChargedPesewas;
+  const savedFeePesewas = txn.payout_fee_status === 'confirmed'
+    ? Math.round(Number(txn.payout_fee) * 100)
+    : null;
+  const actualFeePesewas = Number.isSafeInteger(providerFeePesewas) &&
+    providerFeePesewas >= 0
+      ? providerFeePesewas
+      : savedFeePesewas;
   const hasActualFee = Number.isSafeInteger(actualFeePesewas) &&
     actualFeePesewas >= 0;
   const paystackFee = hasActualFee
     ? money(actualFeePesewas / 100)
     : ESTIMATED_PAYSTACK_TRANSFER_FEE;
+
+  await recordPaystackWithdrawalFee(client, {
+    transactionId: txn.id,
+    payoutReference: txn.payout_reference,
+    feePesewas: actualFeePesewas,
+    transferStatus: verifiedPayout?.transferStatus || null,
+    createdBy: txn.processed_by || null,
+  });
   const feeStatus = hasActualFee ? 'confirmed' : 'estimated';
   const netProfit = money(serviceFee - paystackFee);
 
@@ -537,45 +555,6 @@ async function recordWithdrawalRevenue(client, txn, verifiedPayout = null) {
     );
   }
 
-  // Never book the estimate as cash expense. Only actual fee_charged from
-  // Paystack's verify-transfer response creates this posted expense entry.
-  if (hasActualFee) {
-    await client.query(
-      `INSERT INTO business_ledger_entries (
-        id, entry_type, category, direction, amount, currency,
-        source_type, source_id, reference, description, status,
-        cash_account_id, metadata, created_by, created_at, updated_at
-      )
-      VALUES (
-        $1,'expense','paystack_withdrawal_transfer_fee','debit',$2,'GHS',
-        'withdrawal_payout',$3,$4,$5,'posted',NULL,$6::jsonb,
-        $7,NOW(),NOW()
-      )
-      ON CONFLICT (
-        source_type, source_id, entry_type, category
-      )
-      WHERE source_type IS NOT NULL AND source_id IS NOT NULL
-      DO UPDATE SET
-        amount = EXCLUDED.amount,
-        metadata = EXCLUDED.metadata,
-        updated_at = NOW()`,
-      [
-        'bl-' + crypto.randomUUID(),
-        paystackFee,
-        txn.id,
-        txn.payout_reference,
-        'Actual Paystack withdrawal transfer fee confirmed by transfer verification.',
-        JSON.stringify({
-          withdrawalTransactionId: txn.id,
-          payoutReference: txn.payout_reference,
-          feeChargedPesewas: actualFeePesewas,
-          feeChargedGHS: paystackFee,
-          currency: 'GHS',
-        }),
-        txn.processed_by || null,
-      ]
-    );
-  }
 }
 
 // --------------------------------------------------
