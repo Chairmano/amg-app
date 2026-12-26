@@ -1380,7 +1380,7 @@ async function recordPaidPurchase(client, row) {
      SELECT
         $1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12::jsonb, $13, $14, $15,
-        $16, $17, $18, COALESCE($19, NOW())
+        $16, $17, $18, $19, COALESCE($20, NOW())
      WHERE NOT EXISTS (
         SELECT 1
         FROM transactions
@@ -1397,7 +1397,7 @@ async function recordPaidPurchase(client, row) {
       transactionStatus,
       Number(row.provider_cost || 0),
       transactionStatus === 'success' && row.actual_provider_cost_status === 'confirmed'
-        ? Number(row.amount) - Number(row.actual_provider_cost)
+        ? Math.abs(Number(row.amount)) - Number(row.actual_provider_cost)
         : null,
       row.provider_reference || null,
       row.provider_response ? JSON.stringify(row.provider_response) : null,
