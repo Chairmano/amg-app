@@ -1027,14 +1027,14 @@ router.get('/finance/purchases', async (req, res) => {
          p.paystack_channel,
          CASE
            WHEN t.status = 'success'
-             AND COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+             AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
              AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
            THEN ROUND(ABS(t.amount) - COALESCE(t.actual_provider_cost, p.actual_provider_cost), 2)
            ELSE NULL
          END AS realized_gross_margin,
          CASE
            WHEN t.status = 'success'
-             AND COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+             AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
              AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
              AND (t.reference LIKE 'AMG-BUY-%' OR p.paystack_fee_status = 'confirmed')
            THEN ROUND(
@@ -1200,7 +1200,7 @@ router.get('/finance/reconciliation', async (req, res) => {
             SELECT t.id, t.reference, ABS(t.amount)::numeric(14,2) AS sale_amount,
               COALESCE(t.provider_cost, p.provider_cost, 0)::numeric(14,2) AS configured_provider_cost,
               COALESCE(t.actual_provider_cost, p.actual_provider_cost)::numeric(14,2) AS actual_provider_cost,
-              COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
+              COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
               CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END AS source_type,
               CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END AS category
             FROM transactions t
@@ -1259,13 +1259,13 @@ router.get('/finance/reconciliation', async (req, res) => {
             COUNT(*)::int AS unresolved_paid_purchase_count,
             COALESCE(SUM(ABS(t.amount)),0)::numeric(14,2) AS customer_amount_awaiting_delivery,
             COUNT(*) FILTER (
-              WHERE COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
             )::int AS unresolved_orders_with_confirmed_provider_debit,
             COALESCE(SUM(COALESCE(t.actual_provider_cost, p.actual_provider_cost)) FILTER (
-              WHERE COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
             ),0)::numeric(14,2) AS confirmed_provider_debits_awaiting_delivery,
             COUNT(*) FILTER (
-              WHERE COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status, 'unknown') <> 'confirmed'
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') <> 'confirmed'
             )::int AS unresolved_orders_missing_actual_cost_evidence
           FROM transactions t
           LEFT JOIN pending_payments p ON p.reference = t.reference
@@ -3186,14 +3186,14 @@ export default router;
          p.paystack_channel,
          CASE
            WHEN t.status = 'success'
-             AND COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+             AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
              AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
            THEN ROUND(ABS(t.amount) - COALESCE(t.actual_provider_cost, p.actual_provider_cost), 2)
            ELSE NULL
          END AS realized_gross_margin,
          CASE
            WHEN t.status = 'success'
-             AND COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+             AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
              AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
              AND (t.reference LIKE 'AMG-BUY-%' OR p.paystack_fee_status = 'confirmed')
            THEN ROUND(
@@ -3359,7 +3359,7 @@ router.get('/finance/reconciliation', async (req, res) => {
             SELECT t.id, t.reference, ABS(t.amount)::numeric(14,2) AS sale_amount,
               COALESCE(t.provider_cost, p.provider_cost, 0)::numeric(14,2) AS configured_provider_cost,
               COALESCE(t.actual_provider_cost, p.actual_provider_cost)::numeric(14,2) AS actual_provider_cost,
-              COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
+              COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
               CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END AS source_type,
               CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END AS category
             FROM transactions t
@@ -3418,13 +3418,13 @@ router.get('/finance/reconciliation', async (req, res) => {
             COUNT(*)::int AS unresolved_paid_purchase_count,
             COALESCE(SUM(ABS(t.amount)),0)::numeric(14,2) AS customer_amount_awaiting_delivery,
             COUNT(*) FILTER (
-              WHERE COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
             )::int AS unresolved_orders_with_confirmed_provider_debit,
             COALESCE(SUM(COALESCE(t.actual_provider_cost, p.actual_provider_cost)) FILTER (
-              WHERE COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
             ),0)::numeric(14,2) AS confirmed_provider_debits_awaiting_delivery,
             COUNT(*) FILTER (
-              WHERE COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status, 'unknown') <> 'confirmed'
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') <> 'confirmed'
             )::int AS unresolved_orders_missing_actual_cost_evidence
           FROM transactions t
           LEFT JOIN pending_payments p ON p.reference = t.reference
@@ -5336,7 +5336,7 @@ export default router;
            THEN COALESCE(p.provider_response->'data'->>'balanceAfter', p.bundle->'provider'->'data'->>'balanceAfter')::numeric(14,2)
            ELSE NULL
          END AS provider_balance_after,
-         COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
+         COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
          COALESCE(t.actual_provider_cost_source, p.actual_provider_cost_source) AS actual_provider_cost_source,
          COALESCE(t.actual_provider_cost_confirmed_at, p.actual_provider_cost_confirmed_at) AS actual_provider_cost_confirmed_at,
          p.paystack_fee,
@@ -5344,14 +5344,14 @@ export default router;
          p.paystack_channel,
          CASE
            WHEN t.status = 'success'
-             AND COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+             AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
              AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
            THEN ROUND(ABS(t.amount) - COALESCE(t.actual_provider_cost, p.actual_provider_cost), 2)
            ELSE NULL
          END AS realized_gross_margin,
          CASE
            WHEN t.status = 'success'
-             AND COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+             AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
              AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
              AND (t.reference LIKE 'AMG-BUY-%' OR p.paystack_fee_status = 'confirmed')
            THEN ROUND(
@@ -5517,7 +5517,7 @@ router.get('/finance/reconciliation', async (req, res) => {
             SELECT t.id, t.reference, ABS(t.amount)::numeric(14,2) AS sale_amount,
               COALESCE(t.provider_cost, p.provider_cost, 0)::numeric(14,2) AS configured_provider_cost,
               COALESCE(t.actual_provider_cost, p.actual_provider_cost)::numeric(14,2) AS actual_provider_cost,
-              COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
+              COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') AS actual_provider_cost_status,
               CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END AS source_type,
               CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END AS category
             FROM transactions t
@@ -5576,13 +5576,13 @@ router.get('/finance/reconciliation', async (req, res) => {
             COUNT(*)::int AS unresolved_paid_purchase_count,
             COALESCE(SUM(ABS(t.amount)),0)::numeric(14,2) AS customer_amount_awaiting_delivery,
             COUNT(*) FILTER (
-              WHERE COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
             )::int AS unresolved_orders_with_confirmed_provider_debit,
             COALESCE(SUM(COALESCE(t.actual_provider_cost, p.actual_provider_cost)) FILTER (
-              WHERE COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status) = 'confirmed'
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status) = 'confirmed'
             ),0)::numeric(14,2) AS confirmed_provider_debits_awaiting_delivery,
             COUNT(*) FILTER (
-              WHERE COALESCE(t.actual_provider_cost_status, p.actual_provider_cost_status, 'unknown') <> 'confirmed'
+              WHERE COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') <> 'confirmed'
             )::int AS unresolved_orders_missing_actual_cost_evidence
           FROM transactions t
           LEFT JOIN pending_payments p ON p.reference = t.reference
