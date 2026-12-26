@@ -1290,7 +1290,7 @@ router.post('/init', async (req, res) => {
         JSON.stringify(savedBundle),
         normNetwork,
         providerCost,
-        expectedProfit,
+        null,
       ]
     );
 
@@ -1436,7 +1436,7 @@ async function recordPaidPurchase(client, row) {
      profit = CASE
        WHEN $2 = 'success' AND $6 = 'confirmed' AND $4 IS NOT NULL
        THEN ROUND(ABS(amount) - $4, 2)
-       ELSE profit
+       ELSE NULL
      END
      WHERE reference = $1`,
     [
@@ -1572,6 +1572,10 @@ async function saveDeliveredOrder(reference, providerResult) {
            actual_provider_cost_confirmed_at = CASE
              WHEN $5 = 'confirmed' THEN COALESCE(actual_provider_cost_confirmed_at, NOW())
              ELSE actual_provider_cost_confirmed_at
+           END,
+           profit = CASE WHEN $5 = 'confirmed' AND $6 IS NOT NULL
+             THEN ROUND(amount - $6, 2)
+             ELSE NULL
            END,
            delivered_at = COALESCE(delivered_at, NOW()),
            updated_at = NOW()
@@ -2307,6 +2311,7 @@ async function handleVerify(req, res) {
                  WHEN $8 = 'confirmed' THEN COALESCE(actual_provider_cost_confirmed_at, NOW())
                  ELSE actual_provider_cost_confirmed_at
                END,
+               profit = NULL,
                updated_at = NOW()
            WHERE reference = $1
            RETURNING *`,
