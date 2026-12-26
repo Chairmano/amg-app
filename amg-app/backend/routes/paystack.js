@@ -1246,7 +1246,6 @@ router.post('/init', async (req, res) => {
 
     const sellingPrice = product.sellingPrice;
     const providerCost = product.providerPrice;
-    const expectedProfit = product.profit;
 
     if (toPesewas(sellingPrice) <= 0) {
       return res.status(503).json({
@@ -1290,7 +1289,7 @@ router.post('/init', async (req, res) => {
         JSON.stringify(savedBundle),
         normNetwork,
         providerCost,
-        expectedProfit,
+        null,
       ]
     );
 
