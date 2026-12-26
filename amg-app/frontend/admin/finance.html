@@ -21,6 +21,18 @@ button:hover,.btn:hover{border-color:rgba(244,198,94,.6)}button:disabled{opacity
 .ledger{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;background:rgba(7,6,29,.55);padding:12px}.ledger b{font-size:12px}.ledger .amount{font-weight:800;white-space:nowrap}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){body{padding:12px}.top h1{font-size:20px}.grid{gap:8px}.stat{padding:12px;min-height:92px}.stat strong{font-size:18px}.section{padding:12px}.controls input,.controls select{min-width:100%;width:100%}.breakdown{gap:6px}.purchase{padding:11px}}
+
+.attention-block{border:1px solid var(--line);border-radius:11px;padding:12px;margin:10px 0;background:rgba(7,6,29,.35)}
+.attention-heading{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.attention-heading b{font-size:12px}.attention-heading span{color:var(--muted);font-size:10px}
+.attention-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
+.attention-item b{font:10px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.attention-item .meta{max-width:900px}
+.attention-item button{flex-shrink:0}
+.detail-section{margin:14px 0;border:1px solid var(--line);border-radius:14px;background:rgba(14,12,44,.55);padding:14px}
+.detail-section>summary{cursor:pointer;font-weight:800;font-size:13px;padding:5px}
+.detail-content{padding-top:10px}
+@media(max-width:620px){.attention-item{align-items:flex-start;flex-direction:column}.attention-item button{width:100%}}
 </style>
 </head>
 <body>
@@ -38,38 +50,44 @@ button:hover,.btn:hover{border-color:rgba(244,198,94,.6)}button:disabled{opacity
   </header>
 
   <div class="notice">
-    <b>How to read these figures:</b> configured provider price is AMG's catalogue/pricing reference, not proof of money charged by DataMart. Actual provider debit is confirmed only when the provider's before/after balance movement agrees with its reported price. A confirmed debit on an undelivered order is shown as pending fulfilment, not earned profit. A book balance is not a live bank balance.
+    <b>AMG owner view:</b> these figures separate customer payments, supplier debits and completed deliveries. The owner-reported Paystack pending payout is <b>GH₵13.17</b>: AMG transactions GH₵8.50 and BIGO Data GH₵4.67. It is mixed-project settlement money and is not booked as AMG-only cash. A provider-wallet figure is a recorded snapshot, not a live balance.
   </div>
 
   <section class="grid" id="summary">
-    <div class="stat"><small>PAID ORDERS AWAITING DELIVERY</small><strong>—</strong><span>Loading</span></div>
-    <div class="stat"><small>CONFIRMED PROVIDER DEBITS AWAITING DELIVERY</small><strong>—</strong><span>Loading</span></div>
-    <div class="stat"><small>ACTUAL PAYSTACK PAYMENT FEES</small><strong>—</strong><span>Loading</span></div>
-    <div class="stat"><small>LIVE PAYSTACK AVAILABLE BALANCE</small><strong>—</strong><span>Loading</span></div>
-    <div class="stat"><small>DELIVERED PURCHASE SALES</small><strong>—</strong><span>Loading</span></div>
-    <div class="stat"><small>GROSS MARGIN WITH VERIFIED PROVIDER COST</small><strong>—</strong><span>Loading</span></div>
-    <div class="stat"><small>POSTED LEDGER REVENUE</small><strong>—</strong><span>Loading</span></div>
-    <div class="stat"><small>POSTED COSTS & EXPENSES</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>ORDERS AWAITING DELIVERY</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>DATAMART DEBITS ALREADY TAKEN</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>WALLET DEPOSITS TO RECONCILE</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>WITHDRAWALS NEEDING REVIEW</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>PAYSTACK FEES TO VERIFY</small><strong>—</strong><span>Loading</span></div>
+    <div class="stat"><small>PAYSTACK AVAILABLE BALANCE</small><strong>—</strong><span>Loading</span></div>
   </section>
 
   <section class="section">
     <div class="section-head">
       <div>
-        <h2>Platform money controls</h2>
-        <div class="section-sub">Customer wallet liabilities, funding variances, withdrawals and operating expenses.</div>
+        <h2>What needs attention</h2>
+        <div class="section-sub">Open issues with the exact references and the safe next action.</div>
       </div>
     </div>
-    <div class="grid" id="moneyControls">
-      <div class="stat"><small>CUSTOMER WALLET LIABILITY</small><strong>—</strong><span>Loading</span></div>
-      <div class="stat"><small>WALLET FUNDING VARIANCE</small><strong>—</strong><span>Loading</span></div>
-      <div class="stat"><small>FUNDS HELD FOR WITHDRAWALS</small><strong>—</strong><span>Loading</span></div>
-      <div class="stat"><small>PAID OPERATING EXPENSES</small><strong>—</strong><span>Loading</span></div>
-    </div>
-    <div id="cashAccounts" class="ledger-list"></div>
-    <div class="footnote">A negative wallet-funding variance means successful deposit transactions exceed wallet top-ups marked paid in the payment table. It must be reconciled by reference. Customer wallet balances are liabilities, not revenue. Cash-account book balances are not live bank or provider balances.</div>
+    <div id="attentionQueue"><div class="loading">Loading priority checks...</div></div>
   </section>
 
   <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Where AMG funds are recorded</h2>
+        <div class="section-sub">Paystack available balance and the last recorded DataMart provider-wallet snapshot. These are not the same as pending settlements.</div>
+      </div>
+    </div>
+    <div id="cashAccounts" class="ledger-list"><div class="loading">Loading account snapshots...</div></div>
+    <div id="settlementNote" class="footnote"></div>
+    <div class="footnote">AMG has no business bank account or physical cash account configured, because you confirmed neither exists. Customer wallet balances are customer liabilities, not AMG cash or revenue.</div>
+  </section>
+
+  <details class="detail-section">
+    <summary>Open detailed purchase activity and business ledger</summary>
+    <div class="detail-content">
+<section class="section">
     <div class="section-head">
       <div>
         <h2>Purchase activity</h2>
@@ -108,6 +126,8 @@ button:hover,.btn:hover{border-color:rgba(244,198,94,.6)}button:disabled{opacity
     </div>
     <div id="ledgerList" class="ledger-list"><div class="loading">Loading ledger...</div></div>
   </section>
+    </div>
+  </details>
 </main>
 <script>
 const API='https://amg-app-1.onrender.com/api';
@@ -133,42 +153,97 @@ async function api(path){
   if(!response.ok||data.success===false)throw new Error(data.error||data.message||'Request failed');
   return data;
 }
+async function apiPost(path,body){
+  const response=await fetch(API+path,{
+    method:'POST',
+    headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},
+    body:JSON.stringify(body||{})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(response.status===401||response.status===403){location.href='../index.html';throw new Error('Admin session expired or not authorized.');}
+  if(!response.ok||data.success===false)throw new Error(data.error||data.message||'Request failed');
+  return data;
+}
+async function verifyFinancePayment(button){
+  const reference=button?.dataset?.reference||'';
+  if(!reference)return;
+  if(!confirm('Verify this exact payment reference with Paystack? No new charge or purchase will be submitted. The customer wallet will not be credited again.'))return;
+  const original=button.textContent;
+  button.disabled=true;
+  button.textContent='Verifying...';
+  try{
+    const result=await apiPost('/admin/finance/verify-payment-record',{reference});
+    alert(result.message||'Payment verification complete.');
+    await loadAll();
+  }catch(error){
+    alert(error.message||'Paystack verification failed. No wallet balance was changed.');
+  }finally{
+    button.disabled=false;
+    button.textContent=original;
+  }
+}
 function renderSummary(d){
   const pending=d.pendingPurchases||{};
-  const payments=d.paystackCollections||{};
+  const withdrawals=d.withdrawals||{};
+  const funding=d.walletFundingReconciliation||{};
+  const fees=d.paystackCollections||{};
   const live=d.livePaystackBalance||{};
-  const purchases=d.servicePurchases||{};
-  const ledger=d.businessLedger||{};
+  const walletIssues=d.walletExceptions||[];
   const cards=[
-    ['PAID ORDERS AWAITING DELIVERY',pending.unresolved_paid_purchase_count||0,fmt(pending.customer_amount_awaiting_delivery)+' customer payments in fulfilment'],
-    ['CONFIRMED PROVIDER DEBITS AWAITING DELIVERY',fmt(pending.confirmed_provider_debits_awaiting_delivery),(pending.unresolved_orders_with_confirmed_provider_debit||0)+' orders with verified provider debit'],
-    ['ACTUAL PAYSTACK PAYMENT FEES',fmt(payments.actual_payment_fees),(payments.payments_with_confirmed_fee||0)+' confirmed · '+(payments.payments_missing_confirmed_fee||0)+' require fee verification'],
-    ['LIVE PAYSTACK AVAILABLE BALANCE',live.available?fmt(live.availableBalance):'Unavailable',live.note||live.error||'Live balance was not returned'],
-    ['DELIVERED PURCHASE SALES',fmt(purchases.delivered_sales),(purchases.successful_delivered_purchases||0)+' provider-confirmed sales'],
-    ['GROSS MARGIN WITH VERIFIED PROVIDER COST',fmt(purchases.actual_gross_margin_with_confirmed_cost),(purchases.delivered_purchases_missing_confirmed_actual_cost||0)+' delivered purchases lack verified cost'],
-    ['POSTED LEDGER REVENUE',fmt(ledger.posted_revenue),'Recognized AMG revenue entries'],
-    ['POSTED COSTS & EXPENSES',fmt(ledger.posted_costs_and_expenses),'Recognized provider costs and expenses']
+    ['ORDERS AWAITING DELIVERY',String(pending.unresolved_paid_purchase_count||0),fmt(pending.customer_amount_awaiting_delivery)+' customer payments still in fulfilment'],
+    ['DATAMART DEBITS ALREADY TAKEN',fmt(pending.confirmed_provider_debits_awaiting_delivery),(pending.unresolved_orders_with_confirmed_provider_debit||0)+' orders have verified provider debits'],
+    ['WALLET DEPOSITS TO RECONCILE',fmt(Math.max(0,-Number(funding.amountVariance||0))),walletIssues.length+' deposit references need checking'],
+    ['WITHDRAWALS NEEDING REVIEW',fmt(withdrawals.customer_funds_held_for_withdrawals),(withdrawals.outstanding_withdrawals||0)+' withdrawals · no automatic retry'],
+    ['PAYSTACK FEES TO VERIFY',String(fees.payments_missing_confirmed_fee||0)+' payments',fmt(fees.actual_payment_fees)+' confirmed fees so far'],
+    ['PAYSTACK AVAILABLE BALANCE',live.available?fmt(live.availableBalance):'Unavailable',live.available?'Live available balance from Paystack':'Paystack balance could not be checked']
   ];
   document.getElementById('summary').innerHTML=cards.map(x=>'<div class="stat"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span>'+esc(x[2])+'</span></div>').join('');
 }
-function renderMoneyControls(d){
-  const wallet=d.customerWallets||{};
-  const funding=d.walletFundingReconciliation||{};
-  const withdrawals=d.withdrawals||{};
-  const expenses=d.businessExpenses||{};
-  const fees=d.revenueAndFeeLedgerReconciliation||{};
-  const items=[
-    ['CUSTOMER WALLET LIABILITY',fmt(wallet.customer_wallet_liability),(wallet.customer_count||0)+' customer wallets · liabilities'],
-    ['WALLET FUNDING VARIANCE',fmt(funding.amountVariance),(funding.countVariance||0)+' record-count variance · reconcile references'],
-    ['FUNDS HELD FOR WITHDRAWALS',fmt(withdrawals.customer_funds_held_for_withdrawals),(withdrawals.outstanding_withdrawals||0)+' outstanding withdrawals'],
-    ['PAID OPERATING EXPENSES',fmt(expenses.paid_expense_total),(expenses.pending_expense_count||0)+' pending · '+fmt(expenses.pending_expense_total)]
-  ];
-  document.getElementById('moneyControls').innerHTML=items.map(x=>'<div class="stat"><small>'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong><span>'+esc(x[2])+'</span></div>').join('');
-  const cash=d.cashAccounts||[];
-  const completed='<div class="ledger"><div><b>Completed withdrawal principal</b><div class="meta">'+(withdrawals.completed_withdrawal_transactions||0)+' completed payouts · AMG service-fee revenue '+fmt(withdrawals.completed_amg_service_fees)+'</div></div><div class="amount">'+fmt(withdrawals.completed_withdrawal_transaction_principal)+'</div></div>';
-  const feeCheck='<div class="ledger"><div><b>Paystack payment-fee ledger check</b><div class="meta">Verified fees compared with posted fee entries</div></div><div class="amount">'+fmt(fees.payment_fees_posted)+' · variance '+fmt(fees.paymentFeeVariance)+'</div></div>';
-  const accounts=cash.length?cash.map(a=>'<div class="ledger"><div><b>'+esc(a.account_name)+'</b><div class="meta">'+esc(a.account_type)+' · '+esc(a.provider||'provider not assigned')+' · book balance (not live statement)</div></div><div class="amount">'+fmt(a.book_balance)+'</div></div>').join(''):'<div class="empty">No active cash accounts are configured.</div>';
-  document.getElementById('cashAccounts').innerHTML=completed+feeCheck+'<div class="meta" style="margin:12px 0 7px">Registered cash-account book balances</div>'+accounts;
+function renderAttention(d){
+  const host=document.getElementById('attentionQueue');
+  const orders=d.unresolvedOrderRows||[];
+  const orphans=d.orphanUnresolvedOrders||[];
+  const wallet=d.walletExceptions||[];
+  const withdrawals=d.withdrawalRows||[];
+  const fees=d.feeReviewRows||[];
+  const item=(title,meta,action='')=>'<div class="attention-item"><div><b>'+esc(title)+'</b><div class="meta">'+esc(meta)+'</div></div>'+action+'</div>';
+  const section=(title,sub,items)=>'<div class="attention-block"><div class="attention-heading"><b>'+esc(title)+'</b><span>'+esc(sub)+'</span></div>'+(items.length?items.join(''):'<div class="empty">Nothing currently listed.</div>')+'</div>';
+  const orderItems=orders.map(row=>item(
+    row.reference,
+    fmt(row.sale_amount)+' customer payment · DataMart debit '+(row.actual_provider_cost_status==='confirmed'?fmt(row.actual_provider_cost):'not confirmed')+' · provider ref '+(row.provider_reference||'not recorded')+' · '+(row.delivery_status||'delivery unknown')+'. DataMart status lookup currently returns 404; do not submit a duplicate purchase.'
+  ));
+  const orphanItems=orphans.map(row=>item(
+    row.reference,
+    fmt(row.sale_amount)+' paid DataMart order has no matching transaction row. It is not counted as a completed sale; investigate before creating or repairing any record.'
+  ));
+  const walletItems=wallet.map(row=>item(
+    row.reference,
+    fmt(row.amount)+' already-recorded wallet deposit · payment record '+(row.payment_status||'missing')+'. Verify the exact payment before correcting its record.',
+    '<button class="copy" data-reference="'+esc(row.reference)+'" onclick="verifyFinancePayment(this)">Verify payment record</button>'
+  ));
+  const withdrawalItems=withdrawals.map(row=>item(
+    row.reference,
+    'Principal '+fmt(row.principal)+' · recorded total debit '+fmt(row.total_debit)+' · '+row.status+'. Payout reference '+(row.payout_reference||'not recorded')+'; no retry until Paystack transfer history is checked.'
+  ));
+  const feeItems=fees.map(row=>item(
+    row.reference,
+    fmt(row.amount)+' '+(row.service||'payment')+' payment · fee status '+(row.paystack_fee_status||'unknown')+'.',
+    '<button class="copy" data-reference="'+esc(row.reference)+'" onclick="verifyFinancePayment(this)">Verify Paystack fee</button>'
+  ));
+  host.innerHTML=
+    section('DataMart delivery checks',orders.length+' linked paid orders awaiting delivery',orderItems)+
+    (orphans.length?section('Paid orders missing transaction records',orphans.length+' additional records need investigation',orphanItems):'')+
+    section('Wallet funding discrepancy',wallet.length+' wallet deposits need reference-level verification',walletItems)+
+    section('Outstanding withdrawals',withdrawals.length+' withdrawals · '+fmt((d.withdrawals||{}).customer_funds_held_for_withdrawals)+' held in the records',withdrawalItems)+
+    section('Paystack fee verification',fees.length+' paid transactions still need their actual fee checked',feeItems);
+}
+function renderCashAccounts(d){
+  const accounts=d.cashAccounts||[];
+  const live=d.livePaystackBalance||{};
+  const rows=accounts.map(a=>'<div class="ledger"><div><b>'+esc(a.account_name)+'</b><div class="meta">'+esc(a.account_type)+' · '+esc(a.provider||'provider not assigned')+' · opening '+fmt(a.opening_balance)+'</div><div class="meta">'+esc(a.notes||'Book record only; not a live balance.')+'</div></div><div class="amount">'+fmt(a.book_balance)+'</div></div>');
+  const liveLine='<div class="ledger"><div><b>Paystack live available balance</b><div class="meta">'+esc(live.note||live.error||'Latest provider balance response')+'</div></div><div class="amount">'+(live.available?fmt(live.availableBalance):'Unavailable')+'</div></div>';
+  document.getElementById('cashAccounts').innerHTML=liveLine+(rows.length?rows.join(''):'<div class="empty">No provider account snapshots have been configured.</div>');
+  document.getElementById('settlementNote').textContent='Owner-reported Paystack pending payout: GH₵13.17 (AMG transactions GH₵8.50; BIGO Data GH₵4.67). It is not included in AMG cash-account balances because it combines two projects and has not been allocated using a settlement statement.';
 }
 function renderPurchase(p){
   const delivered=String(p.transaction_status).toLowerCase()==='success'&&String(p.delivery_status).toLowerCase()==='delivered';
@@ -193,7 +268,7 @@ function renderPurchase(p){
     '</div>'+
     '<div class="meta">DataMart reported price: '+fmt(p.provider_reported_price)+' · provider balance snapshot: '+fmt(p.provider_balance_before)+' → '+fmt(p.provider_balance_after)+' · payment channel: '+esc(p.paystack_channel||p.source_channel)+'</div>'+
     '<div class="refs"><div><div class="meta">AMG reference</div><div class="ref">'+ref+' <button class="copy" data-copy="'+ref+'" onclick="copyFrom(this)">Copy</button></div></div><div><div class="meta">DataMart provider reference</div><div class="ref">'+providerRef+(p.provider_reference?'<button class="copy" data-copy="'+providerRef+'" onclick="copyFrom(this)">Copy</button>':'')+'</div></div></div>'+
-    (p.source_channel==='Quick Purchase'&&p.payment_status==='paid'&&!delivered?'<div style="margin-top:10px"><button class="copy" data-reference="'+ref+'" onclick="refreshExistingOrder(this)">↻ Re-check existing order</button></div>':'')+
+    (p.source_channel==='Quick Purchase'&&p.payment_status==='paid'&&!delivered?'<div class="meta" style="color:var(--amber);margin-top:10px">DataMart delivery lookup is unavailable (404). AMG has not marked this order delivered. Do not purchase it again.</div>':'')+
     (p.provider_error?'<div class="meta" style="color:var(--amber)">Provider message: '+esc(p.provider_error)+'</div>':'')+
     '<div class="meta">Actual-cost evidence: '+esc(p.actual_provider_cost_status||'unknown')+' · '+esc(p.actual_provider_cost_source||'not available')+(p.actual_provider_cost_confirmed_at?' · '+esc(new Date(p.actual_provider_cost_confirmed_at).toLocaleString('en-GB')):'')+'</div>'+
   '</article>';
@@ -245,10 +320,12 @@ async function loadAll(){
   try{
     const d=await api('/admin/finance/reconciliation');
     renderSummary(d);
-    renderMoneyControls(d);
+    renderAttention(d);
+    renderCashAccounts(d);
   }catch(error){
     document.getElementById('summary').innerHTML='<div class="error">'+esc(error.message)+'</div>';
-    document.getElementById('moneyControls').innerHTML='<div class="error">'+esc(error.message)+'</div>';
+    document.getElementById('attentionQueue').innerHTML='<div class="error">'+esc(error.message)+'</div>';
+    document.getElementById('cashAccounts').innerHTML='<div class="error">'+esc(error.message)+'</div>';
   }
   await Promise.all([loadPurchases(),loadLedger()]);
 }
