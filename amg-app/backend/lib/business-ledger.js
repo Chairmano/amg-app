@@ -1,0 +1,160 @@
+import crypto from 'node:crypto';
+
+function money(value) {
+  const number = Number(value);
+  return Number.isFinite(number)
+    ? Math.round((number + Number.EPSILON) * 100) / 100
+    : null;
+}
+
+// Idempotently posts the sale and provider cost only after delivery is confirmed.
+// Wallet and Quick Purchase channels share the same accounting rules.
+export async function recordBusinessPurchaseLedger(client, {
+  transactionId,
+  reference,
+  userId,
+  service,
+  sellingPrice,
+  providerCost,
+  network = null,
+  checkerType = null,
+  phone = null,
+  sourceType = 'wallet_purchase',
+}) {
+  const saleAmount = money(sellingPrice);
+  const costAmount = money(providerCost);
+
+  if (
+    !transactionId ||
+    !reference ||
+    !userId ||
+    !['data', 'checker'].includes(String(service).toLowerCase()) ||
+    saleAmount === null ||
+    costAmount === null ||
+    saleAmount <= 0 ||
+    costAmount < 0 ||
+    saleAmount < costAmount ||
+    !['wallet_purchase', 'quick_purchase'].includes(sourceType)
+  ) {
+    throw new Error('Invalid service-purchase accounting data.');
+  }
+
+  const normalizedService = String(service).toLowerCase();
+  const category = normalizedService === 'data' ? 'data_sale' : 'checker_sale';
+  const description = normalizedService === 'data'
+    ? `${network || 'Data'} data sale to ${phone || 'customer'}`
+    : `${checkerType || 'Result'} checker sale to ${phone || 'customer'}`;
+
+  const metadata = JSON.stringify({
+    userId,
+    service: normalizedService,
+    network,
+    checkerType,
+    phone,
+    sourceType,
+    sellingPrice: saleAmount,
+    providerCost: costAmount,
+    grossProfit: money(saleAmount - costAmount),
+  });
+
+  await client.query(
+    `INSERT INTO business_ledger_entries
+      (id, entry_type, category, direction, amount, currency,
+       source_type, source_id, reference, description, cash_account_id,
+       status, metadata, created_at, updated_at)
+     VALUES ($1, 'revenue', $2, 'credit', $3, 'GHS',
+       $4, $5, $6, $7, NULL, 'posted', $8::jsonb, NOW(), NOW())
+     ON CONFLICT (source_type, source_id, entry_type, category)
+       WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+     DO NOTHING`,
+    [
+      crypto.randomUUID(), category, saleAmount, sourceType,
+      transactionId, reference, description, metadata,
+    ]
+  );
+
+  if (costAmount > 0) {
+    await client.query(
+      `INSERT INTO business_ledger_entries
+        (id, entry_type, category, direction, amount, currency,
+         source_type, source_id, reference, description, cash_account_id,
+         status, metadata, created_at, updated_at)
+       VALUES ($1, 'provider_cost', 'datamart_provider_cost', 'debit',
+         $2, 'GHS', $3, $4, $5, $6, NULL, 'posted',
+         $7::jsonb, NOW(), NOW())
+       ON CONFLICT (source_type, source_id, entry_type, category)
+         WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+       DO NOTHING`,
+      [
+        crypto.randomUUID(), costAmount, sourceType, transactionId,
+        reference, `DataMart cost for ${description}`, metadata,
+      ]
+    );
+  }
+}
+
+// Save Paystack's fee reported by the verified transaction API response.
+// The 2% figure is useful for planning, but the provider-reported fee is the
+// booked amount. A missing fee is explicitly marked unavailable, not zero.
+export async function recordPaystackPaymentFee(client, {
+  reference,
+  feePesewas,
+  channel = null,
+}) {
+  const validFee = Number.isSafeInteger(feePesewas) && feePesewas >= 0;
+
+  if (!validFee) {
+    await client.query(
+      `UPDATE pending_payments
+       SET paystack_fee_status = 'unavailable',
+           updated_at = NOW()
+       WHERE reference = $1
+         AND COALESCE(paystack_fee_status, 'unknown') <> 'confirmed'`,
+      [reference]
+    );
+    return { confirmed: false, feeGHS: null };
+  }
+
+  const feeGHS = money(feePesewas / 100);
+  if (feeGHS === null || feeGHS < 0) {
+    throw new Error('Paystack returned an invalid payment fee.');
+  }
+
+  await client.query(
+    `UPDATE pending_payments
+     SET paystack_fee = $2,
+         paystack_fee_status = 'confirmed',
+         paystack_fee_confirmed_at = COALESCE(paystack_fee_confirmed_at, NOW()),
+         paystack_channel = COALESCE($3, paystack_channel),
+         updated_at = NOW()
+     WHERE reference = $1`,
+    [reference, feeGHS, channel]
+  );
+
+  if (feeGHS > 0) {
+    await client.query(
+      `INSERT INTO business_ledger_entries
+        (id, entry_type, category, direction, amount, currency,
+         source_type, source_id, reference, description, cash_account_id,
+         status, metadata, created_at, updated_at)
+       VALUES ($1, 'expense', 'paystack_payment_processing_fee', 'debit',
+         $2, 'GHS', 'paystack_payment', $3, $3,
+         'Paystack payment-processing fee confirmed by transaction verification.',
+         NULL, 'posted', $4::jsonb, NOW(), NOW())
+       ON CONFLICT (source_type, source_id, entry_type, category)
+         WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+       DO UPDATE SET
+         amount = EXCLUDED.amount,
+         metadata = EXCLUDED.metadata,
+         updated_at = NOW()`,
+      [
+        crypto.randomUUID(),
+        feeGHS,
+        reference,
+        JSON.stringify({ reference, feePesewas, feeGHS, channel }),
+      ]
+    );
+  }
+
+  return { confirmed: true, feeGHS };
+}
