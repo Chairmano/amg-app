@@ -98,6 +98,77 @@ export async function recordBusinessPurchaseLedger(client, {
   }
 }
 
+// Record a verified provider debit before delivery is confirmed.
+// The entry remains pending (not in realized P&L) until the service is delivered.
+export async function recordPendingProviderCost(client, {
+  transactionId,
+  reference,
+  userId = null,
+  service = 'data',
+  network = null,
+  phone = null,
+  sourceType = 'quick_purchase',
+  evidence,
+}) {
+  const amount = money(evidence?.actualProviderCost);
+
+  if (
+    !transactionId ||
+    !reference ||
+    !['quick_purchase', 'wallet_purchase'].includes(sourceType) ||
+    !['data', 'checker'].includes(String(service).toLowerCase()) ||
+    evidence?.status !== 'confirmed' ||
+    amount === null ||
+    amount <= 0
+  ) {
+    return { recorded: false };
+  }
+
+  const metadata = JSON.stringify({
+    userId,
+    service: String(service).toLowerCase(),
+    network,
+    phone,
+    sourceType,
+    actualProviderCost: amount,
+    reportedPrice: evidence.reportedPrice ?? null,
+    balanceBefore: evidence.balanceBefore ?? null,
+    balanceAfter: evidence.balanceAfter ?? null,
+    evidenceSource: evidence.source,
+    deliveryStatus: 'pending',
+  });
+
+  await client.query(
+    `INSERT INTO business_ledger_entries
+      (id, entry_type, category, direction, amount, currency,
+       source_type, source_id, reference, description, cash_account_id,
+       status, metadata, created_at, updated_at)
+     VALUES ($1, 'provider_cost', 'datamart_provider_cost', 'debit',
+       $2, 'GHS', $3, $4, $5, $6, NULL, 'pending', $7::jsonb, NOW(), NOW())
+     ON CONFLICT (source_type, source_id, entry_type, category)
+       WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+     DO UPDATE SET
+       amount = EXCLUDED.amount,
+       metadata = EXCLUDED.metadata,
+       status = CASE
+         WHEN business_ledger_entries.status = 'reversed' THEN 'reversed'
+         ELSE 'pending'
+       END,
+       updated_at = NOW()`,
+    [
+      crypto.randomUUID(),
+      amount,
+      sourceType,
+      transactionId,
+      reference,
+      `DataMart debit awaiting delivery confirmation for ${network || service} purchase to ${phone || 'customer'}`,
+      metadata,
+    ]
+  );
+
+  return { recorded: true, amount };
+}
+
 // Save Paystack's fee reported by the verified transaction API response.
 // The 2% figure is useful for planning, but the provider-reported fee is the
 // booked amount. A missing fee is explicitly marked unavailable, not zero.
