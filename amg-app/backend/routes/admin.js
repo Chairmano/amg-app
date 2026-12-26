@@ -976,6 +976,20 @@ router.get('/finance/reconciliation', async (req, res) => {
 
         query(`
           SELECT
+            (SELECT COUNT(*)::int FROM pending_payments
+             WHERE LOWER(COALESCE(service,'')) = 'wallet'
+               AND payment_status = 'paid') AS verified_wallet_topups,
+            (SELECT COALESCE(SUM(amount),0)::numeric(14,2) FROM pending_payments
+             WHERE LOWER(COALESCE(service,'')) = 'wallet'
+               AND payment_status = 'paid') AS verified_wallet_topup_amount,
+            (SELECT COUNT(*)::int FROM transactions
+             WHERE type = 'deposit' AND status IN ('success','completed')) AS recorded_wallet_deposits,
+            (SELECT COALESCE(SUM(amount),0)::numeric(14,2) FROM transactions
+             WHERE type = 'deposit' AND status IN ('success','completed')) AS recorded_wallet_deposit_amount
+        `),
+
+        query(`
+          SELECT
             COUNT(*) FILTER (WHERE payment_status = 'paid')::int AS verified_payments,
             COALESCE(SUM(amount) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS verified_payment_volume,
             COUNT(*) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed')::int AS payments_with_confirmed_fee,
@@ -989,19 +1003,25 @@ router.get('/finance/reconciliation', async (req, res) => {
           SELECT
             COUNT(*) FILTER (WHERE t.status IN ('pending','processing','payout_failed'))::int AS outstanding_withdrawals,
             COALESCE(SUM(COALESCE(t.withdrawal_total_debit, ABS(t.amount) + COALESCE(t.withdrawal_fee,0))) FILTER (WHERE t.status IN ('pending','processing','payout_failed')),0)::numeric(14,2) AS customer_funds_held_for_withdrawals,
+            COUNT(*) FILTER (WHERE t.status = 'completed')::int AS completed_withdrawal_transactions,
+            COALESCE(SUM(ABS(t.amount)) FILTER (WHERE t.status = 'completed'),0)::numeric(14,2) AS completed_withdrawal_transaction_principal,
+            COUNT(*) FILTER (WHERE t.status = 'completed' AND r.transaction_id IS NULL)::int AS completed_withdrawals_missing_revenue_record,
+            COALESCE(SUM(ABS(t.amount)) FILTER (WHERE t.status = 'completed' AND r.transaction_id IS NULL),0)::numeric(14,2) AS completed_withdrawal_principal_missing_revenue_record,
             COALESCE(SUM(r.withdrawal_amount),0)::numeric(14,2) AS completed_withdrawal_principal,
             COALESCE(SUM(r.service_fee),0)::numeric(14,2) AS completed_amg_service_fees,
             COALESCE(SUM(r.paystack_fee) FILTER (WHERE r.paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_paystack_transfer_fees,
             COALESCE(SUM(r.paystack_fee) FILTER (WHERE r.paystack_fee_status <> 'confirmed'),0)::numeric(14,2) AS estimated_paystack_transfer_fees,
             COUNT(*) FILTER (WHERE r.transaction_id IS NOT NULL AND r.paystack_fee_status <> 'confirmed')::int AS payouts_with_estimated_fee
           FROM transactions t
-          LEFT JOIN withdrawal_revenue r ON r.transaction_id = t.id
+          LEFT JOIN withdrawal_revenue r
+            ON r.transaction_id = t.id AND r.status = 'completed'
           WHERE t.type IN ('withdraw','withdrawal')
         `),
 
         query(`
           WITH successful_purchases AS (
             SELECT t.id, t.reference, ABS(t.amount)::numeric(14,2) AS sale_amount,
+              COALESCE(t.provider_cost, p.provider_cost, 0)::numeric(14,2) AS provider_cost,
               CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END AS source_type,
               CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END AS category
             FROM transactions t
@@ -1013,11 +1033,22 @@ router.get('/finance/reconciliation', async (req, res) => {
           SELECT COUNT(*)::int AS successful_delivered_purchases,
             COALESCE(SUM(s.sale_amount),0)::numeric(14,2) AS delivered_sales,
             COUNT(*) FILTER (WHERE e.id IS NULL)::int AS purchases_missing_revenue_entry,
-            COALESCE(SUM(s.sale_amount) FILTER (WHERE e.id IS NULL),0)::numeric(14,2) AS sales_missing_revenue_entry
+            COALESCE(SUM(s.sale_amount) FILTER (WHERE e.id IS NULL),0)::numeric(14,2) AS sales_missing_revenue_entry,
+            COUNT(*) FILTER (
+              WHERE COALESCE(s.provider_cost, 0) > 0 AND ec.id IS NULL
+            )::int AS purchases_missing_provider_cost_entry,
+            COALESCE(SUM(s.provider_cost) FILTER (
+              WHERE COALESCE(s.provider_cost, 0) > 0 AND ec.id IS NULL
+            ),0)::numeric(14,2) AS provider_cost_missing_amount
           FROM successful_purchases s
           LEFT JOIN business_ledger_entries e
             ON e.source_type = s.source_type AND e.source_id = s.id
            AND e.entry_type = 'revenue' AND e.category = s.category AND e.status = 'posted'
+          LEFT JOIN business_ledger_entries ec
+            ON ec.source_type = s.source_type AND ec.source_id = s.id
+           AND ec.entry_type = 'provider_cost'
+           AND ec.category = 'datamart_provider_cost'
+           AND ec.status = 'posted'
         `),
 
         query(`
@@ -1078,6 +1109,13 @@ router.get('/finance/reconciliation', async (req, res) => {
       success: true, currency: 'GHS', asOf: new Date().toISOString(),
       livePaystackBalance,
       customerWallets: wallet.rows[0],
+      walletFundingReconciliation: {
+        ...walletFunding.rows[0],
+        amountVariance: Number(walletFunding.rows[0].verified_wallet_topup_amount || 0) -
+          Number(walletFunding.rows[0].recorded_wallet_deposit_amount || 0),
+        countVariance: Number(walletFunding.rows[0].verified_wallet_topups || 0) -
+          Number(walletFunding.rows[0].recorded_wallet_deposits || 0),
+      },
       paystackCollections: {
         ...payments.rows[0],
         configuredFeeRate: PAYSTACK_PAYMENT_FEE_RATE,
@@ -1115,11 +1153,25 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
           AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%' OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
           AND (t.reference LIKE 'AMG-BUY-%' OR p.status IN ('delivered','done'))
-          AND NOT EXISTS (
-            SELECT 1 FROM business_ledger_entries e
-            WHERE e.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
-              AND e.source_id = t.id AND e.entry_type = 'revenue'
-              AND e.category = CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END
+          AND (
+            NOT EXISTS (
+              SELECT 1 FROM business_ledger_entries e
+              WHERE e.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
+                AND e.source_id = t.id AND e.entry_type = 'revenue'
+                AND e.category = CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END
+                AND e.status = 'posted'
+            )
+            OR (
+              COALESCE(t.provider_cost, p.provider_cost, 0) > 0
+              AND NOT EXISTS (
+                SELECT 1 FROM business_ledger_entries ec
+                WHERE ec.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
+                  AND ec.source_id = t.id
+                  AND ec.entry_type = 'provider_cost'
+                  AND ec.category = 'datamart_provider_cost'
+                  AND ec.status = 'posted'
+              )
+            )
           )
         ORDER BY t.created_at ASC LIMIT $1 FOR UPDATE OF t SKIP LOCKED
       `, [limit]);
