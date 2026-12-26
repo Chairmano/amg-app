@@ -184,7 +184,7 @@ function renderPurchase(p){
   const ref=esc(p.reference);
   const providerRef=esc(p.provider_reference||'Not returned');
   return '<article class="purchase">'+
-    '<div class="purchase-top"><div><div class="purchase-title">'+esc(p.title||p.service_type||'Service purchase')+' · '+esc(p.source_channel)+'</div><div class="meta">'+esc(p.customer_name||'Customer / guest')+(p.customer_email?' · '+esc(p.customer_email):'')+' · '+esc(phone)+' · '+esc(date)+'</div><div class="pills">'+pill('payment '+(p.payment_status||'unknown'))+pill('transaction '+p.transaction_status)+pill('delivery '+deliveryLabel)+pill('DataMart '+(p.provider_order_status||'unknown'))+'</div></div><div class="price">'+fmt(p.selling_price)+'</div></div>'+
+    '<div class="purchase-top"><div><div class="purchase-title">'+esc(p.title||p.service_type||'Service purchase')+' · '+esc(p.source_channel)+'</div><div class="meta">'+esc(p.customer_name||'Customer / guest')+(p.customer_email?' · '+esc(p.customer_email):'')+' · '+esc(phone)+' · '+esc(date)+'</div><div class="pills">'+pill(p.payment_status||'unknown')+pill(p.transaction_status)+pill(deliveryLabel)+pill(p.provider_order_status||'unknown')+'</div></div><div class="price">'+fmt(p.selling_price)+'</div></div>'+
     '<div class="breakdown">'+
       '<div class="metric"><small>Configured provider price</small><b>'+fmt(p.configured_provider_cost)+'</b></div>'+
       '<div class="metric"><small>Actual provider debit</small><b>'+(actualKnown?fmt(p.actual_provider_cost):esc(p.actual_provider_cost_status||'unknown'))+'</b></div>'+
