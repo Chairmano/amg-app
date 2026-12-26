@@ -535,7 +535,12 @@ async function recordWithdrawalRevenue(client, txn, verifiedPayout = null) {
         source_type, source_id, entry_type, category
       )
       WHERE source_type IS NOT NULL AND source_id IS NOT NULL
-      DO NOTHING`,
+      DO UPDATE SET
+        amount = EXCLUDED.amount,
+        metadata = EXCLUDED.metadata,
+        reference = EXCLUDED.reference,
+        description = EXCLUDED.description,
+        updated_at = NOW()`,
       [
         'bl-' + crypto.randomUUID(),
         serviceFee,
