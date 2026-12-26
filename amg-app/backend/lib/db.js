@@ -707,6 +707,52 @@ export async function initDB() {
         FROM pending_payments p WHERE p.reference=t.reference;
       `);
 
+      // Wallet purchases carry their DataMart response directly on transactions.
+      await client.query(`
+        WITH raw AS (
+          SELECT t.id,
+            CASE WHEN t.provider_response->'data'->>'balanceBefore' ~ '^-?[0-9]+([.][0-9]+)?$'
+              THEN (t.provider_response->'data'->>'balanceBefore')::numeric END AS balance_before,
+            CASE WHEN t.provider_response->'data'->>'balanceAfter' ~ '^-?[0-9]+([.][0-9]+)?$'
+              THEN (t.provider_response->'data'->>'balanceAfter')::numeric END AS balance_after,
+            CASE WHEN t.provider_response->'data'->>'price' ~ '^-?[0-9]+([.][0-9]+)?$'
+              THEN (t.provider_response->'data'->>'price')::numeric END AS reported_price
+          FROM transactions t
+          WHERE t.reference LIKE 'AMG-BUY-%'
+            AND t.actual_provider_cost_status='unknown'
+        ),
+        parsed AS (
+          SELECT *, ROUND(balance_before-balance_after,2) AS debit,
+            ROUND(reported_price,2) AS price FROM raw
+        )
+        UPDATE transactions t
+        SET actual_provider_cost=CASE WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL
+              AND x.debit>=0 AND (x.price IS NULL OR ABS(x.debit-x.price)<=0.01)
+              THEN x.debit ELSE NULL END,
+            provider_reported_price=x.price,
+            actual_provider_cost_status=CASE
+              WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL
+                AND (x.debit<0 OR (x.price IS NOT NULL AND ABS(x.debit-x.price)>0.01)) THEN 'mismatch'
+              WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL THEN 'confirmed'
+              WHEN x.price IS NOT NULL THEN 'reported_only' ELSE 'unknown' END,
+            actual_provider_cost_source=CASE WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL
+              THEN 'datamart_balance_delta' WHEN x.price IS NOT NULL THEN 'provider_reported_price' ELSE NULL END,
+            actual_provider_balance_before=x.balance_before,
+            actual_provider_balance_after=x.balance_after,
+            actual_provider_cost_confirmed_at=CASE WHEN x.balance_before IS NOT NULL AND x.balance_after IS NOT NULL
+              AND x.debit>=0 AND (x.price IS NULL OR ABS(x.debit-x.price)<=0.01)
+              THEN COALESCE(t.actual_provider_cost_confirmed_at,NOW()) ELSE t.actual_provider_cost_confirmed_at END
+        FROM parsed x WHERE t.id=x.id;
+      `);
+
+      await client.query(`
+        UPDATE transactions
+        SET profit=CASE WHEN status='success' AND actual_provider_cost_status='confirmed'
+          AND actual_provider_cost IS NOT NULL THEN ROUND(ABS(amount)-actual_provider_cost,2)
+          ELSE NULL END
+        WHERE reference LIKE 'AMG-BUY-%' AND amount<0;
+      `);
+
       await client.query(`
         UPDATE business_ledger_entries e
         SET status='pending',
