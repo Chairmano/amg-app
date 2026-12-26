@@ -34,11 +34,18 @@ import {
 
 import {
   paystackCheckTransferBalance,
+  paystackGetBalance,
   paystackCreateMomoRecipient,
   paystackTransfer,
   paystackVerifyTransfer,
   paystackFinalizeTransfer
 } from '../lib/paystack.js';
+
+import {
+  recordBusinessPurchaseLedger,
+  recordPaystackWithdrawalFee,
+} from '../lib/business-ledger.js';
+import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
 
 const router = express.Router();
 
@@ -408,14 +415,9 @@ async function restoreUnsubmittedWithdrawal(txn) {
 // WITHDRAWAL REVENUE + CENTRAL BUSINESS LEDGER
 // --------------------------------------------------
 
-async function recordWithdrawalRevenue(client, txn) {
-  const principal = money(
-    Math.abs(Number(txn.amount))
-  );
-
-  const serviceFee = money(
-    txn.withdrawal_fee || 0
-  );
+async function recordWithdrawalRevenue(client, txn, verifiedPayout = null) {
+  const principal = money(Math.abs(Number(txn.amount)));
+  const serviceFee = money(txn.withdrawal_fee || 0);
 
   if (
     !Number.isFinite(principal) ||
@@ -428,39 +430,74 @@ async function recordWithdrawalRevenue(client, txn) {
     );
   }
 
-  // This is an estimate, not a confirmed Paystack expense.
+  // Paystack transfer verification reports fee_charged in the currency
+  // subunit (pesewas for GHS). Only that provider-confirmed value is booked
+  // as an actual expense. The GH₵1 fallback remains explicitly estimated.
+  const providerFeePesewas = verifiedPayout?.feeChargedPesewas;
+  const savedFeePesewas = txn.payout_fee_status === 'confirmed'
+    ? Math.round(Number(txn.payout_fee) * 100)
+    : null;
+  const actualFeePesewas = Number.isSafeInteger(providerFeePesewas) &&
+    providerFeePesewas >= 0
+      ? providerFeePesewas
+      : savedFeePesewas;
+  const hasActualFee = Number.isSafeInteger(actualFeePesewas) &&
+    actualFeePesewas >= 0;
+  const paystackFee = hasActualFee
+    ? money(actualFeePesewas / 100)
+    : ESTIMATED_PAYSTACK_TRANSFER_FEE;
 
-  const estimatedPaystackFee =
-    ESTIMATED_PAYSTACK_TRANSFER_FEE;
-
-  const estimatedNetProfit = money(
-    serviceFee - estimatedPaystackFee
-  );
-
-  // EXISTING WITHDRAWAL REVENUE RECORD.
-  // Preserve any existing record for this transaction.
+  await recordPaystackWithdrawalFee(client, {
+    transactionId: txn.id,
+    payoutReference: txn.payout_reference,
+    feePesewas: actualFeePesewas,
+    transferStatus: verifiedPayout?.transferStatus || null,
+    createdBy: txn.processed_by || null,
+  });
+  const feeStatus = hasActualFee ? 'confirmed' : 'estimated';
+  const netProfit = money(serviceFee - paystackFee);
 
   await client.query(
     `INSERT INTO withdrawal_revenue (
-      id,
-      transaction_id,
-      user_id,
-      withdrawal_reference,
-      payout_reference,
-      withdrawal_amount,
-      service_fee,
-      paystack_fee,
-      net_profit,
-      paystack_fee_status,
-      status,
-      created_at,
-      updated_at
+      id, transaction_id, user_id, withdrawal_reference, payout_reference,
+      withdrawal_amount, service_fee, paystack_fee, net_profit,
+      paystack_fee_status, status, paystack_fee_confirmed_at,
+      paystack_response, created_at, updated_at
     )
     VALUES (
-      $1,$2,$3,$4,$5,$6,$7,$8,$9,
-      'estimated','completed',NOW(),NOW()
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'completed',
+      CASE WHEN $10 = 'confirmed' THEN NOW() ELSE NULL END,
+      $11::jsonb,NOW(),NOW()
     )
-    ON CONFLICT (transaction_id) DO NOTHING`,
+    ON CONFLICT (transaction_id) DO UPDATE SET
+      withdrawal_amount = EXCLUDED.withdrawal_amount,
+      service_fee = EXCLUDED.service_fee,
+      payout_reference = EXCLUDED.payout_reference,
+      paystack_fee = CASE
+        WHEN EXCLUDED.paystack_fee_status = 'confirmed'
+          THEN EXCLUDED.paystack_fee
+        ELSE withdrawal_revenue.paystack_fee
+      END,
+      net_profit = CASE
+        WHEN EXCLUDED.paystack_fee_status = 'confirmed'
+          THEN EXCLUDED.net_profit
+        ELSE withdrawal_revenue.net_profit
+      END,
+      paystack_fee_status = CASE
+        WHEN EXCLUDED.paystack_fee_status = 'confirmed'
+          THEN 'confirmed'
+        ELSE withdrawal_revenue.paystack_fee_status
+      END,
+      paystack_fee_confirmed_at = COALESCE(
+        EXCLUDED.paystack_fee_confirmed_at,
+        withdrawal_revenue.paystack_fee_confirmed_at
+      ),
+      paystack_response = COALESCE(
+        EXCLUDED.paystack_response,
+        withdrawal_revenue.paystack_response
+      ),
+      status = 'completed',
+      updated_at = NOW()`,
     [
       'wr-' + crypto.randomUUID(),
       txn.id,
@@ -469,87 +506,67 @@ async function recordWithdrawalRevenue(client, txn) {
       txn.payout_reference,
       principal,
       serviceFee,
-      estimatedPaystackFee,
-      estimatedNetProfit
+      paystackFee,
+      netProfit,
+      feeStatus,
+      hasActualFee
+        ? JSON.stringify({
+            feeChargedPesewas: actualFeePesewas,
+            feeChargedGHS: paystackFee,
+            currency: 'GHS',
+            transferStatus: verifiedPayout?.transferStatus || null,
+          })
+        : null,
     ]
   );
 
-  // CENTRAL AMG BUSINESS REVENUE LEDGER.
-
-  if (serviceFee <= 0) {
-    return;
+  if (serviceFee > 0) {
+    await client.query(
+      `INSERT INTO business_ledger_entries (
+        id, entry_type, category, direction, amount, currency,
+        source_type, source_id, reference, description, status,
+        cash_account_id, metadata, created_by, created_at, updated_at
+      )
+      VALUES (
+        $1,'revenue','withdrawal_service_fee','credit',$2,'GHS',
+        'withdrawal',$3,$4,$5,'posted',NULL,$6::jsonb,$7,NOW(),NOW()
+      )
+      ON CONFLICT (
+        source_type, source_id, entry_type, category
+      )
+      WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+      DO UPDATE SET
+        amount = EXCLUDED.amount,
+        metadata = EXCLUDED.metadata,
+        reference = EXCLUDED.reference,
+        description = EXCLUDED.description,
+        updated_at = NOW()`,
+      [
+        'bl-' + crypto.randomUUID(),
+        serviceFee,
+        txn.id,
+        txn.payout_reference || txn.reference || txn.id,
+        'AMG withdrawal service fee earned after confirmed successful payout.',
+        JSON.stringify({
+          withdrawalTransactionId: txn.id,
+          withdrawalAmount: principal,
+          serviceFee,
+          payoutReference: txn.payout_reference || null,
+          paystackFee,
+          paystackFeeStatus: feeStatus,
+        }),
+        txn.processed_by || null,
+      ]
+    );
   }
 
-  await client.query(
-    `INSERT INTO business_ledger_entries (
-      id,
-      entry_type,
-      category,
-      direction,
-      amount,
-      currency,
-      source_type,
-      source_id,
-      reference,
-      description,
-      status,
-      cash_account_id,
-      metadata,
-      created_by,
-      created_at,
-      updated_at
-    )
-    VALUES (
-      $1,
-      'revenue',
-      'withdrawal_service_fee',
-      'credit',
-      $2,
-      'GHS',
-      'withdrawal',
-      $3,
-      $4,
-      $5,
-      'posted',
-      NULL,
-      $6::jsonb,
-      $7,
-      NOW(),
-      NOW()
-    )
-    ON CONFLICT (
-      source_type,
-      source_id,
-      entry_type,
-      category
-    )
-    WHERE source_type IS NOT NULL
-      AND source_id IS NOT NULL
-    DO NOTHING`,
-    [
-      'bl-' + crypto.randomUUID(),
-      serviceFee,
-      txn.id,
-      txn.payout_reference || txn.reference || txn.id,
-      'AMG withdrawal service fee earned after confirmed successful payout.',
-      JSON.stringify({
-        withdrawalTransactionId: txn.id,
-        withdrawalAmount: principal,
-        serviceFee,
-        payoutReference: txn.payout_reference || null,
-        paystackFee: estimatedPaystackFee,
-        paystackFeeStatus: 'estimated'
-      }),
-      txn.processed_by || null
-    ]
-  );
 }
 
 // --------------------------------------------------
 // COMPLETE WITHDRAWAL
 // --------------------------------------------------
 
-async function completeWithdrawal(txn, note) {
+async function completeWithdrawal(txn, note, verifiedPayout) {
   return withTransaction(async client => {
     const result = await client.query(
       `SELECT *
@@ -568,20 +585,24 @@ async function completeWithdrawal(txn, note) {
     }
 
     const current = result.rows[0];
+    const identityError = validatePaystackPayoutIdentity(
+      verifiedPayout,
+      current
+    );
+
+    if (identityError) {
+      throw new Error(identityError);
+    }
 
     if (current.status === 'completed') {
-      await recordWithdrawalRevenue(client, current);
+      await recordWithdrawalRevenue(client, current, verifiedPayout);
 
       return {
         alreadyCompleted: true
       };
     }
 
-    if (
-      !['processing', 'payout_failed'].includes(
-        current.status
-      )
-    ) {
+    if (!['processing', 'payout_failed'].includes(current.status)) {
       throw new Error(
         `Cannot complete withdrawal with status ${current.status}`
       );
@@ -598,11 +619,23 @@ async function completeWithdrawal(txn, note) {
     await recordWithdrawalRevenue(client, {
       ...current,
       status: 'completed'
-    });
+    }, verifiedPayout);
 
     return {
       alreadyCompleted: false
     };
+  });
+}
+
+async function recordVerifiedPayoutFee(txn, verifiedPayout) {
+  return withTransaction(async client => {
+    return recordPaystackWithdrawalFee(client, {
+      transactionId: txn.id,
+      payoutReference: txn.payout_reference,
+      feePesewas: verifiedPayout?.feeChargedPesewas,
+      transferStatus: verifiedPayout?.transferStatus || null,
+      createdBy: txn.processed_by || null,
+    });
   });
 }
 
@@ -656,8 +689,19 @@ router.get('/stats', async (req, res) => {
     const revenue = await query(`
       SELECT
         COALESCE(SUM(service_fee),0)::float AS service_fees,
-        COALESCE(SUM(paystack_fee),0)::float AS estimated_paystack_fees,
-        COALESCE(SUM(net_profit),0)::float AS estimated_net_profit,
+        COALESCE(SUM(paystack_fee),0)::float AS paystack_fees,
+        COALESCE(SUM(paystack_fee) FILTER (
+          WHERE paystack_fee_status = 'confirmed'
+        ),0)::float AS actual_paystack_fees,
+        COALESCE(SUM(paystack_fee) FILTER (
+          WHERE paystack_fee_status <> 'confirmed'
+        ),0)::float AS estimated_paystack_fees,
+        COALESCE(SUM(net_profit) FILTER (
+          WHERE paystack_fee_status = 'confirmed'
+        ),0)::float AS confirmed_net_profit,
+        COALESCE(SUM(net_profit) FILTER (
+          WHERE paystack_fee_status <> 'confirmed'
+        ),0)::float AS estimated_net_profit,
         COUNT(*)::int AS successful_payouts
       FROM withdrawal_revenue
       WHERE status = 'completed'
@@ -688,7 +732,9 @@ router.get('/stats', async (req, res) => {
 
         pendingWithdrawals: pendingW.rows[0].c,
         withdrawalServiceFees: revenue.rows[0].service_fees,
+        actualPaystackWithdrawalFees: revenue.rows[0].actual_paystack_fees,
         estimatedPaystackFees: revenue.rows[0].estimated_paystack_fees,
+        confirmedWithdrawalProfit: revenue.rows[0].confirmed_net_profit,
         estimatedWithdrawalProfit: revenue.rows[0].estimated_net_profit,
         successfulPayouts: revenue.rows[0].successful_payouts
       }
@@ -864,10 +910,19 @@ router.get('/withdrawal-revenue', async (req, res) => {
       SELECT
         COALESCE(SUM(service_fee),0)::float AS service_fees,
         COALESCE(SUM(paystack_fee),0)::float AS paystack_fees,
+        COALESCE(SUM(paystack_fee) FILTER (
+          WHERE paystack_fee_status = 'confirmed'
+        ),0)::float AS actual_paystack_fees,
+        COALESCE(SUM(paystack_fee) FILTER (
+          WHERE paystack_fee_status <> 'confirmed'
+        ),0)::float AS estimated_paystack_fees,
         COALESCE(SUM(net_profit),0)::float AS net_profit,
+        COALESCE(SUM(net_profit) FILTER (
+          WHERE paystack_fee_status = 'confirmed'
+        ),0)::float AS confirmed_net_profit,
         COUNT(*)::int AS successful_payouts,
         COUNT(*) FILTER (
-          WHERE paystack_fee_status = 'estimated'
+          WHERE paystack_fee_status <> 'confirmed'
         )::int AS estimated_fee_count
       FROM withdrawal_revenue
       WHERE status = 'completed'
@@ -896,6 +951,324 @@ router.get('/withdrawal-revenue', async (req, res) => {
       success: false,
       error: 'Could not load withdrawal revenue'
     });
+  }
+});
+
+// --------------------------------------------------
+// CENTRAL FINANCE RECONCILIATION
+// Book balances are based on recorded data. They are not external bank
+// statement balances; customer wallets are liabilities, not revenue.
+// --------------------------------------------------
+
+router.get('/finance/reconciliation', async (req, res) => {
+  try {
+    const [wallet, walletFunding, payments, withdrawals, purchases, businessExpenses, ledgerFees, ledger, cashAccounts] =
+      await Promise.all([
+        query(`
+          SELECT COUNT(*)::int AS customer_count,
+                 COALESCE(SUM(balance),0)::numeric(14,2) AS customer_wallet_liability
+          FROM users
+        `),
+
+        query(`
+          SELECT
+            (SELECT COUNT(*)::int FROM pending_payments
+             WHERE LOWER(COALESCE(service,'')) = 'wallet'
+               AND payment_status = 'paid') AS verified_wallet_topups,
+            (SELECT COALESCE(SUM(amount),0)::numeric(14,2) FROM pending_payments
+             WHERE LOWER(COALESCE(service,'')) = 'wallet'
+               AND payment_status = 'paid') AS verified_wallet_topup_amount,
+            (SELECT COUNT(*)::int FROM transactions
+             WHERE type = 'deposit' AND status IN ('success','completed')) AS recorded_wallet_deposits,
+            (SELECT COALESCE(SUM(amount),0)::numeric(14,2) FROM transactions
+             WHERE type = 'deposit' AND status IN ('success','completed')) AS recorded_wallet_deposit_amount
+        `),
+
+        query(`
+          SELECT
+            COUNT(*) FILTER (WHERE payment_status = 'paid')::int AS verified_payments,
+            COALESCE(SUM(amount) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS verified_payment_volume,
+            COUNT(*) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed')::int AS payments_with_confirmed_fee,
+            COUNT(*) FILTER (WHERE payment_status = 'paid' AND COALESCE(paystack_fee_status, 'unknown') <> 'confirmed')::int AS payments_missing_confirmed_fee,
+            COALESCE(SUM(paystack_fee) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_payment_fees,
+            COALESCE(SUM(amount * $1::numeric) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
+          FROM pending_payments
+        `, [AMG_PAYMENT_FEE_ESTIMATE_RATE]),
+
+        query(`
+          SELECT
+            COUNT(*) FILTER (WHERE t.status IN ('pending','processing','payout_failed'))::int AS outstanding_withdrawals,
+            COALESCE(SUM(COALESCE(t.withdrawal_total_debit, ABS(t.amount) + COALESCE(t.withdrawal_fee,0))) FILTER (WHERE t.status IN ('pending','processing','payout_failed')),0)::numeric(14,2) AS customer_funds_held_for_withdrawals,
+            COUNT(*) FILTER (WHERE t.status = 'completed')::int AS completed_withdrawal_transactions,
+            COALESCE(SUM(ABS(t.amount)) FILTER (WHERE t.status = 'completed'),0)::numeric(14,2) AS completed_withdrawal_transaction_principal,
+            COUNT(*) FILTER (WHERE t.status = 'completed' AND r.transaction_id IS NULL)::int AS completed_withdrawals_missing_revenue_record,
+            COALESCE(SUM(ABS(t.amount)) FILTER (WHERE t.status = 'completed' AND r.transaction_id IS NULL),0)::numeric(14,2) AS completed_withdrawal_principal_missing_revenue_record,
+            COALESCE(SUM(r.withdrawal_amount),0)::numeric(14,2) AS completed_withdrawal_principal,
+            COALESCE(SUM(r.service_fee),0)::numeric(14,2) AS completed_amg_service_fees,
+            COALESCE(SUM(t.payout_fee) FILTER (WHERE t.payout_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_paystack_transfer_fees,
+            COALESCE(SUM(r.paystack_fee) FILTER (WHERE r.status = 'completed' AND r.paystack_fee_status <> 'confirmed'),0)::numeric(14,2) AS estimated_paystack_transfer_fees,
+            COUNT(*) FILTER (WHERE r.transaction_id IS NOT NULL AND r.paystack_fee_status <> 'confirmed')::int AS completed_payouts_with_estimated_fee,
+            COUNT(*) FILTER (WHERE t.payout_reference IS NOT NULL AND COALESCE(t.payout_fee_status, 'unknown') <> 'confirmed')::int AS payout_attempts_without_confirmed_fee
+          FROM transactions t
+          LEFT JOIN withdrawal_revenue r
+            ON r.transaction_id = t.id AND r.status = 'completed'
+          WHERE t.type IN ('withdraw','withdrawal')
+        `),
+
+        query(`
+          WITH successful_purchases AS (
+            SELECT t.id, t.reference, ABS(t.amount)::numeric(14,2) AS sale_amount,
+              COALESCE(t.provider_cost, p.provider_cost, 0)::numeric(14,2) AS provider_cost,
+              CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END AS source_type,
+              CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END AS category
+            FROM transactions t
+            LEFT JOIN pending_payments p ON p.reference = t.reference
+            WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
+              AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%' OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
+              AND (t.reference LIKE 'AMG-BUY-%' OR p.status IN ('delivered','done'))
+          )
+          SELECT COUNT(*)::int AS successful_delivered_purchases,
+            COALESCE(SUM(s.sale_amount),0)::numeric(14,2) AS delivered_sales,
+            COUNT(*) FILTER (WHERE e.id IS NULL)::int AS purchases_missing_revenue_entry,
+            COALESCE(SUM(s.sale_amount) FILTER (WHERE e.id IS NULL),0)::numeric(14,2) AS sales_missing_revenue_entry,
+            COUNT(*) FILTER (
+              WHERE COALESCE(s.provider_cost, 0) > 0 AND ec.id IS NULL
+            )::int AS purchases_missing_provider_cost_entry,
+            COALESCE(SUM(s.provider_cost) FILTER (
+              WHERE COALESCE(s.provider_cost, 0) > 0 AND ec.id IS NULL
+            ),0)::numeric(14,2) AS provider_cost_missing_amount
+          FROM successful_purchases s
+          LEFT JOIN business_ledger_entries e
+            ON e.source_type = s.source_type AND e.source_id = s.id
+           AND e.entry_type = 'revenue' AND e.category = s.category AND e.status = 'posted'
+          LEFT JOIN business_ledger_entries ec
+            ON ec.source_type = s.source_type AND ec.source_id = s.id
+           AND ec.entry_type = 'provider_cost'
+           AND ec.category = 'datamart_provider_cost'
+           AND ec.status = 'posted'
+        `),
+
+        query(`
+          SELECT
+            COUNT(*) FILTER (WHERE status = 'paid')::int AS paid_expense_count,
+            COALESCE(SUM(amount) FILTER (WHERE status = 'paid'),0)::numeric(14,2) AS paid_expense_total,
+            COUNT(*) FILTER (WHERE status = 'pending')::int AS pending_expense_count,
+            COALESCE(SUM(amount) FILTER (WHERE status = 'pending'),0)::numeric(14,2) AS pending_expense_total,
+            COUNT(*) FILTER (WHERE status = 'paid' AND cash_account_id IS NULL)::int AS paid_expenses_without_cash_account
+          FROM business_expenses
+        `),
+
+        query(`
+          SELECT
+            COALESCE((SELECT SUM(service_fee) FROM withdrawal_revenue WHERE status = 'completed'),0)::numeric(14,2) AS withdrawal_service_fees_expected,
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'withdrawal' AND entry_type = 'revenue' AND category = 'withdrawal_service_fee' AND status = 'posted'),0)::numeric(14,2) AS withdrawal_service_fees_posted,
+            COALESCE((SELECT SUM(payout_fee) FROM transactions WHERE payout_fee_status = 'confirmed'),0)::numeric(14,2) AS payout_fees_expected,
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'withdrawal_payout' AND entry_type = 'expense' AND category = 'paystack_withdrawal_transfer_fee' AND status = 'posted'),0)::numeric(14,2) AS payout_fees_posted,
+            COALESCE((SELECT SUM(paystack_fee) FROM pending_payments WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS payment_fees_expected,
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'paystack_payment' AND entry_type = 'expense' AND category = 'paystack_payment_processing_fee' AND status = 'posted'),0)::numeric(14,2) AS payment_fees_posted
+        `),
+
+        query(`
+          SELECT
+            COALESCE(SUM(amount) FILTER (WHERE direction = 'credit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_credits,
+            COALESCE(SUM(amount) FILTER (WHERE direction = 'debit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_debits,
+            COALESCE(SUM(amount) FILTER (WHERE entry_type = 'revenue' AND status = 'posted'),0)::numeric(14,2) AS posted_revenue,
+            COALESCE(SUM(amount) FILTER (WHERE entry_type IN ('expense','provider_cost') AND status = 'posted'),0)::numeric(14,2) AS posted_costs_and_expenses,
+            COUNT(*) FILTER (WHERE status = 'posted' AND cash_account_id IS NULL)::int AS posted_entries_not_assigned_to_cash_account
+          FROM business_ledger_entries
+        `),
+
+        query(`
+          SELECT a.id, a.account_name, a.account_type, a.provider, a.currency,
+            a.opening_balance::numeric(14,2) AS opening_balance,
+            (a.opening_balance
+              + COALESCE((SELECT SUM(m.amount) FROM business_cash_movements m WHERE m.to_account_id = a.id AND m.status = 'completed'),0)
+              - COALESCE((SELECT SUM(m.amount) FROM business_cash_movements m WHERE m.from_account_id = a.id AND m.status = 'completed'),0)
+              - COALESCE((
+                  SELECT SUM(e.amount)
+                  FROM business_expenses e
+                  WHERE e.cash_account_id = a.id
+                    AND e.status = 'paid'
+                    AND NOT EXISTS (
+                      SELECT 1
+                      FROM business_ledger_entries le
+                      WHERE le.source_type = 'business_expense'
+                        AND le.source_id = e.id
+                        AND le.entry_type = 'expense'
+                        AND le.status = 'posted'
+                    )
+                ),0)
+              + COALESCE((SELECT SUM(CASE WHEN l.direction = 'credit' THEN l.amount ELSE -l.amount END) FROM business_ledger_entries l WHERE l.cash_account_id = a.id AND l.status = 'posted'),0)
+            )::numeric(14,2) AS book_balance
+          FROM business_cash_accounts a WHERE a.active = true ORDER BY a.account_name
+        `)
+      ]);
+
+    let livePaystackBalance = {
+      available: false,
+      currency: 'GHS',
+      error: 'Live Paystack balance is unavailable.',
+    };
+
+    try {
+      const balance = await paystackGetBalance('GHS');
+      const paystackBookAccount = cashAccounts.rows.find(account =>
+        String(account.provider || '').toLowerCase().includes('paystack') ||
+        String(account.account_name || '').toLowerCase().includes('paystack')
+      );
+
+      livePaystackBalance = {
+        available: true,
+        currency: 'GHS',
+        availableBalance: balance.balanceGHS,
+        bookBalance: paystackBookAccount
+          ? Number(paystackBookAccount.book_balance)
+          : null,
+        varianceVsBookBalance: paystackBookAccount
+          ? Number((balance.balanceGHS - Number(paystackBookAccount.book_balance)).toFixed(2))
+          : null,
+        matchedCashAccountId: paystackBookAccount?.id || null,
+        note: 'Live available merchant balance from Paystack. A difference from the book balance means cash movements/opening balances need reconciliation.',
+      };
+    } catch (balanceError) {
+      console.error('Live Paystack balance lookup failed:', balanceError.message);
+      livePaystackBalance.error = 'Could not retrieve the live Paystack merchant balance.';
+    }
+
+    return res.json({
+      success: true, currency: 'GHS', asOf: new Date().toISOString(),
+      livePaystackBalance,
+      customerWallets: wallet.rows[0],
+      walletFundingReconciliation: {
+        ...walletFunding.rows[0],
+        amountVariance: Number(walletFunding.rows[0].verified_wallet_topup_amount || 0) -
+          Number(walletFunding.rows[0].recorded_wallet_deposit_amount || 0),
+        countVariance: Number(walletFunding.rows[0].verified_wallet_topups || 0) -
+          Number(walletFunding.rows[0].recorded_wallet_deposits || 0),
+      },
+      paystackCollections: {
+        ...payments.rows[0],
+        configuredFeeEstimateRate: AMG_PAYMENT_FEE_ESTIMATE_RATE,
+        feeVariance: Number(payments.rows[0].actual_payment_fees || 0) - Number(payments.rows[0].estimated_payment_fees_at_configured_rate || 0),
+        feeNote: 'The 2% rate is AMG’s planning estimate only. Actual fees are taken from each Paystack verification response.'
+      },
+      withdrawals: withdrawals.rows[0],
+      servicePurchases: purchases.rows[0],
+      businessExpenses: businessExpenses.rows[0],
+      businessLedger: ledger.rows[0],
+      revenueAndFeeLedgerReconciliation: {
+        ...ledgerFees.rows[0],
+        withdrawalServiceFeeVariance: Number(ledgerFees.rows[0].withdrawal_service_fees_expected || 0) -
+          Number(ledgerFees.rows[0].withdrawal_service_fees_posted || 0),
+        payoutFeeVariance: Number(ledgerFees.rows[0].payout_fees_expected || 0) -
+          Number(ledgerFees.rows[0].payout_fees_posted || 0),
+        paymentFeeVariance: Number(ledgerFees.rows[0].payment_fees_expected || 0) -
+          Number(ledgerFees.rows[0].payment_fees_posted || 0),
+      },
+      cashAccounts: cashAccounts.rows,
+      cashNote: 'Cash-account book balances use recorded opening balances, completed internal cash movements, paid expenses not already posted to the ledger, and assigned posted ledger entries. They are not live bank or provider balances. Business expenses are shown separately because their integration into the P&L ledger must be reconciled before combining totals.'
+    });
+  } catch (error) {
+    console.error('Finance reconciliation:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not build the finance reconciliation report.' });
+  }
+});
+
+// --------------------------------------------------
+// IDEMPOTENT BACKFILL FOR DELIVERED SERVICE PURCHASES
+// --------------------------------------------------
+
+router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
+  const requestedLimit = Number(req.body?.limit || 250);
+  const limit = Number.isFinite(requestedLimit) ? Math.min(500, Math.max(1, Math.floor(requestedLimit))) : 250;
+  const confirm = req.body?.confirm === true;
+
+  try {
+    const result = await withTransaction(async client => {
+      const missing = await client.query(`
+        SELECT t.id, t.user_id, t.type, t.title, t.subtitle, t.reference,
+          t.amount, t.provider_cost, t.purchase_network,
+          p.network AS pending_network, p.provider_cost AS pending_provider_cost, p.bundle
+        FROM transactions t
+        LEFT JOIN pending_payments p ON p.reference = t.reference
+        WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
+          AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%' OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
+          AND (t.reference LIKE 'AMG-BUY-%' OR p.status IN ('delivered','done'))
+          AND (
+            NOT EXISTS (
+              SELECT 1 FROM business_ledger_entries e
+              WHERE e.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
+                AND e.source_id = t.id AND e.entry_type = 'revenue'
+                AND e.category = CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END
+                AND e.status = 'posted'
+            )
+            OR (
+              COALESCE(t.provider_cost, p.provider_cost, 0) > 0
+              AND NOT EXISTS (
+                SELECT 1 FROM business_ledger_entries ec
+                WHERE ec.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
+                  AND ec.source_id = t.id
+                  AND ec.entry_type = 'provider_cost'
+                  AND ec.category = 'datamart_provider_cost'
+                  AND ec.status = 'posted'
+              )
+            )
+          )
+        ORDER BY t.created_at ASC LIMIT $1 FOR UPDATE OF t SKIP LOCKED
+      `, [limit]);
+
+      if (!confirm) {
+        return {
+          dryRun: true,
+          scanned: missing.rows.length,
+          posted: 0,
+          limit,
+          candidates: missing.rows.map(row => ({
+            transactionId: row.id,
+            reference: row.reference,
+            service: ['data','yello','telecel','at','at_premium'].includes(
+              String(row.type || '').toLowerCase()
+            ) ? 'data' : 'checker',
+            amount: Math.abs(Number(row.amount)),
+            providerCost: row.provider_cost !== null && row.provider_cost !== undefined
+              ? Number(row.provider_cost)
+              : Number(row.pending_provider_cost || 0),
+          })),
+        };
+      }
+
+      let posted = 0;
+      for (const row of missing.rows) {
+        const type = String(row.type || '').toLowerCase();
+        const service = ['data','yello','telecel','at','at_premium'].includes(type) ? 'data' : 'checker';
+        const bundle = row.bundle && typeof row.bundle === 'object' ? row.bundle : {};
+        const checkerType = /BECE/i.test(String(row.title || bundle.checkerType || '')) ? 'BECE' : service === 'checker' ? 'WAEC' : null;
+        const subtitle = String(row.subtitle || '');
+        const phone = subtitle.includes('| To ') ? subtitle.split('| To ').pop().trim() : subtitle.replace(/^To\\s+/i, '').trim();
+        const providerCost = row.provider_cost !== null && row.provider_cost !== undefined ? Number(row.provider_cost) : Number(row.pending_provider_cost || 0);
+
+        await recordBusinessPurchaseLedger(client, {
+          transactionId: row.id, reference: row.reference, userId: row.user_id, service,
+          sellingPrice: Math.abs(Number(row.amount)), providerCost,
+          network: row.purchase_network || row.pending_network || bundle.network || null,
+          checkerType, phone: phone || null,
+          sourceType: String(row.reference || '').startsWith('AMG-BUY-') ? 'wallet_purchase' : 'quick_purchase'
+        });
+        posted += 1;
+      }
+      return { scanned: missing.rows.length, posted, limit };
+    });
+
+    return res.json({
+      success: true,
+      message: confirm
+        ? 'Delivered purchase ledger reconciliation completed.'
+        : 'Preview only. Send confirm: true after reviewing the candidate list to post these entries.',
+      ...result,
+    });
+  } catch (error) {
+    console.error('Purchase ledger reconciliation:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not reconcile delivered purchases into the business ledger.' });
   }
 });
 
@@ -1343,6 +1716,33 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       reason: `AMG withdrawal ${withdrawal.reference || withdrawal.id}`
     });
 
+    const transferIdentityError = validatePaystackPayoutIdentity(
+      transfer,
+      withdrawal
+    );
+
+    if (transferIdentityError) {
+      await query(
+        `UPDATE transactions
+         SET admin_note = $1
+         WHERE id = $2
+           AND status = 'processing'
+           AND payout_reference = $3`,
+        [
+          `Paystack returned a payout with mismatched identity: ${transferIdentityError} Verify the saved reference before taking further action.`,
+          withdrawal.id,
+          withdrawal.payout_reference
+        ]
+      );
+
+      return res.status(502).json({
+        success: false,
+        message: 'Paystack returned payout details that do not match this withdrawal. The withdrawal remains processing and has not been marked completed or refunded.',
+        status: 'processing',
+        payoutReference: withdrawal.payout_reference
+      });
+    }
+
     const transferStatus = normalizePaystackStatus(
       transfer.transferStatus
     );
@@ -1402,21 +1802,80 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
-    if (transferStatus === 'success') {
-      await completeWithdrawal(
-        withdrawal,
-        'Paystack confirmed successful payout.'
+    // The transfer initiation response is not the final settlement record.
+    // Verify the saved reference before marking it completed or failed, and
+    // use this response for the provider-reported fee.
+    const verifiedPayout = await paystackVerifyTransfer(
+      withdrawal.payout_reference
+    );
+
+    const verifiedIdentityError = validatePaystackPayoutIdentity(
+      verifiedPayout,
+      withdrawal
+    );
+
+    if (verifiedIdentityError) {
+      await query(
+        `UPDATE transactions
+         SET admin_note = $1
+         WHERE id = $2
+           AND status = 'processing'
+           AND payout_reference = $3`,
+        [
+          `Paystack verify-transfer identity mismatch: ${verifiedIdentityError} Keep this withdrawal in processing and reconcile the saved reference.`,
+          withdrawal.id,
+          withdrawal.payout_reference
+        ]
+      );
+
+      return res.status(502).json({
+        success: false,
+        message: 'Paystack verification did not match this withdrawal. It remains processing and has not been completed or refunded.',
+        status: 'processing',
+        payoutReference: withdrawal.payout_reference
+      });
+    }
+
+    await recordVerifiedPayoutFee(withdrawal, verifiedPayout);
+
+    const verifiedStatus = normalizePaystackStatus(
+      verifiedPayout.transferStatus
+    );
+
+    if (verifiedStatus === 'otp') {
+      await query(
+        `UPDATE transactions
+         SET admin_note = 'Paystack requires OTP confirmation after transfer verification.'
+         WHERE id = $1
+           AND status = 'processing'
+           AND payout_reference = $2`,
+        [withdrawal.id, withdrawal.payout_reference]
       );
 
       return res.json({
         success: true,
-        message: 'Paystack confirmed the withdrawal payout.',
+        message: 'Paystack requires OTP confirmation.',
+        status: 'otp_required',
+        payoutReference: withdrawal.payout_reference
+      });
+    }
+
+    if (verifiedStatus === 'success') {
+      await completeWithdrawal(
+        withdrawal,
+        'Paystack verify-transfer confirmed successful payout.',
+        verifiedPayout
+      );
+
+      return res.json({
+        success: true,
+        message: 'Paystack verified the successful withdrawal payout.',
         status: 'completed',
         payoutReference: withdrawal.payout_reference
       });
     }
 
-    if (isFailedPayout(transferStatus)) {
+    if (isFailedPayout(verifiedStatus)) {
       await query(
         `UPDATE transactions
          SET status = 'payout_failed',
@@ -1425,7 +1884,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
            AND status = 'processing'
            AND payout_reference = $3`,
         [
-          `Paystack reports ${transferStatus}. Verify before refunding.`,
+          `Paystack verify-transfer confirmed ${verifiedStatus}. Review before refunding.`,
           withdrawal.id,
           withdrawal.payout_reference
         ]
@@ -1433,7 +1892,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
       return res.status(502).json({
         success: false,
-        message: `Paystack reports ${transferStatus}. Review the payout before refunding.`,
+        message: `Paystack verified ${verifiedStatus}. Review the payout before refunding.`,
         status: 'payout_failed',
         payoutReference: withdrawal.payout_reference
       });
@@ -1446,7 +1905,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
          AND status = 'processing'
          AND payout_reference = $3`,
       [
-        `Paystack status: ${transferStatus}. Awaiting final confirmation.`,
+        `Paystack verify-transfer status: ${verifiedStatus || 'unknown'}. Awaiting final confirmation.`,
         withdrawal.id,
         withdrawal.payout_reference
       ]
@@ -1549,7 +2008,8 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
           status,
           payout_reference,
           payout_transfer_code,
-          admin_note
+          admin_note,
+          amount
          FROM transactions
          WHERE id = $1
            AND type IN ('withdraw','withdrawal')
@@ -1621,6 +2081,35 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
       txn.payout_reference
     );
 
+    const identityError = validatePaystackPayoutIdentity(verified, txn);
+    if (identityError) {
+      // Preserve the no-resubmit guard, but clear the temporary "submitting"
+      // marker so a later verify-only attempt can re-check the saved payout.
+      await query(
+        `UPDATE transactions
+         SET admin_note = $1
+         WHERE id = $2
+           AND payout_reference = $3
+           AND status = 'processing'`,
+        [
+          `OTP submission result is uncertain. Paystack verification identity mismatch: ${identityError} Do not resubmit the OTP; verify the saved payout again.`,
+          txn.id,
+          txn.payout_reference
+        ]
+      ).catch(updateError => {
+        console.error('Could not save OTP verification mismatch:', updateError.message);
+      });
+
+      return res.status(502).json({
+        success: false,
+        error: `Paystack payout verification did not match this withdrawal: ${identityError}`,
+        status: 'processing',
+        payoutReference: txn.payout_reference
+      });
+    }
+
+    await recordVerifiedPayoutFee(txn, verified);
+
     const status = normalizePaystackStatus(
       verified.transferStatus
     );
@@ -1628,7 +2117,8 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
     if (status === 'success') {
       await completeWithdrawal(
         txn,
-        'Paystack verification confirmed successful payout after OTP finalization.'
+        'Paystack verification confirmed successful payout after OTP finalization.',
+        verified
       );
 
       return res.json({
@@ -1721,7 +2211,8 @@ router.post('/withdraw/:id/verify', async (req, res) => {
         id,
         status,
         payout_reference,
-        admin_note
+        admin_note,
+        amount
        FROM transactions
        WHERE id = $1
          AND type IN ('withdraw','withdrawal')
@@ -1769,6 +2260,18 @@ router.post('/withdraw/:id/verify', async (req, res) => {
       txn.payout_reference
     );
 
+    const identityError = validatePaystackPayoutIdentity(verified, txn);
+    if (identityError) {
+      return res.status(502).json({
+        success: false,
+        error: `Paystack payout verification did not match this withdrawal: ${identityError}`,
+        status: 'processing',
+        payoutReference: txn.payout_reference
+      });
+    }
+
+    await recordVerifiedPayoutFee(txn, verified);
+
     const status = normalizePaystackStatus(
       verified.transferStatus
     );
@@ -1776,7 +2279,8 @@ router.post('/withdraw/:id/verify', async (req, res) => {
     if (status === 'success') {
       await completeWithdrawal(
         txn,
-        'Paystack verification confirmed successful payout.'
+        'Paystack verification confirmed successful payout.',
+        verified
       );
 
       return res.json({
@@ -1840,11 +2344,69 @@ router.post('/withdraw/:id/verify', async (req, res) => {
 });
 
 // --------------------------------------------------
-// REJECT PENDING WITHDRAWAL AND REFUND
+// REJECT PENDING OR VERIFIED-FAILED WITHDRAWAL AND REFUND
 // --------------------------------------------------
 
 router.post('/withdraw/:id/reject', async (req, res) => {
   try {
+    const candidateResult = await query(
+      `SELECT *
+       FROM transactions
+       WHERE id = $1
+         AND type IN ('withdraw','withdrawal')
+       LIMIT 1`,
+      [req.params.id]
+    );
+
+    if (!candidateResult.rows.length) {
+      return res.status(404).json({
+        success: false,
+        error: 'Withdrawal not found'
+      });
+    }
+
+    const candidate = candidateResult.rows[0];
+    let verifiedPayout = null;
+    let verifiedFailureStatus = null;
+
+    if (candidate.status === 'payout_failed') {
+      if (!candidate.payout_reference) {
+        return res.status(409).json({
+          success: false,
+          error: 'A failed payout without a saved Paystack reference cannot be refunded automatically.'
+        });
+      }
+
+      verifiedPayout = await paystackVerifyTransfer(candidate.payout_reference);
+      const identityError = validatePaystackPayoutIdentity(
+        verifiedPayout,
+        candidate
+      );
+
+      if (identityError) {
+        return res.status(409).json({
+          success: false,
+          error: `Refund blocked because Paystack verification did not match this withdrawal: ${identityError}`
+        });
+      }
+
+      verifiedFailureStatus = normalizePaystackStatus(
+        verifiedPayout.transferStatus
+      );
+
+      if (!isFailedPayout(verifiedFailureStatus)) {
+        return res.status(409).json({
+          success: false,
+          error: `Refund blocked. Paystack currently reports "${verifiedFailureStatus || 'unknown'}", not a confirmed terminal failure.`
+        });
+      }
+    } else if (candidate.status !== 'pending') {
+      return res.status(400).json({
+        success: false,
+        error: `Only an unsubmitted pending withdrawal or a freshly verified failed payout can be refunded. Current status: ${candidate.status}`
+      });
+    }
+
     const result = await withTransaction(async client => {
       const withdrawalResult = await client.query(
         `SELECT *
@@ -1863,23 +2425,55 @@ router.post('/withdraw/:id/reject', async (req, res) => {
 
       const txn = withdrawalResult.rows[0];
 
-      if (txn.status !== 'pending') {
-        const error = new Error(
-          `Only pending withdrawals can be rejected. Current status: ${txn.status}`
+      if (candidate.status === 'pending') {
+        if (txn.status !== 'pending' || txn.payout_reference) {
+          const error = new Error(
+            'Withdrawal is no longer an unsubmitted pending request. No refund was made.'
+          );
+          error.status = 409;
+          throw error;
+        }
+      } else {
+        if (
+          txn.status !== 'payout_failed' ||
+          txn.payout_reference !== candidate.payout_reference
+        ) {
+          const error = new Error(
+            'Payout state changed while verification was running. No refund was made.'
+          );
+          error.status = 409;
+          throw error;
+        }
+
+        const identityError = validatePaystackPayoutIdentity(
+          verifiedPayout,
+          txn
         );
-        error.status = 400;
-        throw error;
+        const currentPaystackStatus = normalizePaystackStatus(
+          verifiedPayout?.transferStatus
+        );
+
+        if (identityError || !isFailedPayout(currentPaystackStatus)) {
+          const error = new Error(
+            identityError ||
+            'Paystack no longer confirms a terminal failed payout. No refund was made.'
+          );
+          error.status = 409;
+          throw error;
+        }
+
+        await recordPaystackWithdrawalFee(client, {
+          transactionId: txn.id,
+          payoutReference: txn.payout_reference,
+          feePesewas: verifiedPayout.feeChargedPesewas,
+          transferStatus: verifiedPayout.transferStatus,
+          createdBy: req.user.id,
+        });
       }
 
-      const principal = money(
-        Math.abs(Number(txn.amount))
-      );
-
+      const principal = money(Math.abs(Number(txn.amount)));
       const fee = money(txn.withdrawal_fee || 0);
-
-      const refundAmount = money(
-        principal + fee
-      );
+      const refundAmount = money(principal + fee);
 
       if (
         !Number.isFinite(principal) ||
@@ -1889,9 +2483,7 @@ router.post('/withdraw/:id/reject', async (req, res) => {
         fee < 0 ||
         refundAmount <= 0
       ) {
-        throw new Error(
-          'Invalid withdrawal refund amount'
-        );
+        throw new Error('Invalid withdrawal refund amount');
       }
 
       const userResult = await client.query(
@@ -1906,15 +2498,30 @@ router.post('/withdraw/:id/reject', async (req, res) => {
         throw new Error('Customer wallet not found');
       }
 
+      const expectedStatus = candidate.status === 'pending'
+        ? 'pending'
+        : 'payout_failed';
+
+      const adminNote = candidate.status === 'pending'
+        ? 'Rejected by admin before payout submission. Principal and recorded withdrawal fee refunded.'
+        : `Paystack freshly verified payout status "${verifiedFailureStatus}". Principal and recorded withdrawal fee refunded.`;
+
       const updateResult = await client.query(
         `UPDATE transactions
          SET status = 'rejected',
              processed_by = $1,
              processed_at = NOW(),
-             admin_note = 'Rejected by admin. Principal and recorded withdrawal fee refunded.'
-         WHERE id = $2
-           AND status = 'pending'`,
-        [req.user.id, txn.id]
+             admin_note = $2
+         WHERE id = $3
+           AND status = $4
+           AND payout_reference IS NOT DISTINCT FROM $5`,
+        [
+          req.user.id,
+          adminNote,
+          txn.id,
+          expectedStatus,
+          candidate.status === 'pending' ? null : candidate.payout_reference
+        ]
       );
 
       if (updateResult.rowCount !== 1) {
@@ -1939,7 +2546,6 @@ router.post('/withdraw/:id/reject', async (req, res) => {
       feeRefunded: result.fee,
       balance: result.balance
     });
-
   } catch (error) {
     return routeError(
       res,

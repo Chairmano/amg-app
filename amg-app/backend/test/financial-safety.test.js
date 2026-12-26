@@ -1,0 +1,338 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  getQuickPurchaseTransactionStatus,
+  validatePaystackPayoutIdentity,
+} from '../lib/financial-safety.js';
+import {
+  recordBusinessPurchaseLedger,
+  recordPaystackPaymentFee,
+  recordPaystackWithdrawalFee,
+} from '../lib/business-ledger.js';
+
+test('quick purchase remains pending until delivery is confirmed', () => {
+  assert.equal(
+    getQuickPurchaseTransactionStatus({
+      status: 'processing',
+      delivery_status: 'processing',
+    }),
+    'pending'
+  );
+});
+
+test('quick purchase failure is not counted as a successful sale', () => {
+  assert.equal(
+    getQuickPurchaseTransactionStatus({
+      status: 'delivery_failed',
+      delivery_status: 'failed',
+    }),
+    'delivery_failed'
+  );
+});
+
+test('only provider-confirmed delivery becomes a successful sale', () => {
+  assert.equal(
+    getQuickPurchaseTransactionStatus({
+      status: 'delivered',
+      delivery_status: 'delivered',
+    }),
+    'success'
+  );
+});
+
+test('accepts a payout with the exact reference, GHS currency and principal', () => {
+  assert.equal(
+    validatePaystackPayoutIdentity(
+      {
+        reference: 'amg-payout-test-123456789',
+        currency: 'GHS',
+        amountGHS: 125.5,
+      },
+      {
+        payout_reference: 'amg-payout-test-123456789',
+        amount: '-125.50',
+      }
+    ),
+    null
+  );
+});
+
+test('rejects payout reference mismatch', () => {
+  assert.match(
+    validatePaystackPayoutIdentity(
+      {
+        reference: 'different-reference',
+        currency: 'GHS',
+        amountGHS: 125.5,
+      },
+      {
+        payout_reference: 'amg-payout-test-123456789',
+        amount: '-125.50',
+      }
+    ),
+    /reference does not match/
+  );
+});
+
+test('rejects payout currency mismatch', () => {
+  assert.match(
+    validatePaystackPayoutIdentity(
+      {
+        reference: 'amg-payout-test-123456789',
+        currency: 'USD',
+        amountGHS: 125.5,
+      },
+      {
+        payout_reference: 'amg-payout-test-123456789',
+        amount: '-125.50',
+      }
+    ),
+    /currency is not GHS/
+  );
+});
+
+test('rejects missing payout currency instead of assuming GHS', () => {
+  assert.match(
+    validatePaystackPayoutIdentity(
+      {
+        reference: 'amg-payout-test-123456789',
+        currency: '',
+        amountGHS: 125.5,
+      },
+      {
+        payout_reference: 'amg-payout-test-123456789',
+        amount: '-125.50',
+      }
+    ),
+    /currency is not GHS/
+  );
+});
+
+test('rejects a payout amount differing by one pesewa', () => {
+  assert.match(
+    validatePaystackPayoutIdentity(
+      {
+        reference: 'amg-payout-test-123456789',
+        currency: 'GHS',
+        amountGHS: 125.49,
+      },
+      {
+        payout_reference: 'amg-payout-test-123456789',
+        amount: '-125.50',
+      }
+    ),
+    /amount does not match/
+  );
+});
+
+
+test('quick purchase ledger posts revenue and provider cost after delivery, including guest purchases', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  await recordBusinessPurchaseLedger(client, {
+    transactionId: 'txn-quick-1',
+    reference: 'AMG-quick-1',
+    userId: null,
+    service: 'data',
+    sellingPrice: 10,
+    providerCost: 7.25,
+    network: 'YELLO',
+    phone: '0240000000',
+    sourceType: 'quick_purchase',
+  });
+
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /'revenue'/);
+  assert.match(calls[1].sql, /'provider_cost'/);
+  assert.equal(calls[0].params[1], 'data_sale');
+  assert.equal(calls[0].params[2], 10);
+  assert.equal(calls[1].params[1], 7.25);
+  assert.equal(calls[0].params[3], 'quick_purchase');
+});
+
+test('zero provider cost does not create a false cost entry', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  await recordBusinessPurchaseLedger(client, {
+    transactionId: 'txn-quick-2',
+    reference: 'AMG-quick-2',
+    userId: null,
+    service: 'checker',
+    sellingPrice: 5,
+    providerCost: 0,
+    checkerType: 'WAEC',
+    phone: '0240000000',
+    sourceType: 'quick_purchase',
+  });
+
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /'revenue'/);
+});
+
+test('rejects a purchase whose provider cost exceeds the selling price', async () => {
+  const client = { async query() { throw new Error('must not write'); } };
+
+  await assert.rejects(
+    recordBusinessPurchaseLedger(client, {
+      transactionId: 'txn-invalid',
+      reference: 'AMG-invalid',
+      userId: null,
+      service: 'data',
+      sellingPrice: 5,
+      providerCost: 5.01,
+      sourceType: 'quick_purchase',
+    }),
+    /Invalid service-purchase accounting data/
+  );
+});
+
+test('posts the exact Paystack payment fee in GHS from pesewas', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  const result = await recordPaystackPaymentFee(client, {
+    reference: 'AMG-payment-1',
+    feePesewas: 200,
+    channel: 'mobile_money',
+  });
+
+  assert.equal(result.confirmed, true);
+  assert.equal(result.feeGHS, 2);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].params[1], 2);
+  assert.match(calls[1].sql, /paystack_payment_processing_fee/);
+  assert.equal(calls[1].params[1], 2);
+});
+
+test('missing Paystack fee is marked unavailable, not zero', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  const result = await recordPaystackPaymentFee(client, {
+    reference: 'AMG-payment-2',
+    feePesewas: null,
+  });
+
+  assert.equal(result.confirmed, false);
+  assert.equal(result.feeGHS, null);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /paystack_fee_status = 'unavailable'/);
+});
+
+
+test('zero Paystack fee is confirmed and written as zero to clear stale fee entries', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  const result = await recordPaystackPaymentFee(client, {
+    reference: 'AMG-payment-zero-fee',
+    feePesewas: 0,
+    channel: 'mobile_money',
+  });
+
+  assert.equal(result.confirmed, true);
+  assert.equal(result.feeGHS, 0);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].params[1], 0);
+  assert.match(calls[1].sql, /paystack_payment_processing_fee/);
+});
+
+
+test('records a verified Paystack payout fee even before withdrawal revenue is earned', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1, rows: [{ id: 'withdrawal-1' }] };
+    },
+  };
+
+  const result = await recordPaystackWithdrawalFee(client, {
+    transactionId: 'withdrawal-1',
+    payoutReference: 'amg-payout-123456789',
+    feePesewas: 150,
+    transferStatus: 'failed',
+  });
+
+  assert.equal(result.confirmed, true);
+  assert.equal(result.feeGHS, 1.5);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /payout_fee_status = 'confirmed'/);
+  assert.equal(calls[0].params[1], 1.5);
+  assert.match(calls[1].sql, /paystack_withdrawal_transfer_fee/);
+  assert.equal(calls[1].params[1], 1.5);
+  assert.equal(calls[1].params[2], 'withdrawal-1');
+});
+
+test('a missing payout fee is marked unavailable without inventing an expense', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  const result = await recordPaystackWithdrawalFee(client, {
+    transactionId: 'withdrawal-2',
+    payoutReference: 'amg-payout-223456789',
+    feePesewas: null,
+    transferStatus: 'pending',
+  });
+
+  assert.equal(result.confirmed, false);
+  assert.equal(result.feeGHS, null);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /payout_fee_status = 'unavailable'/);
+});
+
+test('a verified zero payout fee is stored and clears any stale non-zero fee', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1, rows: [{ id: 'withdrawal-3' }] };
+    },
+  };
+
+  const result = await recordPaystackWithdrawalFee(client, {
+    transactionId: 'withdrawal-3',
+    payoutReference: 'amg-payout-323456789',
+    feePesewas: 0,
+    transferStatus: 'success',
+  });
+
+  assert.equal(result.confirmed, true);
+  assert.equal(result.feeGHS, 0);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].params[1], 0);
+  assert.equal(calls[1].params[1], 0);
+});

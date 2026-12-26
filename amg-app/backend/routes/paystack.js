@@ -2,6 +2,8 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
 import { paystackInit, paystackVerify } from '../lib/paystack.js';
+import { getQuickPurchaseTransactionStatus } from '../lib/financial-safety.js';
+import { recordBusinessPurchaseLedger, recordPaystackPaymentFee } from '../lib/business-ledger.js';
 
 const router = express.Router();
 
@@ -1353,6 +1355,7 @@ async function recordPaidPurchase(client, row) {
 
   const bundle = getBundleObject(row.bundle);
   const productName = getProductName(row, bundle);
+  const transactionStatus = getQuickPurchaseTransactionStatus(row);
 
   const title = service === 'data'
     ? 'Quick Purchase - Data Bundle'
@@ -1366,7 +1369,7 @@ async function recordPaidPurchase(client, row) {
       )
      SELECT
         $1, $2, $3, $4, $5, $6, $7,
-        'success', $8, $9, COALESCE($10, NOW())
+        $8, $9, $10, COALESCE($11, NOW())
      WHERE NOT EXISTS (
         SELECT 1
         FROM transactions
@@ -1380,11 +1383,54 @@ async function recordPaidPurchase(client, row) {
       `Quick Purchase: ${productName} | To ${row.phone || 'Unknown'}`,
       row.reference,
       -Math.abs(Number(row.amount)),
+      transactionStatus,
       Number(row.provider_cost || 0),
       Number(row.profit || 0),
       row.created_at || null,
     ]
   );
+
+  // Reconcile legacy rows too: payment confirmation alone is not a sale.
+  // Only a provider-confirmed delivery may be counted as successful.
+  await client.query(
+    `UPDATE transactions
+     SET status = CASE
+       WHEN status = 'refunded' THEN status
+       WHEN $2 = 'success' THEN 'success'
+       ELSE $2
+     END
+     WHERE reference = $1`,
+    [row.reference, transactionStatus]
+  );
+
+  if (transactionStatus === 'success') {
+    const transaction = await client.query(
+      `SELECT id, status
+       FROM transactions
+       WHERE reference = $1
+       LIMIT 1`,
+      [row.reference]
+    );
+
+    const savedTransaction = transaction.rows[0];
+    if (savedTransaction?.status === 'success') {
+      const network = String(bundle.network || row.network || '').toUpperCase() || null;
+      const checkerType = getCheckerType(bundle);
+
+      await recordBusinessPurchaseLedger(client, {
+        transactionId: savedTransaction.id,
+        reference: row.reference,
+        userId: row.user_id,
+        service,
+        sellingPrice: Math.abs(Number(row.amount)),
+        providerCost: Number(row.provider_cost || 0),
+        network,
+        checkerType,
+        phone: row.phone || null,
+        sourceType: 'quick_purchase',
+      });
+    }
+  }
 }
 
 // --------------------------------------------------
@@ -1468,6 +1514,73 @@ async function saveDeliveredOrder(reference, providerResult) {
   });
 }
 
+
+async function refreshPaystackFeeIfMissing(pending) {
+  if (
+    !pending ||
+    pending.payment_status !== 'paid' ||
+    String(pending.paystack_fee_status || 'unknown') !== 'unknown'
+  ) {
+    return pending;
+  }
+
+  try {
+    const reference = String(pending.reference || '');
+    const verified = await paystackVerify(reference);
+    const expectedPesewas = toPesewas(pending.amount);
+    const paidPesewas = toPesewas(verified.amountGHS);
+
+    if (
+      !verified.paid ||
+      verified.reference !== reference ||
+      String(verified.currency || '').toUpperCase() !== 'GHS' ||
+      !Number.isFinite(expectedPesewas) ||
+      expectedPesewas <= 0 ||
+      paidPesewas !== expectedPesewas
+    ) {
+      return pending;
+    }
+
+    await withTransaction(async client => {
+      const locked = await client.query(
+        `SELECT payment_status, paystack_fee_status
+         FROM pending_payments
+         WHERE reference = $1
+         FOR UPDATE`,
+        [reference]
+      );
+
+      if (
+        locked.rows[0]?.payment_status === 'paid' &&
+        String(locked.rows[0]?.paystack_fee_status || 'unknown') === 'unknown'
+      ) {
+        await recordPaystackPaymentFee(client, {
+          reference,
+          feePesewas: verified.feePesewas,
+          channel: verified.channel,
+        });
+      }
+    });
+
+    const refreshed = await query(
+      `SELECT *
+       FROM pending_payments
+       WHERE reference = $1
+       LIMIT 1`,
+      [reference]
+    );
+    return refreshed.rows[0] || pending;
+  } catch (error) {
+    // A fee lookup must never turn a previously verified customer payment
+    // into a failed request. The fee remains explicitly unconfirmed.
+    console.warn('Could not refresh Paystack payment fee:', {
+      reference: pending.reference,
+      message: error.message,
+    });
+    return pending;
+  }
+}
+
 // --------------------------------------------------
 // VERIFY PAYSTACK PAYMENT AND PROCESS DELIVERY
 // --------------------------------------------------
@@ -1508,6 +1621,13 @@ async function handleVerify(req, res) {
     }
 
     let pending = pendingResult.rows[0];
+
+    // Backfill Paystack's provider-reported charge fee for already-paid
+    // records created before fee tracking was introduced.
+    if (pending.payment_status === 'paid') {
+      pending = await refreshPaystackFeeIfMissing(pending);
+    }
+
     let service = String(pending.service || '').toLowerCase();
     let bundle = getBundleObject(pending.bundle);
 
@@ -1781,6 +1901,12 @@ async function handleVerify(req, res) {
 
         const row = locked.rows[0];
 
+        await recordPaystackPaymentFee(client, {
+          reference,
+          feePesewas: verified.feePesewas,
+          channel: verified.channel,
+        });
+
         if (row.status === 'done' || row.payment_status === 'paid') {
           return {
             alreadyDone: true,
@@ -1872,6 +1998,12 @@ async function handleVerify(req, res) {
       }
 
       const row = locked.rows[0];
+
+      await recordPaystackPaymentFee(client, {
+        reference,
+        feePesewas: verified.feePesewas,
+        channel: verified.channel,
+      });
 
       if (row.status === 'delivered' || row.status === 'done') {
         await recordPaidPurchase(client, row);
@@ -2191,6 +2323,90 @@ async function handleVerify(req, res) {
     });
   }
 }
+
+// --------------------------------------------------
+// PAYSTACK WEBHOOK
+// Signature is verified against the exact raw request bytes.
+// --------------------------------------------------
+
+router.post('/webhook', async (req, res) => {
+  try {
+    const secret = String(process.env.PAYSTACK_SECRET_KEY || '');
+    const signature = String(req.get('x-paystack-signature') || '');
+    const rawBody = req.rawBody;
+
+    if (!secret) {
+      return res.status(503).json({
+        success: false,
+        message: 'Paystack webhook verification is not configured.'
+      });
+    }
+
+    if (!Buffer.isBuffer(rawBody) || !/^[a-f0-9]{128}$/i.test(signature)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid Paystack webhook request.'
+      });
+    }
+
+    const expectedSignature = crypto
+      .createHmac('sha512', secret)
+      .update(rawBody)
+      .digest();
+    const receivedSignature = Buffer.from(signature, 'hex');
+
+    if (
+      receivedSignature.length !== expectedSignature.length ||
+      !crypto.timingSafeEqual(expectedSignature, receivedSignature)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid Paystack webhook signature.'
+      });
+    }
+
+    const event = req.body || {};
+    if (event.event !== 'charge.success') {
+      return res.sendStatus(200);
+    }
+
+    const reference = event.data?.reference;
+    if (
+      typeof reference !== 'string' ||
+      !reference.trim() ||
+      reference.length > 150
+    ) {
+      return res.sendStatus(200);
+    }
+
+    const payment = await query(
+      `SELECT reference
+       FROM pending_payments
+       WHERE reference = $1
+       LIMIT 1`,
+      [reference]
+    );
+
+    // Unknown references are acknowledged; AMG has no matching payment to process.
+    if (!payment.rows.length) {
+      return res.sendStatus(200);
+    }
+
+    // Do not trust the event payload for amount, currency or payment status.
+    // handleVerify calls Paystack's API and applies the existing row locks.
+    return handleVerify({
+      params: {},
+      body: { reference },
+      query: {}
+    }, res);
+  } catch (error) {
+    console.error('Paystack webhook processing error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Paystack webhook processing failed.'
+    });
+  }
+});
 
 // --------------------------------------------------
 // VERIFICATION ROUTES

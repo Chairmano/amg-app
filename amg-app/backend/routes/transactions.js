@@ -8,6 +8,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { authRequired } from '../lib/auth.js';
 import { query, withTransaction } from '../lib/db.js';
+import { recordBusinessPurchaseLedger } from '../lib/business-ledger.js';
 
 const router = express.Router();
 
@@ -347,150 +348,6 @@ async function purchaseChecker({
 }
 
 // --------------------------------------------------
-// AMG BUSINESS FINANCE LEDGER
-// Called ONLY after DataMart confirms delivery.
-//
-// This records accounting entries. It does NOT move
-// money between Paystack, DataMart or bank accounts.
-// --------------------------------------------------
-
-async function recordBusinessPurchaseLedger(client, {
-  transactionId,
-  reference,
-  userId,
-  service,
-  sellingPrice,
-  providerCost,
-  network,
-  checkerType,
-  phone,
-}) {
-  const saleAmount = money(sellingPrice);
-  const costAmount = money(providerCost);
-
-  if (
-    saleAmount === null ||
-    costAmount === null ||
-    saleAmount <= 0 ||
-    costAmount < 0 ||
-    saleAmount < costAmount
-  ) {
-    throw new Error(
-      'Invalid purchase amounts. Business ledger entries were not recorded.'
-    );
-  }
-
-  const category = service === 'data'
-    ? 'data_sale'
-    : 'checker_sale';
-
-  const description = service === 'data'
-    ? `${network} data sale to ${phone}`
-    : `${checkerType} checker sale to ${phone}`;
-
-  // CUSTOMER SALE REVENUE
-  // Credit: the full amount paid by the customer.
-  await client.query(
-    `INSERT INTO business_ledger_entries
-      (
-        id,
-        entry_type,
-        category,
-        direction,
-        amount,
-        currency,
-        source_type,
-        source_id,
-        reference,
-        description,
-        cash_account_id,
-        status,
-        metadata,
-        created_at,
-        updated_at
-      )
-     VALUES (
-        $1, 'revenue', $2, 'credit', $3, 'GHS',
-        'wallet_purchase', $4, $5, $6,
-        NULL, 'posted', $7::jsonb, NOW(), NOW()
-     )
-     ON CONFLICT (source_type, source_id, entry_type, category)
-       WHERE source_type IS NOT NULL AND source_id IS NOT NULL
-     DO NOTHING`,
-    [
-      crypto.randomUUID(),
-      category,
-      saleAmount,
-      transactionId,
-      reference,
-      description,
-      JSON.stringify({
-        userId,
-        service,
-        network,
-        checkerType,
-        phone,
-        sellingPrice: saleAmount,
-        providerCost: costAmount,
-        grossProfit: money(saleAmount - costAmount),
-      }),
-    ]
-  );
-
-  // PROVIDER COST
-  // Debit: the cost of the delivered product.
-  // A zero provider cost is not inserted because the
-  // finance ledger requires strictly positive amounts.
-  if (costAmount > 0) {
-    await client.query(
-      `INSERT INTO business_ledger_entries
-        (
-          id,
-          entry_type,
-          category,
-          direction,
-          amount,
-          currency,
-          source_type,
-          source_id,
-          reference,
-          description,
-          cash_account_id,
-          status,
-          metadata,
-          created_at,
-          updated_at
-        )
-       VALUES (
-          $1, 'provider_cost', 'datamart_provider_cost',
-          'debit', $2, 'GHS',
-          'wallet_purchase', $3, $4, $5,
-          NULL, 'posted', $6::jsonb, NOW(), NOW()
-       )
-       ON CONFLICT (source_type, source_id, entry_type, category)
-         WHERE source_type IS NOT NULL AND source_id IS NOT NULL
-       DO NOTHING`,
-      [
-        crypto.randomUUID(),
-        costAmount,
-        transactionId,
-        reference,
-        `DataMart cost for ${description}`,
-        JSON.stringify({
-          userId,
-          service,
-          network,
-          checkerType,
-          sellingPrice: saleAmount,
-          providerCost: costAmount,
-          grossProfit: money(saleAmount - costAmount),
-        }),
-      ]
-    );
-  }
-}
-
-// --------------------------------------------------
 // TRANSACTION HISTORY
 // --------------------------------------------------
 
@@ -511,7 +368,7 @@ router.get('/me', authRequired, async (req, res) => {
     const [result, summaryResult] = await Promise.all([
       query(
         `SELECT id, user_id, type, title, subtitle, reference,
-                amount, status, created_at
+                provider_reference, amount, status, created_at
          FROM transactions
          WHERE user_id = $1
          ORDER BY created_at DESC
@@ -715,8 +572,9 @@ router.get('/:reference/status', authRequired, async (req, res) => {
 
     const initial = found.rows[0];
     const service = String(initial.type || '').toLowerCase();
+    const isWalletDataPurchase = ['data', 'yello', 'telecel', 'at', 'at_premium'].includes(service);
 
-    if (service !== 'data') {
+    if (!isWalletDataPurchase) {
       return res.json({
         success: true,
         reference,
@@ -755,6 +613,22 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         status: initial.status,
         deliveryStatus: initial.status,
         message: 'This transaction is not awaiting delivery confirmation.',
+      });
+    }
+
+    const purchaseNetwork = String(initial.purchase_network || '').trim().toUpperCase();
+    const requiresProviderReference =
+      service === 'yello' ||
+      purchaseNetwork === 'YELLO' ||
+      purchaseNetwork === 'MTN';
+
+    if (requiresProviderReference && !initial.provider_reference) {
+      return res.status(409).json({
+        success: false,
+        reference,
+        status: 'pending',
+        deliveryStatus: 'unknown',
+        message: 'DataMart has not returned its order reference yet. AMG will not look up a Yello/MTN order using the AMG payment reference.',
       });
     }
 
@@ -884,18 +758,24 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       return { row, changed: false };
     });
 
-    const deliveryStatus = mappedStatus === 'success'
+    // A concurrent reconciliation may have changed the row after the provider
+    // lookup. Always report the final locked database state, not the stale
+    // provider mapping from this request.
+    const finalStatus = String(refreshed.row.status || 'pending').toLowerCase();
+    const deliveryStatus = finalStatus === 'success'
       ? 'delivered'
-      : mappedStatus === 'refunded'
+      : finalStatus === 'refunded'
         ? 'refunded'
-        : 'processing';
+        : finalStatus === 'pending' || finalStatus === 'processing'
+          ? 'processing'
+          : finalStatus;
 
     return res.json({
       success: true,
       reference,
       providerReference,
       providerOrderStatus,
-      status: refreshed.row.status,
+      status: finalStatus,
       deliveryStatus,
       ...(refreshed.balance !== undefined ? { balance: refreshed.balance } : {}),
       message: deliveryStatus === 'delivered'
