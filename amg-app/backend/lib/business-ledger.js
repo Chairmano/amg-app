@@ -130,7 +130,7 @@ export async function recordPaystackPaymentFee(client, {
     [reference, feeGHS, channel]
   );
 
-  if (feeGHS > 0) {
+  {
     await client.query(
       `INSERT INTO business_ledger_entries
         (id, entry_type, category, direction, amount, currency,
