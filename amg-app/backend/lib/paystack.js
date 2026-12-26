@@ -260,6 +260,9 @@ export async function paystackVerify(reference) {
     email: data.data.customer?.email || '',
     channel: data.data.channel || '',
     paidAt: data.data.paid_at || null,
+    feePesewas: Number.isSafeInteger(data.data.fees) && data.data.fees >= 0
+      ? data.data.fees
+      : null,
     data,
   };
 }
@@ -376,6 +379,9 @@ export async function paystackTransfer({
     transferStatus: String(result.data.status || 'pending').toLowerCase(),
     amountGHS: Number(result.data.amount || 0) / 100,
     currency: String(result.data.currency || '').trim().toUpperCase(),
+    feeChargedPesewas: Number.isSafeInteger(result.data.fee_charged) && result.data.fee_charged >= 0
+      ? result.data.fee_charged
+      : null,
     data: result,
   };
 }
@@ -447,6 +453,9 @@ export async function paystackVerifyTransfer(reference) {
     transferStatus: String(transfer.status || '').toLowerCase(),
     amountGHS: Number(transfer.amount || 0) / 100,
     currency: String(transfer.currency || '').toUpperCase(),
+    feeChargedPesewas: Number.isSafeInteger(transfer.fee_charged) && transfer.fee_charged >= 0
+      ? transfer.fee_charged
+      : null,
     data: result,
   };
 }
