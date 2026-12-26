@@ -370,6 +370,42 @@ export async function initDB() {
         ON business_cash_accounts(account_name, COALESCE(provider, ''));
       `);
 
+      // Seed two evidenced balance snapshots once. These are accounting
+      // records, not live balance fetches or money movements. In particular,
+      // do not book the owner-reported mixed-project Paystack payout as AMG cash.
+      await client.query(`
+        INSERT INTO business_cash_accounts (
+          id, account_name, account_type, provider, currency,
+          opening_balance, active, notes, created_at, updated_at
+        )
+        VALUES
+          (
+            'amg-paystack-available',
+            'Paystack available balance',
+            'processor_balance',
+            'Paystack',
+            'GHS',
+            0.00,
+            true,
+            'Opening snapshot: GH₵0.00 available balance shown by AMG Finance on 2026-12-26. This is the available balance only. The owner-reported GH₵13.17 pending payout includes AMG and BIGO Data and is deliberately excluded until a settlement statement provides project-level allocation.',
+            NOW(),
+            NOW()
+          ),
+          (
+            'amg-datamart-provider-wallet',
+            'DataMart provider wallet',
+            'provider_wallet',
+            'DataMart',
+            'GHS',
+            31.69,
+            true,
+            'Opening snapshot from DataMart purchase response on 2026-12-26: balanceAfter GH₵31.69. This is a recorded provider-wallet snapshot, not a live balance lookup.',
+            NOW(),
+            NOW()
+          )
+        ON CONFLICT (id) DO NOTHING;
+      `);
+
       // ==============================================
       // AMG CENTRAL BUSINESS LEDGER
       // ==============================================

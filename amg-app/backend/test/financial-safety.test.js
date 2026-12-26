@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   getQuickPurchaseTransactionStatus,
+  shouldRepairCreditedWalletTopup,
   resolveWalletDataNetwork,
   validatePaystackPayoutIdentity,
 } from '../lib/financial-safety.js';
@@ -415,4 +416,10 @@ test('keeps compatibility with wallet clients sending service=MTN', () => {
 
 test('does not guess a wallet data network when service is data but network is missing', () => {
   assert.equal(resolveWalletDataNetwork({ service: 'data' }), null);
+});
+
+test('repairs a stale payment flag only for an already-credited wallet top-up', () => {
+  assert.equal(shouldRepairCreditedWalletTopup({ status: 'done', payment_status: 'pending' }), true);
+  assert.equal(shouldRepairCreditedWalletTopup({ status: 'done', payment_status: 'paid' }), false);
+  assert.equal(shouldRepairCreditedWalletTopup({ status: 'pending', payment_status: 'pending' }), false);
 });

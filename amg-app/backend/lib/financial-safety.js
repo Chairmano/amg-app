@@ -22,6 +22,13 @@ export function getQuickPurchaseTransactionStatus(paymentRow = {}) {
   return 'pending';
 }
 
+// A completed wallet credit can have a stale payment flag. After exact
+// Paystack verification, repair only the payment record; never credit twice.
+export function shouldRepairCreditedWalletTopup(paymentRow = {}) {
+  return String(paymentRow.status || '').trim().toLowerCase() === 'done' &&
+    String(paymentRow.payment_status || '').trim().toLowerCase() !== 'paid';
+}
+
 // Returns null only when the Paystack transfer identity matches the withdrawal.
 // Amounts are compared in pesewas to avoid floating-point currency comparisons.
 export function validatePaystackPayoutIdentity(verified = {}, withdrawal = {}) {

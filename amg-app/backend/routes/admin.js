@@ -38,11 +38,13 @@ import {
   paystackCreateMomoRecipient,
   paystackTransfer,
   paystackVerifyTransfer,
+  paystackVerify,
   paystackFinalizeTransfer
 } from '../lib/paystack.js';
 
 import {
   recordBusinessPurchaseLedger,
+  recordPaystackPaymentFee,
   recordPaystackWithdrawalFee,
 } from '../lib/business-ledger.js';
 import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
@@ -1152,9 +1154,110 @@ router.get('/finance/ledger', async (req, res) => {
 // statement balances; customer wallets are liabilities, not revenue.
 // --------------------------------------------------
 
+// Verify an existing Paystack payment only. No new charge or DataMart
+// purchase is created. For a wallet credit already applied (status=done),
+// this may repair its payment flag but never increases the wallet again.
+router.post('/finance/verify-payment-record', async (req, res) => {
+  const reference = String(req.body?.reference || '').trim();
+  if (!reference || reference.length > 150) {
+    return res.status(400).json({ success: false, error: 'A valid payment reference is required.' });
+  }
+  try {
+    const initialResult = await query(
+      `SELECT reference, amount, service, status, payment_status
+       FROM pending_payments WHERE reference = $1 LIMIT 1`,
+      [reference]
+    );
+    if (!initialResult.rows.length) {
+      return res.status(404).json({ success: false, error: 'Payment reference was not found in AMG.' });
+    }
+    const initial = initialResult.rows[0];
+    const service = String(initial.service || '').toLowerCase();
+    const walletRepairCandidate = service === 'wallet' &&
+      String(initial.status || '').toLowerCase() === 'done' &&
+      String(initial.payment_status || '').toLowerCase() !== 'paid';
+    if (String(initial.payment_status || '').toLowerCase() !== 'paid' && !walletRepairCandidate) {
+      return res.status(409).json({ success: false, error: 'This payment is not eligible for fee verification or safe wallet-record repair.' });
+    }
+
+    const verified = await paystackVerify(reference);
+    const expectedRaw = Number(initial.amount) * 100;
+    const expected = Math.round(expectedRaw);
+    const paidRaw = Number(verified.amountGHS) * 100;
+    const paid = Math.round(paidRaw);
+    if (!verified.paid || verified.reference !== reference || String(verified.currency || '').toUpperCase() !== 'GHS') {
+      return res.status(409).json({ success: false, error: 'Paystack did not confirm this exact reference as a successful GHS payment.' });
+    }
+    if (!Number.isSafeInteger(expected) || !Number.isSafeInteger(paid) ||
+        Math.abs(expectedRaw - expected) > 1e-7 || Math.abs(paidRaw - paid) > 1e-7 ||
+        expected <= 0 || paid !== expected) {
+      return res.status(409).json({ success: false, error: 'Verified Paystack amount does not exactly match the AMG payment record.' });
+    }
+
+    const result = await withTransaction(async client => {
+      const locked = await client.query(
+        `SELECT * FROM pending_payments WHERE reference = $1 FOR UPDATE`,
+        [reference]
+      );
+      if (!locked.rows.length) throw Object.assign(new Error('Payment reference was not found.'), { status: 404 });
+      const row = locked.rows[0];
+      let walletRecordRepaired = false;
+
+      if (String(row.payment_status || '').toLowerCase() !== 'paid') {
+        if (String(row.service || '').toLowerCase() !== 'wallet' || String(row.status || '').toLowerCase() !== 'done') {
+          throw Object.assign(new Error('Wallet record changed and is no longer eligible for safe repair.'), { status: 409 });
+        }
+        const deposit = await client.query(
+          `SELECT amount FROM transactions
+           WHERE reference = $1 AND type = 'deposit'
+             AND status IN ('success','completed')
+           LIMIT 1 FOR UPDATE`,
+          [reference]
+        );
+        if (!deposit.rows.length) {
+          throw Object.assign(new Error('AMG has no successful wallet-credit transaction for this reference. No wallet balance was changed.'), { status: 409 });
+        }
+        if (Math.round(Number(deposit.rows[0].amount) * 100) !== expected) {
+          throw Object.assign(new Error('Recorded wallet credit does not match the verified Paystack amount. No wallet balance was changed.'), { status: 409 });
+        }
+        const update = await client.query(
+          `UPDATE pending_payments
+           SET payment_status = 'paid', delivery_status = 'not_applicable',
+               verified_at = COALESCE(verified_at, NOW()), updated_at = NOW()
+           WHERE reference = $1 AND status = 'done'
+             AND COALESCE(payment_status, 'pending') <> 'paid'
+           RETURNING reference`,
+          [reference]
+        );
+        walletRecordRepaired = update.rowCount === 1;
+      }
+
+      const fee = await recordPaystackPaymentFee(client, {
+        reference, feePesewas: verified.feePesewas, channel: verified.channel,
+      });
+      return { walletRecordRepaired, fee };
+    });
+
+    return res.json({
+      success: true, reference, paymentStatus: 'paid',
+      walletRecordRepaired: result.walletRecordRepaired,
+      feeConfirmed: result.fee.confirmed, feeGHS: result.fee.feeGHS,
+      message: result.walletRecordRepaired
+        ? 'Paystack verified this payment. AMG repaired the payment record without crediting the wallet again.'
+        : result.fee.confirmed
+          ? 'Paystack verified this exact payment and its processing fee.'
+          : 'Paystack verified the payment, but did not provide a usable fee amount. The fee remains unconfirmed.',
+    });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, error: error.message });
+    console.error('Finance payment-record verification failed:', error.message);
+    return res.status(502).json({ success: false, error: 'Could not verify the payment record with Paystack.' });
+  }
+});
+
 router.get('/finance/reconciliation', async (req, res) => {
   try {
-    const [wallet, walletFunding, payments, withdrawals, purchases, pendingPurchases, businessExpenses, ledgerFees, ledger, cashAccounts] =
+    const [wallet, walletFunding, payments, withdrawals, purchases, pendingPurchases, businessExpenses, ledgerFees, ledger, cashAccounts, walletExceptions, withdrawalRows, feeReviewRows, unresolvedOrderRows, orphanUnresolvedOrders] =
       await Promise.all([
         query(`
           SELECT COUNT(*)::int AS customer_count,
@@ -1330,7 +1433,7 @@ router.get('/finance/reconciliation', async (req, res) => {
 
         query(`
           SELECT a.id, a.account_name, a.account_type, a.provider, a.currency,
-            a.opening_balance::numeric(14,2) AS opening_balance,
+            a.opening_balance::numeric(14,2) AS opening_balance, a.notes,
             (a.opening_balance
               + COALESCE((SELECT SUM(m.amount) FROM business_cash_movements m WHERE m.to_account_id = a.id AND m.status = 'completed'),0)
               - COALESCE((SELECT SUM(m.amount) FROM business_cash_movements m WHERE m.from_account_id = a.id AND m.status = 'completed'),0)
@@ -1351,6 +1454,65 @@ router.get('/finance/reconciliation', async (req, res) => {
               + COALESCE((SELECT SUM(CASE WHEN l.direction = 'credit' THEN l.amount ELSE -l.amount END) FROM business_ledger_entries l WHERE l.cash_account_id = a.id AND l.status = 'posted'),0)
             )::numeric(14,2) AS book_balance
           FROM business_cash_accounts a WHERE a.active = true ORDER BY a.account_name
+        `),
+        query(`
+          SELECT t.reference, ABS(t.amount)::numeric(14,2) AS amount,
+            t.status AS transaction_status, p.status AS payment_record_status, p.payment_status,
+            CASE
+              WHEN p.reference IS NULL THEN 'Payment record is missing'
+              WHEN COALESCE(p.payment_status, '') <> 'paid' THEN 'Wallet credit exists but payment record is not marked paid'
+              WHEN ROUND(COALESCE(p.amount,0),2) <> ROUND(ABS(t.amount),2) THEN 'Payment amount does not match wallet credit'
+              ELSE 'Needs manual review'
+            END AS issue
+          FROM transactions t
+          LEFT JOIN pending_payments p ON p.reference = t.reference
+          WHERE t.type = 'deposit' AND t.status IN ('success','completed')
+            AND (p.reference IS NULL OR COALESCE(p.payment_status,'') <> 'paid'
+              OR ROUND(COALESCE(p.amount,0),2) <> ROUND(ABS(t.amount),2))
+          ORDER BY t.created_at DESC
+        `),
+        query(`
+          SELECT reference, ABS(amount)::numeric(14,2) AS principal, status, withdrawal_fee,
+            COALESCE(withdrawal_total_debit, ABS(amount) + COALESCE(withdrawal_fee,0))::numeric(14,2) AS total_debit,
+            payout_reference, payout_transfer_code, created_at
+          FROM transactions
+          WHERE type IN ('withdraw','withdrawal')
+            AND status IN ('pending','processing','payout_failed')
+          ORDER BY created_at ASC
+        `),
+        query(`
+          SELECT reference, amount::numeric(14,2) AS amount, service, status, paystack_fee_status, created_at
+          FROM pending_payments
+          WHERE payment_status = 'paid'
+            AND COALESCE(paystack_fee_status,'unknown') <> 'confirmed'
+          ORDER BY created_at ASC
+        `),
+        query(`
+          SELECT t.reference, ABS(t.amount)::numeric(14,2) AS sale_amount,
+            t.status AS transaction_status, p.status AS order_status, p.delivery_status,
+            p.provider_reference,
+            COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'),p.actual_provider_cost_status,'unknown') AS actual_provider_cost_status,
+            COALESCE(t.actual_provider_cost,p.actual_provider_cost)::numeric(14,2) AS actual_provider_cost
+          FROM transactions t
+          JOIN pending_payments p ON p.reference = t.reference
+          WHERE t.amount < 0
+            AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%'
+              OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
+            AND p.payment_status = 'paid'
+            AND NOT (p.status IN ('delivered','done') OR p.delivery_status = 'delivered')
+          ORDER BY t.created_at DESC
+        `),
+        query(`
+          SELECT p.reference, p.amount::numeric(14,2) AS sale_amount,
+            p.status AS order_status, p.delivery_status, p.provider_reference,
+            p.actual_provider_cost_status, p.actual_provider_cost
+          FROM pending_payments p
+          LEFT JOIN transactions t ON t.reference = p.reference
+          WHERE LOWER(COALESCE(p.service,'')) = 'data'
+            AND p.payment_status = 'paid'
+            AND NOT (p.status IN ('delivered','done') OR p.delivery_status = 'delivered')
+            AND t.id IS NULL
+          ORDER BY p.created_at DESC
         `)
       ]);
 
@@ -1417,6 +1579,11 @@ router.get('/finance/reconciliation', async (req, res) => {
           Number(ledgerFees.rows[0].payment_fees_posted || 0),
       },
       cashAccounts: cashAccounts.rows,
+      walletExceptions: walletExceptions.rows,
+      withdrawalRows: withdrawalRows.rows,
+      feeReviewRows: feeReviewRows.rows,
+      unresolvedOrderRows: unresolvedOrderRows.rows,
+      orphanUnresolvedOrders: orphanUnresolvedOrders.rows,
       cashNote: 'Cash-account book balances use recorded opening balances, completed internal cash movements, paid expenses not already posted to the ledger, and assigned posted ledger entries. They are not live bank or provider balances. Business expenses are shown separately because their integration into the P&L ledger must be reconciled before combining totals.'
     });
   } catch (error) {
