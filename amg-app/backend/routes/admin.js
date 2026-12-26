@@ -1425,8 +1425,8 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
     const result = await withTransaction(async client => {
       const missing = await client.query(`
         SELECT t.id, t.user_id, t.type, t.title, t.subtitle, t.reference,
-          t.amount, t.provider_cost, t.purchase_network,
-          p.network AS pending_network, p.provider_cost AS pending_provider_cost, p.bundle
+          t.amount, t.provider_cost, t.actual_provider_cost, t.actual_provider_cost_status, t.purchase_network,
+          p.network AS pending_network, p.provider_cost AS pending_provider_cost, p.actual_provider_cost AS pending_actual_provider_cost, p.actual_provider_cost_status AS pending_actual_provider_cost_status, p.bundle
         FROM transactions t
         LEFT JOIN pending_payments p ON p.reference = t.reference
         WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
@@ -1450,7 +1450,7 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
                 AND e.status = 'posted'
             )
             OR (
-              COALESCE(t.provider_cost, p.provider_cost, 0) > 0
+              COALESCE(t.actual_provider_cost, p.actual_provider_cost, 0) > 0 AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') = 'confirmed'
               AND NOT EXISTS (
                 SELECT 1 FROM business_ledger_entries ec
                 WHERE ec.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
@@ -1477,7 +1477,10 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
               String(row.type || '').toLowerCase()
             ) ? 'data' : 'checker',
             amount: Math.abs(Number(row.amount)),
-            providerCost: row.provider_cost !== null && row.provider_cost !== undefined
+            providerCost: row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
+              ? Number(row.actual_provider_cost)
+              : Number(row.pending_actual_provider_cost || 0),
+            configuredProviderCost: row.provider_cost !== null && row.provider_cost !== undefined
               ? Number(row.provider_cost)
               : Number(row.pending_provider_cost || 0),
           })),
@@ -1492,7 +1495,12 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         const checkerType = /BECE/i.test(String(row.title || bundle.checkerType || '')) ? 'BECE' : service === 'checker' ? 'WAEC' : null;
         const subtitle = String(row.subtitle || '');
         const phone = subtitle.includes('| To ') ? subtitle.split('| To ').pop().trim() : subtitle.replace(/^To\\s+/i, '').trim();
-        const providerCost = row.provider_cost !== null && row.provider_cost !== undefined ? Number(row.provider_cost) : Number(row.pending_provider_cost || 0);
+        const providerCostStatus = String(row.actual_provider_cost_status || row.pending_actual_provider_cost_status || 'unknown');
+        const providerCost = providerCostStatus === 'confirmed'
+          ? (row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
+              ? Number(row.actual_provider_cost)
+              : Number(row.pending_actual_provider_cost || 0))
+          : 0;
 
         await recordBusinessPurchaseLedger(client, {
           transactionId: row.id, reference: row.reference, userId: row.user_id, service,
@@ -3576,8 +3584,8 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
     const result = await withTransaction(async client => {
       const missing = await client.query(`
         SELECT t.id, t.user_id, t.type, t.title, t.subtitle, t.reference,
-          t.amount, t.provider_cost, t.purchase_network,
-          p.network AS pending_network, p.provider_cost AS pending_provider_cost, p.bundle
+          t.amount, t.provider_cost, t.actual_provider_cost, t.actual_provider_cost_status, t.purchase_network,
+          p.network AS pending_network, p.provider_cost AS pending_provider_cost, p.actual_provider_cost AS pending_actual_provider_cost, p.actual_provider_cost_status AS pending_actual_provider_cost_status, p.bundle
         FROM transactions t
         LEFT JOIN pending_payments p ON p.reference = t.reference
         WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
@@ -3601,7 +3609,7 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
                 AND e.status = 'posted'
             )
             OR (
-              COALESCE(t.provider_cost, p.provider_cost, 0) > 0
+              COALESCE(t.actual_provider_cost, p.actual_provider_cost, 0) > 0 AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') = 'confirmed'
               AND NOT EXISTS (
                 SELECT 1 FROM business_ledger_entries ec
                 WHERE ec.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
@@ -3628,7 +3636,10 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
               String(row.type || '').toLowerCase()
             ) ? 'data' : 'checker',
             amount: Math.abs(Number(row.amount)),
-            providerCost: row.provider_cost !== null && row.provider_cost !== undefined
+            providerCost: row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
+              ? Number(row.actual_provider_cost)
+              : Number(row.pending_actual_provider_cost || 0),
+            configuredProviderCost: row.provider_cost !== null && row.provider_cost !== undefined
               ? Number(row.provider_cost)
               : Number(row.pending_provider_cost || 0),
           })),
@@ -3643,7 +3654,12 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         const checkerType = /BECE/i.test(String(row.title || bundle.checkerType || '')) ? 'BECE' : service === 'checker' ? 'WAEC' : null;
         const subtitle = String(row.subtitle || '');
         const phone = subtitle.includes('| To ') ? subtitle.split('| To ').pop().trim() : subtitle.replace(/^To\\s+/i, '').trim();
-        const providerCost = row.provider_cost !== null && row.provider_cost !== undefined ? Number(row.provider_cost) : Number(row.pending_provider_cost || 0);
+        const providerCostStatus = String(row.actual_provider_cost_status || row.pending_actual_provider_cost_status || 'unknown');
+        const providerCost = providerCostStatus === 'confirmed'
+          ? (row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
+              ? Number(row.actual_provider_cost)
+              : Number(row.pending_actual_provider_cost || 0))
+          : 0;
 
         await recordBusinessPurchaseLedger(client, {
           transactionId: row.id, reference: row.reference, userId: row.user_id, service,
@@ -5726,8 +5742,8 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
     const result = await withTransaction(async client => {
       const missing = await client.query(`
         SELECT t.id, t.user_id, t.type, t.title, t.subtitle, t.reference,
-          t.amount, t.provider_cost, t.purchase_network,
-          p.network AS pending_network, p.provider_cost AS pending_provider_cost, p.bundle
+          t.amount, t.provider_cost, t.actual_provider_cost, t.actual_provider_cost_status, t.purchase_network,
+          p.network AS pending_network, p.provider_cost AS pending_provider_cost, p.actual_provider_cost AS pending_actual_provider_cost, p.actual_provider_cost_status AS pending_actual_provider_cost_status, p.bundle
         FROM transactions t
         LEFT JOIN pending_payments p ON p.reference = t.reference
         WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
@@ -5751,7 +5767,7 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
                 AND e.status = 'posted'
             )
             OR (
-              COALESCE(t.provider_cost, p.provider_cost, 0) > 0
+              COALESCE(t.actual_provider_cost, p.actual_provider_cost, 0) > 0 AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') = 'confirmed'
               AND NOT EXISTS (
                 SELECT 1 FROM business_ledger_entries ec
                 WHERE ec.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
@@ -5778,7 +5794,10 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
               String(row.type || '').toLowerCase()
             ) ? 'data' : 'checker',
             amount: Math.abs(Number(row.amount)),
-            providerCost: row.provider_cost !== null && row.provider_cost !== undefined
+            providerCost: row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
+              ? Number(row.actual_provider_cost)
+              : Number(row.pending_actual_provider_cost || 0),
+            configuredProviderCost: row.provider_cost !== null && row.provider_cost !== undefined
               ? Number(row.provider_cost)
               : Number(row.pending_provider_cost || 0),
           })),
@@ -5793,7 +5812,12 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         const checkerType = /BECE/i.test(String(row.title || bundle.checkerType || '')) ? 'BECE' : service === 'checker' ? 'WAEC' : null;
         const subtitle = String(row.subtitle || '');
         const phone = subtitle.includes('| To ') ? subtitle.split('| To ').pop().trim() : subtitle.replace(/^To\\s+/i, '').trim();
-        const providerCost = row.provider_cost !== null && row.provider_cost !== undefined ? Number(row.provider_cost) : Number(row.pending_provider_cost || 0);
+        const providerCostStatus = String(row.actual_provider_cost_status || row.pending_actual_provider_cost_status || 'unknown');
+        const providerCost = providerCostStatus === 'confirmed'
+          ? (row.actual_provider_cost !== null && row.actual_provider_cost !== undefined
+              ? Number(row.actual_provider_cost)
+              : Number(row.pending_actual_provider_cost || 0))
+          : 0;
 
         await recordBusinessPurchaseLedger(client, {
           transactionId: row.id, reference: row.reference, userId: row.user_id, service,
