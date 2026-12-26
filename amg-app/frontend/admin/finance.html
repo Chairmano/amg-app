@@ -191,6 +191,7 @@ function renderPurchase(p){
     '</div>'+
     '<div class="meta">DataMart reported price: '+fmt(p.provider_reported_price)+' · provider balance: '+fmt(p.provider_balance_before)+' → '+fmt(p.provider_balance_after)+' · channel: '+esc(p.paystack_channel||p.source_channel)+'</div>'+
     '<div class="refs"><div><div class="meta">AMG reference</div><div class="ref">'+esc(p.reference)+' <button class="copy" data-copy="'+esc(p.reference)+'" onclick="copyFrom(this)">Copy</button></div></div><div><div class="meta">DataMart provider reference</div><div class="ref">'+esc(p.provider_reference||'Not returned')+(p.provider_reference?'<button class="copy" data-copy="'+esc(p.provider_reference)+'" onclick="copyFrom(this)">Copy</button>':'')+'</div></div></div>'+
+    (p.source_channel==='Quick Purchase' && p.payment_status==='paid' && !delivered ? '<div style="margin-top:10px"><button class="copy" data-reference="'+esc(p.reference)+'" onclick="refreshExistingOrder(this)">↻ Re-check existing DataMart order</button></div>' : '')+
     (p.provider_error?'<div class="meta" style="color:var(--amber)">Provider note: '+esc(p.provider_error)+'</div>':'')+
     '<div class="meta">Actual cost evidence: '+esc(p.actual_provider_cost_status||'unknown')+' · '+esc(p.actual_provider_cost_source||'no source recorded')+(p.actual_provider_cost_confirmed_at?' · '+esc(new Date(p.actual_provider_cost_confirmed_at).toLocaleString('en-GB')):'')+'</div>'+
   '</article>';
@@ -226,6 +227,25 @@ function copyText(text){
   if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>{}).catch(()=>{});}
 }
 function copyFrom(button){copyText(button?.dataset?.copy||'');}
+async function refreshExistingOrder(button){
+  const reference=button?.dataset?.reference||'';
+  if(!reference)return;
+  button.disabled=true;
+  const label=button.textContent;
+  button.textContent='Checking provider status...';
+  try{
+    const response=await fetch(API+'/paystack/verify/'+encodeURIComponent(reference));
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false)throw new Error(data.message||'Provider status could not be refreshed.');
+    await loadAll();
+  }catch(e){
+    alert(e.message||'Could not refresh this order. No new purchase was submitted.');
+  }finally{
+    button.disabled=false;
+    button.textContent=label;
+  }
+}
+
 if(!token()){location.href='../index.html';}else{loadAll();}
 document.getElementById('search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadPurchases,250);});
 document.getElementById('ledgerSearch').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadLedger,250);});
