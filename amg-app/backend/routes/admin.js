@@ -1184,6 +1184,7 @@ router.get('/finance/reconciliation', async (req, res) => {
 router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
   const requestedLimit = Number(req.body?.limit || 250);
   const limit = Number.isFinite(requestedLimit) ? Math.min(500, Math.max(1, Math.floor(requestedLimit))) : 250;
+  const confirm = req.body?.confirm === true;
 
   try {
     const result = await withTransaction(async client => {
@@ -1219,6 +1220,26 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         ORDER BY t.created_at ASC LIMIT $1 FOR UPDATE OF t SKIP LOCKED
       `, [limit]);
 
+      if (!confirm) {
+        return {
+          dryRun: true,
+          scanned: missing.rows.length,
+          posted: 0,
+          limit,
+          candidates: missing.rows.map(row => ({
+            transactionId: row.id,
+            reference: row.reference,
+            service: ['data','yello','telecel','at','at_premium'].includes(
+              String(row.type || '').toLowerCase()
+            ) ? 'data' : 'checker',
+            amount: Math.abs(Number(row.amount)),
+            providerCost: row.provider_cost !== null && row.provider_cost !== undefined
+              ? Number(row.provider_cost)
+              : Number(row.pending_provider_cost || 0),
+          })),
+        };
+      }
+
       let posted = 0;
       for (const row of missing.rows) {
         const type = String(row.type || '').toLowerCase();
@@ -1241,7 +1262,13 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
       return { scanned: missing.rows.length, posted, limit };
     });
 
-    return res.json({ success: true, message: 'Delivered purchase ledger reconciliation completed.', ...result });
+    return res.json({
+      success: true,
+      message: confirm
+        ? 'Delivered purchase ledger reconciliation completed.'
+        : 'Preview only. Send confirm: true after reviewing the candidate list to post these entries.',
+      ...result,
+    });
   } catch (error) {
     console.error('Purchase ledger reconciliation:', error.message);
     return res.status(500).json({ success: false, error: 'Could not reconcile delivered purchases into the business ledger.' });
