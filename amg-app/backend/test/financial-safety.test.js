@@ -5,6 +5,10 @@ import {
   getQuickPurchaseTransactionStatus,
   validatePaystackPayoutIdentity,
 } from '../lib/financial-safety.js';
+import {
+  recordBusinessPurchaseLedger,
+  recordPaystackPaymentFee,
+} from '../lib/business-ledger.js';
 
 test('quick purchase remains pending until delivery is confirmed', () => {
   assert.equal(
@@ -119,4 +123,120 @@ test('rejects a payout amount differing by one pesewa', () => {
     ),
     /amount does not match/
   );
+});
+
+
+test('quick purchase ledger posts revenue and provider cost after delivery, including guest purchases', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  await recordBusinessPurchaseLedger(client, {
+    transactionId: 'txn-quick-1',
+    reference: 'AMG-quick-1',
+    userId: null,
+    service: 'data',
+    sellingPrice: 10,
+    providerCost: 7.25,
+    network: 'YELLO',
+    phone: '0240000000',
+    sourceType: 'quick_purchase',
+  });
+
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /'revenue'/);
+  assert.match(calls[1].sql, /'provider_cost'/);
+  assert.equal(calls[0].params[1], 'data_sale');
+  assert.equal(calls[0].params[2], 10);
+  assert.equal(calls[1].params[1], 7.25);
+  assert.equal(calls[0].params[3], 'quick_purchase');
+});
+
+test('zero provider cost does not create a false cost entry', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  await recordBusinessPurchaseLedger(client, {
+    transactionId: 'txn-quick-2',
+    reference: 'AMG-quick-2',
+    userId: null,
+    service: 'checker',
+    sellingPrice: 5,
+    providerCost: 0,
+    checkerType: 'WAEC',
+    phone: '0240000000',
+    sourceType: 'quick_purchase',
+  });
+
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /'revenue'/);
+});
+
+test('rejects a purchase whose provider cost exceeds the selling price', async () => {
+  const client = { async query() { throw new Error('must not write'); } };
+
+  await assert.rejects(
+    recordBusinessPurchaseLedger(client, {
+      transactionId: 'txn-invalid',
+      reference: 'AMG-invalid',
+      userId: null,
+      service: 'data',
+      sellingPrice: 5,
+      providerCost: 5.01,
+      sourceType: 'quick_purchase',
+    }),
+    /Invalid service-purchase accounting data/
+  );
+});
+
+test('posts the exact Paystack payment fee in GHS from pesewas', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  const result = await recordPaystackPaymentFee(client, {
+    reference: 'AMG-payment-1',
+    feePesewas: 200,
+    channel: 'mobile_money',
+  });
+
+  assert.equal(result.confirmed, true);
+  assert.equal(result.feeGHS, 2);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].params[1], 2);
+  assert.match(calls[1].sql, /paystack_payment_processing_fee/);
+  assert.equal(calls[1].params[1], 2);
+});
+
+test('missing Paystack fee is marked unavailable, not zero', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  const result = await recordPaystackPaymentFee(client, {
+    reference: 'AMG-payment-2',
+    feePesewas: null,
+  });
+
+  assert.equal(result.confirmed, false);
+  assert.equal(result.feeGHS, null);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /paystack_fee_status = 'unavailable'/);
 });
