@@ -1113,7 +1113,7 @@ router.post('/buy', authRequired, async (req, res) => {
           reference,
           -sellingPrice,
           providerCost,
-          money(sellingPrice - providerCost),
+          null,
           canonicalNetwork,
           canonicalService === 'data' ? capacity : null,
         ]
