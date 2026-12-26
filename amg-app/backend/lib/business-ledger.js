@@ -151,7 +151,7 @@ export async function recordPendingProviderCost(client, {
        amount = EXCLUDED.amount,
        metadata = EXCLUDED.metadata,
        status = CASE
-         WHEN business_ledger_entries.status = 'reversed' THEN 'reversed'
+         WHEN business_ledger_entries.status IN ('posted','reversed') THEN business_ledger_entries.status
          ELSE 'pending'
        END,
        updated_at = NOW()`,
