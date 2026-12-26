@@ -55,7 +55,7 @@ button:hover,.btn:hover{border-color:rgba(244,198,94,.6)}button.active{backgroun
         <div class="section-sub">One row per AMG purchase. Payment, provider delivery and accounting are shown independently.</div>
       </div>
       <div class="controls">
-        <input id="search" placeholder="Search AMG ref, provider ref, phone, customer" oninput="loadPurchases()">
+        <input id="search" placeholder="Search AMG ref, provider ref, phone, customer">
       </div>
     </div>
     <div class="filters">
@@ -188,6 +188,7 @@ async function loadAll(){
 function copyText(text){
   if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>{}).catch(()=>{});}
 }
+function copyFrom(button){copyText(button?.dataset?.copy||'');}
 if(!token()){location.href='../index.html';}else{loadAll();}
 document.getElementById('search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadPurchases,250);});
 document.getElementById('ledgerSearch').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadLedger,250);});
