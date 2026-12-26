@@ -375,7 +375,7 @@ export async function paystackTransfer({
     transferCode: result.data.transfer_code || null,
     transferStatus: String(result.data.status || 'pending').toLowerCase(),
     amountGHS: Number(result.data.amount || 0) / 100,
-    currency: result.data.currency || 'GHS',
+    currency: String(result.data.currency || '').trim().toUpperCase(),
     data: result,
   };
 }
