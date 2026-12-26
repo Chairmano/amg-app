@@ -695,7 +695,13 @@ router.get('/:reference/status', authRequired, async (req, res) => {
           `UPDATE transactions
            SET status = 'success',
                provider_reference = COALESCE(provider_reference, $2),
-               provider_response = $3::jsonb
+               provider_response = $3::jsonb,
+               profit = CASE
+                 WHEN actual_provider_cost_status = 'confirmed'
+                   AND actual_provider_cost IS NOT NULL
+                 THEN ROUND(ABS(amount) - actual_provider_cost, 2)
+                 ELSE NULL
+               END
            WHERE id = $1 AND status = 'pending'
            RETURNING *`,
           [row.id, providerReference, JSON.stringify(providerResponse)]
@@ -703,7 +709,10 @@ router.get('/:reference/status', authRequired, async (req, res) => {
 
         if (update.rowCount === 1) {
           const sellingPrice = Math.abs(Number(row.amount || 0));
-          const providerCost = Number(row.provider_cost || 0);
+          const providerCost =
+            String(row.actual_provider_cost_status || '') === 'confirmed'
+              ? Number(row.actual_provider_cost || 0)
+              : 0;
           await recordBusinessPurchaseLedger(client, {
             transactionId: row.id,
             reference: row.reference,
