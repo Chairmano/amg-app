@@ -997,7 +997,7 @@ router.get('/finance/reconciliation', async (req, res) => {
             COALESCE(SUM(paystack_fee) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_payment_fees,
             COALESCE(SUM(amount * $1::numeric) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
           FROM pending_payments
-        `, [PAYSTACK_PAYMENT_FEE_RATE]),
+        `, [AMG_PAYMENT_FEE_ESTIMATE_RATE]),
 
         query(`
           SELECT
@@ -1151,9 +1151,9 @@ router.get('/finance/reconciliation', async (req, res) => {
       },
       paystackCollections: {
         ...payments.rows[0],
-        configuredFeeRate: PAYSTACK_PAYMENT_FEE_RATE,
+        configuredFeeRate: AMG_PAYMENT_FEE_ESTIMATE_RATE,
         feeVariance: Number(payments.rows[0].actual_payment_fees || 0) - Number(payments.rows[0].estimated_payment_fees_at_configured_rate || 0),
-        feeNote: 'Actual fees are taken from Paystack verification. The configured rate is an estimate for comparison only.'
+        feeNote: 'The 2% rate is AMG’s planning estimate only. Actual fees are taken from each Paystack verification response.'
       },
       withdrawals: withdrawals.rows[0],
       servicePurchases: purchases.rows[0],
