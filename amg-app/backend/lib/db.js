@@ -664,6 +664,7 @@ export async function initDB() {
             SELECT 1
             FROM pending_payments p
             WHERE p.reference = t.reference
+              AND p.payment_status = 'paid'
               AND (
                 p.status IN ('delivered','done')
                 OR p.delivery_status = 'delivered'
