@@ -1087,7 +1087,20 @@ router.get('/finance/reconciliation', async (req, res) => {
             (a.opening_balance
               + COALESCE((SELECT SUM(m.amount) FROM business_cash_movements m WHERE m.to_account_id = a.id AND m.status = 'completed'),0)
               - COALESCE((SELECT SUM(m.amount) FROM business_cash_movements m WHERE m.from_account_id = a.id AND m.status = 'completed'),0)
-              - COALESCE((SELECT SUM(e.amount) FROM business_expenses e WHERE e.cash_account_id = a.id AND e.status = 'paid'),0)
+              - COALESCE((
+                  SELECT SUM(e.amount)
+                  FROM business_expenses e
+                  WHERE e.cash_account_id = a.id
+                    AND e.status = 'paid'
+                    AND NOT EXISTS (
+                      SELECT 1
+                      FROM business_ledger_entries le
+                      WHERE le.source_type = 'business_expense'
+                        AND le.source_id = e.id
+                        AND le.entry_type = 'expense'
+                        AND le.status = 'posted'
+                    )
+                ),0)
               + COALESCE((SELECT SUM(CASE WHEN l.direction = 'credit' THEN l.amount ELSE -l.amount END) FROM business_ledger_entries l WHERE l.cash_account_id = a.id AND l.status = 'posted'),0)
             )::numeric(14,2) AS book_balance
           FROM business_cash_accounts a WHERE a.active = true ORDER BY a.account_name
@@ -1156,7 +1169,7 @@ router.get('/finance/reconciliation', async (req, res) => {
           Number(ledgerFees.rows[0].payment_fees_posted || 0),
       },
       cashAccounts: cashAccounts.rows,
-      cashNote: 'Cash-account book balances use recorded opening balances, completed internal cash movements, paid expenses and assigned posted ledger entries. They are not live Paystack, bank or provider balances.'
+      cashNote: 'Cash-account book balances use recorded opening balances, completed internal cash movements, paid expenses not already posted to the ledger, and assigned posted ledger entries. They are not live bank or provider balances. Business expenses are shown separately because their integration into the P&L ledger must be reconciled before combining totals.'
     });
   } catch (error) {
     console.error('Finance reconciliation:', error.message);
