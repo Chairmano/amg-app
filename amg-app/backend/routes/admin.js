@@ -1460,13 +1460,24 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
             )
             OR (
               COALESCE(t.actual_provider_cost, p.actual_provider_cost, 0) > 0 AND COALESCE(NULLIF(t.actual_provider_cost_status, 'unknown'), p.actual_provider_cost_status, 'unknown') = 'confirmed'
-              AND NOT EXISTS (
-                SELECT 1 FROM business_ledger_entries ec
-                WHERE ec.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
-                  AND ec.source_id = t.id
-                  AND ec.entry_type = 'provider_cost'
-                  AND ec.category = 'datamart_provider_cost'
-                  AND ec.status = 'posted'
+              AND (
+                NOT EXISTS (
+                  SELECT 1 FROM business_ledger_entries ec
+                  WHERE ec.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
+                    AND ec.source_id = t.id
+                    AND ec.entry_type = 'provider_cost'
+                    AND ec.category = 'datamart_provider_cost'
+                    AND ec.status = 'posted'
+                )
+                OR EXISTS (
+                  SELECT 1 FROM business_ledger_entries ec
+                  WHERE ec.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
+                    AND ec.source_id = t.id
+                    AND ec.entry_type = 'provider_cost'
+                    AND ec.category = 'datamart_provider_cost'
+                    AND ec.status = 'posted'
+                    AND ABS(ec.amount - COALESCE(t.actual_provider_cost, p.actual_provider_cost)) > 0.01
+                )
               )
             )
           )
