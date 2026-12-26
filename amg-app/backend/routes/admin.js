@@ -40,6 +40,8 @@ import {
   paystackFinalizeTransfer
 } from '../lib/paystack.js';
 
+import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
+
 const router = express.Router();
 
 const ESTIMATED_PAYSTACK_TRANSFER_FEE = 1;
@@ -549,7 +551,7 @@ async function recordWithdrawalRevenue(client, txn) {
 // COMPLETE WITHDRAWAL
 // --------------------------------------------------
 
-async function completeWithdrawal(txn, note) {
+async function completeWithdrawal(txn, note, verifiedPayout) {
   return withTransaction(async client => {
     const result = await client.query(
       `SELECT *
@@ -568,6 +570,14 @@ async function completeWithdrawal(txn, note) {
     }
 
     const current = result.rows[0];
+    const identityError = validatePaystackPayoutIdentity(
+      verifiedPayout,
+      current
+    );
+
+    if (identityError) {
+      throw new Error(identityError);
+    }
 
     if (current.status === 'completed') {
       await recordWithdrawalRevenue(client, current);
@@ -577,11 +587,7 @@ async function completeWithdrawal(txn, note) {
       };
     }
 
-    if (
-      !['processing', 'payout_failed'].includes(
-        current.status
-      )
-    ) {
+    if (!['processing', 'payout_failed'].includes(current.status)) {
       throw new Error(
         `Cannot complete withdrawal with status ${current.status}`
       );
@@ -607,6 +613,7 @@ async function completeWithdrawal(txn, note) {
 }
 
 // --------------------------------------------------
+// STATS// --------------------------------------------------
 // STATS
 // --------------------------------------------------
 
@@ -1343,6 +1350,33 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       reason: `AMG withdrawal ${withdrawal.reference || withdrawal.id}`
     });
 
+    const transferIdentityError = validatePaystackPayoutIdentity(
+      transfer,
+      withdrawal
+    );
+
+    if (transferIdentityError) {
+      await query(
+        `UPDATE transactions
+         SET admin_note = $1
+         WHERE id = $2
+           AND status = 'processing'
+           AND payout_reference = $3`,
+        [
+          `Paystack returned a payout with mismatched identity: ${transferIdentityError} Verify the saved reference before taking further action.`,
+          withdrawal.id,
+          withdrawal.payout_reference
+        ]
+      );
+
+      return res.status(502).json({
+        success: false,
+        message: 'Paystack returned payout details that do not match this withdrawal. The withdrawal remains processing and has not been marked completed or refunded.',
+        status: 'processing',
+        payoutReference: withdrawal.payout_reference
+      });
+    }
+
     const transferStatus = normalizePaystackStatus(
       transfer.transferStatus
     );
@@ -1405,7 +1439,8 @@ router.post('/withdraw/:id/approve', async (req, res) => {
     if (transferStatus === 'success') {
       await completeWithdrawal(
         withdrawal,
-        'Paystack confirmed successful payout.'
+        'Paystack confirmed successful payout.',
+        transfer
       );
 
       return res.json({
@@ -1549,7 +1584,8 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
           status,
           payout_reference,
           payout_transfer_code,
-          admin_note
+          admin_note,
+          amount
          FROM transactions
          WHERE id = $1
            AND type IN ('withdraw','withdrawal')
@@ -1621,6 +1657,16 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
       txn.payout_reference
     );
 
+    const identityError = validatePaystackPayoutIdentity(verified, txn);
+    if (identityError) {
+      return res.status(502).json({
+        success: false,
+        error: `Paystack payout verification did not match this withdrawal: ${identityError}`,
+        status: 'processing',
+        payoutReference: txn.payout_reference
+      });
+    }
+
     const status = normalizePaystackStatus(
       verified.transferStatus
     );
@@ -1628,7 +1674,8 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
     if (status === 'success') {
       await completeWithdrawal(
         txn,
-        'Paystack verification confirmed successful payout after OTP finalization.'
+        'Paystack verification confirmed successful payout after OTP finalization.',
+        verified
       );
 
       return res.json({
@@ -1721,7 +1768,8 @@ router.post('/withdraw/:id/verify', async (req, res) => {
         id,
         status,
         payout_reference,
-        admin_note
+        admin_note,
+        amount
        FROM transactions
        WHERE id = $1
          AND type IN ('withdraw','withdrawal')
@@ -1769,6 +1817,16 @@ router.post('/withdraw/:id/verify', async (req, res) => {
       txn.payout_reference
     );
 
+    const identityError = validatePaystackPayoutIdentity(verified, txn);
+    if (identityError) {
+      return res.status(502).json({
+        success: false,
+        error: `Paystack payout verification did not match this withdrawal: ${identityError}`,
+        status: 'processing',
+        payoutReference: txn.payout_reference
+      });
+    }
+
     const status = normalizePaystackStatus(
       verified.transferStatus
     );
@@ -1776,7 +1834,8 @@ router.post('/withdraw/:id/verify', async (req, res) => {
     if (status === 'success') {
       await completeWithdrawal(
         txn,
-        'Paystack verification confirmed successful payout.'
+        'Paystack verification confirmed successful payout.',
+        verified
       );
 
       return res.json({
@@ -1840,11 +1899,69 @@ router.post('/withdraw/:id/verify', async (req, res) => {
 });
 
 // --------------------------------------------------
-// REJECT PENDING WITHDRAWAL AND REFUND
+// REJECT PENDING OR VERIFIED-FAILED WITHDRAWAL AND REFUND
 // --------------------------------------------------
 
 router.post('/withdraw/:id/reject', async (req, res) => {
   try {
+    const candidateResult = await query(
+      `SELECT *
+       FROM transactions
+       WHERE id = $1
+         AND type IN ('withdraw','withdrawal')
+       LIMIT 1`,
+      [req.params.id]
+    );
+
+    if (!candidateResult.rows.length) {
+      return res.status(404).json({
+        success: false,
+        error: 'Withdrawal not found'
+      });
+    }
+
+    const candidate = candidateResult.rows[0];
+    let verifiedPayout = null;
+    let verifiedFailureStatus = null;
+
+    if (candidate.status === 'payout_failed') {
+      if (!candidate.payout_reference) {
+        return res.status(409).json({
+          success: false,
+          error: 'A failed payout without a saved Paystack reference cannot be refunded automatically.'
+        });
+      }
+
+      verifiedPayout = await paystackVerifyTransfer(candidate.payout_reference);
+      const identityError = validatePaystackPayoutIdentity(
+        verifiedPayout,
+        candidate
+      );
+
+      if (identityError) {
+        return res.status(409).json({
+          success: false,
+          error: `Refund blocked because Paystack verification did not match this withdrawal: ${identityError}`
+        });
+      }
+
+      verifiedFailureStatus = normalizePaystackStatus(
+        verifiedPayout.transferStatus
+      );
+
+      if (!isFailedPayout(verifiedFailureStatus)) {
+        return res.status(409).json({
+          success: false,
+          error: `Refund blocked. Paystack currently reports "${verifiedFailureStatus || 'unknown'}", not a confirmed terminal failure.`
+        });
+      }
+    } else if (candidate.status !== 'pending') {
+      return res.status(400).json({
+        success: false,
+        error: `Only an unsubmitted pending withdrawal or a freshly verified failed payout can be refunded. Current status: ${candidate.status}`
+      });
+    }
+
     const result = await withTransaction(async client => {
       const withdrawalResult = await client.query(
         `SELECT *
@@ -1863,23 +1980,47 @@ router.post('/withdraw/:id/reject', async (req, res) => {
 
       const txn = withdrawalResult.rows[0];
 
-      if (txn.status !== 'pending') {
-        const error = new Error(
-          `Only pending withdrawals can be rejected. Current status: ${txn.status}`
+      if (candidate.status === 'pending') {
+        if (txn.status !== 'pending' || txn.payout_reference) {
+          const error = new Error(
+            'Withdrawal is no longer an unsubmitted pending request. No refund was made.'
+          );
+          error.status = 409;
+          throw error;
+        }
+      } else {
+        if (
+          txn.status !== 'payout_failed' ||
+          txn.payout_reference !== candidate.payout_reference
+        ) {
+          const error = new Error(
+            'Payout state changed while verification was running. No refund was made.'
+          );
+          error.status = 409;
+          throw error;
+        }
+
+        const identityError = validatePaystackPayoutIdentity(
+          verifiedPayout,
+          txn
         );
-        error.status = 400;
-        throw error;
+        const currentPaystackStatus = normalizePaystackStatus(
+          verifiedPayout?.transferStatus
+        );
+
+        if (identityError || !isFailedPayout(currentPaystackStatus)) {
+          const error = new Error(
+            identityError ||
+            'Paystack no longer confirms a terminal failed payout. No refund was made.'
+          );
+          error.status = 409;
+          throw error;
+        }
       }
 
-      const principal = money(
-        Math.abs(Number(txn.amount))
-      );
-
+      const principal = money(Math.abs(Number(txn.amount)));
       const fee = money(txn.withdrawal_fee || 0);
-
-      const refundAmount = money(
-        principal + fee
-      );
+      const refundAmount = money(principal + fee);
 
       if (
         !Number.isFinite(principal) ||
@@ -1889,9 +2030,7 @@ router.post('/withdraw/:id/reject', async (req, res) => {
         fee < 0 ||
         refundAmount <= 0
       ) {
-        throw new Error(
-          'Invalid withdrawal refund amount'
-        );
+        throw new Error('Invalid withdrawal refund amount');
       }
 
       const userResult = await client.query(
@@ -1906,15 +2045,30 @@ router.post('/withdraw/:id/reject', async (req, res) => {
         throw new Error('Customer wallet not found');
       }
 
+      const expectedStatus = candidate.status === 'pending'
+        ? 'pending'
+        : 'payout_failed';
+
+      const adminNote = candidate.status === 'pending'
+        ? 'Rejected by admin before payout submission. Principal and recorded withdrawal fee refunded.'
+        : `Paystack freshly verified payout status "${verifiedFailureStatus}". Principal and recorded withdrawal fee refunded.`;
+
       const updateResult = await client.query(
         `UPDATE transactions
          SET status = 'rejected',
              processed_by = $1,
              processed_at = NOW(),
-             admin_note = 'Rejected by admin. Principal and recorded withdrawal fee refunded.'
-         WHERE id = $2
-           AND status = 'pending'`,
-        [req.user.id, txn.id]
+             admin_note = $2
+         WHERE id = $3
+           AND status = $4
+           AND payout_reference IS NOT DISTINCT FROM $5`,
+        [
+          req.user.id,
+          adminNote,
+          txn.id,
+          expectedStatus,
+          candidate.status === 'pending' ? null : candidate.payout_reference
+        ]
       );
 
       if (updateResult.rowCount !== 1) {
@@ -1939,7 +2093,6 @@ router.post('/withdraw/:id/reject', async (req, res) => {
       feeRefunded: result.fee,
       balance: result.balance
     });
-
   } catch (error) {
     return routeError(
       res,
@@ -1950,6 +2103,7 @@ router.post('/withdraw/:id/reject', async (req, res) => {
 });
 
 // --------------------------------------------------
+// BLOCK / UNBLOCK USERS// --------------------------------------------------
 // BLOCK / UNBLOCK USERS
 // --------------------------------------------------
 
