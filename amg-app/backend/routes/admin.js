@@ -209,6 +209,18 @@ WITH purchase_rows AS (
     u.phone AS customer_phone,
 
     CASE
+      WHEN COALESCE(t.reference, '') LIKE 'AMG-BUY-%' THEN true
+      WHEN
+        COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
+        OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
+      THEN (
+        p.status IN ('delivered', 'done')
+        OR p.delivery_status = 'delivered'
+      )
+      ELSE false
+    END AS delivery_confirmed,
+
+    CASE
       WHEN
         COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
         OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
@@ -333,6 +345,7 @@ WITH purchase_rows AS (
 
   FROM transactions t
   LEFT JOIN users u ON u.id = t.user_id
+  LEFT JOIN pending_payments p ON p.reference = t.reference
 )
 `;
 
@@ -381,6 +394,7 @@ const PURCHASE_SALES_SUMMARY_SQL = `
   FROM purchase_rows
 
   WHERE LOWER(COALESCE(status, '')) = 'success'
+    AND delivery_confirmed = true
     AND purchase_source IS NOT NULL
     AND purchase_service IS NOT NULL
 `;
@@ -797,6 +811,7 @@ router.get('/dashboard', async (req, res) => {
       FROM purchase_rows
 
       WHERE LOWER(COALESCE(status, '')) = 'success'
+        AND delivery_confirmed = true
         AND purchase_source IS NOT NULL
         AND purchase_service IS NOT NULL
 
@@ -829,6 +844,7 @@ router.get('/dashboard', async (req, res) => {
       FROM purchase_rows
 
       WHERE LOWER(COALESCE(status, '')) = 'success'
+        AND delivery_confirmed = true
         AND purchase_source IS NOT NULL
         AND purchase_service IS NOT NULL
 
@@ -1025,7 +1041,11 @@ router.get('/finance/reconciliation', async (req, res) => {
             LEFT JOIN pending_payments p ON p.reference = t.reference
             WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
               AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%' OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
-              AND (t.reference LIKE 'AMG-BUY-%' OR p.status IN ('delivered','done'))
+              AND (
+                t.reference LIKE 'AMG-BUY-%'
+                OR p.status IN ('delivered','done')
+                OR p.delivery_status = 'delivered'
+              )
           )
           SELECT COUNT(*)::int AS successful_delivered_purchases,
             COALESCE(SUM(s.sale_amount),0)::numeric(14,2) AS delivered_sales,
@@ -1193,7 +1213,11 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
         LEFT JOIN pending_payments p ON p.reference = t.reference
         WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
           AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%' OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
-          AND (t.reference LIKE 'AMG-BUY-%' OR p.status IN ('delivered','done'))
+          AND (
+            t.reference LIKE 'AMG-BUY-%'
+            OR p.status IN ('delivered','done')
+            OR p.delivery_status = 'delivered'
+          )
           AND (
             NOT EXISTS (
               SELECT 1 FROM business_ledger_entries e
