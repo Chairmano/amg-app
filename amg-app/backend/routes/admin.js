@@ -539,7 +539,7 @@ async function recordWithdrawalRevenue(client, txn, verifiedPayout = null) {
 
   // Never book the estimate as cash expense. Only actual fee_charged from
   // Paystack's verify-transfer response creates this posted expense entry.
-  if (hasActualFee && paystackFee > 0) {
+  if (hasActualFee) {
     await client.query(
       `INSERT INTO business_ledger_entries (
         id, entry_type, category, direction, amount, currency,
@@ -995,7 +995,7 @@ router.get('/finance/reconciliation', async (req, res) => {
             COUNT(*) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed')::int AS payments_with_confirmed_fee,
             COUNT(*) FILTER (WHERE payment_status = 'paid' AND COALESCE(paystack_fee_status, 'unknown') <> 'confirmed')::int AS payments_missing_confirmed_fee,
             COALESCE(SUM(paystack_fee) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_payment_fees,
-            COALESCE(SUM(amount * $1) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
+            COALESCE(SUM(amount * $1::numeric) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
           FROM pending_payments
         `, [PAYSTACK_PAYMENT_FEE_RATE]),
 
@@ -1049,6 +1049,16 @@ router.get('/finance/reconciliation', async (req, res) => {
            AND ec.entry_type = 'provider_cost'
            AND ec.category = 'datamart_provider_cost'
            AND ec.status = 'posted'
+        `),
+
+        query(`
+          SELECT
+            COALESCE((SELECT SUM(service_fee) FROM withdrawal_revenue WHERE status = 'completed'),0)::numeric(14,2) AS withdrawal_service_fees_expected,
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'withdrawal' AND entry_type = 'revenue' AND category = 'withdrawal_service_fee' AND status = 'posted'),0)::numeric(14,2) AS withdrawal_service_fees_posted,
+            COALESCE((SELECT SUM(paystack_fee) FROM withdrawal_revenue WHERE status = 'completed' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS payout_fees_expected,
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'withdrawal_payout' AND entry_type = 'expense' AND category = 'paystack_withdrawal_transfer_fee' AND status = 'posted'),0)::numeric(14,2) AS payout_fees_posted,
+            COALESCE((SELECT SUM(paystack_fee) FROM pending_payments WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS payment_fees_expected,
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'paystack_payment' AND entry_type = 'expense' AND category = 'paystack_payment_processing_fee' AND status = 'posted'),0)::numeric(14,2) AS payment_fees_posted
         `),
 
         query(`
@@ -1125,6 +1135,15 @@ router.get('/finance/reconciliation', async (req, res) => {
       withdrawals: withdrawals.rows[0],
       servicePurchases: purchases.rows[0],
       businessLedger: ledger.rows[0],
+      revenueAndFeeLedgerReconciliation: {
+        ...ledgerFees.rows[0],
+        withdrawalServiceFeeVariance: Number(ledgerFees.rows[0].withdrawal_service_fees_expected || 0) -
+          Number(ledgerFees.rows[0].withdrawal_service_fees_posted || 0),
+        payoutFeeVariance: Number(ledgerFees.rows[0].payout_fees_expected || 0) -
+          Number(ledgerFees.rows[0].payout_fees_posted || 0),
+        paymentFeeVariance: Number(ledgerFees.rows[0].payment_fees_expected || 0) -
+          Number(ledgerFees.rows[0].payment_fees_posted || 0),
+      },
       cashAccounts: cashAccounts.rows,
       cashNote: 'Cash-account book balances use recorded opening balances, completed internal cash movements, paid expenses and assigned posted ledger entries. They are not live Paystack, bank or provider balances.'
     });
