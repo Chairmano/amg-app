@@ -1683,22 +1683,78 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
-    if (transferStatus === 'success') {
-      await completeWithdrawal(
-        withdrawal,
-        'Paystack confirmed successful payout.',
-        transfer
+    // The transfer initiation response is not the final settlement record.
+    // Verify the saved reference before marking it completed or failed, and
+    // use this response for the provider-reported fee.
+    const verifiedPayout = await paystackVerifyTransfer(
+      withdrawal.payout_reference
+    );
+
+    const verifiedIdentityError = validatePaystackPayoutIdentity(
+      verifiedPayout,
+      withdrawal
+    );
+
+    if (verifiedIdentityError) {
+      await query(
+        `UPDATE transactions
+         SET admin_note = $1
+         WHERE id = $2
+           AND status = 'processing'
+           AND payout_reference = $3`,
+        [
+          `Paystack verify-transfer identity mismatch: ${verifiedIdentityError} Keep this withdrawal in processing and reconcile the saved reference.`,
+          withdrawal.id,
+          withdrawal.payout_reference
+        ]
+      );
+
+      return res.status(502).json({
+        success: false,
+        message: 'Paystack verification did not match this withdrawal. It remains processing and has not been completed or refunded.',
+        status: 'processing',
+        payoutReference: withdrawal.payout_reference
+      });
+    }
+
+    const verifiedStatus = normalizePaystackStatus(
+      verifiedPayout.transferStatus
+    );
+
+    if (verifiedStatus === 'otp') {
+      await query(
+        `UPDATE transactions
+         SET admin_note = 'Paystack requires OTP confirmation after transfer verification.'
+         WHERE id = $1
+           AND status = 'processing'
+           AND payout_reference = $2`,
+        [withdrawal.id, withdrawal.payout_reference]
       );
 
       return res.json({
         success: true,
-        message: 'Paystack confirmed the withdrawal payout.',
+        message: 'Paystack requires OTP confirmation.',
+        status: 'otp_required',
+        payoutReference: withdrawal.payout_reference
+      });
+    }
+
+    if (verifiedStatus === 'success') {
+      await completeWithdrawal(
+        withdrawal,
+        'Paystack verify-transfer confirmed successful payout.',
+        verifiedPayout
+      );
+
+      return res.json({
+        success: true,
+        message: 'Paystack verified the successful withdrawal payout.',
         status: 'completed',
         payoutReference: withdrawal.payout_reference
       });
     }
 
-    if (isFailedPayout(transferStatus)) {
+    if (isFailedPayout(verifiedStatus)) {
       await query(
         `UPDATE transactions
          SET status = 'payout_failed',
@@ -1707,7 +1763,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
            AND status = 'processing'
            AND payout_reference = $3`,
         [
-          `Paystack reports ${transferStatus}. Verify before refunding.`,
+          `Paystack verify-transfer confirmed ${verifiedStatus}. Review before refunding.`,
           withdrawal.id,
           withdrawal.payout_reference
         ]
@@ -1715,7 +1771,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
       return res.status(502).json({
         success: false,
-        message: `Paystack reports ${transferStatus}. Review the payout before refunding.`,
+        message: `Paystack verified ${verifiedStatus}. Review the payout before refunding.`,
         status: 'payout_failed',
         payoutReference: withdrawal.payout_reference
       });
@@ -1728,7 +1784,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
          AND status = 'processing'
          AND payout_reference = $3`,
       [
-        `Paystack status: ${transferStatus}. Awaiting final confirmation.`,
+        `Paystack verify-transfer status: ${verifiedStatus || 'unknown'}. Awaiting final confirmation.`,
         withdrawal.id,
         withdrawal.payout_reference
       ]
