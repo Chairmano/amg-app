@@ -2,6 +2,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
 import { paystackInit, paystackVerify } from '../lib/paystack.js';
+import { getQuickPurchaseTransactionStatus } from '../lib/financial-safety.js';
 
 const router = express.Router();
 
@@ -1353,6 +1354,7 @@ async function recordPaidPurchase(client, row) {
 
   const bundle = getBundleObject(row.bundle);
   const productName = getProductName(row, bundle);
+  const transactionStatus = getQuickPurchaseTransactionStatus(row);
 
   const title = service === 'data'
     ? 'Quick Purchase - Data Bundle'
@@ -1366,7 +1368,7 @@ async function recordPaidPurchase(client, row) {
       )
      SELECT
         $1, $2, $3, $4, $5, $6, $7,
-        'success', $8, $9, COALESCE($10, NOW())
+        $8, $9, $10, COALESCE($11, NOW())
      WHERE NOT EXISTS (
         SELECT 1
         FROM transactions
@@ -1380,14 +1382,29 @@ async function recordPaidPurchase(client, row) {
       `Quick Purchase: ${productName} | To ${row.phone || 'Unknown'}`,
       row.reference,
       -Math.abs(Number(row.amount)),
+      transactionStatus,
       Number(row.provider_cost || 0),
       Number(row.profit || 0),
       row.created_at || null,
     ]
   );
+
+  // Reconcile legacy rows too: payment confirmation alone is not a sale.
+  // Only a provider-confirmed delivery may be counted as successful.
+  await client.query(
+    `UPDATE transactions
+     SET status = CASE
+       WHEN $2 = 'success' THEN 'success'
+       WHEN status = 'refunded' THEN status
+       ELSE $2
+     END
+     WHERE reference = $1`,
+    [row.reference, transactionStatus]
+  );
 }
 
 // --------------------------------------------------
+// SAVE SUCCESSFUL DELIVERY// --------------------------------------------------
 // SAVE SUCCESSFUL DELIVERY
 // --------------------------------------------------
 
@@ -2191,6 +2208,90 @@ async function handleVerify(req, res) {
     });
   }
 }
+
+// --------------------------------------------------
+// PAYSTACK WEBHOOK
+// Signature is verified against the exact raw request bytes.
+// --------------------------------------------------
+
+router.post('/webhook', async (req, res) => {
+  try {
+    const secret = String(process.env.PAYSTACK_SECRET_KEY || '');
+    const signature = String(req.get('x-paystack-signature') || '');
+    const rawBody = req.rawBody;
+
+    if (!secret) {
+      return res.status(503).json({
+        success: false,
+        message: 'Paystack webhook verification is not configured.'
+      });
+    }
+
+    if (!Buffer.isBuffer(rawBody) || !/^[a-f0-9]{128}$/i.test(signature)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid Paystack webhook request.'
+      });
+    }
+
+    const expectedSignature = crypto
+      .createHmac('sha512', secret)
+      .update(rawBody)
+      .digest();
+    const receivedSignature = Buffer.from(signature, 'hex');
+
+    if (
+      receivedSignature.length !== expectedSignature.length ||
+      !crypto.timingSafeEqual(expectedSignature, receivedSignature)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid Paystack webhook signature.'
+      });
+    }
+
+    const event = req.body || {};
+    if (event.event !== 'charge.success') {
+      return res.sendStatus(200);
+    }
+
+    const reference = event.data?.reference;
+    if (
+      typeof reference !== 'string' ||
+      !reference.trim() ||
+      reference.length > 150
+    ) {
+      return res.sendStatus(200);
+    }
+
+    const payment = await query(
+      `SELECT reference
+       FROM pending_payments
+       WHERE reference = $1
+       LIMIT 1`,
+      [reference]
+    );
+
+    // Unknown references are acknowledged; AMG has no matching payment to process.
+    if (!payment.rows.length) {
+      return res.sendStatus(200);
+    }
+
+    // Do not trust the event payload for amount, currency or payment status.
+    // handleVerify calls Paystack's API and applies the existing row locks.
+    return handleVerify({
+      params: {},
+      body: { reference },
+      query: {}
+    }, res);
+  } catch (error) {
+    console.error('Paystack webhook processing error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Paystack webhook processing failed.'
+    });
+  }
+});
 
 // --------------------------------------------------
 // VERIFICATION ROUTES
