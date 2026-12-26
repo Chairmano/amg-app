@@ -622,6 +622,18 @@ async function completeWithdrawal(txn, note, verifiedPayout) {
   });
 }
 
+async function recordVerifiedPayoutFee(txn, verifiedPayout) {
+  return withTransaction(async client => {
+    return recordPaystackWithdrawalFee(client, {
+      transactionId: txn.id,
+      payoutReference: txn.payout_reference,
+      feePesewas: verifiedPayout?.feeChargedPesewas,
+      transferStatus: verifiedPayout?.transferStatus || null,
+      createdBy: txn.processed_by || null,
+    });
+  });
+}
+
 // --------------------------------------------------
 // STATS
 // --------------------------------------------------
@@ -1818,6 +1830,8 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
+    await recordVerifiedPayoutFee(withdrawal, verifiedPayout);
+
     const verifiedStatus = normalizePaystackStatus(
       verifiedPayout.transferStatus
     );
@@ -2088,6 +2102,8 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
       });
     }
 
+    await recordVerifiedPayoutFee(txn, verified);
+
     const status = normalizePaystackStatus(
       verified.transferStatus
     );
@@ -2247,6 +2263,8 @@ router.post('/withdraw/:id/verify', async (req, res) => {
         payoutReference: txn.payout_reference
       });
     }
+
+    await recordVerifiedPayoutFee(txn, verified);
 
     const status = normalizePaystackStatus(
       verified.transferStatus
@@ -2437,6 +2455,14 @@ router.post('/withdraw/:id/reject', async (req, res) => {
           error.status = 409;
           throw error;
         }
+
+        await recordPaystackWithdrawalFee(client, {
+          transactionId: txn.id,
+          payoutReference: txn.payout_reference,
+          feePesewas: verifiedPayout.feeChargedPesewas,
+          transferStatus: verifiedPayout.transferStatus,
+          createdBy: req.user.id,
+        });
       }
 
       const principal = money(Math.abs(Number(txn.amount)));
