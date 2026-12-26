@@ -19,6 +19,10 @@ import adminRoutes from './routes/admin.js';
 import profileRoutes from './routes/profile.js';
 
 const app = express();
+
+// Render terminates TLS and forwards one trusted proxy hop to this service.
+// Required so express-rate-limit can safely identify clients from forwarded IPs.
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 
 // --- CORS ---

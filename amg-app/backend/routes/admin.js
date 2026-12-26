@@ -51,6 +51,10 @@ const router = express.Router();
 
 const ESTIMATED_PAYSTACK_TRANSFER_FEE = 1;
 
+// Match the documented AMG planning estimate used by purchase reconciliation.
+// Actual Paystack fees continue to come from verified Paystack transactions.
+const AMG_PAYMENT_FEE_ESTIMATE_RATE = 0.02;
+
 // --------------------------------------------------
 // ADMIN AUTHENTICATION
 // --------------------------------------------------
