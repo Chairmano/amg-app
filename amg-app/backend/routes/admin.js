@@ -1659,6 +1659,23 @@ router.post('/withdraw/:id/finalize', async (req, res) => {
 
     const identityError = validatePaystackPayoutIdentity(verified, txn);
     if (identityError) {
+      // Preserve the no-resubmit guard, but clear the temporary "submitting"
+      // marker so a later verify-only attempt can re-check the saved payout.
+      await query(
+        `UPDATE transactions
+         SET admin_note = $1
+         WHERE id = $2
+           AND payout_reference = $3
+           AND status = 'processing'`,
+        [
+          `OTP submission result is uncertain. Paystack verification identity mismatch: ${identityError} Do not resubmit the OTP; verify the saved payout again.`,
+          txn.id,
+          txn.payout_reference
+        ]
+      ).catch(updateError => {
+        console.error('Could not save OTP verification mismatch:', updateError.message);
+      });
+
       return res.status(502).json({
         success: false,
         error: `Paystack payout verification did not match this withdrawal: ${identityError}`,
