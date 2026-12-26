@@ -214,8 +214,11 @@ WITH purchase_rows AS (
         COALESCE(t.title, '') ILIKE 'Quick Purchase -%'
         OR COALESCE(t.subtitle, '') ILIKE 'Quick Purchase:%'
       THEN (
-        p.status IN ('delivered', 'done')
-        OR p.delivery_status = 'delivered'
+        p.payment_status = 'paid'
+        AND (
+          p.status IN ('delivered', 'done')
+          OR p.delivery_status = 'delivered'
+        )
       )
       ELSE false
     END AS delivery_confirmed,
@@ -1043,8 +1046,13 @@ router.get('/finance/reconciliation', async (req, res) => {
               AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%' OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
               AND (
                 t.reference LIKE 'AMG-BUY-%'
-                OR p.status IN ('delivered','done')
-                OR p.delivery_status = 'delivered'
+                OR (
+                  p.payment_status = 'paid'
+                  AND (
+                    p.status IN ('delivered','done')
+                    OR p.delivery_status = 'delivered'
+                  )
+                )
               )
           )
           SELECT COUNT(*)::int AS successful_delivered_purchases,
@@ -1215,8 +1223,13 @@ router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
           AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%' OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
           AND (
             t.reference LIKE 'AMG-BUY-%'
-            OR p.status IN ('delivered','done')
-            OR p.delivery_status = 'delivered'
+            OR (
+              p.payment_status = 'paid'
+              AND (
+                p.status IN ('delivered','done')
+                OR p.delivery_status = 'delivered'
+              )
+            )
           )
           AND (
             NOT EXISTS (
