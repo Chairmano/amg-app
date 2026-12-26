@@ -7,8 +7,8 @@ function money(value) {
     : null;
 }
 
-// Idempotently posts the sale and provider cost only after delivery is confirmed.
-// Wallet and Quick Purchase channels share the same accounting rules.
+// Idempotently posts the sale and a provider cost only when delivery is confirmed.
+// providerCost must be actual, balance-verified provider spend, never the configured price.
 export async function recordBusinessPurchaseLedger(client, {
   transactionId,
   reference,
@@ -32,7 +32,6 @@ export async function recordBusinessPurchaseLedger(client, {
     costAmount === null ||
     saleAmount <= 0 ||
     costAmount < 0 ||
-    saleAmount < costAmount ||
     !['wallet_purchase', 'quick_purchase'].includes(sourceType)
   ) {
     throw new Error('Invalid service-purchase accounting data.');
@@ -83,7 +82,14 @@ export async function recordBusinessPurchaseLedger(client, {
          $7::jsonb, NOW(), NOW())
        ON CONFLICT (source_type, source_id, entry_type, category)
          WHERE source_type IS NOT NULL AND source_id IS NOT NULL
-       DO NOTHING`,
+       DO UPDATE SET
+         amount = EXCLUDED.amount,
+         metadata = EXCLUDED.metadata,
+         status = CASE
+           WHEN business_ledger_entries.status = 'reversed' THEN 'reversed'
+           ELSE 'posted'
+         END,
+         updated_at = NOW()`,
       [
         crypto.randomUUID(), costAmount, sourceType, transactionId,
         reference, `DataMart cost for ${description}`, metadata,
