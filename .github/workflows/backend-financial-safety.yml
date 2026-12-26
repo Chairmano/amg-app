@@ -1,0 +1,34 @@
+name: AMG backend financial safety checks
+
+on:
+  push:
+    branches:
+      - repair/financial-safety-audit
+    paths:
+      - 'amg-app/backend/**'
+      - '.github/workflows/backend-financial-safety.yml'
+  pull_request:
+    paths:
+      - 'amg-app/backend/**'
+      - '.github/workflows/backend-financial-safety.yml'
+
+jobs:
+  backend-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check JavaScript syntax
+        working-directory: amg-app/backend
+        run: |
+          find . -type f -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+
+      - name: Run financial safety tests
+        working-directory: amg-app/backend
+        run: npm test
