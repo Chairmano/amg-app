@@ -2,7 +2,10 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
 import { paystackInit, paystackVerify } from '../lib/paystack.js';
-import { getQuickPurchaseTransactionStatus } from '../lib/financial-safety.js';
+import {
+  getQuickPurchaseTransactionStatus,
+  shouldRepairCreditedWalletTopup,
+} from '../lib/financial-safety.js';
 import {
   recordBusinessPurchaseLedger,
   recordPendingProviderCost,
@@ -1987,10 +1990,31 @@ async function handleVerify(req, res) {
           channel: verified.channel,
         });
 
-        if (row.status === 'done' || row.payment_status === 'paid') {
+        if (row.payment_status === 'paid') {
           return {
             alreadyDone: true,
             balance: null,
+            paymentRecordRepaired: false,
+          };
+        }
+
+        if (shouldRepairCreditedWalletTopup(row)) {
+          const repaired = await client.query(
+            `UPDATE pending_payments
+             SET payment_status = 'paid',
+                 delivery_status = 'not_applicable',
+                 verified_at = COALESCE(verified_at, NOW()),
+                 updated_at = NOW()
+             WHERE reference = $1
+               AND status = 'done'
+               AND COALESCE(payment_status, 'pending') <> 'paid'
+             RETURNING reference`,
+            [reference]
+          );
+          return {
+            alreadyDone: true,
+            balance: null,
+            paymentRecordRepaired: repaired.rowCount === 1,
           };
         }
 
