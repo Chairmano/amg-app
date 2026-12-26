@@ -692,8 +692,19 @@ router.get('/stats', async (req, res) => {
     const revenue = await query(`
       SELECT
         COALESCE(SUM(service_fee),0)::float AS service_fees,
-        COALESCE(SUM(paystack_fee),0)::float AS estimated_paystack_fees,
-        COALESCE(SUM(net_profit),0)::float AS estimated_net_profit,
+        COALESCE(SUM(paystack_fee),0)::float AS paystack_fees,
+        COALESCE(SUM(paystack_fee) FILTER (
+          WHERE paystack_fee_status = 'confirmed'
+        ),0)::float AS actual_paystack_fees,
+        COALESCE(SUM(paystack_fee) FILTER (
+          WHERE paystack_fee_status <> 'confirmed'
+        ),0)::float AS estimated_paystack_fees,
+        COALESCE(SUM(net_profit) FILTER (
+          WHERE paystack_fee_status = 'confirmed'
+        ),0)::float AS confirmed_net_profit,
+        COALESCE(SUM(net_profit) FILTER (
+          WHERE paystack_fee_status <> 'confirmed'
+        ),0)::float AS estimated_net_profit,
         COUNT(*)::int AS successful_payouts
       FROM withdrawal_revenue
       WHERE status = 'completed'
@@ -724,7 +735,9 @@ router.get('/stats', async (req, res) => {
 
         pendingWithdrawals: pendingW.rows[0].c,
         withdrawalServiceFees: revenue.rows[0].service_fees,
+        actualPaystackWithdrawalFees: revenue.rows[0].actual_paystack_fees,
         estimatedPaystackFees: revenue.rows[0].estimated_paystack_fees,
+        confirmedWithdrawalProfit: revenue.rows[0].confirmed_net_profit,
         estimatedWithdrawalProfit: revenue.rows[0].estimated_net_profit,
         successfulPayouts: revenue.rows[0].successful_payouts
       }
@@ -900,10 +913,19 @@ router.get('/withdrawal-revenue', async (req, res) => {
       SELECT
         COALESCE(SUM(service_fee),0)::float AS service_fees,
         COALESCE(SUM(paystack_fee),0)::float AS paystack_fees,
+        COALESCE(SUM(paystack_fee) FILTER (
+          WHERE paystack_fee_status = 'confirmed'
+        ),0)::float AS actual_paystack_fees,
+        COALESCE(SUM(paystack_fee) FILTER (
+          WHERE paystack_fee_status <> 'confirmed'
+        ),0)::float AS estimated_paystack_fees,
         COALESCE(SUM(net_profit),0)::float AS net_profit,
+        COALESCE(SUM(net_profit) FILTER (
+          WHERE paystack_fee_status = 'confirmed'
+        ),0)::float AS confirmed_net_profit,
         COUNT(*)::int AS successful_payouts,
         COUNT(*) FILTER (
-          WHERE paystack_fee_status = 'estimated'
+          WHERE paystack_fee_status <> 'confirmed'
         )::int AS estimated_fee_count
       FROM withdrawal_revenue
       WHERE status = 'completed'
@@ -932,6 +954,169 @@ router.get('/withdrawal-revenue', async (req, res) => {
       success: false,
       error: 'Could not load withdrawal revenue'
     });
+  }
+});
+
+// --------------------------------------------------
+// CENTRAL FINANCE RECONCILIATION
+// Book balances are based on recorded data. They are not external bank
+// statement balances; customer wallets are liabilities, not revenue.
+// --------------------------------------------------
+
+router.get('/finance/reconciliation', async (req, res) => {
+  try {
+    const [wallet, payments, withdrawals, purchases, ledger, cashAccounts] =
+      await Promise.all([
+        query(`
+          SELECT COUNT(*)::int AS customer_count,
+                 COALESCE(SUM(balance),0)::numeric(14,2) AS customer_wallet_liability
+          FROM users
+        `),
+
+        query(`
+          SELECT
+            COUNT(*) FILTER (WHERE payment_status = 'paid')::int AS verified_payments,
+            COALESCE(SUM(amount) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS verified_payment_volume,
+            COUNT(*) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed')::int AS payments_with_confirmed_fee,
+            COUNT(*) FILTER (WHERE payment_status = 'paid' AND COALESCE(paystack_fee_status, 'unknown') <> 'confirmed')::int AS payments_missing_confirmed_fee,
+            COALESCE(SUM(paystack_fee) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_payment_fees,
+            COALESCE(SUM(amount * $1) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
+          FROM pending_payments
+        `, [PAYSTACK_PAYMENT_FEE_RATE]),
+
+        query(`
+          SELECT
+            COUNT(*) FILTER (WHERE t.status IN ('pending','processing','payout_failed'))::int AS outstanding_withdrawals,
+            COALESCE(SUM(COALESCE(t.withdrawal_total_debit, ABS(t.amount) + COALESCE(t.withdrawal_fee,0))) FILTER (WHERE t.status IN ('pending','processing','payout_failed')),0)::numeric(14,2) AS customer_funds_held_for_withdrawals,
+            COALESCE(SUM(r.withdrawal_amount),0)::numeric(14,2) AS completed_withdrawal_principal,
+            COALESCE(SUM(r.service_fee),0)::numeric(14,2) AS completed_amg_service_fees,
+            COALESCE(SUM(r.paystack_fee) FILTER (WHERE r.paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_paystack_transfer_fees,
+            COALESCE(SUM(r.paystack_fee) FILTER (WHERE r.paystack_fee_status <> 'confirmed'),0)::numeric(14,2) AS estimated_paystack_transfer_fees,
+            COUNT(*) FILTER (WHERE r.transaction_id IS NOT NULL AND r.paystack_fee_status <> 'confirmed')::int AS payouts_with_estimated_fee
+          FROM transactions t
+          LEFT JOIN withdrawal_revenue r ON r.transaction_id = t.id
+          WHERE t.type IN ('withdraw','withdrawal')
+        `),
+
+        query(`
+          WITH successful_purchases AS (
+            SELECT t.id, t.reference, ABS(t.amount)::numeric(14,2) AS sale_amount,
+              CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END AS source_type,
+              CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END AS category
+            FROM transactions t
+            LEFT JOIN pending_payments p ON p.reference = t.reference
+            WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
+              AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%' OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
+              AND (t.reference LIKE 'AMG-BUY-%' OR p.status IN ('delivered','done'))
+          )
+          SELECT COUNT(*)::int AS successful_delivered_purchases,
+            COALESCE(SUM(s.sale_amount),0)::numeric(14,2) AS delivered_sales,
+            COUNT(*) FILTER (WHERE e.id IS NULL)::int AS purchases_missing_revenue_entry,
+            COALESCE(SUM(s.sale_amount) FILTER (WHERE e.id IS NULL),0)::numeric(14,2) AS sales_missing_revenue_entry
+          FROM successful_purchases s
+          LEFT JOIN business_ledger_entries e
+            ON e.source_type = s.source_type AND e.source_id = s.id
+           AND e.entry_type = 'revenue' AND e.category = s.category AND e.status = 'posted'
+        `),
+
+        query(`
+          SELECT
+            COALESCE(SUM(amount) FILTER (WHERE direction = 'credit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_credits,
+            COALESCE(SUM(amount) FILTER (WHERE direction = 'debit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_debits,
+            COALESCE(SUM(amount) FILTER (WHERE entry_type = 'revenue' AND status = 'posted'),0)::numeric(14,2) AS posted_revenue,
+            COALESCE(SUM(amount) FILTER (WHERE entry_type IN ('expense','provider_cost') AND status = 'posted'),0)::numeric(14,2) AS posted_costs_and_expenses,
+            COUNT(*) FILTER (WHERE status = 'posted' AND cash_account_id IS NULL)::int AS posted_entries_not_assigned_to_cash_account
+          FROM business_ledger_entries
+        `),
+
+        query(`
+          SELECT a.id, a.account_name, a.account_type, a.provider, a.currency,
+            a.opening_balance::numeric(14,2) AS opening_balance,
+            (a.opening_balance
+              + COALESCE((SELECT SUM(m.amount) FROM business_cash_movements m WHERE m.to_account_id = a.id AND m.status = 'completed'),0)
+              - COALESCE((SELECT SUM(m.amount) FROM business_cash_movements m WHERE m.from_account_id = a.id AND m.status = 'completed'),0)
+              - COALESCE((SELECT SUM(e.amount) FROM business_expenses e WHERE e.cash_account_id = a.id AND e.status = 'paid'),0)
+              + COALESCE((SELECT SUM(CASE WHEN l.direction = 'credit' THEN l.amount ELSE -l.amount END) FROM business_ledger_entries l WHERE l.cash_account_id = a.id AND l.status = 'posted'),0)
+            )::numeric(14,2) AS book_balance
+          FROM business_cash_accounts a WHERE a.active = true ORDER BY a.account_name
+        `)
+      ]);
+
+    return res.json({
+      success: true, currency: 'GHS', asOf: new Date().toISOString(),
+      customerWallets: wallet.rows[0],
+      paystackCollections: {
+        ...payments.rows[0],
+        configuredFeeRate: PAYSTACK_PAYMENT_FEE_RATE,
+        feeVariance: Number(payments.rows[0].actual_payment_fees || 0) - Number(payments.rows[0].estimated_payment_fees_at_configured_rate || 0),
+        feeNote: 'Actual fees are taken from Paystack verification. The configured rate is an estimate for comparison only.'
+      },
+      withdrawals: withdrawals.rows[0],
+      servicePurchases: purchases.rows[0],
+      businessLedger: ledger.rows[0],
+      cashAccounts: cashAccounts.rows,
+      cashNote: 'Cash-account book balances use recorded opening balances, completed internal cash movements, paid expenses and assigned posted ledger entries. They are not live Paystack, bank or provider balances.'
+    });
+  } catch (error) {
+    console.error('Finance reconciliation:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not build the finance reconciliation report.' });
+  }
+});
+
+// --------------------------------------------------
+// IDEMPOTENT BACKFILL FOR DELIVERED SERVICE PURCHASES
+// --------------------------------------------------
+
+router.post('/finance/reconcile/purchase-ledger', async (req, res) => {
+  const requestedLimit = Number(req.body?.limit || 250);
+  const limit = Number.isFinite(requestedLimit) ? Math.min(500, Math.max(1, Math.floor(requestedLimit))) : 250;
+
+  try {
+    const result = await withTransaction(async client => {
+      const missing = await client.query(`
+        SELECT t.id, t.user_id, t.type, t.title, t.subtitle, t.reference,
+          t.amount, t.provider_cost, t.purchase_network,
+          p.network AS pending_network, p.provider_cost AS pending_provider_cost, p.bundle
+        FROM transactions t
+        LEFT JOIN pending_payments p ON p.reference = t.reference
+        WHERE LOWER(COALESCE(t.status,'')) = 'success' AND t.amount < 0
+          AND (t.reference LIKE 'AMG-BUY-%' OR COALESCE(t.title,'') ILIKE 'Quick Purchase -%' OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%')
+          AND (t.reference LIKE 'AMG-BUY-%' OR p.status IN ('delivered','done'))
+          AND NOT EXISTS (
+            SELECT 1 FROM business_ledger_entries e
+            WHERE e.source_type = CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_purchase' ELSE 'quick_purchase' END
+              AND e.source_id = t.id AND e.entry_type = 'revenue'
+              AND e.category = CASE WHEN LOWER(COALESCE(t.type,'')) IN ('data','yello','telecel','at','at_premium') THEN 'data_sale' ELSE 'checker_sale' END
+          )
+        ORDER BY t.created_at ASC LIMIT $1 FOR UPDATE OF t SKIP LOCKED
+      `, [limit]);
+
+      let posted = 0;
+      for (const row of missing.rows) {
+        const type = String(row.type || '').toLowerCase();
+        const service = ['data','yello','telecel','at','at_premium'].includes(type) ? 'data' : 'checker';
+        const bundle = row.bundle && typeof row.bundle === 'object' ? row.bundle : {};
+        const checkerType = /BECE/i.test(String(row.title || bundle.checkerType || '')) ? 'BECE' : service === 'checker' ? 'WAEC' : null;
+        const subtitle = String(row.subtitle || '');
+        const phone = subtitle.includes('| To ') ? subtitle.split('| To ').pop().trim() : subtitle.replace(/^To\\s+/i, '').trim();
+        const providerCost = row.provider_cost !== null && row.provider_cost !== undefined ? Number(row.provider_cost) : Number(row.pending_provider_cost || 0);
+
+        await recordBusinessPurchaseLedger(client, {
+          transactionId: row.id, reference: row.reference, userId: row.user_id, service,
+          sellingPrice: Math.abs(Number(row.amount)), providerCost,
+          network: row.purchase_network || row.pending_network || bundle.network || null,
+          checkerType, phone: phone || null,
+          sourceType: String(row.reference || '').startsWith('AMG-BUY-') ? 'wallet_purchase' : 'quick_purchase'
+        });
+        posted += 1;
+      }
+      return { scanned: missing.rows.length, posted, limit };
+    });
+
+    return res.json({ success: true, message: 'Delivered purchase ledger reconciliation completed.', ...result });
+  } catch (error) {
+    console.error('Purchase ledger reconciliation:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not reconcile delivered purchases into the business ledger.' });
   }
 });
 
