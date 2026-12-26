@@ -1143,7 +1143,7 @@ router.get('/finance/reconciliation', async (req, res) => {
       },
       paystackCollections: {
         ...payments.rows[0],
-        configuredFeeRate: AMG_PAYMENT_FEE_ESTIMATE_RATE,
+        configuredFeeEstimateRate: AMG_PAYMENT_FEE_ESTIMATE_RATE,
         feeVariance: Number(payments.rows[0].actual_payment_fees || 0) - Number(payments.rows[0].estimated_payment_fees_at_configured_rate || 0),
         feeNote: 'The 2% rate is AMG’s planning estimate only. Actual fees are taken from each Paystack verification response.'
       },
