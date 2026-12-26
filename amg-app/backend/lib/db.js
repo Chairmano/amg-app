@@ -637,6 +637,40 @@ export async function initDB() {
         ADD COLUMN IF NOT EXISTS paystack_channel TEXT;
       `);
 
+      // Historical Quick Purchase rows were sometimes marked successful
+      // when payment was confirmed, even though DataMart delivery remained
+      // unknown. Reclassify only those unconfirmed deliveries; do not refund
+      // customer wallets or alter the verified Paystack payment status.
+      await client.query(`
+        UPDATE transactions t
+        SET status = CASE
+          WHEN EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND (
+                p.status = 'delivery_failed'
+                OR p.delivery_status IN ('failed','delivery_failed','cancelled')
+              )
+          ) THEN 'delivery_failed'
+          ELSE 'pending'
+        END
+        WHERE LOWER(COALESCE(t.status,'')) = 'success'
+          AND (
+            COALESCE(t.title,'') ILIKE 'Quick Purchase -%'
+            OR COALESCE(t.subtitle,'') ILIKE 'Quick Purchase:%'
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM pending_payments p
+            WHERE p.reference = t.reference
+              AND (
+                p.status IN ('delivered','done')
+                OR p.delivery_status = 'delivered'
+              )
+          );
+      `);
+
       // ==============================================
       // AMG SERVICE PRICES
       // ==============================================
