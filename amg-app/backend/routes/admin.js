@@ -40,6 +40,7 @@ import {
   paystackFinalizeTransfer
 } from '../lib/paystack.js';
 
+import { recordBusinessPurchaseLedger } from '../lib/business-ledger.js';
 import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
 
 const router = express.Router();
@@ -410,14 +411,9 @@ async function restoreUnsubmittedWithdrawal(txn) {
 // WITHDRAWAL REVENUE + CENTRAL BUSINESS LEDGER
 // --------------------------------------------------
 
-async function recordWithdrawalRevenue(client, txn) {
-  const principal = money(
-    Math.abs(Number(txn.amount))
-  );
-
-  const serviceFee = money(
-    txn.withdrawal_fee || 0
-  );
+async function recordWithdrawalRevenue(client, txn, verifiedPayout = null) {
+  const principal = money(Math.abs(Number(txn.amount)));
+  const serviceFee = money(txn.withdrawal_fee || 0);
 
   if (
     !Number.isFinite(principal) ||
@@ -430,39 +426,59 @@ async function recordWithdrawalRevenue(client, txn) {
     );
   }
 
-  // This is an estimate, not a confirmed Paystack expense.
-
-  const estimatedPaystackFee =
-    ESTIMATED_PAYSTACK_TRANSFER_FEE;
-
-  const estimatedNetProfit = money(
-    serviceFee - estimatedPaystackFee
-  );
-
-  // EXISTING WITHDRAWAL REVENUE RECORD.
-  // Preserve any existing record for this transaction.
+  // Paystack transfer verification reports fee_charged in the currency
+  // subunit (pesewas for GHS). Only that provider-confirmed value is booked
+  // as an actual expense. The GH₵1 fallback remains explicitly estimated.
+  const actualFeePesewas = verifiedPayout?.feeChargedPesewas;
+  const hasActualFee = Number.isSafeInteger(actualFeePesewas) &&
+    actualFeePesewas >= 0;
+  const paystackFee = hasActualFee
+    ? money(actualFeePesewas / 100)
+    : ESTIMATED_PAYSTACK_TRANSFER_FEE;
+  const feeStatus = hasActualFee ? 'confirmed' : 'estimated';
+  const netProfit = money(serviceFee - paystackFee);
 
   await client.query(
     `INSERT INTO withdrawal_revenue (
-      id,
-      transaction_id,
-      user_id,
-      withdrawal_reference,
-      payout_reference,
-      withdrawal_amount,
-      service_fee,
-      paystack_fee,
-      net_profit,
-      paystack_fee_status,
-      status,
-      created_at,
-      updated_at
+      id, transaction_id, user_id, withdrawal_reference, payout_reference,
+      withdrawal_amount, service_fee, paystack_fee, net_profit,
+      paystack_fee_status, status, paystack_fee_confirmed_at,
+      paystack_response, created_at, updated_at
     )
     VALUES (
-      $1,$2,$3,$4,$5,$6,$7,$8,$9,
-      'estimated','completed',NOW(),NOW()
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'completed',
+      CASE WHEN $10 = 'confirmed' THEN NOW() ELSE NULL END,
+      $11::jsonb,NOW(),NOW()
     )
-    ON CONFLICT (transaction_id) DO NOTHING`,
+    ON CONFLICT (transaction_id) DO UPDATE SET
+      withdrawal_amount = EXCLUDED.withdrawal_amount,
+      service_fee = EXCLUDED.service_fee,
+      payout_reference = EXCLUDED.payout_reference,
+      paystack_fee = CASE
+        WHEN EXCLUDED.paystack_fee_status = 'confirmed'
+          THEN EXCLUDED.paystack_fee
+        ELSE withdrawal_revenue.paystack_fee
+      END,
+      net_profit = CASE
+        WHEN EXCLUDED.paystack_fee_status = 'confirmed'
+          THEN EXCLUDED.net_profit
+        ELSE withdrawal_revenue.net_profit
+      END,
+      paystack_fee_status = CASE
+        WHEN EXCLUDED.paystack_fee_status = 'confirmed'
+          THEN 'confirmed'
+        ELSE withdrawal_revenue.paystack_fee_status
+      END,
+      paystack_fee_confirmed_at = COALESCE(
+        EXCLUDED.paystack_fee_confirmed_at,
+        withdrawal_revenue.paystack_fee_confirmed_at
+      ),
+      paystack_response = COALESCE(
+        EXCLUDED.paystack_response,
+        withdrawal_revenue.paystack_response
+      ),
+      status = 'completed',
+      updated_at = NOW()`,
     [
       'wr-' + crypto.randomUUID(),
       txn.id,
@@ -471,80 +487,94 @@ async function recordWithdrawalRevenue(client, txn) {
       txn.payout_reference,
       principal,
       serviceFee,
-      estimatedPaystackFee,
-      estimatedNetProfit
+      paystackFee,
+      netProfit,
+      feeStatus,
+      hasActualFee
+        ? JSON.stringify({
+            feeChargedPesewas: actualFeePesewas,
+            feeChargedGHS: paystackFee,
+            currency: 'GHS',
+            transferStatus: verifiedPayout?.transferStatus || null,
+          })
+        : null,
     ]
   );
 
-  // CENTRAL AMG BUSINESS REVENUE LEDGER.
-
-  if (serviceFee <= 0) {
-    return;
+  if (serviceFee > 0) {
+    await client.query(
+      `INSERT INTO business_ledger_entries (
+        id, entry_type, category, direction, amount, currency,
+        source_type, source_id, reference, description, status,
+        cash_account_id, metadata, created_by, created_at, updated_at
+      )
+      VALUES (
+        $1,'revenue','withdrawal_service_fee','credit',$2,'GHS',
+        'withdrawal',$3,$4,$5,'posted',NULL,$6::jsonb,$7,NOW(),NOW()
+      )
+      ON CONFLICT (
+        source_type, source_id, entry_type, category
+      )
+      WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+      DO NOTHING`,
+      [
+        'bl-' + crypto.randomUUID(),
+        serviceFee,
+        txn.id,
+        txn.payout_reference || txn.reference || txn.id,
+        'AMG withdrawal service fee earned after confirmed successful payout.',
+        JSON.stringify({
+          withdrawalTransactionId: txn.id,
+          withdrawalAmount: principal,
+          serviceFee,
+          payoutReference: txn.payout_reference || null,
+          paystackFee,
+          paystackFeeStatus: feeStatus,
+        }),
+        txn.processed_by || null,
+      ]
+    );
   }
 
-  await client.query(
-    `INSERT INTO business_ledger_entries (
-      id,
-      entry_type,
-      category,
-      direction,
-      amount,
-      currency,
-      source_type,
-      source_id,
-      reference,
-      description,
-      status,
-      cash_account_id,
-      metadata,
-      created_by,
-      created_at,
-      updated_at
-    )
-    VALUES (
-      $1,
-      'revenue',
-      'withdrawal_service_fee',
-      'credit',
-      $2,
-      'GHS',
-      'withdrawal',
-      $3,
-      $4,
-      $5,
-      'posted',
-      NULL,
-      $6::jsonb,
-      $7,
-      NOW(),
-      NOW()
-    )
-    ON CONFLICT (
-      source_type,
-      source_id,
-      entry_type,
-      category
-    )
-    WHERE source_type IS NOT NULL
-      AND source_id IS NOT NULL
-    DO NOTHING`,
-    [
-      'bl-' + crypto.randomUUID(),
-      serviceFee,
-      txn.id,
-      txn.payout_reference || txn.reference || txn.id,
-      'AMG withdrawal service fee earned after confirmed successful payout.',
-      JSON.stringify({
-        withdrawalTransactionId: txn.id,
-        withdrawalAmount: principal,
-        serviceFee,
-        payoutReference: txn.payout_reference || null,
-        paystackFee: estimatedPaystackFee,
-        paystackFeeStatus: 'estimated'
-      }),
-      txn.processed_by || null
-    ]
-  );
+  // Never book the estimate as cash expense. Only actual fee_charged from
+  // Paystack's verify-transfer response creates this posted expense entry.
+  if (hasActualFee && paystackFee > 0) {
+    await client.query(
+      `INSERT INTO business_ledger_entries (
+        id, entry_type, category, direction, amount, currency,
+        source_type, source_id, reference, description, status,
+        cash_account_id, metadata, created_by, created_at, updated_at
+      )
+      VALUES (
+        $1,'expense','paystack_withdrawal_transfer_fee','debit',$2,'GHS',
+        'withdrawal_payout',$3,$4,$5,'posted',NULL,$6::jsonb,
+        $7,NOW(),NOW()
+      )
+      ON CONFLICT (
+        source_type, source_id, entry_type, category
+      )
+      WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+      DO UPDATE SET
+        amount = EXCLUDED.amount,
+        metadata = EXCLUDED.metadata,
+        updated_at = NOW()`,
+      [
+        'bl-' + crypto.randomUUID(),
+        paystackFee,
+        txn.id,
+        txn.payout_reference,
+        'Actual Paystack withdrawal transfer fee confirmed by transfer verification.',
+        JSON.stringify({
+          withdrawalTransactionId: txn.id,
+          payoutReference: txn.payout_reference,
+          feeChargedPesewas: actualFeePesewas,
+          feeChargedGHS: paystackFee,
+          currency: 'GHS',
+        }),
+        txn.processed_by || null,
+      ]
+    );
+  }
 }
 
 // --------------------------------------------------
@@ -580,7 +610,7 @@ async function completeWithdrawal(txn, note, verifiedPayout) {
     }
 
     if (current.status === 'completed') {
-      await recordWithdrawalRevenue(client, current);
+      await recordWithdrawalRevenue(client, current, verifiedPayout);
 
       return {
         alreadyCompleted: true
@@ -604,7 +634,7 @@ async function completeWithdrawal(txn, note, verifiedPayout) {
     await recordWithdrawalRevenue(client, {
       ...current,
       status: 'completed'
-    });
+    }, verifiedPayout);
 
     return {
       alreadyCompleted: false
