@@ -240,3 +240,26 @@ test('missing Paystack fee is marked unavailable, not zero', async () => {
   assert.equal(calls.length, 1);
   assert.match(calls[0].sql, /paystack_fee_status = 'unavailable'/);
 });
+
+
+test('zero Paystack fee is confirmed and written as zero to clear stale fee entries', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rowCount: 1 };
+    },
+  };
+
+  const result = await recordPaystackPaymentFee(client, {
+    reference: 'AMG-payment-zero-fee',
+    feePesewas: 0,
+    channel: 'mobile_money',
+  });
+
+  assert.equal(result.confirmed, true);
+  assert.equal(result.feeGHS, 0);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].params[1], 0);
+  assert.match(calls[1].sql, /paystack_payment_processing_fee/);
+});
