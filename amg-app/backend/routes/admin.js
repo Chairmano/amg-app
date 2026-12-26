@@ -966,7 +966,7 @@ router.get('/withdrawal-revenue', async (req, res) => {
 
 router.get('/finance/reconciliation', async (req, res) => {
   try {
-    const [wallet, payments, withdrawals, purchases, ledger, cashAccounts] =
+    const [wallet, walletFunding, payments, withdrawals, purchases, ledgerFees, ledger, cashAccounts] =
       await Promise.all([
         query(`
           SELECT COUNT(*)::int AS customer_count,
