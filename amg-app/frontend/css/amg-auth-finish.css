@@ -1,0 +1,86 @@
+/* AMG landing/login finishing touches: unobstructed theme control and readable light mode. */
+body.amg-customer-page .top-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 0 25px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.amg-customer-page .top-bar .theme-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #ffda70 !important;
+  font-size: 19px !important;
+  -webkit-tap-highlight-color: transparent;
+}
+body.amg-customer-page.light .top-bar .theme-btn {
+  color: #0b2455 !important;
+}
+
+/* Light mode keeps the login panel navy, but gives surrounding text clear contrast. */
+body.amg-customer-page.light .tagline {
+  color: #526783 !important;
+}
+body.amg-customer-page.light .buy-card {
+  background: linear-gradient(120deg, rgba(246,189,39,.20), rgba(246,189,39,.075)) !important;
+  border-color: rgba(176,127,12,.42) !important;
+}
+body.amg-customer-page.light .buy-card h3 {
+  color: #102b55 !important;
+}
+body.amg-customer-page.light .buy-card p {
+  color: #465d7d !important;
+}
+body.amg-customer-page.light .buy-card .buy-icon,
+body.amg-customer-page.light .buy-card > i {
+  color: #a87300 !important;
+}
+body.amg-customer-page.light .buy-card .buy-icon {
+  background: rgba(189,137,0,.15) !important;
+}
+body.amg-customer-page.light .card-heading h1 {
+  color: #fff !important;
+}
+body.amg-customer-page.light .card p.sub {
+  color: #d7e4f7 !important;
+}
+body.amg-customer-page.light .field-title {
+  color: #e3edfc !important;
+}
+body.amg-customer-page.light .input input::placeholder {
+  color: #b1c2dc !important;
+  opacity: 1 !important;
+}
+body.amg-customer-page.light .input > i {
+  color: #bdcde5 !important;
+}
+body.amg-customer-page.light .forgot,
+body.amg-customer-page.light .create button,
+body.amg-customer-page.light .create a {
+  color: #ffda70 !important;
+}
+body.amg-customer-page.light .footer {
+  color: #536985 !important;
+}
+body.amg-customer-page.light .footer span {
+  color: #986800 !important;
+}
