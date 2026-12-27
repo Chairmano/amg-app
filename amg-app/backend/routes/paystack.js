@@ -1311,8 +1311,8 @@ router.post('/init', async (req, res) => {
           provider_cost, profit, payment_status, delivery_status
         )
        VALUES
-        ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending',
-         $10, $11, $12, 'pending', 'pending')`,
+        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending',
+         $11, $12, $13, 'pending', 'pending')`,
       [
         reference,
         userId,
