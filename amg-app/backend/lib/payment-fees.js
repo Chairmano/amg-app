@@ -48,40 +48,36 @@ export function quotePaystackFee(principalAmount) {
   const principalPesewas = toPesewas(principalAmount);
   const feeRate = getPaystackFeeRate();
 
-  let paymentTotalPesewas = Math.ceil(
-    principalPesewas / (1 - feeRate)
-  );
+  // Paystack's official Ghana fee pass-through guidance recommends:
+  // Final Amount = (Price / (1 - Decimal Fee)) + GHS 0.01.
+  // The additional pesewa allows for the fee also applying to the added amount.
+  // Round upward to whole pesewas so AMG never under-recovers due to rounding.
+  const paymentTotalPesewas = feeRate === 0
+    ? principalPesewas
+    : Math.ceil(
+        principalPesewas / (1 - feeRate) + 1 - 1e-9
+      );
 
-  while (
-    paymentTotalPesewas -
-      Math.round(paymentTotalPesewas * feeRate) <
-    principalPesewas
-  ) {
-    paymentTotalPesewas += 1;
-  }
-
-  while (
-    paymentTotalPesewas > principalPesewas &&
-    paymentTotalPesewas - 1 -
-      Math.round((paymentTotalPesewas - 1) * feeRate) >=
-      principalPesewas
-  ) {
-    paymentTotalPesewas -= 1;
-  }
-
-  const feePesewas = paymentTotalPesewas - principalPesewas;
+  const feeRecoveryPesewas = paymentTotalPesewas - principalPesewas;
   const estimatedProcessorFeePesewas = Math.round(
     paymentTotalPesewas * feeRate
   );
+  const roundingAdjustmentPesewas =
+    feeRecoveryPesewas - estimatedProcessorFeePesewas;
 
-  if (feePesewas !== estimatedProcessorFeePesewas) {
+  if (
+    estimatedProcessorFeePesewas < 0 ||
+    roundingAdjustmentPesewas < (feeRate > 0 ? 1 : 0)
+  ) {
     throw new Error('Could not safely calculate the Paystack fee.');
   }
 
   return {
     principalAmount: fromPesewas(principalPesewas),
     paymentTotal: fromPesewas(paymentTotalPesewas),
-    paystackFee: fromPesewas(feePesewas),
+    paystackFee: fromPesewas(estimatedProcessorFeePesewas),
+    feeAdjustment: fromPesewas(roundingAdjustmentPesewas),
+    feeRecovery: fromPesewas(feeRecoveryPesewas),
     feeRate,
     feeRatePercent: Number((feeRate * 100).toFixed(4)),
     currency: 'GHS',
