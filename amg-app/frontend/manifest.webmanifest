@@ -26,22 +26,10 @@
       "purpose": "any"
     },
     {
-      "src": "/icons/amg-192.png",
+      "src": "/icons/amg-logo-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/amg-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/amg-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ],
   "shortcuts": [
@@ -52,7 +40,7 @@
       "url": "/quick-purchase.html",
       "icons": [
         {
-          "src": "/icons/amg-192.png",
+          "src": "/icons/amg-logo-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -65,7 +53,7 @@
       "url": "/wallet.html",
       "icons": [
         {
-          "src": "/icons/amg-192.png",
+          "src": "/icons/amg-logo-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
