@@ -696,9 +696,7 @@ font-size:21px;
 <i class="fa-solid fa-moon" id="themeIcon"></i>
 </button>
 
-<button class="icon-btn" id="topMini" aria-label="Your profile">
-<i class="fa-solid fa-user"></i>
-</button>
+
 
 </div>
 </header>
@@ -776,7 +774,7 @@ Save Changes
 
 <div>
 <small>Available Balance</small>
-<strong id="walletBalance">GH₵ 0.00</strong>
+<strong id="walletBalance">Loading balance…</strong>
 </div>
 
 <i class="fa-solid fa-wallet"></i>
@@ -786,12 +784,12 @@ Save Changes
 <div class="wallet-stats">
 
 <div>
-<b id="walletDeposits">GH₵ 0.00</b>
+<b id="walletDeposits">Loading…</b>
 <span>Total Deposits</span>
 </div>
 
 <div>
-<b id="walletSpent">GH₵ 0.00</b>
+<b id="walletSpent">Loading…</b>
 <span>Total Spending</span>
 </div>
 
@@ -1035,17 +1033,15 @@ set('infoName',name);
 set('infoEmail',user.email||'');
 set('infoPhone',user.phone||'');
 set('profileAmgId',user.amgId||user.amg_id||user.id||'');
+const balance=Number(user.balance);
+if(Number.isFinite(balance)&&balance>=0)set('walletBalance',formatMoney(balance));
+const deposits=Number(user.totalDeposits??user.total_deposits);
+if(Number.isFinite(deposits)&&deposits>=0)set('walletDeposits',formatMoney(deposits));
+const spent=Number(user.totalSpent??user.total_spent);
+if(Number.isFinite(spent)&&spent>=0)set('walletSpent',formatMoney(spent));
 
 set('avatar',initials(name));
 
-const mini=document.getElementById('topMini');
-
-if(mini){
-mini.innerHTML=initials(name);
-mini.style.background='var(--gold-soft)';
-mini.style.color='var(--gold2)';
-mini.style.fontWeight='800';
-}
 
 const since=user.createdAt||user.created_at;
 
@@ -1152,7 +1148,7 @@ const headers=authHeaders();
 try{
 
 const response=await fetch(
-`${API_BASE}/wallet/me`,
+`${API_BASE}/wallet/balance`,
 {headers}
 );
 
@@ -1161,25 +1157,22 @@ logoutNow();
 return;
 }
 
-if(response.ok){
-
+if(!response.ok)throw new Error('Wallet balance endpoint returned '+response.status);
 const data=await response.json();
-
-document.getElementById('walletBalance').textContent=
-formatMoney(data.balance);
-
-document.getElementById('walletDeposits').textContent=
-formatMoney(data.totalDeposits);
-
-document.getElementById('walletSpent').textContent=
-formatMoney(data.totalSpent);
-
-}
+const balance=Number(data.balance);
+if(!Number.isFinite(balance)||balance<0)throw new Error('Wallet balance was missing or invalid.');
+document.getElementById('walletBalance').textContent=formatMoney(balance);
+document.getElementById('walletDeposits').textContent=formatMoney(data.totalDeposits);
+document.getElementById('walletSpent').textContent=formatMoney(data.totalSpent);
+if(currentUser)currentUser.balance=balance;
 
 }catch(error){
-
-console.error('Wallet loading error:',error);
-
+  console.error('Wallet loading error:',error);
+  const fallback=Number(currentUser?.balance);
+  document.getElementById('walletBalance').textContent=
+    Number.isFinite(fallback)&&fallback>=0?formatMoney(fallback):'Unable to load';
+  if(document.getElementById('walletDeposits').textContent==='Loading…')document.getElementById('walletDeposits').textContent='Unable to load';
+  if(document.getElementById('walletSpent').textContent==='Loading…')document.getElementById('walletSpent').textContent='Unable to load';
 }
 
 try{
