@@ -3,23 +3,23 @@
  * Screen layouts and business workflows remain page-owned during the migration.
  */
 :root {
-  --amg-ink-950: #0a1015;
-  --amg-ink-900: #0f171e;
-  --amg-ink-850: #151f27;
-  --amg-surface-800: #18232c;
-  --amg-surface-700: #202d37;
-  --amg-surface-600: #293a45;
-  --amg-border: #30414c;
-  --amg-border-soft: rgba(183, 197, 204, .14);
-  --amg-text: #f4f2ec;
-  --amg-text-muted: #a9b3b8;
-  --amg-text-subtle: #839197;
-  --amg-gold: #c8a66b;
-  --amg-gold-bright: #ead5a8;
-  --amg-gold-soft: rgba(200, 166, 107, .12);
-  --amg-success: #47c99c;
-  --amg-danger: #e8757d;
-  --amg-info: #79addb;
+  --amg-ink-950: #071217;
+  --amg-ink-900: #0b1b20;
+  --amg-ink-850: #10272b;
+  --amg-surface-800: #123038;
+  --amg-surface-700: #183b42;
+  --amg-surface-600: #24525a;
+  --amg-border: #2a4a50;
+  --amg-border-soft: rgba(159, 232, 219, .13);
+  --amg-text: #effaf7;
+  --amg-text-muted: #a2bbb9;
+  --amg-text-subtle: #779694;
+  --amg-gold: #5ce0c4;
+  --amg-gold-bright: #c7fa87;
+  --amg-gold-soft: rgba(92, 224, 196, .12);
+  --amg-success: #75e2b6;
+  --amg-danger: #f07c87;
+  --amg-info: #78c7df;
 
   --amg-radius-xs: 8px;
   --amg-radius-sm: 12px;
@@ -27,8 +27,8 @@
   --amg-radius-lg: 22px;
   --amg-radius-xl: 28px;
 
-  --amg-shadow-card: 0 14px 38px rgba(0, 0, 0, .22);
-  --amg-shadow-floating: 0 20px 56px rgba(0, 0, 0, .34);
+  --amg-shadow-card: 0 16px 38px rgba(0, 0, 0, .26);
+  --amg-shadow-floating: 0 24px 64px rgba(0, 0, 0, .42);
 
   /* Compatibility aliases for existing pages. These let us standardize
      the palette without rewriting the pages' financial or navigation logic. */
