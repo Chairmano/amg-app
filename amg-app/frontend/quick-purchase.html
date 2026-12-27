@@ -169,7 +169,9 @@
   const isEmbed = params.get('embed') === '1';
 
   let currentNet = String(params.get('network') || 'YELLO').toUpperCase();
-  let selectedService = params.get('service') === 'checker' ? 'checker' : 'data';
+  const requestedService = String(params.get('service') || 'data').trim().toLowerCase();
+  const isSupportedPurchaseService = ['data', 'checker'].includes(requestedService);
+  let selectedService = isSupportedPurchaseService ? requestedService : 'unavailable';
 
   if (selectedService === 'checker') currentNet = 'CHECKER';
 
@@ -869,13 +871,26 @@
     });
   });
 
-  updateHeader();
-  updateHeaderPrice('loading');
-
-  if (selectedService === 'checker') {
-    loadCheckerProducts();
+  if (!isSupportedPurchaseService) {
+    document.getElementById('netHeader').className = 'net-header unavailable';
+    document.getElementById('netTitle').textContent = 'Service coming soon';
+    document.getElementById('netSub').textContent = 'This purchase journey is not enabled in AMG yet.';
+    document.getElementById('headerPrice').textContent = 'Not available';
+    document.getElementById('stockLabel').textContent = '● Not enabled';
+    document.getElementById('deliveryText').textContent = 'Choose an available service instead';
+    document.getElementById('infoBox').textContent =
+      'This service is not ready for purchase yet. You can currently buy data bundles or exam checkers.';
+    document.getElementById('netPills').hidden = true;
+    showEmpty('Coming soon — no purchase can be started for this service yet.');
   } else {
-    loadDataPackages();
+    updateHeader();
+    updateHeaderPrice('loading');
+
+    if (selectedService === 'checker') {
+      loadCheckerProducts();
+    } else {
+      loadDataPackages();
+    }
   }
 </script>
 
