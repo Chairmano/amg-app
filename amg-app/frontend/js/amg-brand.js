@@ -6,6 +6,13 @@
 (() => {
   "use strict";
 
+  // Resolve the logo relative to this script so both Vercel and SPCK's local
+  // preview server can load it (root-relative URLs fail in some local previews).
+  const scriptUrl = document.currentScript && document.currentScript.src
+    ? document.currentScript.src
+    : new URL("js/amg-brand.js", document.baseURI).href;
+  const logoUrl = new URL("../icons/amg-mark.svg", scriptUrl).href;
+
   const selectors = [
     ".logo-box",
     ".brand-orb",
@@ -27,7 +34,7 @@
 
     const image = document.createElement("img");
     image.className = "amg-brand-mark-image";
-    image.src = "/icons/amg-mark.svg";
+    image.src = logoUrl;
     image.alt = "AMG";
     image.width = 512;
     image.height = 512;
@@ -47,7 +54,7 @@
       const favicon = document.createElement("link");
       favicon.rel = "icon";
       favicon.type = "image/svg+xml";
-      favicon.href = "/icons/amg-mark.svg";
+      favicon.href = logoUrl;
       document.head.appendChild(favicon);
     }
   };
