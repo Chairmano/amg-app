@@ -3,20 +3,20 @@
  * Screen layouts and business workflows remain page-owned during the migration.
  */
 :root {
-  --amg-ink-950: #071217;
-  --amg-ink-900: #0b1b20;
-  --amg-ink-850: #10272b;
-  --amg-surface-800: #123038;
-  --amg-surface-700: #183b42;
-  --amg-surface-600: #24525a;
-  --amg-border: #2a4a50;
-  --amg-border-soft: rgba(159, 232, 219, .13);
-  --amg-text: #effaf7;
-  --amg-text-muted: #a2bbb9;
-  --amg-text-subtle: #779694;
-  --amg-gold: #5ce0c4;
-  --amg-gold-bright: #c7fa87;
-  --amg-gold-soft: rgba(92, 224, 196, .12);
+  --amg-ink-950: #06122f;
+  --amg-ink-900: #091d49;
+  --amg-ink-850: #0d2a63;
+  --amg-surface-800: #123775;
+  --amg-surface-700: #16478f;
+  --amg-surface-600: #235ab0;
+  --amg-border: rgba(166, 194, 245, .22);
+  --amg-border-soft: rgba(196, 215, 255, .14);
+  --amg-text: #f7f9ff;
+  --amg-text-muted: #bac9e4;
+  --amg-text-subtle: #90a8d0;
+  --amg-gold: #f6bd27;
+  --amg-gold-bright: #ffda70;
+  --amg-gold-soft: rgba(246, 189, 39, .15);
   --amg-success: #75e2b6;
   --amg-danger: #f07c87;
   --amg-info: #78c7df;
@@ -91,8 +91,31 @@
 
 /* The login/landing logo has more room than the compact application marks. */
 .logo-box.amg-brand-mark-host {
+  width: min(250px, 78vw) !important;
+  height: auto !important;
+  aspect-ratio: 640 / 360;
+  min-width: 0 !important;
+  margin: 0 auto 12px !important;
   overflow: visible !important;
-  border-radius: 22px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.brand-icon.amg-brand-mark-host,
+.header-logo.amg-brand-mark-host,
+.sidebar-brand-icon.amg-brand-mark-host {
+  width: 88px !important;
+  height: 50px !important;
+  min-width: 88px !important;
+  flex: 0 0 88px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.amg-brand-mark-image {
+  object-fit: contain !important;
+  border-radius: 0 !important;
 }
 
 /* Shared classes for new and migrated screens. */
