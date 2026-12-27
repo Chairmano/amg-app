@@ -565,7 +565,7 @@
 
         <div class="checkout-quote" hidden aria-live="polite">
           <div class="checkout-quote-row"><span>Product price</span><strong class="quotePrincipal"></strong></div>
-          <div class="checkout-quote-row"><span>Paystack processing fee (1.95%)</span><strong class="quoteFee"></strong></div>
+          <div class="checkout-quote-row"><span>Paystack processing fee (<em class="quoteRate">1.95%</em>)</span><strong class="quoteFee"></strong></div>
           <div class="checkout-quote-row checkout-quote-total"><span>Total to pay</span><strong class="quoteTotal"></strong></div>
           <p class="checkout-quote-note">Your product price remains unchanged. The processing fee is shown separately and added only at checkout.</p>
         </div>
@@ -906,6 +906,8 @@
       formatMoney(quote.principalAmount);
     quoteBox.querySelector('.quoteFee').textContent =
       formatMoney(quote.paystackFee);
+    quoteBox.querySelector('.quoteRate').textContent =
+      `${Number(quote.feeRatePercent).toFixed(2)}%`;
     quoteBox.querySelector('.quoteTotal').textContent =
       formatMoney(quote.paymentTotal);
 
