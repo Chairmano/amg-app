@@ -778,11 +778,11 @@ height:35px;
 
   <div class="services-toolbar">
     <div class="category-filter" role="group" aria-label="Filter services by category">
-      <button class="filter-btn active" type="button" onclick="filterServices('all', this)">All services</button>
-      <button class="filter-btn" type="button" onclick="filterServices('telecom', this)">Connectivity</button>
-      <button class="filter-btn" type="button" onclick="filterServices('bills', this)">Utilities</button>
-      <button class="filter-btn" type="button" onclick="filterServices('education', this)">Education</button>
-      <button class="filter-btn" type="button" onclick="filterServices('entertainment', this)">Entertainment</button>
+      <button class="filter-btn active" type="button" data-filter="all" onclick="filterServices('all', this)">All services</button>
+      <button class="filter-btn" type="button" data-filter="telecom" onclick="filterServices('telecom', this)">Connectivity</button>
+      <button class="filter-btn" type="button" data-filter="bills" onclick="filterServices('bills', this)">Utilities</button>
+      <button class="filter-btn" type="button" data-filter="education" onclick="filterServices('education', this)">Education</button>
+      <button class="filter-btn" type="button" data-filter="entertainment" onclick="filterServices('entertainment', this)">Entertainment</button>
     </div>
     <div class="availability-legend"><span class="legend-dot"></span> Live services <span class="legend-divider"></span><span class="legend-dot soon"></span> In development</div>
   </div>
@@ -1057,33 +1057,16 @@ function filterServices(category,button){
 }
 /* SEARCH */
 function searchServices(){
-  const query = document
-    .getElementById('serviceSearch')
-    .value
-    .toLowerCase()
-    .trim();
-  const activeFilter =
-    document.querySelector('.filter-btn.active');
-  const category = activeFilter
-    ? activeFilter.textContent.trim().toLowerCase()
-    : 'all';
-  const categoryMap = {
-    all:'all',
-    telecom:'telecom',
-    bills:'bills',
-    education:'education',
-    entertainment:'entertainment'
-  };
-  let count = 0;
+  const query=document.getElementById('serviceSearch').value.toLowerCase().trim();
+  const activeFilter=document.querySelector('.filter-btn.active');
+  const category=activeFilter?.dataset.filter||'all';
+  let count=0;
   document.querySelectorAll('.service-card').forEach(card=>{
-    const matchesSearch =
-      card.dataset.name.toLowerCase().includes(query);
-    const matchesCategory =
-      categoryMap[category] === 'all' ||
-      card.dataset.category === categoryMap[category];
-    const show = matchesSearch && matchesCategory;
-    card.style.display = show ? 'block' : 'none';
-    if(show) count++;
+    const matchesSearch=String(card.dataset.name||'').toLowerCase().includes(query);
+    const matchesCategory=category==='all'||card.dataset.category===category;
+    const show=matchesSearch&&matchesCategory;
+    card.style.display=show?'block':'none';
+    if(show)count++;
   });
   updateServiceCount(count);
 }
