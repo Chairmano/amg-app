@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d18">
+  <meta name="robots" content="noindex">
+  <title>You're offline | AMG</title>
+  <link rel="icon" type="image/png" href="/icons/amg-192.png">
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif}
+    *{box-sizing:border-box}
+    body{min-height:100vh;margin:0;padding:24px;display:grid;place-items:center;color:#f4f7ff;background:#080d18}
+    main{width:min(100%,430px);padding:30px 24px;text-align:center;border:1px solid #26344d;border-radius:22px;background:#111a2b}
+    .mark{width:78px;height:78px;display:grid;place-items:center;margin:0 auto 20px;border:2px solid #eab308;border-radius:22px;color:#f8cf54;font-size:25px;font-weight:900;letter-spacing:-1px}
+    h1{margin:0 0 10px;font-size:23px}
+    p{color:#aab7ca;font-size:14px;line-height:1.65}
+    button{margin-top:14px;border:0;border-radius:12px;padding:13px 20px;color:#172238;background:#eab308;font-size:14px;font-weight:800}
+    .note{margin-top:20px;font-size:12px}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">AMG</div>
+    <h1>You're offline</h1>
+    <p>AMG needs an internet connection for sign-in, wallet balances, payments and purchases.</p>
+    <p>Reconnect to the internet, then try again. This offline page has not submitted a payment or purchase.</p>
+    <button type="button" onclick="window.location.reload()">Try again</button>
+    <p class="note">Your account and financial information are not stored for offline use.</p>
+  </main>
+</body>
+</html>
