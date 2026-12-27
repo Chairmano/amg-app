@@ -3,23 +3,23 @@
  * Screen layouts and business workflows remain page-owned during the migration.
  */
 :root {
-  --amg-ink-950: #061120;
-  --amg-ink-900: #09172a;
-  --amg-ink-850: #0d1d32;
-  --amg-surface-800: #11243b;
-  --amg-surface-700: #172b44;
-  --amg-surface-600: #1d3551;
-  --amg-border: #263c56;
-  --amg-border-soft: rgba(180, 198, 221, .12);
-  --amg-text: #f4f7fb;
-  --amg-text-muted: #a5b3c6;
-  --amg-text-subtle: #8394ab;
-  --amg-gold: #d9ad55;
-  --amg-gold-bright: #f0d18b;
-  --amg-gold-soft: rgba(217, 173, 85, .12);
-  --amg-success: #32c48d;
-  --amg-danger: #ed6d78;
-  --amg-info: #68a6ef;
+  --amg-ink-950: #0a1015;
+  --amg-ink-900: #0f171e;
+  --amg-ink-850: #151f27;
+  --amg-surface-800: #18232c;
+  --amg-surface-700: #202d37;
+  --amg-surface-600: #293a45;
+  --amg-border: #30414c;
+  --amg-border-soft: rgba(183, 197, 204, .14);
+  --amg-text: #f4f2ec;
+  --amg-text-muted: #a9b3b8;
+  --amg-text-subtle: #839197;
+  --amg-gold: #c8a66b;
+  --amg-gold-bright: #ead5a8;
+  --amg-gold-soft: rgba(200, 166, 107, .12);
+  --amg-success: #47c99c;
+  --amg-danger: #e8757d;
+  --amg-info: #79addb;
 
   --amg-radius-xs: 8px;
   --amg-radius-sm: 12px;
@@ -27,8 +27,8 @@
   --amg-radius-lg: 22px;
   --amg-radius-xl: 28px;
 
-  --amg-shadow-card: 0 12px 34px rgba(0, 0, 0, .20);
-  --amg-shadow-floating: 0 18px 48px rgba(0, 0, 0, .30);
+  --amg-shadow-card: 0 14px 38px rgba(0, 0, 0, .22);
+  --amg-shadow-floating: 0 20px 56px rgba(0, 0, 0, .34);
 
   /* Compatibility aliases for existing pages. These let us standardize
      the palette without rewriting the pages' financial or navigation logic. */
@@ -258,3 +258,20 @@
     display: none !important;
   }
 }
+
+
+/* Global interaction and typography finish for the AMG product system. */
+html { scroll-behavior: smooth; }
+body {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--amg-gold-bright);
+  outline-offset: 3px;
+}
+:where(button, a) { -webkit-tap-highlight-color: transparent; }
+::selection { background: rgba(200, 166, 107, .24); color: var(--amg-text); }
+body.light { color-scheme: light; }
