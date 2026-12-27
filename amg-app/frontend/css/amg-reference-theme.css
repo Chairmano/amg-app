@@ -364,3 +364,11 @@ body.amg-admin-page .save-price{color:#10244b!important}
  body.amg-customer-page .net-pills button{min-width:72px;flex-basis:72px;height:70px!important;min-height:70px!important}
  body.amg-customer-page .net-pills button svg{width:42px!important;height:33px!important}
 }
+
+
+/* Keep the profile screen intentionally narrow while sharing the same shell. */
+body.amg-profile-page .page{
+ width:100%!important;
+ max-width:520px!important;
+ margin-inline:auto!important;
+}
