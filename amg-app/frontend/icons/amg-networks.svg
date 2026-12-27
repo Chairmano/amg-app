@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="mtn" viewBox="0 0 100 64">
+ <ellipse cx="50" cy="32" rx="44" ry="24" fill="#ffd21f" stroke="#171717" stroke-width="4"/>
+ <text x="50" y="41" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" font-style="italic" font-weight="900" fill="#111">MTN</text>
+</symbol>
+<symbol id="telecel" viewBox="0 0 100 74">
+ <circle cx="50" cy="25" r="20" fill="#fff"/>
+ <path d="M42 16h16v7h-5v16h-8V23h-3Z" fill="#e31d35"/>
+ <text x="50" y="67" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="800" fill="#fff">telecel</text>
+</symbol>
+<symbol id="at" viewBox="0 0 100 72">
+ <path d="M13 49 34 12h15L27 61H10Z" fill="#fff"/>
+ <path d="M50 12h15l24 49H72L60 36 49 61H33Z" fill="#fff"/>
+ <path d="M29 52h46" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+</symbol>
+<symbol id="checker" viewBox="0 0 100 72">
+ <path d="m7 23 43-18 43 18-43 19L7 23Z" fill="#f8c12b" stroke="#9d6900" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M25 33v19c16 13 34 13 50 0V33M92 25v29" fill="none" stroke="#f8c12b" stroke-width="5" stroke-linecap="round"/>
+ <circle cx="92" cy="59" r="5" fill="#f8c12b"/>
+</symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
