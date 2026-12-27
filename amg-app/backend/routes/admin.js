@@ -1289,7 +1289,7 @@ router.get('/finance/reconciliation', async (req, res) => {
             COALESCE(SUM(
               CASE
                 WHEN paystack_fee_estimate IS NOT NULL THEN paystack_fee_estimate
-                WHEN payment_total IS NOT NULL THEN payment_total - amount
+                WHEN payment_total IS NOT NULL THEN payment_total * $1::numeric
                 ELSE amount * $1::numeric
               END
             ) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
