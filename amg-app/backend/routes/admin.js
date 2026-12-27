@@ -1286,7 +1286,13 @@ router.get('/finance/reconciliation', async (req, res) => {
             COUNT(*) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed')::int AS payments_with_confirmed_fee,
             COUNT(*) FILTER (WHERE payment_status = 'paid' AND COALESCE(paystack_fee_status, 'unknown') <> 'confirmed')::int AS payments_missing_confirmed_fee,
             COALESCE(SUM(paystack_fee) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_payment_fees,
-            COALESCE(SUM(amount * $1::numeric) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
+            COALESCE(SUM(
+              CASE
+                WHEN paystack_fee_estimate IS NOT NULL THEN paystack_fee_estimate
+                WHEN payment_total IS NOT NULL THEN payment_total - amount
+                ELSE amount * $1::numeric
+              END
+            ) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
           FROM pending_payments
         `, [AMG_PAYMENT_FEE_ESTIMATE_RATE]),
 
@@ -1567,7 +1573,7 @@ router.get('/finance/reconciliation', async (req, res) => {
         ...payments.rows[0],
         configuredFeeEstimateRate: AMG_PAYMENT_FEE_ESTIMATE_RATE,
         feeVariance: Number(payments.rows[0].actual_payment_fees || 0) - Number(payments.rows[0].estimated_payment_fees_at_configured_rate || 0),
-        feeNote: 'The 2% rate is AMG’s planning estimate only. Actual fees are taken from each Paystack verification response.'
+        feeNote: 'The 1.95% Ghana rate is the current planning rate for cards, Mobile Money and bank transfer. New customer fee recoveries are stored separately; actual provider fees come from Paystack verification.'
       },
       withdrawals: withdrawals.rows[0],
       servicePurchases: purchases.rows[0],
