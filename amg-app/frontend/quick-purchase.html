@@ -565,9 +565,10 @@
 
         <div class="checkout-quote" hidden aria-live="polite">
           <div class="checkout-quote-row"><span>Product price</span><strong class="quotePrincipal"></strong></div>
-          <div class="checkout-quote-row"><span>Paystack processing fee (<em class="quoteRate">1.95%</em>)</span><strong class="quoteFee"></strong></div>
+          <div class="checkout-quote-row"><span>Estimated Paystack fee (<em class="quoteRate">1.95%</em>)</span><strong class="quoteFee"></strong></div>
+          <div class="checkout-quote-row"><span>Rounding allowance</span><strong class="quoteAdjustment"></strong></div>
           <div class="checkout-quote-row checkout-quote-total"><span>Total to pay</span><strong class="quoteTotal"></strong></div>
-          <p class="checkout-quote-note">Your product price remains unchanged. The processing fee is shown separately and added only at checkout.</p>
+          <p class="checkout-quote-note">Your product price remains unchanged. The estimated processing fee and rounding allowance are added only at checkout; Paystack's actual fee is recorded after payment.</p>
         </div>
 
         <button type="button" class="pay">
@@ -906,6 +907,8 @@
       formatMoney(quote.principalAmount);
     quoteBox.querySelector('.quoteFee').textContent =
       formatMoney(quote.paystackFee);
+    quoteBox.querySelector('.quoteAdjustment').textContent =
+      formatMoney(quote.feeAdjustment || 0);
     quoteBox.querySelector('.quoteRate').textContent =
       `${Number(quote.feeRatePercent).toFixed(2)}%`;
     quoteBox.querySelector('.quoteTotal').textContent =
