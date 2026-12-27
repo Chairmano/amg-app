@@ -1,0 +1,126 @@
+/*
+ * AMG shared design system — foundations only.
+ * Screen layouts and business workflows remain page-owned during the migration.
+ */
+:root {
+  --amg-ink-950: #061120;
+  --amg-ink-900: #09172a;
+  --amg-ink-850: #0d1d32;
+  --amg-surface-800: #11243b;
+  --amg-surface-700: #172b44;
+  --amg-surface-600: #1d3551;
+  --amg-border: #263c56;
+  --amg-border-soft: rgba(180, 198, 221, .12);
+  --amg-text: #f4f7fb;
+  --amg-text-muted: #a5b3c6;
+  --amg-text-subtle: #8394ab;
+  --amg-gold: #d9ad55;
+  --amg-gold-bright: #f0d18b;
+  --amg-gold-soft: rgba(217, 173, 85, .12);
+  --amg-success: #32c48d;
+  --amg-danger: #ed6d78;
+  --amg-info: #68a6ef;
+
+  --amg-radius-xs: 8px;
+  --amg-radius-sm: 12px;
+  --amg-radius-md: 16px;
+  --amg-radius-lg: 22px;
+  --amg-radius-xl: 28px;
+
+  --amg-shadow-card: 0 12px 34px rgba(0, 0, 0, .20);
+  --amg-shadow-floating: 0 18px 48px rgba(0, 0, 0, .30);
+
+  /* Compatibility aliases for existing pages. These let us standardize
+     the palette without rewriting the pages' financial or navigation logic. */
+  --bg: var(--amg-ink-950);
+  --bg2: var(--amg-ink-900);
+  --panel: var(--amg-surface-800);
+  --panel2: var(--amg-surface-700);
+  --text: var(--amg-text);
+  --muted: var(--amg-text-muted);
+  --line: var(--amg-border);
+  --gold: var(--amg-gold);
+  --gold2: var(--amg-gold-bright);
+  --gold-soft: var(--amg-gold-soft);
+  --input: var(--amg-ink-900);
+  --sidebar: var(--amg-ink-900);
+  --shadow: var(--amg-shadow-card);
+  --accent: var(--amg-gold);
+  --success: var(--amg-success);
+  --danger: var(--amg-danger);
+  --green: var(--amg-success);
+  --red: var(--amg-danger);
+  --blue: var(--amg-info);
+  --deep: var(--amg-ink-950);
+}
+
+/* One official mark in every existing brand slot. */
+.amg-brand-mark-host {
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+}
+
+.amg-brand-mark-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+/* The login/landing logo has more room than the compact application marks. */
+.logo-box.amg-brand-mark-host {
+  overflow: visible !important;
+  border-radius: 22px;
+}
+
+/* Shared classes for new and migrated screens. */
+.amg-eyebrow {
+  color: var(--amg-gold);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.amg-page-title {
+  color: var(--amg-text);
+  font-size: clamp(1.35rem, 3.6vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.15;
+}
+
+.amg-page-description {
+  color: var(--amg-text-muted);
+  font-size: .9rem;
+  line-height: 1.6;
+}
+
+.amg-surface {
+  border: 1px solid var(--amg-border-soft);
+  border-radius: var(--amg-radius-lg);
+  background: linear-gradient(160deg, rgba(23, 43, 68, .96), rgba(13, 29, 50, .98));
+  box-shadow: var(--amg-shadow-card);
+}
+
+.amg-focus-ring :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid rgba(240, 209, 139, .72);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
