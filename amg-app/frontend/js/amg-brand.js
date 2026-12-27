@@ -41,6 +41,15 @@
 
   const apply = () => {
     document.querySelectorAll(selectors.join(",")).forEach(installMark);
+
+    // Use the same official vector mark as the browser-tab icon on every page.
+    if (!document.querySelector('link[rel~="icon"][type="image/svg+xml"]')) {
+      const favicon = document.createElement("link");
+      favicon.rel = "icon";
+      favicon.type = "image/svg+xml";
+      favicon.href = "/icons/amg-mark.svg";
+      document.head.appendChild(favicon);
+    }
   };
 
   if (document.readyState === "loading") {
