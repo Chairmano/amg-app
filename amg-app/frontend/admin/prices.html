@@ -1,36 +1,333 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Prices | AMG Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Inter",sans-serif;background:linear-gradient(145deg,#050318,#08052a,#050318);color:#f8f7ff;padding:18px;min-height:100vh}
-.top{display:flex;justify-content:space-between;align-items:center}.back{padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
-.card{background:rgba(17,13,53,.72);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;margin-bottom:10px;margin-top:14px}.card b{font-size:14px}
-.price-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}.price-row input{width:90px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.35);color:#fff}
-.btn{padding:8px 14px;border-radius:20px;border:1px solid rgba(32,232,155,.3);background:rgba(32,232,155,.15);color:#20e89b;cursor:pointer;margin-top:10px}
-</style>  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-192.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-180.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="AMG">
-  <script src="/pwa.js" defer></script>
-  <link rel="stylesheet" href="/css/pwa-mobile.css">
-  <link rel="stylesheet" href="/css/amg-design-system.css">
-  <script src="/js/amg-brand.js" defer></script>
-  <link rel="stylesheet" href="/css/amg-admin-system.css">
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>Price Control | AMG Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/pwa-mobile.css">
+<link rel="stylesheet" href="/css/amg-design-system.css">
+<link rel="stylesheet" href="/css/amg-admin-system.css">
+<link rel="stylesheet" href="/css/amg-brand.css">
+<style>
+  *{box-sizing:border-box}
+  body.amg-admin-page{padding:clamp(14px,2.5vw,32px);font-family:Inter, sans-serif}
+  .price-page{width:min(1120px,100%);margin:0 auto}
+  .price-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px}
+  .price-brand{display:flex;align-items:center;gap:14px;min-width:0}
+  .price-brand-mark{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border:1px solid rgba(217,173,85,.28);border-radius:15px;background:linear-gradient(145deg,#172a42,#0d1b2d);color:var(--amg-gold-bright);font-size:19px}
+  .price-brand small{display:block;color:var(--amg-text-subtle);font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+  .price-brand strong{display:block;margin-top:4px;font-size:17px;letter-spacing:-.03em}
+  .back-link{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 15px;border:1px solid var(--amg-border);border-radius:13px;background:rgba(17,36,59,.55);color:var(--amg-text-muted);font-size:12px;font-weight:700;text-decoration:none}
+  .back-link:hover{border-color:rgba(217,173,85,.45);color:var(--amg-gold-bright)}
+  .price-hero{position:relative;overflow:hidden;padding:clamp(21px,4vw,34px);border:1px solid rgba(217,173,85,.2);border-radius:25px;background:radial-gradient(circle at 88% 8%,rgba(217,173,85,.13),transparent 33%),linear-gradient(125deg,#14263d 0%,#0d1b2c 72%);box-shadow:0 18px 46px rgba(0,0,0,.22)}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--amg-gold-bright);font-size:10px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
+  .price-hero h1{margin:13px 0 9px;color:#f5f7fb;font-size:clamp(25px,4vw,34px);font-weight:850;letter-spacing:-.045em;line-height:1.1}
+  .price-hero p{max-width:620px;color:#b6c2d2;font-size:13px;line-height:1.7}
+  .price-workspace{margin-top:20px;padding:clamp(14px,2.5vw,24px);border:1px solid var(--amg-border-soft);border-radius:22px;background:linear-gradient(160deg,rgba(17,36,59,.88),rgba(9,23,42,.96));box-shadow:var(--amg-shadow-card)}
+  .workspace-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:17px}
+  .workspace-head h2{margin:0;color:var(--amg-text);font-size:17px;letter-spacing:-.025em}
+  .workspace-head p{margin:6px 0 0;color:var(--amg-text-muted);font-size:11px;line-height:1.5}
+  .record-count{flex:0 0 auto;padding:7px 10px;border:1px solid var(--amg-border-soft);border-radius:999px;background:rgba(255,255,255,.035);color:var(--amg-text-muted);font-size:10px;font-weight:750}
+  .service-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:18px}
+  .service-tab{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:62px;padding:11px 13px;border:1px solid var(--amg-border);border-radius:15px;background:rgba(6,17,32,.6);color:var(--amg-text-muted);text-align:left;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+  .service-tab:hover{transform:translateY(-1px);border-color:rgba(217,173,85,.42)}
+  .service-tab[aria-selected="true"]{border-color:rgba(217,173,85,.58);background:linear-gradient(135deg,rgba(217,173,85,.18),rgba(217,173,85,.06));color:var(--amg-text)}
+  .service-name{display:flex;align-items:center;gap:10px;min-width:0;font-size:12px;font-weight:800}
+  .service-indicator{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#d9ad55;box-shadow:0 0 0 4px rgba(217,173,85,.1)}
+  .service-tab[data-group="airtel"] .service-indicator{background:#e77b86;box-shadow:0 0 0 4px rgba(231,123,134,.1)}
+  .service-tab[data-group="telecel"] .service-indicator{background:#ed6c73;box-shadow:0 0 0 4px rgba(237,108,115,.1)}
+  .service-tab[data-group="checkers"] .service-indicator{background:#a98af4;box-shadow:0 0 0 4px rgba(169,138,244,.1)}
+  .service-count{flex:0 0 auto;min-width:24px;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--amg-text-muted);font-size:10px;font-weight:800;text-align:center}
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .search-box{position:relative;flex:1;max-width:420px}
+  .search-box svg{position:absolute;left:13px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--amg-text-subtle);pointer-events:none}
+  .product-search{width:100%;min-height:45px;padding:0 14px 0 40px;border:1px solid var(--amg-border);border-radius:13px;background:#09172a;color:var(--amg-text);font-size:12px}
+  .product-search::placeholder{color:var(--amg-text-subtle)}
+  .result-label{color:var(--amg-text-muted);font-size:11px}
+  .price-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .price-product-card{min-width:0;padding:17px;border:1px solid var(--amg-border-soft);border-radius:17px;background:linear-gradient(150deg,rgba(24,43,66,.82),rgba(10,24,42,.9));}
+  .product-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--amg-border-soft)}
+  .product-head h3{margin:0;color:var(--amg-text);font-size:14px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+  .product-meta{margin-top:5px;color:var(--amg-text-subtle);font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+  .product-status{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+  .status-pill{white-space:nowrap;padding:5px 7px;border:1px solid var(--amg-border-soft);border-radius:999px;color:var(--amg-text-muted);font-size:9px;font-weight:750}
+  .status-pill.off{border-color:rgba(237,109,120,.25);background:rgba(237,109,120,.08);color:#ff9ba2}
+  .status-pill.good{border-color:rgba(50,196,141,.22);background:rgba(50,196,141,.08);color:#76dfb8}
+  .price-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+  .price-field label{display:block;margin:0 0 7px;color:var(--amg-text-muted);font-size:10px;font-weight:750}
+  .price-field input{width:100%;min-height:43px;padding:0 11px;border:1px solid var(--amg-border);border-radius:11px;background:#081626;color:var(--amg-text);font-size:13px;font-weight:700}
+  .price-field input:focus{border-color:var(--amg-gold);outline:3px solid rgba(217,173,85,.12)}
+  .provider-note{margin-top:10px;color:var(--amg-text-subtle);font-size:10px}
+  .save-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+  .price-feedback{min-height:16px;color:var(--amg-text-subtle);font-size:10px;line-height:1.5}
+  .save-price{min-height:39px;padding:0 14px;border:1px solid rgba(240,209,139,.38);border-radius:11px;background:linear-gradient(105deg,#c79643,#f0d18b);color:#111b29;font-size:10px;font-weight:850;cursor:pointer}
+  .save-price:disabled{opacity:.6;cursor:wait}
+  .empty-state{grid-column:1/-1;padding:38px 18px;border:1px dashed var(--amg-border);border-radius:16px;color:var(--amg-text-muted);text-align:center}
+  .empty-state strong{display:block;margin-bottom:7px;color:var(--amg-text);font-size:13px}
+  .empty-state p{font-size:11px;line-height:1.6}
+  .loading-state{padding:25px;color:var(--amg-text-muted);font-size:12px;text-align:center}
+  @media(max-width:760px){.service-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.price-products{grid-template-columns:1fr}.workspace-head{align-items:flex-start}.record-count{margin-top:2px}}
+  @media(max-width:450px){.price-topbar{margin-bottom:20px}.price-brand strong{font-size:14px}.back-link{width:42px;justify-content:center;padding:0;font-size:0}.back-link span{display:none}.service-tab{min-height:57px;padding:10px}.service-name{gap:8px;font-size:11px}.toolbar{align-items:stretch;flex-direction:column}.search-box{max-width:none}.result-label{font-size:10px}}
+  @media(prefers-reduced-motion:reduce){.service-tab{transition:none}}
+</style>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/amg-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-180.png">
+<script src="/pwa.js" defer></script>
+<script src="/js/amg-brand.js" defer></script>
 </head>
 <body class="amg-admin-page">
-<div class="top"><h2>💲 Prices</h2><button class="back" onclick="location.href='index.html'">← Dashboard</button></div>
-<div id="list">Loading...</div>
+<div class="price-page">
+  <header class="price-topbar">
+    <div class="price-brand">
+      <div class="price-brand-mark" aria-hidden="true"><i class="fa-solid fa-sliders"></i></div>
+      <div><small>AMG administration</small><strong>Price control</strong></div>
+    </div>
+    <a class="back-link" href="index.html" aria-label="Back to admin dashboard"><i class="fa-solid fa-arrow-left"></i><span>Admin dashboard</span></a>
+  </header>
+
+  <section class="price-hero">
+    <div class="eyebrow"><i class="fa-solid fa-chart-line"></i> Catalogue management</div>
+    <h1>Service pricing</h1>
+    <p>Choose a service to manage its catalogue. Only that provider’s products will appear, so you can review agent and quick-purchase prices without searching through unrelated bundles.</p>
+  </section>
+
+  <section class="price-workspace" aria-labelledby="workspaceTitle">
+    <div class="workspace-head">
+      <div><h2 id="workspaceTitle">Choose a service</h2><p>Prices are saved individually for each product.</p></div>
+      <div class="record-count" id="totalRecords">Loading products…</div>
+    </div>
+
+    <div class="service-tabs" id="serviceTabs" role="tablist" aria-label="Filter products by service">
+      <button class="service-tab" type="button" data-group="mtn" role="tab" aria-selected="true"><span class="service-name"><i class="service-indicator"></i>MTN</span><span class="service-count">—</span></button>
+      <button class="service-tab" type="button" data-group="airtel" role="tab" aria-selected="false"><span class="service-name"><i class="service-indicator"></i>AirtelTigo</span><span class="service-count">—</span></button>
+      <button class="service-tab" type="button" data-group="telecel" role="tab" aria-selected="false"><span class="service-name"><i class="service-indicator"></i>Telecel</span><span class="service-count">—</span></button>
+      <button class="service-tab" type="button" data-group="checkers" role="tab" aria-selected="false"><span class="service-name"><i class="service-indicator"></i>Checkers</span><span class="service-count">—</span></button>
+    </div>
+
+    <div class="toolbar">
+      <label class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+        <input class="product-search" id="productSearch" type="search" placeholder="Search this service’s products…" autocomplete="off" aria-label="Search products in selected service">
+      </label>
+      <div class="result-label" id="visibleCount" aria-live="polite"></div>
+    </div>
+
+    <div id="loadStatus" class="loading-state" role="status">Loading price catalogue…</div>
+    <div class="price-products" id="priceProducts"></div>
+  </section>
+</div>
+
 <script>
 const API='https://amg-app-1.onrender.com/api';
+const GROUPS=[
+  {id:'mtn',label:'MTN'},
+  {id:'airtel',label:'AirtelTigo'},
+  {id:'telecel',label:'Telecel'},
+  {id:'checkers',label:'Checkers'}
+];
+let priceRecords=[];
+let activeGroup='mtn';
+let searchTerm='';
+
 function token(){return localStorage.getItem('amg_token');}
-function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function load(){
-  const res=await fetch(`${API}/admin/prices`,{headers:{'Authorization':'Bearer '+token()}});
-  if(!res.ok){document.getElementById('list').innerHTML='Failed';return;}
-  const d=await res.json();
-  document.getElementById('list').innerHTML=`<h3 style="margin-top:6px">Agent vs Quick Purchase</h3>`+d.prices.map(p=>`<div class="card"><b>${esc(p.bundle_name)} (${esc(p.service)})</b><div class="price-row"><span>Agent Price</span><input id="agent-${p.id}" type="number" step="0.01" value="${p.agent_price}"></div><div class="price-row"><span>Quick Price</span><input id="quick-${p.id}" type="number" step="0.01" value="${p.quick_price}"></div><button class="btn" onclick="savePrice('${p.id}')">Save Price</button></div>`).join('');
+function escapeHTML(value){
+  return String(value??'').replace(/[&<>"']/g,char=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[char]));
 }
-async function savePrice(id){const agentPrice=document.getElementById('agent-'+id).value; const quickPrice=document.getElementById('quick-'+id).value; const res=await fetch(`${API}/admin/prices`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({id,agentPrice,quickPrice})}); const d=await res.json(); alert(d.message||d.error);}
-if(!token()) location.href='../index.html'; else load();
-</script></body></html>
+function normalize(value){return String(value??'').trim().toLowerCase();}
+function priceGroup(product){
+  const service=normalize(product.service).replace(/[^a-z0-9]/g,'');
+  const network=normalize(product.network).replace(/[^a-z0-9]/g,'');
+  const searchable=[
+    product.service,product.network,product.checker_type,
+    product.bundle_name,product.provider_product_key
+  ].map(normalize).join(' ').replace(/[^a-z0-9]/g,'');
+
+  if(/checker|waec|wassce|bece|novdec/.test(searchable))return 'checkers';
+  if(/telecel|vodafone/.test(searchable))return 'telecel';
+  if(/airtel|tigo|atigo|atpremium/.test(searchable)||service==='at'||network==='at')return 'airtel';
+  if(/mtn|yello|yellow/.test(searchable))return 'mtn';
+  return 'other';
+}
+function recordsFor(group){
+  return priceRecords.filter(product=>priceGroup(product)===group);
+}
+function formatPrice(value){
+  const number=Number(value);
+  return Number.isFinite(number)?number.toFixed(2):'0.00';
+}
+function showLoadStatus(message,isError=false){
+  const node=document.getElementById('loadStatus');
+  node.textContent=message;
+  node.style.display=message?'block':'none';
+  node.style.color=isError?'#ff9ba2':'';
+}
+function renderTabs(){
+  const counts={};
+  GROUPS.forEach(group=>counts[group.id]=recordsFor(group).length);
+  const otherCount=recordsFor('other').length;
+  document.querySelectorAll('.service-tab').forEach(tab=>{
+    const group=tab.dataset.group;
+    tab.setAttribute('aria-selected',String(group===activeGroup));
+    tab.querySelector('.service-count').textContent=String(counts[group]||0);
+  });
+  if(otherCount>0){
+    let otherTab=document.querySelector('[data-group="other"]');
+    if(!otherTab){
+      otherTab=document.createElement('button');
+      otherTab.type='button';
+      otherTab.className='service-tab';
+      otherTab.dataset.group='other';
+      otherTab.setAttribute('role','tab');
+      otherTab.innerHTML='<span class="service-name"><i class="service-indicator"></i>Other</span><span class="service-count"></span>';
+      document.getElementById('serviceTabs').appendChild(otherTab);
+    }
+    otherTab.setAttribute('aria-selected',String(activeGroup==='other'));
+    otherTab.querySelector('.service-count').textContent=String(otherCount);
+  }
+  document.getElementById('totalRecords').textContent=priceRecords.length+' products';
+}
+function renderProducts(){
+  const container=document.getElementById('priceProducts');
+  const all=recordsFor(activeGroup);
+  const q=searchTerm.trim().toLowerCase();
+  const filtered=all.filter(product=>[
+    product.bundle_name,product.service,product.network,
+    product.checker_type,product.provider_product_key
+  ].some(value=>String(value??'').toLowerCase().includes(q)));
+  document.getElementById('visibleCount').textContent=
+    filtered.length+' of '+all.length+' products';
+  if(!all.length){
+    container.innerHTML='<div class="empty-state"><strong>No products in this service yet</strong><p>There are currently no price records assigned to this tab.</p></div>';
+    return;
+  }
+  if(!filtered.length){
+    container.innerHTML='<div class="empty-state"><strong>No matching products</strong><p>Try another product name or clear the search field.</p></div>';
+    return;
+  }
+  container.innerHTML=filtered.map(product=>{
+    const id=escapeHTML(product.id);
+    const name=escapeHTML(product.bundle_name||'Unnamed product');
+    const details=[product.network,product.checker_type,product.service]
+      .map(value=>String(value??'').trim()).filter(Boolean);
+    const inactive=product.is_active===false||String(product.is_active).toLowerCase()==='false';
+    const unavailable=product.provider_available===false||String(product.provider_available).toLowerCase()==='false';
+    const statuses=[
+      inactive?'<span class="status-pill off">Inactive</span>':'<span class="status-pill good">Active</span>',
+      unavailable?'<span class="status-pill off">Provider unavailable</span>':''
+    ].join('');
+    const provider=product.provider_price!==null&&product.provider_price!==undefined
+      ?'<div class="provider-note">Provider price: GH₵ '+escapeHTML(formatPrice(product.provider_price))+'</div>':'';
+    return `
+      <article class="price-product-card" data-price-id="${id}">
+        <div class="product-head">
+          <div><h3>${name}</h3><div class="product-meta">${escapeHTML(details.join(' · ')||'Service product')}</div></div>
+          <div class="product-status">${statuses}</div>
+        </div>
+        <div class="price-fields">
+          <div class="price-field"><label for="agent-${id}">Agent price (GH₵)</label><input id="agent-${id}" name="agentPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${escapeHTML(formatPrice(product.agent_price))}"></div>
+          <div class="price-field"><label for="quick-${id}">Quick purchase (GH₵)</label><input id="quick-${id}" name="quickPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${escapeHTML(formatPrice(product.quick_price))}"></div>
+        </div>
+        ${provider}
+        <div class="save-row">
+          <div class="price-feedback" role="status" aria-live="polite"></div>
+          <button class="save-price" type="button" data-save-price>Save price</button>
+        </div>
+      </article>`;
+  }).join('');
+}
+async function loadPrices(){
+  showLoadStatus('Loading price catalogue…');
+  try{
+    const response=await fetch(API+'/admin/prices',{
+      headers:{'Authorization':'Bearer '+token()},
+      cache:'no-store'
+    });
+    if(response.status===401){location.href='../index.html';return;}
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false)throw new Error(data.error||'Could not load prices.');
+    priceRecords=Array.isArray(data.prices)?data.prices:[];
+    if(!recordsFor(activeGroup).length){
+      const first=GROUPS.find(group=>recordsFor(group.id).length);
+      if(first)activeGroup=first.id;
+      else if(recordsFor('other').length)activeGroup='other';
+    }
+    showLoadStatus('');
+    renderTabs();
+    renderProducts();
+  }catch(error){
+    showLoadStatus(error.message||'Failed to load prices. Please try again.',true);
+  }
+}
+async function savePrice(card,button){
+  const agentInput=card.querySelector('[name="agentPrice"]');
+  const quickInput=card.querySelector('[name="quickPrice"]');
+  const feedback=card.querySelector('.price-feedback');
+  const id=card.dataset.priceId;
+  if(!agentInput.value.trim()||!quickInput.value.trim()){
+    feedback.textContent='Enter both prices before saving.';
+    feedback.style.color='#ff9ba2';
+    return;
+  }
+  const agentPrice=Number(agentInput.value);
+  const quickPrice=Number(quickInput.value);
+  if(!Number.isFinite(agentPrice)||agentPrice<0||!Number.isFinite(quickPrice)||quickPrice<0){
+    feedback.textContent='Prices must be valid amounts of zero or more.';
+    feedback.style.color='#ff9ba2';
+    return;
+  }
+  const oldLabel=button.textContent;
+  button.disabled=true;
+  button.textContent='Saving…';
+  feedback.textContent='';
+  try{
+    const response=await fetch(API+'/admin/prices',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+      body:JSON.stringify({id,agentPrice,quickPrice})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false)throw new Error(data.error||'Price update failed.');
+    const record=priceRecords.find(item=>String(item.id)===String(id));
+    if(record){record.agent_price=agentPrice;record.quick_price=quickPrice;}
+    feedback.textContent=data.message||'Price updated successfully.';
+    feedback.style.color='#76dfb8';
+    button.textContent='Saved';
+  }catch(error){
+    feedback.textContent=error.message||'Could not save this price.';
+    feedback.style.color='#ff9ba2';
+    button.textContent=oldLabel;
+  }finally{
+    button.disabled=false;
+  }
+}
+
+document.getElementById('serviceTabs').addEventListener('click',event=>{
+  const tab=event.target.closest('[data-group]');
+  if(!tab)return;
+  activeGroup=tab.dataset.group;
+  renderTabs();
+  renderProducts();
+});
+document.getElementById('productSearch').addEventListener('input',event=>{
+  searchTerm=event.target.value;
+  renderProducts();
+});
+document.getElementById('priceProducts').addEventListener('click',event=>{
+  const button=event.target.closest('[data-save-price]');
+  if(!button)return;
+  const card=button.closest('.price-product-card');
+  if(card)savePrice(card,button);
+});
+
+if(!token())location.href='../index.html';
+else loadPrices();
+</script>
+</body>
+</html>
