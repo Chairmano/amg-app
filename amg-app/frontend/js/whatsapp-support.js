@@ -111,10 +111,15 @@
     addStyles();
     const button = createButton();
     const screen = viewport();
-    const hasBottomNavigation = Boolean(
-      document.querySelector(".mobile-nav, .mobile-bottom-nav, .admin-bottom-nav")
+    const bottomNavigation = document.querySelector(
+      ".mobile-nav, .mobile-bottom-nav, .admin-bottom-nav"
     );
-    const bottomOffset = hasBottomNavigation ? 88 : 24;
+    const hasVisibleBottomNavigation = Boolean(
+      bottomNavigation &&
+      window.getComputedStyle(bottomNavigation).display !== "none" &&
+      bottomNavigation.getBoundingClientRect().height > 0
+    );
+    const bottomOffset = hasVisibleBottomNavigation ? 88 : 24;
     const saved = readPosition();
 
     let x = saved ? saved.x : screen.width - BUTTON_SIZE - 16;
