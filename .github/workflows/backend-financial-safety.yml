@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - repair/financial-safety-audit
+      - feature/amg-pwa-foundation
     paths:
       - 'amg-app/backend/**'
       - '.github/workflows/backend-financial-safety.yml'
