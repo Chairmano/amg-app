@@ -1360,6 +1360,8 @@ router.post('/init', async (req, res) => {
         amount: sellingPrice,
         principalAmount: sellingPrice,
         paystackFee: quote.paystackFee,
+        feeAdjustment: quote.feeAdjustment,
+        feeRecovery: quote.feeRecovery,
         paymentTotal: quote.paymentTotal,
         feeRate: quote.feeRate,
         currency: 'GHS',
