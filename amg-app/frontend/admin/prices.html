@@ -158,6 +158,28 @@ function priceGroup(product){
 function recordsFor(group){
   return priceRecords.filter(product=>priceGroup(product)===group);
 }
+function productCapacityGB(product){
+  const stored=Number(product.capacity);
+  if(Number.isFinite(stored)&&stored>0)return stored;
+  const match=String(product.bundle_name||'').match(/(\\d+(?:\\.\\d+)?)\\s*(TB|GB|MB)\\b/i);
+  if(!match)return null;
+  const amount=Number(match[1]);
+  const unit=match[2].toUpperCase();
+  if(!Number.isFinite(amount))return null;
+  return unit==='TB'?amount*1024:unit==='GB'?amount:amount/1024;
+}
+function compareProductsBySize(a,b){
+  if(activeGroup==='checkers'){
+    const typeOrder=String(a.checker_type||'').localeCompare(String(b.checker_type||''),undefined,{numeric:true,sensitivity:'base'});
+    if(typeOrder!==0)return typeOrder;
+  }
+  const aSize=productCapacityGB(a);
+  const bSize=productCapacityGB(b);
+  if(aSize!==null&&bSize!==null&&aSize!==bSize)return aSize-bSize;
+  if(aSize!==null&&bSize===null)return -1;
+  if(aSize===null&&bSize!==null)return 1;
+  return String(a.bundle_name||'').localeCompare(String(b.bundle_name||''),undefined,{numeric:true,sensitivity:'base'});
+}
 function formatPrice(value){
   const number=Number(value);
   return Number.isFinite(number)?number.toFixed(2):'0.00';
@@ -195,7 +217,7 @@ function renderTabs(){
 }
 function renderProducts(){
   const container=document.getElementById('priceProducts');
-  const all=recordsFor(activeGroup);
+  const all=recordsFor(activeGroup).slice().sort(compareProductsBySize);
   const q=searchTerm.trim().toLowerCase();
   const filtered=all.filter(product=>[
     product.bundle_name,product.service,product.network,
@@ -214,7 +236,9 @@ function renderProducts(){
   container.innerHTML=filtered.map(product=>{
     const id=escapeHTML(product.id);
     const name=escapeHTML(product.bundle_name||'Unnamed product');
-    const details=[product.network,product.checker_type,product.service]
+    const capacity=productCapacityGB(product);
+    const sizeLabel=capacity!==null&&activeGroup!=='checkers'?`${Number(capacity.toFixed(3))} GB`:'';
+    const details=[sizeLabel,product.network,product.checker_type,product.service]
       .map(value=>String(value??'').trim()).filter(Boolean);
     const inactive=product.is_active===false||String(product.is_active).toLowerCase()==='false';
     const unavailable=product.provider_available===false||String(product.provider_available).toLowerCase()==='false';
