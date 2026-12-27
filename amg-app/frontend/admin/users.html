@@ -43,4 +43,5 @@ async function resetPass(id,email){const np=prompt(`Reset password for ${email}\
 async function adjustBalance(id,email){const amt=prompt(`Adjust balance for ${email}\nEnter amount:`); if(!amt) return; const type=confirm('OK = ADD\nCancel = SUBTRACT')?'add':'subtract'; const reason=prompt('Reason:')||'Admin adjustment'; const r=await fetch(`${API}/admin/users/${id}/adjust-balance`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({amount:Number(amt),type,reason})}); const d=await r.json(); alert(d.message||d.error); loadUsers();}
 async function deleteUser(id,email){if(!confirm(`DELETE ${email} forever?`))return; if(!confirm('REALLY sure?'))return; const r=await fetch(`${API}/admin/users/${id}`,{method:'DELETE',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadUsers();}
 if(!token()) location.href='../index.html'; else loadUsers();
-</script></body></html>
+</script>  <script src="/js/whatsapp-support.js"></script>
+</body></html>
