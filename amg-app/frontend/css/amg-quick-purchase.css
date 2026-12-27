@@ -257,3 +257,44 @@ body {
   .net-pills { padding-inline: 12px; }
   .list { padding-inline: 12px; }
 }
+
+
+/* Transparent two-step Paystack checkout summary. */
+.amg-customer-page .checkout-quote {
+  margin-top: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(104, 151, 224, .28);
+  border-radius: 15px;
+  background: rgba(95, 143, 218, .09);
+  color: inherit;
+}
+.amg-customer-page .checkout-quote[hidden] {
+  display: none !important;
+}
+.amg-customer-page .checkout-quote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.amg-customer-page .checkout-quote-row strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.amg-customer-page .checkout-quote-total {
+  padding-top: 10px;
+  border-top: 1px solid rgba(104, 151, 224, .25);
+  font-weight: 800;
+}
+.amg-customer-page .checkout-quote-total strong {
+  font-size: 18px;
+}
+.amg-customer-page .checkout-quote-note {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.55;
+  opacity: .75;
+}
