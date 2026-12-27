@@ -5,7 +5,7 @@
 body.amg-admin-page {
   color: var(--amg-text) !important;
   background:
-    radial-gradient(circle at 50% -10%, rgba(217, 173, 85, .055), transparent 38%),
+    radial-gradient(circle at 50% -10%, rgba(92, 224, 196, .06), transparent 38%),
     var(--amg-ink-950) !important;
 }
 
@@ -83,7 +83,7 @@ body.amg-admin-page :is(input, select, textarea)::placeholder {
 
 body.amg-admin-page :is(input, select, textarea):focus {
   border-color: var(--amg-gold) !important;
-  outline: 3px solid rgba(217, 173, 85, .12);
+  outline: 3px solid rgba(92, 224, 196, .12);
   outline-offset: 1px;
 }
 
@@ -96,12 +96,12 @@ body.amg-admin-page .btn,
 body.amg-admin-page button.primary,
 body.amg-admin-page .action-btn {
   min-height: 44px;
-  border: 1px solid rgba(240, 209, 139, .38) !important;
+  border: 1px solid rgba(125, 235, 217, .38) !important;
   border-radius: 12px !important;
-  background: linear-gradient(105deg, #c79643, #f0d18b) !important;
-  color: #111b29 !important;
+  background: linear-gradient(105deg, #5ce0c4, #c7fa87) !important;
+  color: #082326 !important;
   font-weight: 850 !important;
-  box-shadow: 0 8px 20px rgba(217, 173, 85, .10);
+  box-shadow: 0 8px 20px rgba(92, 224, 196, .10);
 }
 
 body.amg-admin-page .btn.green {
@@ -137,7 +137,7 @@ body.amg-admin-page .badge.success {
 
 body.amg-admin-page .pill.warn,
 body.amg-admin-page .badge.pending {
-  border-color: rgba(217, 173, 85, .28);
+  border-color: rgba(92, 224, 196, .28);
   background: rgba(217, 173, 85, .12);
   color: var(--amg-gold-bright);
 }
@@ -190,7 +190,7 @@ body.amg-admin-page .menu-item {
 
 body.amg-admin-page .menu-item:hover,
 body.amg-admin-page .menu-item.active {
-  border-color: rgba(217, 173, 85, .20);
+  border-color: rgba(92, 224, 196, .20);
   background: rgba(217, 173, 85, .10) !important;
   color: var(--amg-gold-bright) !important;
 }
@@ -206,4 +206,22 @@ body.amg-admin-page .toggle.on {
 
 body.amg-admin-page .copy {
   color: var(--amg-gold-bright);
+}
+
+body.amg-admin-page .card,
+body.amg-admin-page .section,
+body.amg-admin-page .panel,
+body.amg-admin-page .stat,
+body.amg-admin-page .stat-card {
+  background: linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.022)) !important;
+  border-color: rgba(159,232,219,.13) !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px rgba(255,255,255,.05),0 14px 32px rgba(0,0,0,.2) !important;
+}
+body.amg-admin-page .menu-item:hover,
+body.amg-admin-page .menu-item.active {
+  background: rgba(92,224,196,.11) !important;
+  border-color: rgba(92,224,196,.22) !important;
+  color: #c7fa87 !important;
 }
