@@ -20,7 +20,7 @@
   ],
   "icons": [
     {
-      "src": "/icons/amg-mark.svg",
+      "src": "/icons/amg-app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
