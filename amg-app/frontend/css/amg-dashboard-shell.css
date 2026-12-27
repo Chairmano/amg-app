@@ -58,3 +58,81 @@
     transform: translateY(12px);
   }
 }
+
+
+/* Dashboard visual refresh: clearer hierarchy, fewer heavy gradients,
+   more deliberate spacing and a quieter premium surface treatment. */
+body.dashboard-app .topbar {
+  background: rgba(10, 16, 21, .94) !important;
+  border-bottom-color: var(--amg-border-soft) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+body.dashboard-app .sidebar {
+  background: var(--amg-ink-900) !important;
+  border-right-color: var(--amg-border-soft) !important;
+}
+body.dashboard-app .main-content {
+  max-width: 1760px;
+  padding-top: 30px;
+}
+body.dashboard-app .wallet-card {
+  padding: 26px 28px !important;
+  border: 1px solid rgba(200,166,107,.23) !important;
+  border-radius: 25px !important;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(200,166,107,.13), transparent 34%),
+    linear-gradient(130deg, #202c32 0%, #121c22 64%, #18242a 100%) !important;
+  box-shadow: 0 20px 48px rgba(0,0,0,.24) !important;
+}
+body.dashboard-app .wallet-welcome {
+  font-size: 16px;
+  letter-spacing: -.025em;
+}
+body.dashboard-app .wallet-balance {
+  font-size: clamp(31px, 4vw, 40px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+}
+body.dashboard-app .section-header {
+  margin-top: 32px;
+  margin-bottom: 16px;
+}
+body.dashboard-app .section-header h2 {
+  font-size: 16px;
+  letter-spacing: -.025em;
+}
+body.dashboard-app .order-card,
+body.dashboard-app .daily-card,
+body.dashboard-app .transactions-card,
+body.dashboard-app .stat-card,
+body.dashboard-app .announcement-card {
+  border-color: var(--amg-border-soft) !important;
+  border-radius: 19px !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.14);
+}
+body.dashboard-app .order-card {
+  padding: 19px 14px;
+  background: linear-gradient(150deg, var(--amg-surface-800), var(--amg-ink-900)) !important;
+}
+body.dashboard-app .order-card:hover {
+  border-color: rgba(200,166,107,.42) !important;
+  box-shadow: 0 16px 34px rgba(0,0,0,.2);
+}
+body.dashboard-app .daily-card,
+body.dashboard-app .transactions-card,
+body.dashboard-app .stat-card {
+  background: linear-gradient(155deg, var(--amg-surface-800), var(--amg-ink-900)) !important;
+}
+body.dashboard-app .announcement-card {
+  background: linear-gradient(145deg, #1d292f, #121c22) !important;
+}
+body.dashboard-app .mobile-nav {
+  background: rgba(15,23,30,.96) !important;
+  border-color: rgba(200,166,107,.24) !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.34) !important;
+}
+@media (max-width: 760px) {
+  body.dashboard-app .main-content { padding: 18px 15px 112px; }
+  body.dashboard-app .wallet-card { padding: 21px 19px !important; }
+  body.dashboard-app .section-header { margin-top: 26px; }
+}
