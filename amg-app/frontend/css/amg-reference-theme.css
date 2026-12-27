@@ -162,7 +162,7 @@ body.amg-customer-page :is(.header-logo,.brand-shield,.brand-icon,.sidebar-brand
  width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;
  border-radius:13px!important;
 }
-body.amg-customer-page .amg-brand-mark-image{width:100%!important;height:100%!important;object-fit:cover!important}
+body.amg-customer-page .amg-brand-mark-image{width:100%!important;height:100%!important;object-fit:contain!important}
 body.amg-customer-page :is(.topMini,#topMini,.profile-mini,.mini-profile){display:none!important}
 body.amg-admin-page{
  background:
@@ -225,7 +225,7 @@ body.amg-admin-page .amg-brand-mark-host{
  width:44px!important;height:44px!important;min-width:44px!important;flex:0 0 44px!important;
  border-radius:13px!important;overflow:hidden!important;
 }
-body.amg-admin-page .amg-brand-mark-image{width:100%!important;height:100%!important;object-fit:cover!important}
+body.amg-admin-page .amg-brand-mark-image{width:100%!important;height:100%!important;object-fit:contain!important}
 body.amg-customer-page.light,body.amg-admin-page.light{
  color-scheme:light!important;
  background:linear-gradient(155deg,#eaf1ff,#f7f9ff 54%,#e6edfb)!important;
@@ -371,4 +371,33 @@ body.amg-profile-page .page{
  width:100%!important;
  max-width:520px!important;
  margin-inline:auto!important;
+}
+
+
+/* AMG official wordmark and visual reference alignment. */
+body.amg-customer-page .logo-wrap{margin-bottom:25px!important;text-align:center!important}
+body.amg-customer-page .logo-box.amg-brand-mark-host{
+  width:min(250px,78vw)!important;height:auto!important;aspect-ratio:640/360;
+  min-width:0!important;margin:0 auto 10px!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;overflow:visible!important;
+}
+body.amg-customer-page .logo-box.amg-brand-mark-host .amg-brand-mark-image{
+  width:100%!important;height:100%!important;object-fit:contain!important;
+}
+body.amg-customer-page .brand-icon.amg-brand-mark-host,
+body.amg-customer-page .header-logo.amg-brand-mark-host,
+body.amg-customer-page .sidebar-brand-icon.amg-brand-mark-host{
+  width:88px!important;height:50px!important;min-width:88px!important;
+  flex:0 0 88px!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;
+}
+body.amg-customer-page .amg-brand-mark-image{object-fit:contain!important}
+body.amg-customer-page .buy-card,
+body.amg-customer-page .card{
+  border-color:rgba(246,189,39,.25)!important;
+}
+body.amg-customer-page .btn,
+body.amg-customer-page .buy-card .buy-icon{
+  color:#101b2e;
 }
