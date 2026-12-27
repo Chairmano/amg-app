@@ -1,0 +1,60 @@
+/*
+ * AMG customer dashboard drawer refinement.
+ * The mobile destination bar yields while the drawer is open, and the
+ * account/logout area remains visible instead of sitting underneath it.
+ */
+@media (max-width: 760px) {
+  body.dashboard-app.sidebar-menu-open {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body.dashboard-app .topbar {
+    z-index: 1200 !important;
+  }
+
+  body.dashboard-app .sidebar {
+    z-index: 1120 !important;
+    top: 64px !important;
+    bottom: 0 !important;
+    height: calc(100vh - 64px) !important;
+    height: calc(100dvh - 64px) !important;
+    min-height: 0 !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+
+  body.dashboard-app .sidebar-overlay {
+    z-index: 1110 !important;
+  }
+
+  body.dashboard-app .sidebar-nav {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 16px;
+  }
+
+  body.dashboard-app .sidebar-bottom {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto !important;
+    padding: 12px 0 max(10px, env(safe-area-inset-bottom)) !important;
+    margin-top: auto;
+    background: var(--sidebar);
+    border-top: 1px solid var(--line);
+  }
+
+  body.dashboard-app .mobile-nav {
+    z-index: 1090 !important;
+    transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+  }
+
+  body.dashboard-app.sidebar-menu-open .mobile-nav {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(12px);
+  }
+}
