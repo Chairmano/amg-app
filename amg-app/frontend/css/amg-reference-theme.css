@@ -256,3 +256,111 @@ body.amg-admin-page.light{color:#102449!important}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+
+/* Service-provider tiles and Quick Purchase network selector. */
+body.amg-customer-page .net-pills{
+ display:flex!important;gap:10px!important;overflow-x:auto!important;
+ padding:8px 2px 12px!important;scrollbar-width:none;
+}
+body.amg-customer-page .net-pills::-webkit-scrollbar{display:none}
+body.amg-customer-page .net-pills button{
+ flex:1 0 84px;min-width:84px;min-height:78px!important;height:78px!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:5px!important;padding:8px!important;
+ border:1px solid rgba(193,216,255,.24)!important;border-radius:17px!important;
+ background:linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.045))!important;
+ color:#f8faff!important;font-size:10px!important;font-weight:850!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.12),0 9px 22px rgba(0,5,25,.20)!important;
+}
+body.amg-customer-page .net-pills button svg{
+ width:48px!important;height:38px!important;display:block!important;flex:0 0 38px;
+}
+body.amg-customer-page .net-pills button[data-net="YELLO"]{border-bottom:3px solid #ffd21f!important}
+body.amg-customer-page .net-pills button[data-net="TELECEL"]{border-bottom:3px solid #e31d35!important}
+body.amg-customer-page .net-pills button[data-net="AT_PREMIUM"]{border-bottom:3px solid #1684ff!important}
+body.amg-customer-page .net-pills button[data-net="CHECKER"]{border-bottom:3px solid #f6bd27!important}
+body.amg-customer-page .net-pills button.active{
+ border-color:rgba(255,213,88,.8)!important;
+ background:linear-gradient(145deg,rgba(37,96,195,.62),rgba(255,255,255,.10))!important;
+ box-shadow:0 0 0 2px rgba(255,207,61,.11),0 10px 28px rgba(0,7,31,.24)!important;
+}
+body.amg-customer-page .net-header{
+ border:1px solid rgba(190,215,255,.22)!important;border-radius:20px!important;
+ background:radial-gradient(ellipse at 80% 0%,rgba(73,144,255,.26),transparent 45%),linear-gradient(130deg,#123f94,#071b4b)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.1),0 16px 35px rgba(0,5,26,.22)!important;
+}
+body.amg-customer-page .info-box{
+ border:1px solid rgba(246,189,39,.2)!important;border-radius:13px!important;
+ background:rgba(255,255,255,.07)!important;color:#dce8ff!important;
+}
+body.amg-customer-page .bcard,
+body.amg-customer-page .qp-card{
+ border:1px solid rgba(190,214,255,.2)!important;border-radius:17px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.035))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.08),0 12px 28px rgba(0,5,26,.21)!important;
+ color:#f7f9ff!important;
+}
+body.amg-customer-page .bcard .choose,
+body.amg-customer-page .qp-choose{
+ background:linear-gradient(110deg,#ffd34e,#f2a900)!important;color:#14264c!important;
+ border:0!important;border-radius:12px!important;font-weight:900!important;
+}
+body.amg-customer-page .qp-buy{
+ background:linear-gradient(110deg,#ffd34e,#f2a900)!important;color:#14264c!important;
+}
+body.amg-customer-page .service-icon{
+ background:linear-gradient(145deg,rgba(31,106,218,.20),rgba(255,255,255,.09))!important;
+ border:1px solid rgba(157,198,255,.23)!important;color:#ffcd42!important;
+}
+body.amg-customer-page .service-icon.checker{color:#ffd45b!important}
+body.amg-customer-page .service-icon svg{filter:drop-shadow(0 2px 6px rgba(0,0,0,.2))}
+body.amg-customer-page .service-status.live{
+ background:rgba(255,211,78,.13)!important;border-color:rgba(255,211,78,.28)!important;
+ color:#ffdf83!important;
+}
+body.amg-customer-page .service-card.is-coming-soon .service-status.soon{
+ background:rgba(179,196,224,.07)!important;color:#b1c2e2!important;
+}
+body.amg-customer-page .service-card.is-live{
+ border-color:rgba(255,211,78,.37)!important;
+}
+body.amg-customer-page .service-card-foot{color:#6b83ab!important}
+body.amg-customer-page .service-card-foot .service-arrow{
+ background:linear-gradient(135deg,#ffd34e,#f1ae11)!important;color:#10244b!important;
+}
+body.amg-customer-page .service-notice{color:#ffdf83!important}
+body.amg-customer-page :is(.page-heading,.section-header,.section-title) h1,
+body.amg-customer-page :is(.page-heading,.section-header,.section-title) h2{letter-spacing:-.035em}
+body.amg-customer-page .whatsapp-button{z-index:500!important}
+body.amg-customer-page:has(.sidemenu.open) .mobile-nav,
+body.amg-customer-page:has(.sidebar.open) .mobile-nav,
+body.amg-customer-page:has(.sidebar-overlay.show) .mobile-nav,
+body.amg-customer-page:has(.menu-overlay.show) .mobile-nav{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+body.amg-customer-page .profile-card .avatar{
+ border-radius:50%!important;border:3px solid rgba(255,211,78,.55)!important;
+ background:linear-gradient(145deg,#236bd7,#092b70)!important;color:#fff!important;
+}
+body.amg-customer-page .balance-card{
+ background:linear-gradient(130deg,#1552b6,#0a2866)!important;color:#fff!important;
+ border:1px solid rgba(174,207,255,.2)!important;border-radius:17px!important;
+}
+body.amg-customer-page .balance-card i{color:#ffd34e!important}
+body.amg-admin-page .price-hero{
+ background:radial-gradient(ellipse at 90% 0%,rgba(60,125,230,.3),transparent 40%),linear-gradient(130deg,#15469e,#081d4d)!important;
+}
+body.amg-admin-page .price-brand-mark{
+ border-color:rgba(255,211,78,.35)!important;background:rgba(255,255,255,.08)!important;color:#ffd45c!important;
+}
+body.amg-admin-page .service-tab .service-count{font-size:11px!important}
+body.amg-admin-page .price-product-card{
+ background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035))!important;
+}
+body.amg-admin-page .price-field input{background:rgba(5,23,62,.82)!important;color:#fff!important}
+body.amg-admin-page .save-price{color:#10244b!important}
+@media(max-width:760px){
+ body.amg-customer-page .net-pills button{min-width:72px;flex-basis:72px;height:70px!important;min-height:70px!important}
+ body.amg-customer-page .net-pills button svg{width:42px!important;height:33px!important}
+}
