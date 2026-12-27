@@ -273,6 +273,8 @@ router.post('/topup', authRequired, async (req, res) => {
         amount: roundedAmount,
         principalAmount: roundedAmount,
         paystackFee: quote.paystackFee,
+        feeAdjustment: quote.feeAdjustment,
+        feeRecovery: quote.feeRecovery,
         paymentTotal: quote.paymentTotal,
         feeRate: quote.feeRate,
       });
