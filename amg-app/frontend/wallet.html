@@ -289,6 +289,15 @@ body.light .mobile-nav-item.active{color:#a47b2f}
   <link rel="stylesheet" href="/css/amg-design-system.css">
   <script src="/js/amg-brand.js" defer></script>
   <link rel="stylesheet" href="/css/amg-reference-theme.css">
+<style>
+.payment-quote{margin:14px 0;padding:15px;border:1px solid rgba(52,105,190,.22);border-radius:16px;background:rgba(37,99,235,.055);display:grid;gap:10px}
+.payment-quote[hidden]{display:none!important}
+.payment-quote-row{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:13px;color:var(--text)}
+.payment-quote-row strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.payment-quote-total{padding-top:10px;border-top:1px solid rgba(52,105,190,.2);font-weight:800}
+.payment-quote-total strong{font-size:19px}
+.payment-quote-note{margin:0;font-size:11px;line-height:1.55;color:var(--muted)}
+</style>
 </head>
 <body class="amg-customer-page">
 <header class="topbar">
@@ -403,6 +412,12 @@ body.light .mobile-nav-item.active{color:#a47b2f}
         <i class="fa-solid fa-credit-card"></i>
         Bank Card
       </div>
+    </div>
+    <div id="fundQuote" class="payment-quote" hidden aria-live="polite">
+      <div class="payment-quote-row"><span>Wallet credit</span><strong id="fundQuotePrincipal">GH₵ 0.00</strong></div>
+      <div class="payment-quote-row"><span>Paystack processing fee (1.95%)</span><strong id="fundQuoteFee">GH₵ 0.00</strong></div>
+      <div class="payment-quote-row payment-quote-total"><span>Total to pay</span><strong id="fundQuoteTotal">GH₵ 0.00</strong></div>
+      <p class="payment-quote-note">The wallet receives only the wallet credit shown above. The processing fee is collected separately for Paystack.</p>
     </div>
     <button class="continue-button" id="fundBtn" onclick="fundWallet()">
       Continue to Payment <i class="fa-solid fa-arrow-right"></i>
@@ -621,13 +636,35 @@ function switchFundingByType(type){
   switchFunding(type);
   scrollToFunding();
 }
+function resetTopupQuote(){
+  const button = document.getElementById('fundBtn');
+  const quote = document.getElementById('fundQuote');
+  if(button){
+    button.dataset.quoteAmount = '';
+    button.dataset.expectedPaymentTotal = '';
+    button.disabled = false;
+    button.innerHTML = 'Continue to Payment <i class="fa-solid fa-arrow-right"></i>';
+  }
+  if(quote) quote.hidden = true;
+}
+function renderTopupQuote(data){
+  document.getElementById('fundQuotePrincipal').textContent =
+    `GH₵ ${Number(data.principalAmount).toFixed(2)}`;
+  document.getElementById('fundQuoteFee').textContent =
+    `GH₵ ${Number(data.paystackFee).toFixed(2)}`;
+  document.getElementById('fundQuoteTotal').textContent =
+    `GH₵ ${Number(data.paymentTotal).toFixed(2)}`;
+  document.getElementById('fundQuote').hidden = false;
+}
 function selectAmount(amount, btn){
   document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
   if(btn) btn.classList.add('selected');
   document.getElementById('customAmount').value = amount;
+  resetTopupQuote();
 }
 function customAmountChanged(){
   document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
+  resetTopupQuote();
 }
 function selectMethod(method, element){
   selectedMethod = method;
@@ -830,7 +867,9 @@ async function fundWallet(){
   const message = document.getElementById('fundMsg');
   const button = document.getElementById('fundBtn');
   const amount = Number(document.getElementById('customAmount').value);
+  const amountKey = Number.isFinite(amount) ? amount.toFixed(2) : '';
   const token = localStorage.getItem('amg_token');
+
   if(!amount || amount < 1 || !Number.isFinite(amount)){
     message.style.color = '#ef4444';
     message.textContent = 'Enter an amount of at least GH₵ 1.00.';
@@ -841,22 +880,70 @@ async function fundWallet(){
     window.location.href = 'login.html';
     return;
   }
+
+  const hasCurrentQuote =
+    button.dataset.quoteAmount === amountKey &&
+    Number.isFinite(Number(button.dataset.expectedPaymentTotal)) &&
+    Number(button.dataset.expectedPaymentTotal) > amount;
+
   button.disabled = true;
-  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Opening Paystack...';
   message.style.color = '#eab308';
-  message.textContent = 'Opening secure payment...';
+
   try{
+    if(!hasCurrentQuote){
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Calculating fee...';
+      message.textContent = 'Preparing your payment breakdown...';
+
+      const quoteResponse = await fetch(`${API_BASE}/wallet/topup`,{
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'Authorization':'Bearer '+token
+        },
+        body:JSON.stringify({amount, preview:true})
+      });
+      if(handleUnauthorized(quoteResponse)) return;
+      const quote = await quoteResponse.json().catch(()=>({}));
+      if(!quoteResponse.ok || !quote.success){
+        throw new Error(quote.message || 'Could not calculate the Paystack fee.');
+      }
+
+      renderTopupQuote(quote);
+      button.dataset.quoteAmount = amountKey;
+      button.dataset.expectedPaymentTotal = Number(quote.paymentTotal).toFixed(2);
+      button.disabled = false;
+      button.innerHTML = `Confirm &amp; Pay GH₵ ${Number(quote.paymentTotal).toFixed(2)} <i class="fa-solid fa-arrow-right"></i>`;
+      message.style.color = 'var(--muted)';
+      message.textContent = 'Review the wallet credit and Paystack fee, then confirm the total.';
+      return;
+    }
+
+    const expectedPaymentTotal = Number(button.dataset.expectedPaymentTotal);
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Opening Paystack...';
+    message.textContent = 'Creating your secure payment session...';
+
     const response = await fetch(`${API_BASE}/wallet/topup`,{
       method:'POST',
       headers:{
         'Content-Type':'application/json',
         'Authorization':'Bearer '+token
       },
-      body:JSON.stringify({amount})
+      body:JSON.stringify({amount, expectedPaymentTotal})
     });
     if(handleUnauthorized(response)) return;
     const data = await response.json().catch(()=>({}));
-    if(!response.ok){
+
+    if(response.status === 409 && data.quoteUpdated){
+      renderTopupQuote(data);
+      button.dataset.quoteAmount = amountKey;
+      button.dataset.expectedPaymentTotal = Number(data.paymentTotal).toFixed(2);
+      button.disabled = false;
+      button.innerHTML = `Confirm &amp; Pay GH₵ ${Number(data.paymentTotal).toFixed(2)} <i class="fa-solid fa-arrow-right"></i>`;
+      message.style.color = '#eab308';
+      message.textContent = 'The total changed. Please review the updated amount and confirm again.';
+      return;
+    }
+    if(!response.ok || !data.success){
       throw new Error(data.message || 'Could not initialize payment.');
     }
     if(data.authorization_url){
@@ -869,8 +956,13 @@ async function fundWallet(){
     message.style.color = '#ef4444';
     message.textContent = error.message;
   }
+
   button.disabled = false;
-  button.innerHTML = 'Continue to Payment <i class="fa-solid fa-arrow-right"></i>';
+  if(button.dataset.quoteAmount === amountKey && button.dataset.expectedPaymentTotal){
+    button.innerHTML = `Confirm &amp; Pay GH₵ ${Number(button.dataset.expectedPaymentTotal).toFixed(2)} <i class="fa-solid fa-arrow-right"></i>`;
+  }else{
+    button.innerHTML = 'Continue to Payment <i class="fa-solid fa-arrow-right"></i>';
+  }
 }
 /* WITHDRAW WALLET */
 async function withdrawWallet(){
