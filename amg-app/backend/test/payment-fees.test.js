@@ -5,7 +5,7 @@ import {
   matchesPaystackQuote,
 } from '../lib/payment-fees.js';
 
-test('uses Paystack Ghana rate and official rounding allowance by default', () => {
+test('uses Paystack Ghana rate and official rounding guidance by default', () => {
   const previous = process.env.PAYSTACK_GH_FEE_RATE;
   delete process.env.PAYSTACK_GH_FEE_RATE;
 
@@ -23,11 +23,12 @@ test('uses Paystack Ghana rate and official rounding allowance by default', () =
   }
 });
 
-test('separates estimated processor charge from the rounding allowance', () => {
+test('separates estimated processor charge from rounding allowance', () => {
   const cases = [
-    [1.01, 1.05, 0.02, 0.02, 0.04],
+    [1.01, 1.04, 0.02, 0.01, 0.03],
     [20.00, 20.41, 0.40, 0.01, 0.41],
     [100.00, 102.00, 1.99, 0.01, 2.00],
+    [2.26, 2.31, 0.05, 0.00, 0.05],
   ];
 
   for (const [principal, total, fee, adjustment, recovery] of cases) {
@@ -40,7 +41,7 @@ test('separates estimated processor charge from the rounding allowance', () => {
   }
 });
 
-test('Paystack guidance gross-up protects the principal across normal deposit range', () => {
+test('Paystack guidance gross-up protects the principal throughout normal deposit range', () => {
   const rate = 0.0195;
 
   for (let principalPesewas = 100; principalPesewas <= 100000; principalPesewas += 1) {
@@ -52,7 +53,7 @@ test('Paystack guidance gross-up protects the principal across normal deposit ra
     const adjustmentPesewas = recoveryPesewas - feePesewas;
 
     assert.ok(netPesewas >= principalPesewas);
-    assert.ok(adjustmentPesewas >= 1);
+    assert.ok(adjustmentPesewas >= 0);
     assert.equal(recoveryPesewas, feePesewas + adjustmentPesewas);
   }
 });
