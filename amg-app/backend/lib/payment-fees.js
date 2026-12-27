@@ -52,22 +52,34 @@ export function quotePaystackFee(principalAmount) {
   // Final Amount = (Price / (1 - Decimal Fee)) + GHS 0.01.
   // The additional pesewa allows for the fee also applying to the added amount.
   // Round upward to whole pesewas so AMG never under-recovers due to rounding.
-  const paymentTotalPesewas = feeRate === 0
+  let paymentTotalPesewas = feeRate === 0
     ? principalPesewas
-    : Math.ceil(
-        principalPesewas / (1 - feeRate) + 1 - 1e-9
+    : Math.round(
+        principalPesewas / (1 - feeRate) + 1 + 1e-9
       );
 
-  const feeRecoveryPesewas = paymentTotalPesewas - principalPesewas;
-  const estimatedProcessorFeePesewas = Math.round(
+  let estimatedProcessorFeePesewas = Math.round(
     paymentTotalPesewas * feeRate
   );
+
+  // Protect the principal if final pesewa rounding lands just below it.
+  while (
+    paymentTotalPesewas - estimatedProcessorFeePesewas <
+    principalPesewas
+  ) {
+    paymentTotalPesewas += 1;
+    estimatedProcessorFeePesewas = Math.round(
+      paymentTotalPesewas * feeRate
+    );
+  }
+
+  const feeRecoveryPesewas = paymentTotalPesewas - principalPesewas;
   const roundingAdjustmentPesewas =
     feeRecoveryPesewas - estimatedProcessorFeePesewas;
 
   if (
     estimatedProcessorFeePesewas < 0 ||
-    roundingAdjustmentPesewas < (feeRate > 0 ? 1 : 0)
+    roundingAdjustmentPesewas < 0
   ) {
     throw new Error('Could not safely calculate the Paystack fee.');
   }
