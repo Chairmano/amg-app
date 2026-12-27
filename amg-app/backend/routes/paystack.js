@@ -1651,7 +1651,7 @@ async function refreshPaystackFeeIfMissing(pending) {
   try {
     const reference = String(pending.reference || '');
     const verified = await paystackVerify(reference);
-    const expectedPesewas = toPesewas(pending.amount);
+    const expectedPesewas = toPesewas(pending.payment_total ?? pending.amount);
     const paidPesewas = toPesewas(verified.amountGHS);
 
     if (
