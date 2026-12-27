@@ -1,0 +1,78 @@
+/*
+ * AMG PWA mobile polish.
+ * Deliberately additive: preserve page-specific layouts and financial workflows.
+ */
+:root {
+  --amg-safe-area-top: env(safe-area-inset-top, 0px);
+  --amg-safe-area-right: env(safe-area-inset-right, 0px);
+  --amg-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --amg-safe-area-left: env(safe-area-inset-left, 0px);
+}
+
+html {
+  min-height: 100%;
+  scroll-padding-top: var(--amg-safe-area-top);
+  scroll-padding-bottom: var(--amg-safe-area-bottom);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+img, video, canvas, svg {
+  max-width: 100%;
+}
+
+button, input, select, textarea {
+  touch-action: manipulation;
+}
+
+button, [role="button"] {
+  min-block-size: 44px;
+}
+
+.table-wrap,
+.table-responsive,
+.table-container,
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767px) {
+  /* 16px prevents Safari's automatic zoom when a form field receives focus. */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-inline-size: 20px;
+    min-block-size: 20px;
+  }
+
+  .mobile-nav,
+  .bottom-nav,
+  .bottom-navigation {
+    padding-bottom: max(8px, var(--amg-safe-area-bottom));
+  }
+
+  .main-content,
+  .page-content,
+  .content-area {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+}
