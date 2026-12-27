@@ -151,10 +151,13 @@ background:var(--gold-soft);border:1px solid rgba(234,179,8,.18);
 color:var(--muted);font-size:9px;line-height:1.6;
 }
 .withdrawal-note i{color:var(--gold);margin-right:5px}
-.payment-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}
-.payment-method{padding:14px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-align:center;color:var(--muted);font-size:9px;font-weight:600;cursor:pointer}
-.payment-method i{display:block;font-size:19px;margin-bottom:8px;color:var(--gold)}
-.payment-method.selected{border-color:var(--gold);background:var(--gold-soft);color:var(--text)}
+.payment-channel-note{
+display:flex;align-items:flex-start;gap:10px;margin-top:15px;padding:12px;
+border:1px solid var(--line);border-radius:12px;background:var(--panel2);
+color:var(--muted);font-size:10px;line-height:1.6;
+}
+.payment-channel-note>i{flex-shrink:0;margin-top:2px;color:var(--gold);font-size:15px}
+.payment-channel-note strong{display:block;margin-bottom:2px;color:var(--text);font-size:10px}
 .continue-button{
 width:100%;margin-top:17px;padding:14px;border:0;border-radius:11px;
 background:linear-gradient(110deg,#eab308,#f8cf54);color:#172033;
@@ -273,7 +276,6 @@ body.light .mobile-nav-item.active{color:#a47b2f}
 .stat-card{padding:12px 9px}
 .stat-card h3{font-size:12px}
 .amount-grid{grid-template-columns:repeat(3,1fr)}
-.payment-methods{grid-template-columns:1fr 1fr}
 .transaction-details h4{max-width:145px}
 .whatsapp-button{width:45px;height:45px;font-size:21px}
 }
@@ -402,15 +404,11 @@ body.light .mobile-nav-item.active{color:#a47b2f}
       <span class="currency-symbol">GH₵</span>
       <input type="number" id="customAmount" class="amount-input with-currency" placeholder="0.00" min="1" step="0.01" oninput="customAmountChanged()">
     </div>
-    <label class="input-label">Payment Option</label>
-    <div class="payment-methods">
-      <div class="payment-method selected" onclick="selectMethod('momo',this)">
-        <i class="fa-solid fa-mobile-screen-button"></i>
-        Mobile Money
-      </div>
-      <div class="payment-method" onclick="selectMethod('card',this)">
-        <i class="fa-solid fa-credit-card"></i>
-        Bank Card
+    <div class="payment-channel-note" role="note">
+      <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+      <div>
+        <strong>Choose your payment method on Paystack</strong>
+        Use any method enabled for AMG at secure checkout, such as Mobile Money, card, or bank transfer.
       </div>
     </div>
     <div id="fundQuote" class="payment-quote" hidden aria-live="polite">
@@ -541,7 +539,6 @@ body.light .mobile-nav-item.active{color:#a47b2f}
 </a>
 <script>
 const API_BASE = 'https://amg-app-1.onrender.com/api';
-let selectedMethod = 'momo';
 let currentBalance = 0;
 let balanceVisible = true;
 document.addEventListener('DOMContentLoaded', async () => {
@@ -670,11 +667,6 @@ function selectAmount(amount, btn){
 function customAmountChanged(){
   document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
   resetTopupQuote();
-}
-function selectMethod(method, element){
-  selectedMethod = method;
-  document.querySelectorAll('.payment-method').forEach(x=>x.classList.remove('selected'));
-  element.classList.add('selected');
 }
 function toggleBalance(){
   balanceVisible = !balanceVisible;
