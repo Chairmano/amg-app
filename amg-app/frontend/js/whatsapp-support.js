@@ -39,6 +39,7 @@
     style.id = "amgWhatsAppFloatingStyles";
     style.textContent = `
       #${BUTTON_ID} {
+        box-sizing: border-box;
         position: fixed;
         display: grid;
         place-items: center;
@@ -173,7 +174,10 @@
       if (!pointer || event.pointerId !== pointer.id) return;
       if (pointer.moved) {
         savePosition(x, y);
-        suppressNextClick = true;
+        if (event.type === "pointerup") {
+          suppressNextClick = true;
+          window.setTimeout(() => { suppressNextClick = false; }, 0);
+        }
       }
       try { button.releasePointerCapture(event.pointerId); } catch (_) {}
       pointer = null;
