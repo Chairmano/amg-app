@@ -1,0 +1,219 @@
+/* AMG signature service marketplace — phosphor glass */
+body.amg-services-page{
+  --bg:#071217;--bg2:#0b1b20;--panel:#102a30;--panel2:#15353b;
+  --text:#effaf7;--muted:#a2bbb9;--line:#2a4a50;
+  --gold:#5ce0c4;--gold2:#c7fa87;--gold-soft:rgba(92,224,196,.12);
+  --sidebar:#0a1c21;
+  min-height:100vh;
+  color:var(--text);
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(64,204,186,.13),transparent 31%),
+    radial-gradient(ellipse at 95% 26%,rgba(125,219,164,.07),transparent 28%),
+    #071217 !important;
+}
+body.amg-services-page .topbar{
+  height:68px;padding:0 28px;
+  background:rgba(7,18,23,.72) !important;
+  border-bottom:1px solid rgba(155,234,220,.11) !important;
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+}
+body.amg-services-page .header-logo{
+  width:39px;height:39px;border-radius:13px;
+  background:rgba(92,224,196,.09);border:1px solid rgba(92,224,196,.22);
+}
+body.amg-services-page .header-brand-name{font-size:11px;letter-spacing:.12em;color:#e8f8f4}
+body.amg-services-page .icon-button,body.amg-services-page .menu-toggle{
+  width:39px;height:39px;border-radius:13px;
+  border-color:rgba(165,235,220,.14);background:rgba(255,255,255,.035);color:#b8d5cf;
+}
+body.amg-services-page .main-content.services-main{
+  width:min(1210px,100%);margin:0 auto;padding:94px 28px 110px;
+}
+body.amg-services-page .services-overline,
+body.amg-services-page .intro-kicker,
+body.amg-services-page .section-eyebrow{
+  display:inline-flex;align-items:center;gap:9px;
+  color:#71ddc7;font-size:9px;font-weight:850;letter-spacing:.19em;
+}
+body.amg-services-page .overline-mark{width:7px;height:7px;border-radius:50%;background:#c7fa87;box-shadow:0 0 14px rgba(199,250,135,.7)}
+body.amg-services-page .services-intro{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);
+  gap:18px;align-items:center;margin-top:16px;padding:36px 38px 24px;
+  border:1px solid rgba(158,236,220,.19);border-radius:28px;
+  background:
+    radial-gradient(ellipse at 77% 12%,rgba(85,226,198,.16),transparent 39%),
+    linear-gradient(128deg,rgba(19,57,61,.82),rgba(8,25,31,.76));
+  box-shadow:inset 0 1px rgba(255,255,255,.11),0 25px 65px rgba(0,0,0,.28);
+  -webkit-backdrop-filter:blur(25px);backdrop-filter:blur(25px);
+}
+body.amg-services-page .services-intro:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.055),transparent 35%,transparent 78%,rgba(199,250,135,.04));
+}
+body.amg-services-page .intro-copy h1{
+  margin:13px 0 12px;color:#f1fbf8;font-size:clamp(31px,4.4vw,48px);
+  line-height:.99;letter-spacing:-.055em;font-weight:780;
+}
+body.amg-services-page .intro-copy h1 em{font-style:normal;color:#c7fa87}
+body.amg-services-page .intro-copy p{
+  max-width:430px;color:#a9c3be;font-size:12px;line-height:1.75;
+}
+body.amg-services-page .search-container{
+  display:flex;align-items:center;gap:11px;max-width:470px;height:47px;
+  margin-top:22px;padding:0 12px;border:1px solid rgba(171,239,225,.16);
+  border-radius:14px;background:rgba(3,17,22,.48);
+  box-shadow:inset 0 1px rgba(255,255,255,.04);
+}
+body.amg-services-page .search-art{width:17px;height:17px;fill:none;stroke:#79cdbd;stroke-width:1.7;stroke-linecap:round;flex:0 0 17px}
+body.amg-services-page .search-input{
+  min-width:0;flex:1;padding:0;border:0;background:transparent;color:#effaf7;
+  box-shadow:none;font-size:11px;outline:none;
+}
+body.amg-services-page .search-input::placeholder{color:#779693}
+body.amg-services-page .search-input:focus{border:0;box-shadow:none}
+body.amg-services-page .search-shortcut{color:#688b86;font-size:8px;font-weight:800;letter-spacing:.13em}
+body.amg-services-page .intro-visual{position:relative;height:220px;display:grid;place-items:center}
+body.amg-services-page .visual-orbit{position:absolute;border:1px solid rgba(126,229,208,.25);border-radius:50%;transform:rotate(-24deg)}
+body.amg-services-page .orbit-one{width:162px;height:162px}
+body.amg-services-page .orbit-two{width:206px;height:116px;border-color:rgba(199,250,135,.24);transform:rotate(48deg)}
+body.amg-services-page .orbit-three{width:208px;height:208px;border-style:dashed;border-color:rgba(126,229,208,.13)}
+body.amg-services-page .visual-core{
+  width:94px;height:94px;display:grid;place-items:center;border:1px solid rgba(168,245,228,.42);
+  border-radius:29px;background:linear-gradient(145deg,rgba(114,231,209,.22),rgba(255,255,255,.045));
+  box-shadow:0 0 45px rgba(66,219,194,.16),inset 0 1px rgba(255,255,255,.18);
+  transform:rotate(-8deg);
+}
+body.amg-services-page .core-symbol{width:70px;height:70px;color:#8bf0da;transform:rotate(8deg)}
+body.amg-services-page .visual-label{position:absolute;color:#8eb9b1;font-size:8px;font-weight:850;letter-spacing:.16em}
+body.amg-services-page .label-top{top:11px;right:2px}
+body.amg-services-page .label-bottom{bottom:10px;left:0}
+body.amg-services-page .intro-foot{
+  grid-column:1/-1;display:flex;align-items:center;gap:19px;
+  padding-top:19px;margin-top:3px;border-top:1px solid rgba(170,236,222,.12);
+}
+body.amg-services-page .intro-metric{display:flex;align-items:center;gap:10px}
+body.amg-services-page .intro-metric strong{color:#edfbf7;font-size:21px;font-weight:760;letter-spacing:-.04em}
+body.amg-services-page .intro-metric span{color:#8faeaa;font-size:8px;font-weight:800;line-height:1.4;letter-spacing:.1em}
+body.amg-services-page .intro-divider{width:1px;height:27px;background:rgba(170,236,222,.18)}
+body.amg-services-page .services-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:24px 0 26px}
+body.amg-services-page .category-filter{display:flex;gap:6px;overflow-x:auto;margin:0;padding:0;scrollbar-width:none}
+body.amg-services-page .filter-btn{
+  min-height:34px;flex:0 0 auto;padding:0 13px;border:1px solid rgba(166,234,220,.1);
+  border-radius:11px;background:rgba(255,255,255,.025);color:#8eaaa5;
+  font-size:9px;font-weight:750;
+}
+body.amg-services-page .filter-btn.active{
+  border-color:rgba(92,224,196,.32);background:rgba(92,224,196,.11);color:#c7fa87;
+}
+body.amg-services-page .availability-legend{display:flex;align-items:center;gap:7px;white-space:nowrap;color:#8ea8a3;font-size:8px;font-weight:700}
+body.amg-services-page .legend-dot{width:6px;height:6px;border-radius:50%;background:#70e6c8;box-shadow:0 0 9px rgba(112,230,200,.5)}
+body.amg-services-page .legend-dot.soon{background:#647e7d;box-shadow:none}
+body.amg-services-page .legend-divider{width:1px;height:12px;background:rgba(174,229,217,.15);margin:0 4px}
+body.amg-services-page .section-title{margin:0 0 13px;align-items:flex-end}
+body.amg-services-page .section-title h2{margin-top:5px;color:#e9f8f4;font-size:20px;letter-spacing:-.035em}
+body.amg-services-page .section-title span{color:#87a49f;font-size:9px;font-weight:750}
+body.amg-services-page .services-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+body.amg-services-page .service-card{
+  position:relative;display:block;width:100%;min-width:0;min-height:0;
+  padding:16px 17px 13px;border:1px solid rgba(163,235,220,.13);border-radius:19px;
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
+  text-align:left;color:#eaf8f4;box-shadow:inset 0 1px rgba(255,255,255,.075),0 10px 28px rgba(0,0,0,.16);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:transform .2s,border-color .2s,background .2s,box-shadow .2s;
+}
+body.amg-services-page button.service-card{cursor:pointer}
+body.amg-services-page button.service-card:hover{
+  transform:translateY(-3px);border-color:rgba(104,231,206,.4);
+  background:linear-gradient(145deg,rgba(73,202,182,.13),rgba(255,255,255,.035));
+  box-shadow:inset 0 1px rgba(255,255,255,.1),0 17px 36px rgba(0,0,0,.25);
+}
+body.amg-services-page .service-card:focus-visible{outline:2px solid #c7fa87;outline-offset:3px}
+body.amg-services-page .service-card.is-coming-soon{opacity:.68;cursor:default;box-shadow:inset 0 1px rgba(255,255,255,.04),0 8px 20px rgba(0,0,0,.11)}
+body.amg-services-page .service-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+body.amg-services-page .service-card-head{display:flex}
+body.amg-services-page .service-icon{
+  width:42px;height:42px;display:grid;place-items:center;margin:0;border-radius:14px;
+  border:1px solid rgba(106,228,205,.22);background:rgba(76,214,190,.10);color:#7fead2;
+}
+body.amg-services-page .service-icon.checker{background:rgba(184,246,128,.09);border-color:rgba(199,250,135,.24);color:#c7fa87}
+body.amg-services-page .service-icon.muted{background:rgba(151,181,174,.055);border-color:rgba(151,181,174,.1);color:#829b97}
+body.amg-services-page .service-icon svg{width:27px;height:27px;overflow:visible}
+body.amg-services-page .service-status{padding:5px 7px;border-radius:7px;font-size:7px;letter-spacing:.1em;font-weight:850;white-space:nowrap}
+body.amg-services-page .service-status.live{border:1px solid rgba(98,231,195,.23);background:rgba(98,231,195,.085);color:#8af1d2}
+body.amg-services-page .service-status.soon{border:1px solid rgba(151,181,174,.13);background:rgba(151,181,174,.055);color:#91a7a2}
+body.amg-services-page .service-copy{display:block;margin-top:14px}
+body.amg-services-page .service-copy strong{display:block;color:#edf8f5;font-size:13px;font-weight:780;letter-spacing:-.02em}
+body.amg-services-page .service-copy small{display:block;margin-top:5px;color:#91aaa5;font-size:9px;line-height:1.55}
+body.amg-services-page .service-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px;padding-top:10px;border-top:1px solid rgba(169,234,220,.09);color:#88b5a9;font-size:8px;font-weight:750}
+body.amg-services-page .service-arrow{width:26px;height:26px;display:grid;place-items:center;border-radius:9px;background:rgba(92,224,196,.11);color:#a3f1dc}
+body.amg-services-page .service-arrow svg{width:15px;height:15px}
+body.amg-services-page .service-arrow.disabled{background:rgba(150,178,171,.06);color:#7e9994}
+body.amg-services-page .no-services{
+  padding:28px;border:1px dashed rgba(159,232,219,.18);border-radius:17px;
+  background:rgba(255,255,255,.025);color:#a3bdb8;font-size:11px;
+}
+body.amg-services-page .no-services strong{display:block;color:#edf8f5;font-size:13px}
+body.amg-services-page .no-services p{margin-top:6px;color:#8aa7a0;font-size:10px}
+body.amg-services-page .service-notice{min-height:15px;margin-top:12px;color:#c7fa87;font-size:10px}
+body.amg-services-page .sidemenu{
+  background:rgba(7,24,29,.96);border-right:1px solid rgba(150,233,216,.13);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+}
+body.amg-services-page .user-panel{background:rgba(255,255,255,.045);border-color:rgba(160,235,220,.12)}
+body.amg-services-page .mobile-nav{
+  background:rgba(7,24,29,.82) !important;border-color:rgba(92,224,196,.22) !important;
+  box-shadow:0 15px 38px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.07) !important;
+  -webkit-backdrop-filter:blur(23px);backdrop-filter:blur(23px);
+}
+body.amg-services-page .mobile-nav-item.active{color:#c7fa87 !important;background:rgba(92,224,196,.11) !important}
+body.amg-services-page .whatsapp-button{border-radius:15px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+body.amg-services-page.light{
+  background:radial-gradient(ellipse at 8% 0%,rgba(92,224,196,.12),transparent 31%),#eef7f4 !important;
+  color:#10282a;
+}
+body.amg-services-page.light .services-intro{background:linear-gradient(125deg,rgba(255,255,255,.92),rgba(229,245,239,.94));border-color:rgba(23,110,98,.16)}
+body.amg-services-page.light .intro-copy h1,
+body.amg-services-page.light .section-title h2,
+body.amg-services-page.light .service-copy strong{color:#122c2d}
+body.amg-services-page.light .intro-copy p,
+body.amg-services-page.light .service-copy small{color:#607d79}
+body.amg-services-page.light .service-card{background:rgba(255,255,255,.67);border-color:rgba(25,108,96,.13);color:#153334}
+body.amg-services-page.light .service-card-foot{color:#527d74}
+body.amg-services-page.light .search-container{background:rgba(255,255,255,.68);border-color:rgba(25,108,96,.14)}
+body.amg-services-page.light .search-input{color:#183637}
+@media(max-width:900px){
+ body.amg-services-page .services-intro{grid-template-columns:minmax(0,1fr) 220px;padding:28px 25px 20px}
+ body.amg-services-page .services-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.amg-services-page .availability-legend{display:none}
+}
+@media(max-width:760px){
+ body.amg-services-page .topbar{height:64px;padding:0 13px}
+ body.amg-services-page .main-content.services-main{padding:83px 15px 112px}
+ body.amg-services-page .services-intro{grid-template-columns:minmax(0,1fr) 105px;gap:7px;padding:23px 17px 17px;border-radius:22px}
+ body.amg-services-page .intro-copy h1{font-size:clamp(28px,8vw,38px)}
+ body.amg-services-page .intro-copy p{font-size:10px;max-width:290px}
+ body.amg-services-page .search-container{height:43px;margin-top:16px;padding:0 10px}
+ body.amg-services-page .search-shortcut{display:none}
+ body.amg-services-page .intro-visual{height:138px;transform:scale(.72);transform-origin:center}
+ body.amg-services-page .intro-foot{gap:12px;padding-top:14px}
+ body.amg-services-page .intro-metric strong{font-size:18px}
+ body.amg-services-page .services-toolbar{display:block;margin:17px 0 20px}
+ body.amg-services-page .category-filter{padding-bottom:3px}
+ body.amg-services-page .filter-btn{min-height:32px;padding:0 11px;font-size:8px}
+ body.amg-services-page .section-title h2{font-size:18px}
+ body.amg-services-page .services-grid{gap:9px}
+ body.amg-services-page .service-card{padding:13px 12px 11px;border-radius:16px}
+ body.amg-services-page .service-icon{width:36px;height:36px;border-radius:12px}
+ body.amg-services-page .service-icon svg{width:23px;height:23px}
+ body.amg-services-page .service-status{font-size:6px;padding:4px 5px}
+ body.amg-services-page .service-copy{margin-top:11px}
+ body.amg-services-page .service-copy strong{font-size:11px}
+ body.amg-services-page .service-copy small{font-size:8px}
+ body.amg-services-page .service-card-foot{margin-top:10px;padding-top:8px;font-size:7px}
+ body.amg-services-page .service-arrow{width:23px;height:23px}
+}
+@media(max-width:370px){
+ body.amg-services-page .services-grid{grid-template-columns:1fr}
+ body.amg-services-page .services-intro{grid-template-columns:1fr 82px}
+}
+@media(prefers-reduced-motion:reduce){body.amg-services-page .service-card{transition:none}}
