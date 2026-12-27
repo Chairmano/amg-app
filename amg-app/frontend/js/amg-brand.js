@@ -12,6 +12,7 @@
     ? document.currentScript.src
     : new URL("js/amg-brand.js", document.baseURI).href;
   const logoUrl = new URL("../icons/amg-mark.svg", scriptUrl).href;
+  const lightLogoUrl = new URL("../icons/amg-mark-light.svg", scriptUrl).href;
 
   const selectors = [
     ".logo-box",
@@ -46,10 +47,33 @@
     host.setAttribute("aria-label", "AMG");
   };
 
+  const syncLogoTheme = () => {
+    const lightMode = document.body.classList.contains("light");
+    const selectedLogo = lightMode ? lightLogoUrl : logoUrl;
+    const selectedMode = lightMode ? "light" : "dark";
+
+    document.querySelectorAll(".amg-brand-mark-image").forEach((image) => {
+      if (image.dataset.amgLogoMode === selectedMode) return;
+      image.src = selectedLogo;
+      image.dataset.amgLogoMode = selectedMode;
+    });
+  };
+
   const apply = () => {
     document.querySelectorAll(selectors.join(",")).forEach(installMark);
+    syncLogoTheme();
 
-    // Use the same official vector mark as the browser-tab icon on every page.
+    // Keep the standalone brand mark in sync when the user changes theme.
+    if (document.body && !document.body.dataset.amgLogoThemeObserver) {
+      const observer = new MutationObserver(syncLogoTheme);
+      observer.observe(document.body, {
+        attributes: true,
+        attributeFilter: ["class"]
+      });
+      document.body.dataset.amgLogoThemeObserver = "true";
+    }
+
+    // Use the official mark as the browser-tab icon.
     if (!document.querySelector('link[rel~="icon"][type="image/svg+xml"]')) {
       const favicon = document.createElement("link");
       favicon.rel = "icon";
