@@ -16,8 +16,9 @@
   <link rel="stylesheet" href="/css/pwa-mobile.css">
   <link rel="stylesheet" href="/css/amg-design-system.css">
   <script src="/js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="/css/amg-admin-system.css">
 </head>
-<body>
+<body class="amg-admin-page">
 <div class="top"><h2>⚙️ Settings</h2><button class="back" onclick="location.href='index.html'">← Back</button></div>
 <div class="card"><div class="row"><div><b>Dark Mode</b><p>Admin dark interface</p></div><button class="toggle on" id="darkT" onclick="toggleDark()"></button></div>
 <div class="row"><div><b>Notifications</b><p>Push notifications</p></div><button class="toggle on" onclick="this.classList.toggle('on');localStorage.setItem('amg_admin_notif',this.classList.contains('on'))"></button></div>
