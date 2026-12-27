@@ -86,13 +86,22 @@ export function quotePaystackFee(principalAmount) {
 }
 
 export function matchesPaystackQuote(expectedTotal, quote) {
-  const expectedPesewas = Number(expectedTotal) * 100;
-  const quotePesewas = Number(quote?.paymentTotal) * 100;
+  const expectedPesewasRaw = Number(expectedTotal) * 100;
+  const quotePesewasRaw = Number(quote?.paymentTotal) * 100;
+
+  if (
+    !Number.isFinite(expectedPesewasRaw) ||
+    !Number.isFinite(quotePesewasRaw)
+  ) {
+    return false;
+  }
+
+  const expectedPesewas = Math.round(expectedPesewasRaw);
+  const quotePesewas = Math.round(quotePesewasRaw);
 
   return (
-    Number.isFinite(expectedPesewas) &&
-    Math.round(expectedPesewas) === expectedPesewas &&
-    Math.round(quotePesewas) === quotePesewas &&
-    Math.round(expectedPesewas) === Math.round(quotePesewas)
+    Math.abs(expectedPesewasRaw - expectedPesewas) < 0.000001 &&
+    Math.abs(quotePesewasRaw - quotePesewas) < 0.000001 &&
+    expectedPesewas === quotePesewas
   );
 }
