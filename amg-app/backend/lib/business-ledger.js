@@ -189,17 +189,14 @@ export async function recordPaystackPaymentFee(client, {
   );
 
   const payment = paymentAmounts.rows[0];
-  const recoveredFeeGHS = payment
-    ? money(
-        payment.paystack_fee_estimate ??
-        (
-          payment.payment_total !== null &&
-          payment.payment_total !== undefined
-            ? Number(payment.payment_total) - Number(payment.amount)
-            : 0
-        )
-      )
-    : 0;
+  // Recovery is the full surcharge collected above principal, including
+  // Paystack's one-pesewa rounding allowance. The estimate column tracks
+  // processor fee only; it is not the amount recovered from the customer.
+  const recoveredFeeGHS = payment &&
+    payment.payment_total !== null &&
+    payment.payment_total !== undefined
+      ? money(Number(payment.payment_total) - Number(payment.amount))
+      : 0;
 
   if (recoveredFeeGHS > 0) {
     await client.query(
@@ -226,6 +223,12 @@ export async function recordPaystackPaymentFee(client, {
           principalAmount: Number(payment.amount),
           paymentTotal: Number(payment.payment_total),
           recoveredFeeGHS,
+          estimatedProcessorFeeGHS: payment.paystack_fee_estimate === null
+            ? null
+            : Number(payment.paystack_fee_estimate),
+          roundingAdjustmentGHS: payment.paystack_fee_estimate === null
+            ? null
+            : Number((recoveredFeeGHS - Number(payment.paystack_fee_estimate)).toFixed(2)),
           feeRate: payment.paystack_fee_rate === null
             ? null
             : Number(payment.paystack_fee_rate),
