@@ -161,7 +161,7 @@ function recordsFor(group){
 function productCapacityGB(product){
   const stored=Number(product.capacity);
   if(Number.isFinite(stored)&&stored>0)return stored;
-  const match=String(product.bundle_name||'').match(/(\\d+(?:\\.\\d+)?)\\s*(TB|GB|MB)\\b/i);
+  const match=String(product.bundle_name||'').match(/(\d+(?:\.\d+)?)\s*(TB|GB|MB)\b/i);
   if(!match)return null;
   const amount=Number(match[1]);
   const unit=match[2].toUpperCase();
