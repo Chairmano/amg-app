@@ -18,15 +18,18 @@ export function getPaystackFeeRate() {
 function toPesewas(value) {
   const amount = Number(value);
 
+  const rawPesewas = amount * 100;
+  const roundedPesewas = Math.round(rawPesewas);
+
   if (
     !Number.isFinite(amount) ||
     amount <= 0 ||
-    Math.round(amount * 100) !== amount * 100
+    Math.abs(rawPesewas - roundedPesewas) >= 0.000001
   ) {
     throw new Error('Enter a valid amount with no more than 2 decimal places.');
   }
 
-  return Math.round(amount * 100);
+  return roundedPesewas;
 }
 
 function fromPesewas(value) {
