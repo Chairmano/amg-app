@@ -686,6 +686,24 @@ export async function initDB() {
         ALTER TABLE pending_payments
         ADD COLUMN IF NOT EXISTS paystack_channel TEXT;
       `);
+
+      // Customer-facing Paystack fee pass-through. The existing amount column
+      // remains the product price or wallet credit; payment_total is the
+      // gross amount verified with Paystack.
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS payment_total NUMERIC(14,2);
+      `);
+
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_fee_estimate NUMERIC(14,2);
+      `);
+
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_fee_rate NUMERIC(8,6);
+      `);
       // Backfill DataMart charges only where reported price and balance delta agree.
       await client.query(`
         WITH raw AS (
