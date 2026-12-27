@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">AMG Multi-Digital Services</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123a7d"/><stop offset="1" stop-color="#06122f"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe28a"/><stop offset=".5" stop-color="#f6bd27"/><stop offset="1" stop-color="#d99512"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M92 178C164 83 335 59 430 135C350 93 202 107 92 178Z" fill="url(#gold)"/>
+  <path d="M122 190C205 119 348 104 414 150" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
+  <text x="256" y="315" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="172" font-style="italic" font-weight="900" letter-spacing="-12">AMG</text>
+  <text x="256" y="367" text-anchor="middle" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-size="29" font-style="italic" font-weight="800">Multi-Digital</text>
+  <text x="256" y="402" text-anchor="middle" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-size="29" font-style="italic" font-weight="800">Services</text>
+</svg>
