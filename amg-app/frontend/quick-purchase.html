@@ -86,18 +86,106 @@
       .net-pills button{font-size:11px;padding:10px 7px}
     }
   </style>
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-logo-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/amg-logo-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="AMG">
-  <script src="/pwa.js" defer></script>
-  <link rel="stylesheet" href="/css/pwa-mobile.css">
-  <link rel="stylesheet" href="/css/amg-design-system.css">
-  <script src="/js/amg-brand.js" defer></script>
-  <link rel="stylesheet" href="/css/amg-quick-purchase.css">
-  <link rel="stylesheet" href="/css/amg-reference-theme.css">
+  <script src="pwa.js" defer></script>
+  <link rel="stylesheet" href="css/pwa-mobile.css">
+  <link rel="stylesheet" href="css/amg-design-system.css">
+  <script src="js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="css/amg-quick-purchase.css">
+  <link rel="stylesheet" href="css/amg-reference-theme.css">
+  <link rel="icon" type="image/svg+xml" href="icons/amg-app-icon.svg">
+  <style id="amg-reference-preview-theme">
+    body.amg-customer-page{
+      min-height:100dvh!important;color:#f7f9ff!important;
+      background:radial-gradient(ellipse at 12% -8%,rgba(34,105,215,.25),transparent 35%),
+        linear-gradient(155deg,#06122f 0%,#081b43 54%,#071632 100%)!important;
+    }
+    .wrap{background:transparent!important;color:#f7f9ff!important}
+    .header{
+      background:rgba(5,19,52,.96)!important;color:#f7f9ff!important;
+      border-bottom:1px solid rgba(190,211,250,.16)!important;
+      box-shadow:0 8px 28px rgba(0,7,26,.2)!important;
+    }
+    .brand-icon{
+      width:88px!important;height:50px!important;min-width:88px!important;
+      flex:0 0 88px!important;border:0!important;border-radius:0!important;
+      background:transparent!important;color:transparent!important;
+    }
+    .brand-icon img{width:100%;height:100%;object-fit:contain;display:block}
+    .brand h1{color:#f7f9ff!important;font-size:13px!important}
+    .brand p{color:#bac9e4!important}
+    .header #topLink{color:#ffda70!important}
+    .net-header,.net-header.mtn,.net-header.telecel,.net-header.at,.net-header.checker{
+      margin:14px 12px 0!important;padding:20px 18px!important;
+      border:1px solid rgba(166,194,245,.22)!important;border-left:4px solid #f6bd27!important;
+      border-radius:20px!important;
+      background:radial-gradient(ellipse at 90% 0%,rgba(37,104,207,.22),transparent 48%),
+        linear-gradient(145deg,#123775,#091d49)!important;
+      color:#f7f9ff!important;box-shadow:0 13px 34px rgba(0,7,26,.22)!important;
+    }
+    .net-header h2{color:#fff!important;font-size:21px!important}
+    .net-header p,.stock-row{color:#bac9e4!important;opacity:1!important}
+    .net-meta span{
+      background:rgba(4,20,52,.72)!important;border:1px solid rgba(196,215,255,.14)!important;
+      color:#bac9e4!important;
+    }
+    .net-meta b,.net-header .net-meta b,.net-header.telecel .net-meta b{color:#75e2b6!important}
+    .info-box{
+      background:linear-gradient(145deg,rgba(18,55,117,.92),rgba(9,29,73,.96))!important;
+      border:1px solid rgba(246,189,39,.2)!important;border-radius:16px!important;
+      color:#dce7fa!important;margin:12px 16px!important;
+    }
+    .info-box b{color:#ffda70!important}
+    .net-pills{padding:14px 16px 0!important;gap:9px!important}
+    .net-pills button{
+      min-height:58px!important;padding:10px!important;border-radius:14px!important;
+      background:rgba(18,55,117,.72)!important;border:1px solid rgba(166,194,245,.22)!important;
+      color:#dce7fa!important;
+    }
+    .net-pills button.active,.net-pills button.active.mtn,.net-pills button.active.telecel,
+    .net-pills button.active.at,.net-pills button.active.checker{
+      background:rgba(246,189,39,.15)!important;border-color:#f6bd27!important;color:#ffda70!important;
+    }
+    .net-pills button svg{width:32px!important;height:26px!important}
+    .list{padding:14px 16px!important}
+    .bcard,.bcard.mtn,.bcard.telecel,.bcard.at,.bcard.checker{
+      border:1px solid rgba(166,194,245,.22)!important;border-left:4px solid #f6bd27!important;
+      border-radius:17px!important;background:linear-gradient(145deg,#123775,#091d49)!important;
+      color:#f7f9ff!important;box-shadow:0 12px 28px rgba(0,5,26,.2)!important;
+    }
+    .bcard.telecel{border-left-color:#e85b69!important}
+    .bcard.at{border-left-color:#1684ff!important}
+    .bcard-top b,.bcard-price .new,.bcard-meta div b,.total,.total b,.expand label{color:#f7f9ff!important}
+    .bcard-top small,.bcard-meta div small{color:#90a8d0!important;opacity:1!important}
+    .bcard-meta,.expand{border-color:rgba(196,215,255,.14)!important}
+    .input,.bcard.telecel .input{
+      background:rgba(4,22,60,.72)!important;border:1px solid rgba(166,194,245,.22)!important;
+      color:#f7f9ff!important;border-radius:12px!important;
+    }
+    .input input{color:#f7f9ff!important}
+    .choose,.pay,.bcard.telecel .choose,.bcard.telecel .pay{
+      min-height:45px!important;border-radius:12px!important;border:1px solid rgba(255,225,145,.5)!important;
+      background:linear-gradient(110deg,#f6bd27,#ffda70)!important;color:#101b2e!important;
+      font-size:13px!important;font-weight:900!important;
+    }
+    .empty,.loading{
+      border:1px solid rgba(166,194,245,.22)!important;border-radius:16px!important;
+      background:linear-gradient(145deg,#123775,#091d49)!important;color:#bac9e4!important;
+    }
+    .empty i,.loading i{color:#f6bd27!important}
+    .secure,.status{color:#90a8d0!important}
+    .checkout-quote{background:rgba(18,55,117,.45)!important;border-color:rgba(166,194,245,.24)!important}
+    @media(max-width:430px){
+      .net-header{margin-inline:12px!important}
+      .net-pills{padding-inline:12px!important}
+      .list{padding-inline:12px!important}
+    }
+  </style>
 </head>
 
 <body class="amg-customer-page">
@@ -142,10 +230,10 @@
   </div>
 
   <div class="net-pills" id="netPills">
-    <button type="button" data-net="YELLO" class="active mtn"><svg viewBox="0 0 100 64"><use href="/icons/amg-networks.svg#mtn"></use></svg><span>MTN</span></button>
-    <button type="button" data-net="TELECEL"><svg viewBox="0 0 100 74"><use href="/icons/amg-networks.svg#telecel"></use></svg><span>Telecel</span></button>
-    <button type="button" data-net="AT_PREMIUM"><svg viewBox="0 0 100 72"><use href="/icons/amg-networks.svg#at"></use></svg><span>ATigo</span></button>
-    <button type="button" data-net="CHECKER"><svg viewBox="0 0 100 72"><use href="/icons/amg-networks.svg#checker"></use></svg><span>Checkers</span></button>
+    <button type="button" data-net="YELLO" class="active mtn"><svg viewBox="0 0 100 64"><use href="icons/amg-networks.svg#mtn"></use></svg><span>MTN</span></button>
+    <button type="button" data-net="TELECEL"><svg viewBox="0 0 100 74"><use href="icons/amg-networks.svg#telecel"></use></svg><span>Telecel</span></button>
+    <button type="button" data-net="AT_PREMIUM"><svg viewBox="0 0 100 72"><use href="icons/amg-networks.svg#at"></use></svg><span>ATigo</span></button>
+    <button type="button" data-net="CHECKER"><svg viewBox="0 0 100 72"><use href="icons/amg-networks.svg#checker"></use></svg><span>Checkers</span></button>
   </div>
 
   <div class="list" id="bundleList">
@@ -949,6 +1037,6 @@
   }
 </script>
 
-  <script src="/js/whatsapp-support.js"></script>
+  <script src="js/whatsapp-support.js"></script>
 </body>
 </html>
