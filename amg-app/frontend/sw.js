@@ -1,12 +1,21 @@
 /*
  * AMG PWA service worker.
- * Does not cache navigation HTML, API traffic, payment responses or customer data.
+ *
+ * Security boundaries:
+ * - Navigation is network-only; user-specific HTML is never cached.
+ * - API and cross-origin requests are never handled or cached.
+ * - Only same-origin static assets are eligible for cache storage.
+ * - Static assets are network-first so deployed fixes are not hidden by stale cache.
  */
-const CACHE_NAME = "amg-pwa-shell-v1";
+const CACHE_NAME = "amg-pwa-shell-v2";
 const PRECACHE_URLS = [
-  "/offline.html", "/manifest.webmanifest", "/pwa.js",
-  "/icons/amg-192.png", "/icons/amg-512.png",
-  "/icons/amg-maskable-512.png", "/icons/amg-180.png"
+  "/offline.html",
+  "/manifest.webmanifest",
+  "/pwa.js",
+  "/icons/amg-192.png",
+  "/icons/amg-512.png",
+  "/icons/amg-maskable-512.png",
+  "/icons/amg-180.png"
 ];
 const STATIC_ASSET_PATTERN = /\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$/i;
 
@@ -22,7 +31,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith("amg-pwa-") && key !== CACHE_NAME)
+        keys
+          .filter((key) => key.startsWith("amg-pwa-") && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
@@ -39,7 +49,6 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      // Network-only page navigation: never cache user-specific HTML or financial state.
       fetch(request, { cache: "no-store" }).catch(async () => {
         const offlinePage = await caches.match("/offline.html");
         return offlinePage || new Response(
@@ -55,18 +64,18 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
-    if (cached) {
-      event.waitUntil(
-        fetch(request).then((response) => {
-          if (response.ok && response.type === "basic") return cache.put(request, response.clone());
-          return undefined;
-        }).catch(() => undefined)
+    try {
+      const response = await fetch(request, { cache: "no-cache" });
+      if (response.ok && response.type === "basic") {
+        await cache.put(request, response.clone());
+      }
+      return response;
+    } catch (_) {
+      const cached = await cache.match(request);
+      return cached || new Response(
+        "This AMG resource is unavailable offline.",
+        { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
       );
-      return cached;
     }
-    const response = await fetch(request);
-    if (response.ok && response.type === "basic") await cache.put(request, response.clone());
-    return response;
   })());
 });

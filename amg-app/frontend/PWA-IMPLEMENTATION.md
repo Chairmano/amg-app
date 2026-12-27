@@ -29,3 +29,16 @@ The static frontend must be hosted at the domain root over HTTPS for the current
 5. Disable the network: navigation should show the offline fallback.
 6. Verify wallet, authentication, payment, purchase and transaction requests never receive cached responses.
 7. Test service-worker update and cache cleanup before production rollout.
+
+
+## Preview testing safety
+
+The Vercel preview validates the frontend and PWA shell; it is **not** a separate payment sandbox. The current frontend API configuration points to the existing AMG Render API. Until a dedicated staging backend is configured, do not submit real Quick Purchase orders, wallet deposits, withdrawals or Paystack payments from the preview.
+
+Safe Phase 2 checks are limited to opening pages, checking responsive layout, verifying the install prompt, installing/removing the preview app, and testing offline navigation. Authenticated page viewing may still use production customer records, so use the preview carefully.
+
+## Phase 2 mobile accessibility
+
+All frontend HTML pages use a zoom-enabled viewport with `viewport-fit=cover` and load `css/pwa-mobile.css`. This shared stylesheet adds safe-area spacing, 44px minimum button targets, and mobile form font sizing to reduce iOS focus zoom.
+
+Static assets use network-first caching so updated CSS and JavaScript are fetched while online. Navigation remains network-only and API requests are excluded from the service worker.
