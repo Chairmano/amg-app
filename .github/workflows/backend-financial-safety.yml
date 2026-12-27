@@ -64,7 +64,7 @@ jobs:
                 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
                 for (const [, attrs, source] of scripts) {
                   if (/\bsrc\s*=/.test(attrs)) continue;
-                  if (/\btype\s*=\s*["'](?:application\/json|application\/ld\\+json)["']/i.test(attrs)) continue;
+                  if (/\btype\s*=\s*["'](?:application\/json|application\/ld\+json)["']/i.test(attrs)) continue;
                   new vm.Script(source, { filename: full });
                   checked++;
                 }
