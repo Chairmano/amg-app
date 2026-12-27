@@ -61,10 +61,14 @@ jobs:
               if (entry.isDirectory()) walk(full);
               else if (entry.isFile() && entry.name.endsWith('.html')) {
                 const html = fs.readFileSync(full, 'utf8');
-                const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-                for (const [, attrs, source] of scripts) {
-                  if (/\bsrc\s*=/.test(attrs)) continue;
-                  if (/\btype\s*=\s*["'](?:application\/json|application\/ld\+json)["']/i.test(attrs)) continue;
+                for (const part of html.split('<script').slice(1)) {
+                  const headEnd = part.indexOf('>');
+                  const close = part.indexOf('</script>');
+                  if (headEnd < 0 || close < 0 || close < headEnd) continue;
+                  const attrs = part.slice(0, headEnd).toLowerCase();
+                  if (attrs.includes('src=')) continue;
+                  if (attrs.includes('application/json') || attrs.includes('application/ld+json')) continue;
+                  const source = part.slice(headEnd + 1, close);
                   new vm.Script(source, { filename: full });
                   checked++;
                 }
@@ -83,11 +87,23 @@ jobs:
           const root = 'amg-app/frontend';
           JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
           const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-          const match = sw.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/);
-          if (!match) throw new Error('Service-worker pre-cache list was not found.');
-          const urls = [...match[1].matchAll(/["']([^"']+)["']/g)].map((item) => item[1]);
+          const marker = 'const PRECACHE_URLS = [';
+          const markerIndex = sw.indexOf(marker);
+          if (markerIndex < 0) throw new Error('Service-worker pre-cache list was not found.');
+          const bodyStart = markerIndex + marker.length;
+          const bodyEnd = sw.indexOf('];', bodyStart);
+          if (bodyEnd < 0) throw new Error('Service-worker pre-cache list is not closed.');
+          const body = sw.slice(bodyStart, bodyEnd);
+          const urls = body.split('\n').map((line) => {
+            const value = line.trim();
+            if (!value.startsWith('"') && !value.startsWith("'")) return null;
+            const quote = value[0];
+            const close = value.indexOf(quote, 1);
+            return close > 1 ? value.slice(1, close) : null;
+          }).filter(Boolean);
           for (const url of urls) {
-            const target = path.join(root, url.replace(/^\//, ''));
+            const relative = url.startsWith('/') ? url.slice(1) : url;
+            const target = path.join(root, relative);
             if (!fs.existsSync(target)) throw new Error(`Missing service-worker pre-cache asset: ${url}`);
           }
           console.log(`Validated manifest and ${urls.length} pre-cache assets.`);
