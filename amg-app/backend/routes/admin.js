@@ -53,9 +53,9 @@ const router = express.Router();
 
 const ESTIMATED_PAYSTACK_TRANSFER_FEE = 1;
 
-// Match the documented AMG planning estimate used by purchase reconciliation.
+// Match Paystack's currently published 1.95% Ghana local-payment rate.
 // Actual Paystack fees continue to come from verified Paystack transactions.
-const AMG_PAYMENT_FEE_ESTIMATE_RATE = 0.02;
+const AMG_PAYMENT_FEE_ESTIMATE_RATE = 0.0195;
 
 // --------------------------------------------------
 // ADMIN AUTHENTICATION
@@ -1418,7 +1418,8 @@ router.get('/finance/reconciliation', async (req, res) => {
             COALESCE((SELECT SUM(payout_fee) FROM transactions WHERE payout_fee_status = 'confirmed'),0)::numeric(14,2) AS payout_fees_expected,
             COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'withdrawal_payout' AND entry_type = 'expense' AND category = 'paystack_withdrawal_transfer_fee' AND status = 'posted'),0)::numeric(14,2) AS payout_fees_posted,
             COALESCE((SELECT SUM(paystack_fee) FROM pending_payments WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS payment_fees_expected,
-            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'paystack_payment' AND entry_type = 'expense' AND category = 'paystack_payment_processing_fee' AND status = 'posted'),0)::numeric(14,2) AS payment_fees_posted
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'paystack_payment' AND entry_type = 'expense' AND category = 'paystack_payment_processing_fee' AND status = 'posted'),0)::numeric(14,2) AS payment_fees_posted,
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'paystack_payment' AND entry_type = 'recovery' AND category = 'paystack_payment_fee_recovery' AND status = 'posted'),0)::numeric(14,2) AS payment_fees_recovered
         `),
 
         query(`
@@ -1426,7 +1427,11 @@ router.get('/finance/reconciliation', async (req, res) => {
             COALESCE(SUM(amount) FILTER (WHERE direction = 'credit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_credits,
             COALESCE(SUM(amount) FILTER (WHERE direction = 'debit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_debits,
             COALESCE(SUM(amount) FILTER (WHERE entry_type = 'revenue' AND status = 'posted'),0)::numeric(14,2) AS posted_revenue,
-            COALESCE(SUM(amount) FILTER (WHERE entry_type IN ('expense','provider_cost') AND status = 'posted'),0)::numeric(14,2) AS posted_costs_and_expenses,
+            COALESCE(SUM(CASE
+              WHEN entry_type IN ('expense','provider_cost') THEN amount
+              WHEN entry_type = 'recovery' AND category = 'paystack_payment_fee_recovery' THEN -amount
+              ELSE 0
+            END) FILTER (WHERE status = 'posted'),0)::numeric(14,2) AS posted_costs_and_expenses,
             COUNT(*) FILTER (WHERE status = 'posted' AND cash_account_id IS NULL)::int AS posted_entries_not_assigned_to_cash_account
           FROM business_ledger_entries
         `),
