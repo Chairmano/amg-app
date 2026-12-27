@@ -415,9 +415,10 @@ body.light .mobile-nav-item.active{color:#a47b2f}
     </div>
     <div id="fundQuote" class="payment-quote" hidden aria-live="polite">
       <div class="payment-quote-row"><span>Wallet credit</span><strong id="fundQuotePrincipal">GH₵ 0.00</strong></div>
-      <div class="payment-quote-row"><span>Paystack processing fee (<em id="fundQuoteRate">1.95%</em>)</span><strong id="fundQuoteFee">GH₵ 0.00</strong></div>
+      <div class="payment-quote-row"><span>Estimated Paystack fee (<em id="fundQuoteRate">1.95%</em>)</span><strong id="fundQuoteFee">GH₵ 0.00</strong></div>
+      <div class="payment-quote-row"><span>Rounding allowance</span><strong id="fundQuoteAdjustment">GH₵ 0.00</strong></div>
       <div class="payment-quote-row payment-quote-total"><span>Total to pay</span><strong id="fundQuoteTotal">GH₵ 0.00</strong></div>
-      <p class="payment-quote-note">The wallet receives only the wallet credit shown above. The processing fee is collected separately for Paystack.</p>
+      <p class="payment-quote-note">The wallet receives only the wallet credit shown above. The fee is estimated using Paystack's published rate and rounding guidance; the actual provider fee is recorded after payment.</p>
     </div>
     <button class="continue-button" id="fundBtn" onclick="fundWallet()">
       Continue to Payment <i class="fa-solid fa-arrow-right"></i>
@@ -652,6 +653,8 @@ function renderTopupQuote(data){
     `GH₵ ${Number(data.principalAmount).toFixed(2)}`;
   document.getElementById('fundQuoteFee').textContent =
     `GH₵ ${Number(data.paystackFee).toFixed(2)}`;
+  document.getElementById('fundQuoteAdjustment').textContent =
+    `GH₵ ${Number(data.feeAdjustment || 0).toFixed(2)}`;
   document.getElementById('fundQuoteRate').textContent =
     `${Number(data.feeRatePercent).toFixed(2)}%`;
   document.getElementById('fundQuoteTotal').textContent =
