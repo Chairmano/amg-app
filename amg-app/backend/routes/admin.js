@@ -1433,11 +1433,24 @@ router.get('/finance/reconciliation', async (req, res) => {
             COALESCE(SUM(amount) FILTER (WHERE direction = 'credit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_credits,
             COALESCE(SUM(amount) FILTER (WHERE direction = 'debit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_debits,
             COALESCE(SUM(amount) FILTER (WHERE entry_type = 'revenue' AND status = 'posted'),0)::numeric(14,2) AS posted_revenue,
-            COALESCE(SUM(CASE
-              WHEN entry_type IN ('expense','provider_cost') THEN amount
-              WHEN entry_type = 'recovery' AND category = 'paystack_payment_fee_recovery' THEN -amount
-              ELSE 0
-            END) FILTER (WHERE status = 'posted'),0)::numeric(14,2) AS posted_costs_and_expenses,
+            (
+              COALESCE(SUM(amount) FILTER (
+                WHERE entry_type IN ('expense','provider_cost')
+                  AND status = 'posted'
+              ),0)
+              - LEAST(
+                  COALESCE(SUM(amount) FILTER (
+                    WHERE entry_type = 'expense'
+                      AND category = 'paystack_payment_processing_fee'
+                      AND status = 'posted'
+                  ),0),
+                  COALESCE(SUM(amount) FILTER (
+                    WHERE entry_type = 'recovery'
+                      AND category = 'paystack_payment_fee_recovery'
+                      AND status = 'posted'
+                  ),0)
+                )
+            )::numeric(14,2) AS posted_costs_and_expenses,
             COUNT(*) FILTER (WHERE status = 'posted' AND cash_account_id IS NULL)::int AS posted_entries_not_assigned_to_cash_account
           FROM business_ledger_entries
         `),
