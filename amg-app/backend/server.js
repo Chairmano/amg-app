@@ -17,6 +17,7 @@ import paystackRoutes from './routes/paystack.js';
 import transactionRoutes from './routes/transactions.js';
 import adminRoutes from './routes/admin.js';
 import profileRoutes from './routes/profile.js';
+import notificationRoutes from './routes/notifications.js';
 
 const app = express();
 
@@ -124,6 +125,7 @@ app.use('/api/wallet', walletRoutes);
 app.use('/api/paystack', payLimiter, paystackRoutes);
 app.use('/api/transactions', buyLimiter, transactionRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Admin routes enabled
 app.use('/api/admin', adminRoutes);

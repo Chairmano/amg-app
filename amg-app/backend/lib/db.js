@@ -129,6 +129,36 @@ export async function initDB() {
       `);
 
       // ==============================================
+      // ADMIN BROADCAST NOTIFICATIONS
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS admin_notifications (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          message TEXT NOT NULL,
+          is_active BOOLEAN NOT NULL DEFAULT true,
+          created_by TEXT REFERENCES users(id),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS user_notification_reads (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          notification_id TEXT NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,
+          read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (user_id, notification_id)
+        );
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_admin_notifications_active_created
+        ON admin_notifications(is_active, created_at DESC);
+      `);
+
+      // ==============================================
       // TRANSACTIONS
       // ==============================================
 

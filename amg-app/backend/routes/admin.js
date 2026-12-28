@@ -3384,4 +3384,95 @@ router.delete('/users/:id', async (req, res) => {
   }
 });
 
+// --------------------------------------------------
+// CUSTOMER BROADCAST NOTIFICATIONS
+// --------------------------------------------------
+
+router.get('/notifications', async (req, res) => {
+  try {
+    const result=await query(
+      `SELECT id,title,message,is_active,created_at,updated_at
+       FROM admin_notifications
+       WHERE is_active=true
+       ORDER BY created_at DESC,id DESC`
+    );
+    return res.json({
+      success:true,
+      notifications:result.rows.map(row=>({
+        id:row.id,title:row.title,message:row.message,
+        isActive:row.is_active,createdAt:row.created_at,updatedAt:row.updated_at
+      }))
+    });
+  }catch(error){
+    console.error('Admin notifications list:',error.message);
+    return res.status(500).json({success:false,error:'Could not load broadcast messages.'});
+  }
+});
+
+router.post('/notifications', async (req,res)=>{
+  try{
+    const title=String(req.body?.title||'').trim();
+    const message=String(req.body?.message||'').trim();
+    if(!title||title.length>120||!message||message.length>4000){
+      return res.status(400).json({success:false,error:'Enter a title (up to 120 characters) and message (up to 4,000 characters).'});
+    }
+    const id=crypto.randomUUID();
+    const result=await query(
+      `INSERT INTO admin_notifications
+       (id,title,message,is_active,created_by,created_at,updated_at)
+       VALUES ($1,$2,$3,true,$4,NOW(),NOW())
+       RETURNING id,title,message,created_at,updated_at`,
+      [id,title,message,req.user.id]
+    );
+    return res.status(201).json({
+      success:true,message:'Broadcast published to all customers.',
+      notification:result.rows[0]
+    });
+  }catch(error){
+    console.error('Admin notification create:',error.message);
+    return res.status(500).json({success:false,error:'Could not publish broadcast.'});
+  }
+});
+
+router.put('/notifications/:id', async (req,res)=>{
+  try{
+    const title=String(req.body?.title||'').trim();
+    const message=String(req.body?.message||'').trim();
+    if(!title||title.length>120||!message||message.length>4000){
+      return res.status(400).json({success:false,error:'Enter a title (up to 120 characters) and message (up to 4,000 characters).'});
+    }
+    const updated=await withTransaction(async client=>{
+      const result=await client.query(
+        `UPDATE admin_notifications
+         SET title=$1,message=$2,updated_at=NOW()
+         WHERE id=$3 AND is_active=true
+         RETURNING id,title,message,created_at,updated_at`,
+        [title,message,req.params.id]
+      );
+      if(!result.rows.length)return null;
+      await client.query('DELETE FROM user_notification_reads WHERE notification_id=$1',[req.params.id]);
+      return result.rows[0];
+    });
+    if(!updated)return res.status(404).json({success:false,error:'Broadcast not found or already deleted.'});
+    return res.json({
+      success:true,message:'Broadcast updated and made new for all customers.',
+      notification:updated
+    });
+  }catch(error){
+    console.error('Admin notification update:',error.message);
+    return res.status(500).json({success:false,error:'Could not update broadcast.'});
+  }
+});
+
+router.delete('/notifications/:id', async (req,res)=>{
+  try{
+    const result=await query('DELETE FROM admin_notifications WHERE id=$1 RETURNING id',[req.params.id]);
+    if(!result.rows.length)return res.status(404).json({success:false,error:'Broadcast not found or already deleted.'});
+    return res.json({success:true,message:'Broadcast deleted from all customer notification feeds.'});
+  }catch(error){
+    console.error('Admin notification delete:',error.message);
+    return res.status(500).json({success:false,error:'Could not delete broadcast.'});
+  }
+});
+
 export default router;

@@ -86,6 +86,21 @@ body.light .theme-btn .moon-icon{display:inline}
 .tab{display:flex;align-items:center;gap:8px;padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:700}
 .tab.active{background:linear-gradient(110deg,#eab308,#c48b08);border-color:#eab308;color:#211600}
 .search-wrap{position:relative;margin-bottom:15px}
+.broadcast-form{padding:18px;border:1px solid var(--line);border-radius:15px;background:var(--panel);margin-bottom:18px}
+.broadcast-form label{display:block;font-size:11px;font-weight:700;margin:0 0 7px}
+.broadcast-form input,.broadcast-form textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font:inherit;font-size:12px;margin-bottom:13px;outline:none}
+.broadcast-form textarea{min-height:125px;resize:vertical;line-height:1.5}
+.broadcast-form input:focus,.broadcast-form textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.broadcast-actions{display:flex;gap:9px;flex-wrap:wrap}
+.broadcast-list{display:grid;gap:12px}
+.broadcast-card{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.broadcast-card h4{font-size:13px;margin-bottom:7px}
+.broadcast-card p{font-size:11px;line-height:1.6;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.broadcast-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:9px}
+.broadcast-card-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.broadcast-card-actions button,.broadcast-secondary{padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font-weight:700;font-size:10px}
+.broadcast-card-actions .danger{color:#ef7777;border-color:rgba(239,68,68,.28)}
+.broadcast-hint{font-size:10px;line-height:1.6;color:var(--muted);margin:0 0 13px}
 .search-wrap i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .search{width:100%;padding:14px 15px 14px 42px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);outline:none;font-size:12px}
 .search:focus{border-color:var(--gold)}
@@ -203,6 +218,7 @@ h3{font-size:14px;margin:18px 0 10px}
   <button class="menu-item" onclick="navigateMenu('users.html')"><i class="fa-solid fa-users"></i> User Management</button>
   <button class="menu-item" onclick="navigateMenu('agents.html')"><i class="fa-solid fa-medal"></i> Agent Management</button>
   <button class="menu-item" onclick="navigateMenu('prices.html')"><i class="fa-solid fa-tags"></i> Pricing Control</button>
+  <button class="menu-item" data-page="notifications" onclick="goTab('notifications')"><i class="fa-solid fa-bullhorn"></i> Broadcast Messages</button>
   <button class="menu-item" onclick="goTab('withdraw')"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
   <button class="menu-item" onclick="navigateMenu('transactions.html')"><i class="fa-solid fa-receipt"></i> All Transactions</button>
   <button class="menu-item" onclick="navigateMenu('finance.html')"><i class="fa-solid fa-scale-balanced"></i> Finance & Ledger</button>
@@ -374,6 +390,7 @@ h3{font-size:14px;margin:18px 0 10px}
   <button class="tab" id="tab-prices" onclick="showTab('prices',this)"><i class="fa-solid fa-tags"></i> Prices</button>
   <button class="tab" id="tab-withdraw" onclick="showTab('withdraw',this)"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
   <button class="tab" id="tab-txns" onclick="showTab('txns',this)"><i class="fa-solid fa-receipt"></i> All Transactions</button>
+  <button class="tab" id="tab-notifications" onclick="showTab('notifications',this)"><i class="fa-solid fa-bullhorn"></i> Broadcasts</button>
 </div>
 
 <div class="search-wrap">
@@ -410,6 +427,8 @@ let currentTab='dashboard';
 let dashData=null;
 let myUser=null;
 let withdrawalActionRunning=false;
+let adminNotifications=[];
+let editingNotificationId=null;
 
 function escapeHtml(s){
   return String(s??'').replace(/[&<>"']/g,c=>({
@@ -843,18 +862,135 @@ function showTab(tab,btn){
   document.querySelectorAll('.menu-item').forEach(x=>x.classList.remove('active'));
 
   if(tab==='dashboard')setSidebarActive('dashboard');
+  if(tab==='notifications')setSidebarActive('notifications');
 
   if(tab==='dashboard')loadDashboard();
   if(tab==='users')loadUsers();
   if(tab==='agents')loadAgents();
   if(tab==='prices')loadPrices();
   if(tab==='withdraw')loadWithdrawals();
+  const searchWrap=document.querySelector('.search-wrap');
+  if(searchWrap)searchWrap.style.display=tab==='notifications'?'none':'';
+
   if(tab==='txns')loadTxns();
+  if(tab==='notifications')loadNotifications();
 }
 
 function onSearch(){
   if(currentTab==='users')loadUsers();
   if(currentTab==='agents')loadAgents();
+}
+
+async function loadNotifications(){
+  const container=document.getElementById('list');
+  container.innerHTML='<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading broadcast messages...</div>';
+  try{
+    const response=await fetch(`${API_BASE}/admin/notifications`,{
+      headers:{'Authorization':'Bearer '+token(),cache:'no-store'}
+    });
+    const data=await readResponse(response);
+    adminNotifications=Array.isArray(data.notifications)?data.notifications:[];
+    container.innerHTML=`
+      <div class="section-heading"><div><h3><i class="fa-solid fa-bullhorn"></i> Broadcast to all customers</h3><p>Messages appear in every customer's Notifications panel. Deleting a message removes it from every customer's feed.</p></div></div>
+      <form class="broadcast-form" id="broadcastForm">
+        <input type="hidden" id="broadcastId">
+        <label for="broadcastTitle">Message title</label>
+        <input id="broadcastTitle" maxlength="120" required placeholder="e.g. Scheduled service maintenance">
+        <label for="broadcastMessage">Message</label>
+        <textarea id="broadcastMessage" maxlength="4000" required placeholder="Write the announcement customers should see..."></textarea>
+        <p class="broadcast-hint">Your message will be visible to all active customer accounts. Editing it will mark it as new for customers again.</p>
+        <div class="broadcast-actions">
+          <button class="btn green" type="submit" id="broadcastSubmit"><i class="fa-solid fa-paper-plane"></i> Broadcast to all customers</button>
+          <button class="broadcast-secondary" type="button" id="broadcastCancel" hidden>Cancel edit</button>
+        </div>
+      </form>
+      <div class="section-heading"><div><h3>Published messages</h3><p>${adminNotifications.length} active broadcast${adminNotifications.length===1?'':'s'}</p></div></div>
+      <div class="broadcast-list" id="broadcastList">
+        ${adminNotifications.length?adminNotifications.map(item=>`
+          <article class="broadcast-card">
+            <h4>${escapeHtml(item.title)}</h4><p>${escapeHtml(item.message)}</p>
+            <div class="broadcast-meta">
+              <span>Published: ${item.createdAt?new Date(item.createdAt).toLocaleString('en-GB'):'Date unavailable'}</span>
+              <span>Updated: ${item.updatedAt?new Date(item.updatedAt).toLocaleString('en-GB'):'Not edited'}</span>
+            </div>
+            <div class="broadcast-card-actions">
+              <button type="button" data-broadcast-edit="${escapeHtml(item.id)}"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button type="button" class="danger" data-broadcast-delete="${escapeHtml(item.id)}"><i class="fa-solid fa-trash"></i> Delete for everyone</button>
+            </div>
+          </article>`).join(''):'<div class="empty-state">No broadcasts have been published. The customer notification icon will remain available without a new-message indicator.</div>'}
+      </div>`;
+    document.getElementById('broadcastForm').addEventListener('submit',saveNotification);
+    document.getElementById('broadcastCancel').addEventListener('click',resetNotificationForm);
+    document.getElementById('broadcastList').addEventListener('click',event=>{
+      const edit=event.target.closest('[data-broadcast-edit]');
+      const remove=event.target.closest('[data-broadcast-delete]');
+      if(edit)editNotification(edit.dataset.broadcastEdit);
+      if(remove)deleteNotification(remove.dataset.broadcastDelete);
+    });
+    editingNotificationId=null;
+  }catch(error){
+    container.innerHTML=`<div class="empty-state">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+function resetNotificationForm(){
+  editingNotificationId=null;
+  const form=document.getElementById('broadcastForm');
+  if(form)form.reset();
+  const id=document.getElementById('broadcastId');
+  if(id)id.value='';
+  const submit=document.getElementById('broadcastSubmit');
+  if(submit)submit.innerHTML='<i class="fa-solid fa-paper-plane"></i> Broadcast to all customers';
+  const cancel=document.getElementById('broadcastCancel');
+  if(cancel)cancel.hidden=true;
+}
+
+function editNotification(id){
+  const item=adminNotifications.find(entry=>String(entry.id)===String(id));
+  if(!item)return;
+  editingNotificationId=item.id;
+  document.getElementById('broadcastId').value=item.id;
+  document.getElementById('broadcastTitle').value=item.title||'';
+  document.getElementById('broadcastMessage').value=item.message||'';
+  document.getElementById('broadcastSubmit').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save and notify customers';
+  document.getElementById('broadcastCancel').hidden=false;
+  document.getElementById('broadcastForm').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+async function saveNotification(event){
+  event.preventDefault();
+  const title=document.getElementById('broadcastTitle').value.trim();
+  const message=document.getElementById('broadcastMessage').value.trim();
+  if(!title||!message)return;
+  const id=editingNotificationId;
+  const submit=document.getElementById('broadcastSubmit');
+  submit.disabled=true;
+  try{
+    const response=await fetch(
+      id?`${API_BASE}/admin/notifications/${encodeURIComponent(id)}`:`${API_BASE}/admin/notifications`,
+      {method:id?'PUT':'POST',
+       headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+       body:JSON.stringify({title,message})}
+    );
+    const data=await readResponse(response);
+    alert(data.message||'Broadcast saved.');
+    await loadNotifications();
+  }catch(error){
+    alert(error.message);
+    submit.disabled=false;
+  }
+}
+
+async function deleteNotification(id){
+  if(!confirm('Delete this broadcast for every customer? It will disappear from all customer notification lists.'))return;
+  try{
+    const response=await fetch(`${API_BASE}/admin/notifications/${encodeURIComponent(id)}`,{
+      method:'DELETE',headers:{'Authorization':'Bearer '+token()}
+    });
+    const data=await readResponse(response);
+    alert(data.message||'Broadcast deleted.');
+    await loadNotifications();
+  }catch(error){alert(error.message);}
 }
 
 async function loadUsers(){

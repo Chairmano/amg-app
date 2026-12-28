@@ -680,6 +680,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
   await loadWallet();
   await loadTransactions();
   initDraggableWhatsApp();
+
+  const requestedService = String(
+    new URLSearchParams(window.location.search).get('service') || ''
+  ).trim().toLowerCase();
+
+  if (requestedService === 'data') {
+    openService('data');
+  } else if (requestedService === 'checker') {
+    openService('checker');
+  }
 });
 
 function toggleBalance(){
@@ -1207,7 +1217,7 @@ function navigateTo(page){
 }
 
 function showNotifications(){
-  alert('You have 1 new AMG notification.');
+  if (window.AMGNotifications) window.AMGNotifications.open();
 }
 
 /* LOGOUT */
@@ -1308,5 +1318,6 @@ function initDraggableWhatsApp(){
 }
 </script>
   <script src="/js/whatsapp-support.js"></script>
+<script src="/js/amg-notifications.js" defer></script>
 </body>
 </html>

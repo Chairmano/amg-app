@@ -322,6 +322,8 @@ transition:.2s;
 transform:translateY(-4px);
 border-color:rgba(234,179,8,.5);
 }
+.service-card.is-coming-soon{cursor:not-allowed}
+.service-card.is-coming-soon:hover{transform:none;border-color:var(--line)}
 .service-icon{
 width:45px;
 height:45px;
@@ -817,43 +819,43 @@ height:35px;
       <span class="service-card-foot"><span>View checkers</span><span class="service-arrow"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#arrow"></use></svg></span></span>
     </button>
 
-    <article class="service-card is-coming-soon" data-available="false" data-category="telecom" data-name="airtime mobile top up">
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="telecom" data-name="airtime mobile top up">
       <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#airtime"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
       <span class="service-copy"><strong>Buy airtime</strong><small>Mobile top-ups across supported networks.</small></span>
       <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
     </article>
 
-    <article class="service-card is-coming-soon" data-available="false" data-category="bills" data-name="electricity prepaid postpaid bill">
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="bills" data-name="electricity prepaid postpaid bill">
       <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#power"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
       <span class="service-copy"><strong>Electricity</strong><small>Prepaid and postpaid electricity payments.</small></span>
       <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
     </article>
 
-    <article class="service-card is-coming-soon" data-available="false" data-category="entertainment" data-name="tv dstv gotv subscription">
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="entertainment" data-name="tv dstv gotv subscription">
       <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#television"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
       <span class="service-copy"><strong>TV subscription</strong><small>Manage your television packages and renewals.</small></span>
       <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
     </article>
 
-    <article class="service-card is-coming-soon" data-available="false" data-category="telecom" data-name="mashup mtn combo minutes sms">
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="telecom" data-name="mashup mtn combo minutes sms">
       <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#mix"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
       <span class="service-copy"><strong>MTN MashUp</strong><small>Combine data, minutes and messaging.</small></span>
       <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
     </article>
 
-    <article class="service-card is-coming-soon" data-available="false" data-category="bills" data-name="water bill water utility">
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="bills" data-name="water bill water utility">
       <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#water"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
       <span class="service-copy"><strong>Water bills</strong><small>Water utility payments and account services.</small></span>
       <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
     </article>
 
-    <article class="service-card is-coming-soon" data-available="false" data-category="education" data-name="education school fees">
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="education" data-name="education school fees">
       <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#education"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
       <span class="service-copy"><strong>Education</strong><small>More education-related digital services.</small></span>
       <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
     </article>
 
-    <article class="service-card is-coming-soon" data-available="false" data-category="telecom" data-name="internet wifi broadband">
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="telecom" data-name="internet wifi broadband">
       <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#internet"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
       <span class="service-copy"><strong>Internet</strong><small>Home and business connectivity services.</small></span>
       <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
@@ -1034,14 +1036,29 @@ function closeMenu(){
 }
 /* SERVICE NAVIGATION */
 function openService(service){
-  const supportedServices = new Set(['data','checker']);
-  if(!supportedServices.has(service)){
+  const destinations = {
+    data: 'dashboard.html?service=data',
+    checker: 'dashboard.html?service=checker'
+  };
+  const key=String(service||'').trim().toLowerCase();
+  const destination=destinations[key];
+
+  if(!destination){
     const notice=document.getElementById('serviceNotice');
-    if(notice)notice.textContent='This service is not available yet. It will be enabled when its purchase flow is ready.';
+    if(notice){
+      notice.textContent='This service is not available yet. It will appear here when its in-app purchase page is ready.';
+      notice.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }
     return false;
   }
-  const params=new URLSearchParams({service});
-  window.location.assign('quick-purchase.html?'+params.toString());
+
+  if(!localStorage.getItem('amg_token')){
+    window.location.assign('login.html');
+    return false;
+  }
+
+  closeMenu();
+  window.location.assign(destination);
   return true;
 }
 /* CATEGORY FILTER */
@@ -1094,7 +1111,7 @@ function updateServiceCount(count){
 }
 /* NOTIFICATIONS */
 function showNotification(){
-  alert('You have 1 new AMG notification.');
+  if(window.AMGNotifications) window.AMGNotifications.open();
 }
 /* WHATSAPP SUPPORT */
 function openWhatsApp(){
@@ -1148,5 +1165,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
 });
 </script>
   <script src="/js/whatsapp-support.js"></script>
+<script src="/js/amg-notifications.js" defer></script>
 </body>
 </html>
