@@ -26,10 +26,22 @@
       "purpose": "any"
     },
     {
+      "src": "/icons/amg-app-icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
       "src": "/icons/amg-logo-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/amg-apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "shortcuts": [
@@ -40,9 +52,9 @@
       "url": "/quick-purchase.html",
       "icons": [
         {
-          "src": "/icons/amg-logo-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
+          "src": "/icons/amg-app-icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
         }
       ]
     },
@@ -53,9 +65,9 @@
       "url": "/wallet.html",
       "icons": [
         {
-          "src": "/icons/amg-logo-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
+          "src": "/icons/amg-app-icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
         }
       ]
     }
