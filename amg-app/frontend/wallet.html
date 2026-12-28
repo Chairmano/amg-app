@@ -306,7 +306,7 @@ body.light .mobile-nav-item.active{color:#a47b2f}
   <div class="topbar-left">
     <a href="dashboard.html" class="header-brand" aria-label="AMG Dashboard">
       <div class="header-logo"><i class="fa-solid fa-shield-halved"></i></div>
-      <div class="header-brand-name">AMG WALLET</div>
+      <div class="header-brand-name">Wallet</div>
     </a>
   </div>
   <div class="topbar-actions">
@@ -486,8 +486,8 @@ body.light .mobile-nav-item.active{color:#a47b2f}
     <div class="sidebar-brand">
       <div class="sidebar-brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
       <div>
-        <h3>AMG <span style="color:var(--gold)">MULTI-DIGITAL</span></h3>
-        <p>CUSTOMER SERVICES</p>
+        <h3>Dashboard</h3>
+        <p>CUSTOMER MENU</p>
       </div>
     </div>
     <button class="close-menu" onclick="closeMenu()" aria-label="Close menu">
@@ -548,6 +548,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.location.href = 'login.html';
     return;
   }
+  await refreshCurrentUser();
   await loadWalletData();
   await loadTransactions();
   await handlePaystackReturn();
@@ -557,6 +558,47 @@ function getUser(){
     return JSON.parse(localStorage.getItem('amg_user') || 'null');
   }catch(e){
     return null;
+  }
+}
+function customerAmgId(user){
+  return String(user?.amgId || user?.amg_id || '').trim();
+}
+function updateWalletIdDisplay(){
+  const user=getUser();
+  const amgId=customerAmgId(user);
+  const walletNumber=document.getElementById('walletNumber');
+  const sidebarId=document.getElementById('sidebarId');
+  if(walletNumber){
+    walletNumber.textContent=amgId
+      ? 'AMG Wallet • '+amgId
+      : 'AMG Wallet ID unavailable';
+  }
+  if(sidebarId){
+    sidebarId.textContent=amgId
+      ? 'AMG ID: '+amgId
+      : 'AMG ID pending';
+  }
+}
+async function refreshCurrentUser(){
+  const token=localStorage.getItem('amg_token');
+  const cached=getUser();
+  if(!token || (cached && customerAmgId(cached))) return;
+
+  try{
+    const response=await fetch(`${API_BASE}/auth/me`,{
+      headers:{'Authorization':'Bearer '+token},
+      cache:'no-store'
+    });
+    if(handleUnauthorized(response)) return;
+    if(!response.ok) return;
+    const data=await response.json();
+    const user=data.user||data;
+    if(user && user.id){
+      localStorage.setItem('amg_user',JSON.stringify(user));
+      updateUserDisplay();
+    }
+  }catch(error){
+    console.warn('Could not refresh customer identity:',error);
   }
 }
 function escapeHTML(value){
@@ -575,7 +617,7 @@ function updateUserDisplay(){
   const initials = name.split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase() || 'AM';
   document.getElementById('sidebarAvatar').textContent = initials;
   document.getElementById('sidebarName').textContent = name;
-  document.getElementById('sidebarId').textContent = 'ID: ' + (u.amgId || u.id || 'Customer');
+  updateWalletIdDisplay();
 }
 function applySavedTheme(){
   const theme = localStorage.getItem('amg_theme') || 'dark';
@@ -716,11 +758,6 @@ async function loadWalletData(){
       `GH₵ ${Number(data.totalDeposits || 0).toFixed(2)}`;
     document.getElementById('statSpent').textContent =
       `GH₵ ${Number(data.totalSpent || 0).toFixed(2)}`;
-    const user = getUser();
-    if(user){
-      document.getElementById('walletNumber').textContent =
-        `AMG Wallet • ${user.amgId || user.id || ''}`;
-    }
     updateUserDisplay();
   }catch(error){
     console.error('Wallet loading error:',error);

@@ -732,7 +732,7 @@ height:35px;
     <div class="header-logo">
       <i class="fa-solid fa-shield-halved"></i>
     </div>
-    <div class="header-brand-name">AMG MULTI DIGITAL SERVICES</div>
+    <div class="header-brand-name">Services</div>
   </div>
 </div>
 <div class="topbar-actions">
@@ -876,8 +876,8 @@ height:35px;
         <i class="fa-solid fa-shield-halved"></i>
       </div>
       <div>
-        <h3>AMG <span style="color:var(--gold)">MULTI-DIGITAL</span></h3>
-        <p>CUSTOMER SERVICES</p>
+        <h3>Dashboard</h3>
+        <p>CUSTOMER MENU</p>
       </div>
     </div>
     <button class="close-menu" onclick="closeMenu()" aria-label="Close menu">
@@ -993,7 +993,7 @@ function updateUserDisplay(){
   document.getElementById('sidebarAvatar').textContent = initials;
   document.getElementById('sidebarName').textContent = name;
   document.getElementById('sidebarId').textContent =
-    'ID: ' + (user.amgId || user.id || 'Customer');
+    'AMG ID: ' + (user.amgId || user.amg_id || 'Not assigned');
 }
 /* THEME */
 function applySavedTheme(){
@@ -1113,9 +1113,32 @@ function logout(){
   }
 }
 /* INITIALIZATION */
-document.addEventListener('DOMContentLoaded',()=>{
+async function refreshCustomerIdentity(){
+  const token=localStorage.getItem('amg_token');
+  const cached=getUser();
+  if(!token || (cached && (cached.amgId || cached.amg_id))) return;
+
+  try{
+    const response=await fetch('https://amg-app-1.onrender.com/api/auth/me',{
+      headers:{'Authorization':'Bearer '+token},
+      cache:'no-store'
+    });
+    if(response.status===401) return;
+    if(!response.ok) return;
+    const data=await response.json();
+    const user=data.user||data;
+    if(user && user.id){
+      localStorage.setItem('amg_user',JSON.stringify(user));
+      updateUserDisplay();
+    }
+  }catch(error){
+    console.warn('Could not refresh customer identity:',error);
+  }
+}
+document.addEventListener('DOMContentLoaded',async()=>{
   applySavedTheme();
   updateUserDisplay();
+  await refreshCustomerIdentity();
   filterServices('all',document.querySelector('.filter-btn.active'));
   document.addEventListener('keydown',event=>{
     if(event.key === 'Escape'){

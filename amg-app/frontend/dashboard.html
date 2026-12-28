@@ -316,7 +316,7 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
     <div class="brand-orb"><i class="fa-solid fa-shield-halved"></i></div>
-    <div class="brand-info"><h2>AMG Multi-Digital</h2><p>SERVICES</p></div>
+    <div class="brand-info"><h2>Dashboard</h2><p>CUSTOMER MENU</p></div>
   </div>
   <nav class="sidebar-nav">
     <div class="nav-label">Main Menu</div>
@@ -340,7 +340,7 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
   <div class="topbar-left">
     <div class="header-brand" onclick="navigateTo('dashboard')" role="button" aria-label="Go to dashboard">
       <div class="header-logo"><i class="fa-solid fa-shield-halved"></i></div>
-      <div class="header-brand-name">AMG MULTI DIGITAL SERVICES</div>
+      <div class="header-brand-name">Dashboard</div>
     </div>
   </div>
   <div class="topbar-actions">
@@ -526,9 +526,9 @@ function renderUser(user){
   if(!user||isDemoUser(user))return;
   const fullName=String(user.fullName||user.full_name||user.name||user.firstName||user.first_name||user.username||'').trim();
   if(fullName)document.getElementById('welcomeName').textContent=fullName.split(/\s+/)[0];
-  const walletId=String(user.amgId||user.amg_id||user.id||'').trim();
-  const shortWalletId=walletId.length>8?walletId.substring(0,8)+'...':walletId;
-  document.getElementById('walletAccount').textContent=shortWalletId?'AMG Wallet • '+shortWalletId:'AMG Wallet';
+  const walletId=String(user.amgId||user.amg_id||'').trim();
+  document.getElementById('walletAccount').textContent=
+    walletId?'AMG Wallet • '+walletId:'AMG Wallet ID unavailable';
 }
 
 async function loadUser(){

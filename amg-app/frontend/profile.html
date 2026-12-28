@@ -1034,7 +1034,7 @@ set('profileName',name);
 set('infoName',name);
 set('infoEmail',user.email||'');
 set('infoPhone',user.phone||'');
-set('profileAmgId',user.amgId||user.amg_id||user.id||'');
+set('profileAmgId',user.amgId||user.amg_id||'AMG ID not assigned');
 const balance=Number(user.balance);
 if(Number.isFinite(balance)&&balance>=0)set('walletBalance',formatMoney(balance));
 const deposits=Number(user.totalDeposits??user.total_deposits);
