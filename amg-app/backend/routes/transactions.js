@@ -802,7 +802,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       reference,
       status: 'pending',
       deliveryStatus: 'unknown',
-      message: error.message || 'Could not refresh this order. Your wallet charge has not been changed.',
+      message: 'We could not confirm the order status just yet. Your wallet charge has not been changed. Please try again shortly.',
     });
   }
 });
@@ -1425,12 +1425,16 @@ router.post('/buy', authRequired, async (req, res) => {
   } catch (error) {
     console.error('Wallet purchase error:', error);
 
+    const internalMessage = String(error.message || '');
+    const customerMessage = /datamart|provider|supplier|api key|connection failed|unreadable response/i.test(internalMessage)
+      ? 'This product is temporarily unavailable. Please try again later.'
+      : (internalMessage || 'Purchase could not be completed.');
+
     return res.status(
       error.status || error.statusCode || 500
     ).json({
       success: false,
-      error: error.message ||
-        'Purchase could not be completed.',
+      error: customerMessage,
     });
   }
 });
