@@ -623,13 +623,13 @@
   function expandHTML() {
     return `
       <div class="expand">
-        <label>Customer Name</label>
+        <label>Customer Name (Optional)</label>
         <div class="input">
           <i class="fa-solid fa-user"></i>
           <input
             type="text"
             class="customerNameInput"
-            placeholder="Enter customer name"
+            placeholder="Enter customer name (optional)"
             maxlength="100"
             autocomplete="name"
             aria-label="Customer name"
@@ -733,7 +733,8 @@
         selectCard(card, String(capacity), price, item);
       });
 
-      card.addEventListener('click', () => {
+      card.addEventListener('click', event => {
+        if (event.target.closest('input, button, label')) return;
         selectCard(card, String(capacity), price, item);
       });
 
@@ -812,7 +813,8 @@
           selectCard(card, type, price, product);
         });
 
-        card.addEventListener('click', () => {
+        card.addEventListener('click', event => {
+          if (event.target.closest('input, button, label')) return;
           selectCard(card, type, price, product);
         });
 
@@ -852,12 +854,6 @@
 
     setStatus('');
 
-    const input = element.querySelector('.phoneInput');
-
-    if (input) {
-      setTimeout(() => input.focus(), 100);
-    }
-
     element.scrollIntoView({
       behavior: 'smooth',
       block: 'center'
@@ -889,12 +885,6 @@
     const customerName = String(nameInput?.value || '').replace(/\s+/g, ' ').trim();
     const phoneInput = card?.querySelector('.phoneInput');
     const phone = String(phoneInput?.value || '').trim();
-
-    if (customerName.length < 2) {
-      setStatus('Enter the customer name (at least 2 characters).');
-      nameInput?.focus();
-      return;
-    }
 
     if (!/^0\d{9}$/.test(phone)) {
       setStatus('Enter a valid Ghana recipient number (10 digits starting with 0).');

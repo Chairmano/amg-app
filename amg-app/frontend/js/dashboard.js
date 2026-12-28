@@ -3,13 +3,13 @@
 let balanceVisible = true;
 let realBalance = 250.00;
 
-document.addEventListener('DOMContentLoaded', async () => {
-  await loadUser();
-  await loadWallet();
-  await loadTransactions();
+document.addEventListener('DOMContentLoaded', () => {
+  // Render cached identity immediately; fetch independent dashboard data in parallel.
+  loadUser();
+  Promise.allSettled([loadWallet(), loadTransactions()]);
 });
 
-async function loadUser() {
+function loadUser() {
   const user = JSON.parse(localStorage.getItem('amg_user') || 'null');
   if (!user) return;
   const name = user.fullName || user.name || user.email?.split('@')[0] || 'Kwame';

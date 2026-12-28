@@ -676,8 +676,8 @@ async function doLogin(event){
   }
   setLoginLoading(true);
   try{
-    // Wait for the background warm-up when it is still running, then submit credentials.
-    await apiWarmupPromise;
+    // The health request warms Render in the background; never make the customer
+    // wait for it before submitting credentials.
     const response = await fetch(`${API_BASE}/auth/login`, {
       method:'POST',
       headers:{
