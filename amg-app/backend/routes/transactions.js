@@ -223,9 +223,7 @@ async function markProductUnavailable(productId, reference) {
   if (!productId) return;
   try {
     await query(
-      \`UPDATE service_prices
-       SET provider_available = false, updated_at = NOW()
-       WHERE id = $1\`,
+      'UPDATE service_prices SET provider_available = false, updated_at = NOW() WHERE id = $1',
       [productId]
     );
     console.warn('AMG product marked unavailable after a confirmed stock rejection.', { reference, productId });
