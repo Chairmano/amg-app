@@ -1288,7 +1288,7 @@ router.post('/buy', authRequired, async (req, res) => {
         balance: refund.balance ?? reservation.balance,
 
         message: refund.refunded
-          ? `This product is temporarily unavailable. GH₵${sellingPrice.toFixed(2)} has been returned to your wallet. Please check your updated balance.`
+          ? `${canonicalService === 'data' ? 'This data bundle is not available right now.' : 'This product is not available right now.'} GH₵${sellingPrice.toFixed(2)} has been returned to your wallet. Please check your updated balance.`
           : 'Your purchase is being checked. Please contact AMG support with your reference. Do not try again yet.',
       });
     }
