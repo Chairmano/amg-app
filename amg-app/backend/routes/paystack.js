@@ -1186,22 +1186,11 @@ router.post('/init', async (req, res) => {
       });
     }
 
-    const suppliedEmail = String(email || '').trim().toLowerCase();
-    const guestEmail = String(process.env.PAYSTACK_GUEST_EMAIL || '')
-      .trim()
-      .toLowerCase();
-
-    const userEmail =
-      suppliedEmail && isValidEmail(suppliedEmail)
-        ? suppliedEmail
-        : guestEmail;
-
-    if (!userEmail || !isValidEmail(userEmail)) {
-      return res.status(500).json({
-        success: false,
-        message: 'Guest payment email is not configured.',
-      });
-    }
+    // Quick Purchase is identified by its recipient number, not a shared
+    // operator mailbox or a customer-supplied email address. Paystack requires
+    // an email-shaped customer identifier, so use the normalized recipient
+    // number as a stable AMG reference address.
+    const userEmail = `${recipientPhone}@amgapp.com`;
 
     const bundleData = getBundleObject(bundle);
     const userId = req.user?.id || null;
