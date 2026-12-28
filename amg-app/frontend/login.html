@@ -645,7 +645,7 @@ function toggleTheme(){
    before the customer submits the login form. It never blocks the UI. */
 (function warmAmgApi(){
   try{
-    fetch(`${API_BASE.replace(/\\/api$/, '')}/health`, {
+    fetch('https://amg-app-1.onrender.com/health', {
       method:'GET', cache:'no-store', keepalive:true,
       signal:AbortSignal.timeout(10000)
     }).catch(()=>{});
