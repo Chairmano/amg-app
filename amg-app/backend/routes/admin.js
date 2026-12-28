@@ -3411,26 +3411,56 @@ router.get('/notifications', async (req, res) => {
 
 router.post('/notifications', async (req,res)=>{
   try{
-    const title=String(req.body?.title||'').trim();
-    const message=String(req.body?.message||'').trim();
-    if(!title||title.length>120||!message||message.length>4000){
-      return res.status(400).json({success:false,error:'Enter a title (up to 120 characters) and message (up to 4,000 characters).'});
+    const incoming=Array.isArray(req.body?.messages)
+      ?req.body.messages
+      :[{title:req.body?.title,message:req.body?.message}];
+
+    if(!incoming.length||incoming.length>20){
+      return res.status(400).json({
+        success:false,
+        error:'Publish between 1 and 20 messages in each batch.'
+      });
     }
-    const id=crypto.randomUUID();
-    const result=await query(
-      `INSERT INTO admin_notifications
-       (id,title,message,is_active,created_by,created_at,updated_at)
-       VALUES ($1,$2,$3,true,$4,NOW(),NOW())
-       RETURNING id,title,message,created_at,updated_at`,
-      [id,title,message,req.user.id]
+
+    const messages=incoming.map(item=>({
+      title:String(item?.title||'').trim(),
+      message:String(item?.message||'').trim()
+    }));
+
+    const invalid=messages.some(item=>
+      !item.title||item.title.length>120||!item.message||item.message.length>4000
     );
+    if(invalid){
+      return res.status(400).json({
+        success:false,
+        error:'Every message needs a title (up to 120 characters) and body (up to 4,000 characters).'
+      });
+    }
+
+    const published=await withTransaction(async client=>{
+      const records=[];
+      for(const item of messages){
+        const id=crypto.randomUUID();
+        const result=await client.query(
+          `INSERT INTO admin_notifications
+           (id,title,message,is_active,created_by,created_at,updated_at)
+           VALUES ($1,$2,$3,true,$4,NOW(),NOW())
+           RETURNING id,title,message,created_at,updated_at`,
+          [id,item.title,item.message,req.user.id]
+        );
+        records.push(result.rows[0]);
+      }
+      return records;
+    });
+
     return res.status(201).json({
-      success:true,message:'Broadcast published to all customers.',
-      notification:result.rows[0]
+      success:true,
+      message:published.length+' broadcast message'+(published.length===1?'':'s')+' published to all customers.',
+      notifications:published
     });
   }catch(error){
     console.error('Admin notification create:',error.message);
-    return res.status(500).json({success:false,error:'Could not publish broadcast.'});
+    return res.status(500).json({success:false,error:'Could not publish broadcast batch.'});
   }
 });
 

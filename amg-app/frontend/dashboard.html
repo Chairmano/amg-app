@@ -28,6 +28,11 @@
     location.replace('login.html');
   }
 })();
+  const requestedService=new URLSearchParams(window.location.search).get('service');
+  if(['data','checker'].includes(String(requestedService||'').toLowerCase())){
+    document.documentElement.classList.add('amg-direct-service-route');
+  }
+})();
 </script>
 
 <style>
@@ -176,6 +181,21 @@ a{color:inherit;text-decoration:none}
 .whatsapp-button.dragging{cursor:grabbing;transition:none}
 .mobile-nav{display:none}
 #serviceView{display:none}
+html.amg-direct-service-route .sidebar,
+html.amg-direct-service-route .sidebar-overlay,
+html.amg-direct-service-route .topbar,
+html.amg-direct-service-route .mobile-nav,
+html.amg-direct-service-route .whatsapp-button{
+  display:none!important;
+}
+html.amg-direct-service-route #mainDashboard{display:none!important}
+html.amg-direct-service-route #serviceView{display:block!important}
+html.amg-direct-service-route .main-content{
+  width:100%;max-width:900px;margin:0 auto;padding:18px 15px 48px!important;
+}
+html.amg-direct-service-route .service-back{
+  display:inline-flex;align-items:center;gap:7px;margin-bottom:16px;
+}
 .service-back{padding:11px 15px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:700;margin-bottom:14px;font-size:11px}
 .qp-header{padding:18px;border-radius:15px;margin-bottom:12px}
 .qp-header.yello{background:#ffcc00;color:#111}
@@ -676,20 +696,22 @@ async function loadTransactions(){
 
 document.addEventListener('DOMContentLoaded',async()=>{
   applyTheme();
+
+  const requestedService=String(
+    new URLSearchParams(window.location.search).get('service')||''
+  ).trim().toLowerCase();
+
+  // Switch to the purchase interface before awaiting profile, wallet or history
+  // requests. The early HTML class also hides dashboard chrome before first paint.
+  if(requestedService==='data'||requestedService==='checker'){
+    openService(requestedService);
+  }else{
+    initDraggableWhatsApp();
+  }
+
   await loadUser();
   await loadWallet();
   await loadTransactions();
-  initDraggableWhatsApp();
-
-  const requestedService = String(
-    new URLSearchParams(window.location.search).get('service') || ''
-  ).trim().toLowerCase();
-
-  if (requestedService === 'data') {
-    openService('data');
-  } else if (requestedService === 'checker') {
-    openService('checker');
-  }
 });
 
 function toggleBalance(){
@@ -887,6 +909,11 @@ function openService(service,network){
 }
 
 function closeService(){
+  const directService=String(new URLSearchParams(window.location.search).get('service')||'').toLowerCase();
+  if(directService==='data'||directService==='checker'){
+    window.location.replace('dashboard.html');
+    return;
+  }
   document.getElementById('serviceView').style.display='none';
   document.getElementById('mainDashboard').style.display='block';
   window.scrollTo({top:0,behavior:'smooth'});
