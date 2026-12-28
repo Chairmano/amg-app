@@ -26,9 +26,9 @@ test('uses Paystack Ghana rate and official rounding guidance by default', () =>
 test('separates estimated processor charge from rounding allowance', () => {
   const cases = [
     [1.01, 1.04, 0.02, 0.01, 0.03],
-    [20.00, 20.41, 0.40, 0.01, 0.41],
-    [100.00, 102.00, 1.99, 0.01, 2.00],
-    [2.26, 2.31, 0.05, 0.00, 0.05],
+    [20.00, 20.42, 0.41, 0.01, 0.42],
+    [100.00, 102.05, 2.04, 0.01, 2.05],
+    [2.26, 2.32, 0.05, 0.01, 0.06],
   ];
 
   for (const [principal, total, fee, adjustment, recovery] of cases) {
@@ -42,7 +42,7 @@ test('separates estimated processor charge from rounding allowance', () => {
 });
 
 test('Paystack guidance gross-up protects the principal throughout normal deposit range', () => {
-  const rate = 0.0195;
+  const rate = 0.02;
 
   for (let principalPesewas = 100; principalPesewas <= 100000; principalPesewas += 1) {
     const quote = quotePaystackFee(principalPesewas / 100);

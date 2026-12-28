@@ -1,7 +1,7 @@
-// Paystack Ghana transaction-fee recovery.
-// Paystack's published local and international Ghana rates are currently 1.95%.
-// Keep this rate configurable because Paystack can change account pricing.
-const DEFAULT_GHANA_PAYSTACK_FEE_RATE = 0.0195;
+// AMG Paystack Ghana transaction-fee recovery.
+// The merchant rate confirmed by the owner is 2.00%.
+// Keep this configurable so it can be updated if the merchant agreement changes.
+const DEFAULT_GHANA_PAYSTACK_FEE_RATE = 0.02;
 
 export function getPaystackFeeRate() {
   const configured = Number(
