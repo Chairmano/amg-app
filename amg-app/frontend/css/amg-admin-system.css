@@ -1,0 +1,227 @@
+/*
+ * AMG admin design layer.
+ * Scopes to body.amg-admin-page so customer pages and purchase flows are untouched.
+ */
+body.amg-admin-page {
+  color: var(--amg-text) !important;
+  background:
+    radial-gradient(circle at 50% -10%, rgba(92, 224, 196, .06), transparent 38%),
+    var(--amg-ink-950) !important;
+}
+
+body.amg-admin-page .top {
+  color: var(--amg-text) !important;
+  border-bottom: 1px solid var(--amg-border-soft);
+}
+
+body.amg-admin-page .brand-name,
+body.amg-admin-page .top h1,
+body.amg-admin-page .top h2,
+body.amg-admin-page .top h3 {
+  color: var(--amg-text) !important;
+}
+
+body.amg-admin-page .top p,
+body.amg-admin-page .section-sub,
+body.amg-admin-page .card p,
+body.amg-admin-page .footnote {
+  color: var(--amg-text-muted);
+}
+
+body.amg-admin-page .card,
+body.amg-admin-page .section,
+body.amg-admin-page .stat,
+body.amg-admin-page .stat-card,
+body.amg-admin-page .metric,
+body.amg-admin-page .purchase,
+body.amg-admin-page .notice,
+body.amg-admin-page .breakdown,
+body.amg-admin-page .ref,
+body.amg-admin-page .empty,
+body.amg-admin-page .panel {
+  border: 1px solid var(--amg-border-soft) !important;
+  border-radius: var(--amg-radius-md) !important;
+  background: linear-gradient(155deg, rgba(17, 36, 59, .98), rgba(9, 23, 42, .98)) !important;
+  color: var(--amg-text) !important;
+  box-shadow: var(--amg-shadow-card);
+}
+
+body.amg-admin-page .section-head {
+  border-bottom: 1px solid var(--amg-border-soft);
+}
+
+body.amg-admin-page .section h2,
+body.amg-admin-page .card h1,
+body.amg-admin-page .card h2,
+body.amg-admin-page .card h3,
+body.amg-admin-page .stat strong,
+body.amg-admin-page .metric b,
+body.amg-admin-page .purchase-title,
+body.amg-admin-page .price {
+  color: var(--amg-text) !important;
+}
+
+body.amg-admin-page .stat small,
+body.amg-admin-page .stat span,
+body.amg-admin-page .metric small,
+body.amg-admin-page .meta,
+body.amg-admin-page .section-sub {
+  color: var(--amg-text-muted) !important;
+}
+
+body.amg-admin-page :is(input, select, textarea) {
+  border: 1px solid var(--amg-border) !important;
+  border-radius: 11px !important;
+  background: var(--amg-ink-900) !important;
+  color: var(--amg-text) !important;
+  color-scheme: dark;
+}
+
+body.amg-admin-page :is(input, select, textarea)::placeholder {
+  color: var(--amg-text-subtle) !important;
+}
+
+body.amg-admin-page :is(input, select, textarea):focus {
+  border-color: var(--amg-gold) !important;
+  outline: 3px solid rgba(92, 224, 196, .12);
+  outline-offset: 1px;
+}
+
+body.amg-admin-page .controls input,
+body.amg-admin-page .controls select {
+  min-height: 44px;
+}
+
+body.amg-admin-page .btn,
+body.amg-admin-page button.primary,
+body.amg-admin-page .action-btn {
+  min-height: 44px;
+  border: 1px solid rgba(125, 235, 217, .38) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(105deg, #5ce0c4, #c7fa87) !important;
+  color: #082326 !important;
+  font-weight: 850 !important;
+  box-shadow: 0 8px 20px rgba(92, 224, 196, .10);
+}
+
+body.amg-admin-page .btn.green {
+  border-color: rgba(50, 196, 141, .3) !important;
+  background: rgba(50, 196, 141, .14) !important;
+  color: #72e0b5 !important;
+  box-shadow: none;
+}
+
+body.amg-admin-page .btn.red,
+body.amg-admin-page .menu-item.danger {
+  border-color: rgba(237, 109, 120, .28) !important;
+  background: rgba(237, 109, 120, .12) !important;
+  color: #ff929a !important;
+  box-shadow: none;
+}
+
+body.amg-admin-page .badge,
+body.amg-admin-page .pill {
+  border: 1px solid var(--amg-border-soft);
+  border-radius: 999px;
+  background: rgba(131, 148, 171, .10);
+  color: var(--amg-text-muted);
+}
+
+body.amg-admin-page .pill.good,
+body.amg-admin-page .badge.completed,
+body.amg-admin-page .badge.success {
+  border-color: rgba(50, 196, 141, .25);
+  background: rgba(50, 196, 141, .12);
+  color: #72e0b5;
+}
+
+body.amg-admin-page .pill.warn,
+body.amg-admin-page .badge.pending {
+  border-color: rgba(92, 224, 196, .28);
+  background: rgba(217, 173, 85, .12);
+  color: var(--amg-gold-bright);
+}
+
+body.amg-admin-page .pill.bad,
+body.amg-admin-page .badge.rejected {
+  border-color: rgba(237, 109, 120, .28);
+  background: rgba(237, 109, 120, .12);
+  color: #ff929a;
+}
+
+body.amg-admin-page table {
+  color: var(--amg-text);
+}
+
+body.amg-admin-page th {
+  color: var(--amg-text-muted);
+  background: rgba(5, 17, 32, .72);
+}
+
+body.amg-admin-page td,
+body.amg-admin-page th {
+  border-color: var(--amg-border-soft);
+}
+
+body.amg-admin-page a {
+  color: var(--amg-gold-bright);
+}
+
+body.amg-admin-page .sidemenu {
+  border-right: 1px solid var(--amg-border) !important;
+  background: var(--amg-ink-900) !important;
+  color: var(--amg-text) !important;
+}
+
+body.amg-admin-page .sidebar-head {
+  border-bottom: 1px solid var(--amg-border-soft);
+}
+
+body.amg-admin-page .menu-label {
+  color: var(--amg-text-subtle) !important;
+}
+
+body.amg-admin-page .menu-item {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--amg-text-muted) !important;
+  background: transparent;
+}
+
+body.amg-admin-page .menu-item:hover,
+body.amg-admin-page .menu-item.active {
+  border-color: rgba(92, 224, 196, .20);
+  background: rgba(217, 173, 85, .10) !important;
+  color: var(--amg-gold-bright) !important;
+}
+
+body.amg-admin-page .toggle {
+  border: 1px solid var(--amg-border);
+  background: var(--amg-surface-700);
+}
+
+body.amg-admin-page .toggle.on {
+  background: var(--amg-gold);
+}
+
+body.amg-admin-page .copy {
+  color: var(--amg-gold-bright);
+}
+
+body.amg-admin-page .card,
+body.amg-admin-page .section,
+body.amg-admin-page .panel,
+body.amg-admin-page .stat,
+body.amg-admin-page .stat-card {
+  background: linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.022)) !important;
+  border-color: rgba(159,232,219,.13) !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px rgba(255,255,255,.05),0 14px 32px rgba(0,0,0,.2) !important;
+}
+body.amg-admin-page .menu-item:hover,
+body.amg-admin-page .menu-item.active {
+  background: rgba(92,224,196,.11) !important;
+  border-color: rgba(92,224,196,.22) !important;
+  color: #c7fa87 !important;
+}

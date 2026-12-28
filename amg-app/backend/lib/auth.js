@@ -150,7 +150,9 @@ export async function authRequired(req, res, next) {
     }
 
     const result = await query(
-      `SELECT id, email, full_name, role, blocked, balance
+      `SELECT
+         id, email, full_name, phone, amg_id, role, blocked,
+         balance, total_deposits, total_spent, agent_tier
        FROM users
        WHERE id = $1
        LIMIT 1`,
@@ -177,8 +179,13 @@ export async function authRequired(req, res, next) {
       id: user.id,
       email: user.email,
       full_name: user.full_name,
+      phone: user.phone || '',
+      amg_id: user.amg_id || '',
       role: user.role || 'user',
       balance: Number(user.balance || 0),
+      total_deposits: Number(user.total_deposits || 0),
+      total_spent: Number(user.total_spent || 0),
+      agent_tier: user.agent_tier || 'bronze',
       blocked: user.blocked,
     };
 

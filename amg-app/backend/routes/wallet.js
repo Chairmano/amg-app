@@ -15,6 +15,7 @@ import crypto from 'crypto';
 import { authRequired } from '../lib/auth.js';
 import { query, withTransaction } from '../lib/db.js';
 import { paystackInit } from '../lib/paystack.js';
+import { quotePaystackFee, matchesPaystackQuote } from '../lib/payment-fees.js';
 
 const router = express.Router();
 
@@ -195,33 +196,69 @@ router.post('/topup', authRequired, async (req, res) => {
       });
     }
 
-    const reference = `AMG-${crypto.randomUUID()}`;
     const roundedAmount = fromPesewas(toPesewas(numAmount));
+    const quote = quotePaystackFee(roundedAmount);
+
+    // First step: return a transparent quote without creating a pending
+    // payment or initializing a Paystack session.
+    if (req.body?.preview === true) {
+      return res.json({
+        success: true,
+        preview: true,
+        ...quote,
+      });
+    }
+
+    // The browser sends the total it showed the customer only as a stale-quote
+    // check. The server always recalculates and uses its own quote.
+    if (
+      req.body?.expectedPaymentTotal !== undefined &&
+      !matchesPaystackQuote(req.body.expectedPaymentTotal, quote)
+    ) {
+      return res.status(409).json({
+        success: false,
+        quoteUpdated: true,
+        message: 'The payment total has changed. Review the updated breakdown before continuing.',
+        ...quote,
+      });
+    }
+
+    const reference = `AMG-${crypto.randomUUID()}`;
 
     await query(
       `INSERT INTO pending_payments
-       (reference, user_id, email, phone, amount, service, bundle, status)
-       VALUES ($1, $2, $3, $4, $5, 'wallet', NULL, 'pending')`,
+       (
+         reference, user_id, email, phone, amount, payment_total,
+         paystack_fee_estimate, paystack_fee_rate,
+         service, bundle, status
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'wallet', NULL, 'pending')`,
       [
         reference,
         user.id,
         userEmail,
         user.phone || '',
-        roundedAmount
+        roundedAmount,
+        quote.paymentTotal,
+        quote.paystackFee,
+        quote.feeRate,
       ]
     );
 
     try {
       const initialized = await paystackInit({
         email: userEmail,
-        amountGHS: roundedAmount,
+        amountGHS: quote.paymentTotal,
         reference,
         callback_url:
           `${FRONTEND_URL}/wallet.html?reference=${encodeURIComponent(reference)}`,
         metadata: {
           userId: user.id,
           phone: user.phone || '',
-          service: 'wallet'
+          service: 'wallet',
+          principalAmount: roundedAmount,
+          paystackFee: quote.paystackFee,
+          paymentTotal: quote.paymentTotal,
         },
       });
 
@@ -234,6 +271,12 @@ router.post('/topup', authRequired, async (req, res) => {
         authorization_url: initialized.authorization_url,
         reference,
         amount: roundedAmount,
+        principalAmount: roundedAmount,
+        paystackFee: quote.paystackFee,
+        feeAdjustment: quote.feeAdjustment,
+        feeRecovery: quote.feeRecovery,
+        paymentTotal: quote.paymentTotal,
+        feeRate: quote.feeRate,
       });
 
     } catch (error) {

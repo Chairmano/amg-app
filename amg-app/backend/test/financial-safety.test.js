@@ -234,7 +234,18 @@ test('posts the exact Paystack payment fee in GHS from pesewas', async () => {
   const client = {
     async query(sql, params) {
       calls.push({ sql, params });
-      return { rowCount: 1 };
+      if (/SELECT amount, payment_total/.test(sql)) {
+        return {
+          rowCount: 1,
+          rows: [{
+            amount: '100.00',
+            payment_total: '102.00',
+            paystack_fee_estimate: '1.99',
+            paystack_fee_rate: '0.0195',
+          }],
+        };
+      }
+      return { rowCount: 1, rows: [] };
     },
   };
 
@@ -246,10 +257,14 @@ test('posts the exact Paystack payment fee in GHS from pesewas', async () => {
 
   assert.equal(result.confirmed, true);
   assert.equal(result.feeGHS, 2);
-  assert.equal(calls.length, 2);
-  assert.equal(calls[0].params[1], 2);
-  assert.match(calls[1].sql, /paystack_payment_processing_fee/);
+  assert.equal(calls.length, 4);
+  assert.match(calls[0].sql, /SELECT amount, payment_total/);
+  assert.match(calls[1].sql, /paystack_payment_fee_recovery/);
   assert.equal(calls[1].params[1], 2);
+  assert.match(calls[2].sql, /paystack_fee_status = 'confirmed'/);
+  assert.equal(calls[2].params[1], 2);
+  assert.match(calls[3].sql, /paystack_payment_processing_fee/);
+  assert.equal(calls[3].params[1], 2);
 });
 
 test('missing Paystack fee is marked unavailable, not zero', async () => {
@@ -257,7 +272,18 @@ test('missing Paystack fee is marked unavailable, not zero', async () => {
   const client = {
     async query(sql, params) {
       calls.push({ sql, params });
-      return { rowCount: 1 };
+      if (/SELECT amount, payment_total/.test(sql)) {
+        return {
+          rowCount: 1,
+          rows: [{
+            amount: '5.00',
+            payment_total: null,
+            paystack_fee_estimate: null,
+            paystack_fee_rate: null,
+          }],
+        };
+      }
+      return { rowCount: 1, rows: [] };
     },
   };
 
@@ -268,8 +294,9 @@ test('missing Paystack fee is marked unavailable, not zero', async () => {
 
   assert.equal(result.confirmed, false);
   assert.equal(result.feeGHS, null);
-  assert.equal(calls.length, 1);
-  assert.match(calls[0].sql, /paystack_fee_status = 'unavailable'/);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /SELECT amount, payment_total/);
+  assert.match(calls[1].sql, /paystack_fee_status = 'unavailable'/);
 });
 
 
@@ -278,7 +305,18 @@ test('zero Paystack fee is confirmed and written as zero to clear stale fee entr
   const client = {
     async query(sql, params) {
       calls.push({ sql, params });
-      return { rowCount: 1 };
+      if (/SELECT amount, payment_total/.test(sql)) {
+        return {
+          rowCount: 1,
+          rows: [{
+            amount: '100.00',
+            payment_total: '102.00',
+            paystack_fee_estimate: '1.99',
+            paystack_fee_rate: '0.0195',
+          }],
+        };
+      }
+      return { rowCount: 1, rows: [] };
     },
   };
 
@@ -290,9 +328,12 @@ test('zero Paystack fee is confirmed and written as zero to clear stale fee entr
 
   assert.equal(result.confirmed, true);
   assert.equal(result.feeGHS, 0);
-  assert.equal(calls.length, 2);
-  assert.equal(calls[1].params[1], 0);
-  assert.match(calls[1].sql, /paystack_payment_processing_fee/);
+  assert.equal(calls.length, 4);
+  assert.match(calls[1].sql, /paystack_payment_fee_recovery/);
+  assert.equal(calls[1].params[1], 2);
+  assert.equal(calls[2].params[1], 0);
+  assert.match(calls[3].sql, /paystack_payment_processing_fee/);
+  assert.equal(calls[3].params[1], 0);
 });
 
 

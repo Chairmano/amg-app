@@ -1,12 +1,24 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Transactions | AMG Admin</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Transactions | AMG Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Inter",sans-serif;background:linear-gradient(145deg,#050318,#08052a,#050318);color:#f8f7ff;padding:18px;min-height:100vh}
 .top{display:flex;justify-content:space-between;align-items:center}.back{padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
 .card{background:rgba(17,13,53,.72);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;margin-bottom:10px;margin-top:14px}.card b{font-size:14px}.card p{font-size:12px;color:#9d98b8;margin-top:3px}
 .badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700}.badge.completed,.badge.success{background:rgba(32,232,155,.15);color:#20e89b}.badge.pending{background:rgba(255,200,0,.15);color:#ffd700}.badge.rejected{background:rgba(255,85,119,.15);color:#ff8ba0}
-</style></head>
-<body>
+</style>  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AMG">
+  <script src="/pwa.js" defer></script>
+  <link rel="stylesheet" href="/css/pwa-mobile.css">
+  <link rel="stylesheet" href="/css/amg-design-system.css">
+  <script src="/js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="/css/amg-admin-system.css">
+  <link rel="stylesheet" href="/css/amg-reference-theme.css">
+</head>
+<body class="amg-admin-page">
 <div class="top"><h2>📜 All Transactions</h2><button class="back" onclick="location.href='index.html'">← Dashboard</button></div>
 <div id="list">Loading...</div>
 <script>
@@ -21,4 +33,5 @@ async function load(){
   document.getElementById('list').innerHTML=list.map(t=>`<div class="card"><b>${esc(t.type)} • ${fmt(t.amount)}</b> <span class="badge ${t.status}">${t.status}</span><p>${esc(t.full_name||'')} • ${esc(t.email||'')}</p><p>${new Date(t.created_at).toLocaleString('en-GB')}</p></div>`).join('');
 }
 if(!token()) location.href='../index.html'; else load();
-</script></body></html>
+</script>  <script src="/js/whatsapp-support.js"></script>
+</body></html>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">AMG Multi-Digital Services</title>
+  <desc id="desc">AMG wordmark in white with gold swooshes and gold Multi-Digital Services lettering.</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe28a"/>
+      <stop offset=".48" stop-color="#f6bd27"/>
+      <stop offset="1" stop-color="#d99512"/>
+    </linearGradient>
+  </defs>
+  <path d="M118 116C196 25 373 4 503 78C413 32 255 47 118 116Z" fill="url(#gold)"/>
+  <path d="M151 129C239 56 397 42 484 91" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
+  <text x="320" y="240" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="190" font-style="italic" font-weight="900" letter-spacing="-13">AMG</text>
+  <text x="320" y="299" text-anchor="middle" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-size="35" font-style="italic" font-weight="800" letter-spacing=".5">Multi-Digital Services</text>
+  <path d="M112 326H528" stroke="url(#gold)" stroke-width="3" stroke-linecap="round" opacity=".92"/>
+</svg>

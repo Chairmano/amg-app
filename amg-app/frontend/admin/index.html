@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AMG | Admin Command Centre</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -86,6 +86,61 @@ body.light .theme-btn .moon-icon{display:inline}
 .tab{display:flex;align-items:center;gap:8px;padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:700}
 .tab.active{background:linear-gradient(110deg,#eab308,#c48b08);border-color:#eab308;color:#211600}
 .search-wrap{position:relative;margin-bottom:15px}
+.broadcast-form{padding:18px;border:1px solid var(--line);border-radius:15px;background:var(--panel);margin-bottom:18px}
+.broadcast-form label{display:block;font-size:11px;font-weight:700;margin:0 0 7px}
+.broadcast-form input,.broadcast-form textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font:inherit;font-size:12px;margin-bottom:13px;outline:none}
+.broadcast-form textarea{min-height:125px;resize:vertical;line-height:1.5}
+.broadcast-form input:focus,.broadcast-form textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.broadcast-actions{display:flex;gap:9px;flex-wrap:wrap}
+.broadcast-list{display:grid;gap:12px}
+.broadcast-card{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.broadcast-card h4{font-size:13px;margin-bottom:7px}
+.broadcast-card p{font-size:11px;line-height:1.6;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.broadcast-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:9px}
+.broadcast-card-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.broadcast-card-actions button,.broadcast-secondary{padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font-weight:700;font-size:10px}
+.broadcast-card-actions .danger{color:#ef7777;border-color:rgba(239,68,68,.28)}
+.broadcast-hint{font-size:10px;line-height:1.6;color:var(--muted);margin:0 0 13px}
+.broadcast-entry{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:17px 19px;margin:0 0 19px;border:1px solid rgba(234,179,8,.28);border-radius:16px;background:linear-gradient(115deg,rgba(234,179,8,.11),var(--panel))}
+.broadcast-entry.broadcast-entry-composer{display:block;padding:19px}
+.broadcast-entry-copy{display:flex;align-items:center;gap:13px;min-width:0}
+.quick-broadcast-form{margin-top:15px}
+.quick-broadcast-form .broadcast-drafts{display:grid;gap:12px}
+.quick-broadcast-form .broadcast-draft{background:var(--panel2)}
+.quick-broadcast-form .broadcast-draft input,.quick-broadcast-form .broadcast-draft textarea{background:var(--input);color:var(--text);width:100%}
+.quick-broadcast-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:13px;color:var(--muted);font-size:10px}
+.quick-broadcast-footer button{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font-size:10px;font-weight:800}
+.broadcast-status{margin-top:12px;padding:10px 12px;border-radius:9px;background:var(--panel2);color:var(--muted);font-size:10px;line-height:1.5}
+.broadcast-status.success{color:#16a34a;border:1px solid rgba(34,197,94,.25)}
+.broadcast-status.warning{color:#d49b13;border:1px solid rgba(234,179,8,.28)}
+.broadcast-entry-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:var(--gold-soft);color:var(--gold);font-size:17px}
+.broadcast-entry h3{font-size:13px;font-weight:800}
+.broadcast-entry p{margin-top:4px;font-size:10px;line-height:1.5;color:var(--muted)}
+.broadcast-entry button{padding:11px 15px;border:0;border-radius:10px;background:linear-gradient(110deg,#eab308,#f8cf54);color:#172337;font-size:10px;font-weight:900;white-space:nowrap}
+.broadcast-drafts{display:grid;gap:12px;margin-bottom:14px}
+.broadcast-draft{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.broadcast-draft-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.broadcast-draft-head strong{font-size:10px;color:var(--gold)}
+.broadcast-draft label{display:block;font-size:10px;font-weight:800;margin:0 0 6px}
+.broadcast-draft input,.broadcast-draft textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--input);color:var(--text);font:inherit;font-size:12px;margin-bottom:11px;outline:none}
+.broadcast-draft textarea{min-height:95px;resize:vertical;line-height:1.55}
+.broadcast-draft input:focus,.broadcast-draft textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.broadcast-draft-remove{border:1px solid rgba(239,68,68,.28);border-radius:8px;padding:6px 9px;background:transparent;color:#ef7777;font-size:9px;font-weight:800}
+.broadcast-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.broadcast-toolbar button{padding:10px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font-size:10px;font-weight:800}
+.broadcast-toolbar button.primary{border:0;background:linear-gradient(110deg,#eab308,#f8cf54);color:#172337}
+.broadcast-toolbar button:disabled{opacity:.55;cursor:wait}
+.broadcast-status{padding:11px 13px;margin:0 0 14px;border-radius:10px;border:1px solid var(--line);font-size:10px;line-height:1.55;color:var(--muted);background:var(--panel2)}
+.broadcast-status.warning{border-color:rgba(234,179,8,.35);color:#d9b95a}
+.broadcast-status.success{border-color:rgba(34,197,94,.3);color:#22c55e}
+.broadcast-list{display:grid;gap:12px}
+.broadcast-card{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.broadcast-card h4{font-size:13px;margin-bottom:7px}
+.broadcast-card p{font-size:11px;line-height:1.6;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.broadcast-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:9px}
+.broadcast-card-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.broadcast-card-actions button,.broadcast-secondary{padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font-weight:700;font-size:10px}
+.broadcast-card-actions .danger{color:#ef7777;border-color:rgba(239,68,68,.28)}
 .search-wrap i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .search{width:100%;padding:14px 15px 14px 42px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);outline:none;font-size:12px}
 .search:focus{border-color:var(--gold)}
@@ -147,16 +202,28 @@ h3{font-size:14px;margin:18px 0 10px}
   .sales-grid{grid-template-columns:1fr}
 }
 </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AMG">
+  <script src="/pwa.js" defer></script>
+  <link rel="stylesheet" href="/css/pwa-mobile.css">
+  <link rel="stylesheet" href="/css/amg-design-system.css">
+  <script src="/js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="/css/amg-admin-system.css">
+  <link rel="stylesheet" href="/css/amg-reference-theme.css">
 </head>
 
-<body>
+<body class="amg-admin-page">
 <div class="app">
 
 <header class="top">
   <div class="top-left">
     <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
     <div>
-      <div class="brand-name">AMG <span>ADMIN</span></div>
+      <div class="brand-name">ADMIN</div>
       <div class="top-subtitle">COMMAND CENTRE · <span id="adminEmail">Loading...</span></div>
     </div>
   </div>
@@ -173,7 +240,7 @@ h3{font-size:14px;margin:18px 0 10px}
 
 <aside class="sidemenu" id="sidemenu">
   <div class="sidebar-head">
-    <div class="sidebar-brand"><i class="fa-solid fa-shield-halved"></i> AMG ADMIN</div>
+    <div class="sidebar-brand"><i class="fa-solid fa-shield-halved brand-shield"></i> ADMIN MENU</div>
     <button class="close" onclick="closeMenu()" aria-label="Close navigation"><i class="fa-solid fa-xmark"></i></button>
   </div>
 
@@ -191,6 +258,7 @@ h3{font-size:14px;margin:18px 0 10px}
   <button class="menu-item" onclick="navigateMenu('users.html')"><i class="fa-solid fa-users"></i> User Management</button>
   <button class="menu-item" onclick="navigateMenu('agents.html')"><i class="fa-solid fa-medal"></i> Agent Management</button>
   <button class="menu-item" onclick="navigateMenu('prices.html')"><i class="fa-solid fa-tags"></i> Pricing Control</button>
+  <button class="menu-item" data-page="notifications" onclick="openBroadcastManager()"><i class="fa-solid fa-bullhorn"></i> Broadcast Messages</button>
   <button class="menu-item" onclick="goTab('withdraw')"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
   <button class="menu-item" onclick="navigateMenu('transactions.html')"><i class="fa-solid fa-receipt"></i> All Transactions</button>
   <button class="menu-item" onclick="navigateMenu('finance.html')"><i class="fa-solid fa-scale-balanced"></i> Finance & Ledger</button>
@@ -223,6 +291,28 @@ h3{font-size:14px;margin:18px 0 10px}
       </div>
       <div class="secure-label"><i class="fa-solid fa-shield-halved"></i> Secure Admin Access</div>
     </div>
+  </div>
+</section>
+
+<section class="broadcast-entry broadcast-entry-composer" aria-label="Customer broadcast messages">
+  <div class="broadcast-entry-copy">
+    <div class="broadcast-entry-icon"><i class="fa-solid fa-bullhorn"></i></div>
+    <div>
+      <h3>Broadcast messages to all customers</h3>
+      <p>Type or paste one or several updates here. Every published message stays available until you delete it.</p>
+    </div>
+  </div>
+  <div id="quickBroadcastStatus" class="broadcast-status" role="status" aria-live="polite">Prepare your customer messages below.</div>
+  <form id="quickBroadcastForm" class="quick-broadcast-form">
+    <div class="broadcast-drafts" id="quickBroadcastDrafts"></div>
+    <div class="broadcast-toolbar">
+      <button type="button" id="quickBroadcastAdd"><i class="fa-solid fa-plus"></i> Add another message</button>
+      <button type="submit" class="primary" id="quickBroadcastPublish"><i class="fa-solid fa-paper-plane"></i> Publish all messages</button>
+    </div>
+  </form>
+  <div class="quick-broadcast-footer">
+    <span>Up to 20 messages can be published together.</span>
+    <button type="button" onclick="openBroadcastManager()">Manage, edit or delete published messages <i class="fa-solid fa-arrow-right"></i></button>
   </div>
 </section>
 
@@ -348,7 +438,7 @@ h3{font-size:14px;margin:18px 0 10px}
   <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawal revenue...</div>
 </div>
 
-<div class="section-heading">
+<div class="section-heading" id="managementCentre">
   <div>
     <h3><i class="fa-solid fa-screwdriver-wrench"></i> Management Centre</h3>
     <p>Manage users, agents, pricing and transactions</p>
@@ -362,6 +452,7 @@ h3{font-size:14px;margin:18px 0 10px}
   <button class="tab" id="tab-prices" onclick="showTab('prices',this)"><i class="fa-solid fa-tags"></i> Prices</button>
   <button class="tab" id="tab-withdraw" onclick="showTab('withdraw',this)"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
   <button class="tab" id="tab-txns" onclick="showTab('txns',this)"><i class="fa-solid fa-receipt"></i> All Transactions</button>
+  <button class="tab" id="tab-notifications" onclick="showTab('notifications',this)"><i class="fa-solid fa-bullhorn"></i> Broadcasts</button>
 </div>
 
 <div class="search-wrap">
@@ -398,6 +489,8 @@ let currentTab='dashboard';
 let dashData=null;
 let myUser=null;
 let withdrawalActionRunning=false;
+let adminNotifications=[];
+let editingNotificationId=null;
 
 function escapeHtml(s){
   return String(s??'').replace(/[&<>"']/g,c=>({
@@ -407,6 +500,104 @@ function escapeHtml(s){
     '"':'&quot;',
     "'":'&#39;'
   }[c]));
+}
+
+function quickBroadcastDraftMarkup(title='',message=''){
+  return `
+    <div class="broadcast-draft" data-quick-broadcast-draft>
+      <div class="broadcast-draft-head">
+        <strong data-quick-number>MESSAGE</strong>
+        <button type="button" class="broadcast-draft-remove" data-quick-remove><i class="fa-solid fa-trash"></i> Remove</button>
+      </div>
+      <label>Message title</label>
+      <input type="text" data-quick-title maxlength="120" required placeholder="e.g. Important AMG update" value="${escapeHtml(title)}">
+      <label>Message body</label>
+      <textarea data-quick-message maxlength="4000" required placeholder="Type or paste the message for customers…">${escapeHtml(message)}</textarea>
+    </div>`;
+}
+
+function renumberQuickBroadcastDrafts(){
+  const drafts=[...document.querySelectorAll('#quickBroadcastDrafts [data-quick-broadcast-draft]')];
+  drafts.forEach((draft,index)=>{
+    draft.querySelector('[data-quick-number]').textContent='MESSAGE '+(index+1);
+    const remove=draft.querySelector('[data-quick-remove]');
+    remove.hidden=drafts.length===1;
+    remove.disabled=drafts.length===1;
+  });
+  const add=document.getElementById('quickBroadcastAdd');
+  if(add)add.hidden=drafts.length>=20;
+}
+
+function addQuickBroadcastDraft(title='',message=''){
+  const container=document.getElementById('quickBroadcastDrafts');
+  if(!container)return;
+  if(container.children.length>=20)return;
+  container.insertAdjacentHTML('beforeend',quickBroadcastDraftMarkup(title,message));
+  renumberQuickBroadcastDrafts();
+  container.lastElementChild?.querySelector('[data-quick-title]')?.focus();
+}
+
+function initDashboardBroadcastComposer(){
+  const form=document.getElementById('quickBroadcastForm');
+  if(!form||form.dataset.ready==='true')return;
+  form.dataset.ready='true';
+  addQuickBroadcastDraft();
+
+  document.getElementById('quickBroadcastAdd').addEventListener('click',()=>addQuickBroadcastDraft());
+  document.getElementById('quickBroadcastDrafts').addEventListener('click',event=>{
+    const remove=event.target.closest('[data-quick-remove]');
+    if(remove){
+      const drafts=document.querySelectorAll('#quickBroadcastDrafts [data-quick-broadcast-draft]');
+      if(drafts.length>1)remove.closest('[data-quick-broadcast-draft]')?.remove();
+      renumberQuickBroadcastDrafts();
+    }
+  });
+  form.addEventListener('submit',publishQuickBroadcasts);
+}
+
+async function publishQuickBroadcasts(event){
+  event.preventDefault();
+  const drafts=[...document.querySelectorAll('#quickBroadcastDrafts [data-quick-broadcast-draft]')];
+  const messages=drafts.map(draft=>({
+    title:draft.querySelector('[data-quick-title]').value.trim(),
+    message:draft.querySelector('[data-quick-message]').value.trim()
+  }));
+  const status=document.getElementById('quickBroadcastStatus');
+  const submit=document.getElementById('quickBroadcastPublish');
+
+  if(!messages.length||messages.some(item=>!item.title||!item.message)){
+    status.className='broadcast-status warning';
+    status.textContent='Complete the title and message body for every message before publishing.';
+    return;
+  }
+  if(messages.length>20){
+    status.className='broadcast-status warning';
+    status.textContent='You can publish up to 20 messages in one batch.';
+    return;
+  }
+
+  submit.disabled=true;
+  status.className='broadcast-status';
+  status.textContent='Publishing your messages…';
+  try{
+    const response=await fetch(`${API_BASE}/admin/notifications`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+      body:JSON.stringify({messages})
+    });
+    const data=await readResponse(response);
+    status.className='broadcast-status success';
+    status.textContent=data.message||'Messages published to all customers.';
+    document.getElementById('quickBroadcastDrafts').innerHTML='';
+    addQuickBroadcastDraft();
+  }catch(error){
+    status.className='broadcast-status warning';
+    status.textContent=String(error.message||'').includes('(404)')
+      ? 'The broadcast API is not yet deployed on the live backend. Your messages have not been sent; your drafts are still here.'
+      : 'Your messages were not sent: '+error.message+'. Your drafts have been kept.';
+  }finally{
+    submit.disabled=false;
+  }
 }
 
 async function readResponse(res){
@@ -438,6 +629,9 @@ function navigateMenu(page){
 function goTab(tab){
   closeMenu();
   showTab(tab,document.getElementById('tab-'+tab));
+  if(tab==='notifications'){
+    document.getElementById('managementCentre')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }
 }
 
 function applyTheme(){
@@ -831,18 +1025,250 @@ function showTab(tab,btn){
   document.querySelectorAll('.menu-item').forEach(x=>x.classList.remove('active'));
 
   if(tab==='dashboard')setSidebarActive('dashboard');
+  if(tab==='notifications')setSidebarActive('notifications');
 
   if(tab==='dashboard')loadDashboard();
   if(tab==='users')loadUsers();
   if(tab==='agents')loadAgents();
   if(tab==='prices')loadPrices();
   if(tab==='withdraw')loadWithdrawals();
+  const searchWrap=document.querySelector('.search-wrap');
+  if(searchWrap)searchWrap.style.display=tab==='notifications'?'none':'';
+
   if(tab==='txns')loadTxns();
+  if(tab==='notifications')loadNotifications();
 }
 
 function onSearch(){
   if(currentTab==='users')loadUsers();
   if(currentTab==='agents')loadAgents();
+}
+
+function openBroadcastManager(){
+  closeMenu();
+  showTab('notifications',document.getElementById('tab-notifications'));
+  const target=document.getElementById('managementCentre');
+  if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function loadNotifications(){
+  const container=document.getElementById('list');
+  // Render the workspace first. A missing backend endpoint must never hide
+  // the composer or make the admin believe the feature is not in the dashboard.
+  container.innerHTML=`
+    <section class="broadcast-form" aria-label="Broadcast message composer">
+      <div class="section-heading" style="margin-top:0">
+        <div><h3><i class="fa-solid fa-bullhorn"></i> Compose customer broadcasts</h3>
+        <p>Add one or several messages, then publish them together.</p></div>
+      </div>
+      <div id="broadcastStatus" class="broadcast-status" role="status" aria-live="polite">Checking the broadcast service…</div>
+      <form id="broadcastForm">
+        <div class="broadcast-drafts" id="broadcastDrafts"></div>
+        <div class="broadcast-toolbar">
+          <button type="button" id="broadcastAddDraft"><i class="fa-solid fa-plus"></i> Add another message</button>
+          <button type="submit" class="primary" id="broadcastSubmit"><i class="fa-solid fa-paper-plane"></i> Publish all messages</button>
+          <button type="button" id="broadcastCancel" hidden>Cancel edit</button>
+        </div>
+        <p class="broadcast-hint" style="margin-top:12px">Each message is stored separately. Customers can move through them one at a time. Messages stay available until an administrator deletes them.</p>
+      </form>
+    </section>
+    <div class="section-heading">
+      <div><h3>Published messages</h3><p id="broadcastPublishedCount">Loading active messages…</p></div>
+      <button type="button" class="broadcast-secondary" onclick="loadNotifications()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+    </div>
+    <div class="broadcast-list" id="broadcastList"><div class="empty-state">Loading active broadcasts…</div></div>
+  `;
+
+  resetNotificationDrafts();
+  document.getElementById('broadcastForm').addEventListener('submit',saveNotification);
+  document.getElementById('broadcastAddDraft').addEventListener('click',()=>addNotificationDraft());
+  document.getElementById('broadcastCancel').addEventListener('click',resetNotificationDrafts);
+  document.getElementById('broadcastDrafts').addEventListener('click',event=>{
+    const remove=event.target.closest('[data-remove-draft]');
+    if(remove)remove.closest('[data-broadcast-draft]')?.remove();
+    renumberNotificationDrafts();
+  });
+  document.getElementById('broadcastList').addEventListener('click',event=>{
+    const edit=event.target.closest('[data-broadcast-edit]');
+    const remove=event.target.closest('[data-broadcast-delete]');
+    if(edit)editNotification(edit.dataset.broadcastEdit);
+    if(remove)deleteNotification(remove.dataset.broadcastDelete);
+  });
+
+  const status=document.getElementById('broadcastStatus');
+  try{
+    const response=await fetch(`${API_BASE}/admin/notifications`,{
+      headers:{'Authorization':'Bearer '+token(),'Cache-Control':'no-cache'},
+      cache:'no-store'
+    });
+    const data=await readResponse(response);
+    adminNotifications=Array.isArray(data.notifications)?data.notifications:[];
+    status.className='broadcast-status success';
+    status.textContent='Broadcast service connected. Published messages below are visible to all customers.';
+    renderPublishedNotifications();
+  }catch(error){
+    status.className='broadcast-status warning';
+    status.textContent=String(error.message||'').toLowerCase().includes('404')
+      ? 'Broadcast composer is ready, but the live AMG backend has not received the notification API release yet. Messages cannot be published until that backend release is deployed.'
+      : 'Could not connect to the broadcast service: '+error.message;
+    adminNotifications=[];
+    renderPublishedNotifications();
+  }
+}
+
+function notificationDraftMarkup(title='',message=''){
+  return `
+    <div class="broadcast-draft" data-broadcast-draft>
+      <div class="broadcast-draft-head">
+        <strong data-draft-number>MESSAGE</strong>
+        <button type="button" class="broadcast-draft-remove" data-remove-draft><i class="fa-solid fa-trash"></i> Remove</button>
+      </div>
+      <label>Message title</label>
+      <input type="text" data-draft-title maxlength="120" required placeholder="e.g. Important AMG update" value="${escapeHtml(title)}">
+      <label>Message body</label>
+      <textarea data-draft-message maxlength="4000" required placeholder="Type or paste the message customers should read…">${escapeHtml(message)}</textarea>
+    </div>`;
+}
+
+function addNotificationDraft(title='',message=''){
+  const drafts=document.getElementById('broadcastDrafts');
+  if(!drafts)return;
+  if(drafts.children.length>=20){
+    alert('You can publish up to 20 messages in one batch.');
+    return;
+  }
+  drafts.insertAdjacentHTML('beforeend',notificationDraftMarkup(title,message));
+  renumberNotificationDrafts();
+  const newDraft=drafts.lastElementChild;
+  newDraft?.querySelector('[data-draft-title]')?.focus();
+}
+
+function renumberNotificationDrafts(){
+  const drafts=[...document.querySelectorAll('#broadcastDrafts [data-broadcast-draft]')];
+  drafts.forEach((draft,index)=>{
+    draft.querySelector('[data-draft-number]').textContent='MESSAGE '+(index+1);
+    const remove=draft.querySelector('[data-remove-draft]');
+    remove.hidden=drafts.length===1||Boolean(editingNotificationId);
+    remove.disabled=drafts.length===1||Boolean(editingNotificationId);
+  });
+  const add=document.getElementById('broadcastAddDraft');
+  if(add)add.hidden=Boolean(editingNotificationId);
+}
+
+function resetNotificationDrafts(){
+  editingNotificationId=null;
+  const drafts=document.getElementById('broadcastDrafts');
+  if(drafts)drafts.innerHTML=notificationDraftMarkup();
+  renumberNotificationDrafts();
+  const cancel=document.getElementById('broadcastCancel');
+  if(cancel)cancel.hidden=true;
+  const submit=document.getElementById('broadcastSubmit');
+  if(submit)submit.innerHTML='<i class="fa-solid fa-paper-plane"></i> Publish all messages';
+  const add=document.getElementById('broadcastAddDraft');
+  if(add)add.hidden=false;
+}
+
+function renderPublishedNotifications(){
+  const list=document.getElementById('broadcastList');
+  const count=document.getElementById('broadcastPublishedCount');
+  if(!list||!count)return;
+  count.textContent=adminNotifications.length+' published message'+(adminNotifications.length===1?'':'s');
+  if(!adminNotifications.length){
+    list.innerHTML='<div class="empty-state">No messages have been published yet. Use the composer above to send your first update.</div>';
+    return;
+  }
+  list.innerHTML=adminNotifications.map(item=>`
+    <article class="broadcast-card">
+      <h4>${escapeHtml(item.title)}</h4>
+      <p>${escapeHtml(item.message)}</p>
+      <div class="broadcast-meta">
+        <span>Published: ${item.createdAt?new Date(item.createdAt).toLocaleString('en-GB'):'Date unavailable'}</span>
+        <span>Updated: ${item.updatedAt?new Date(item.updatedAt).toLocaleString('en-GB'):'Not edited'}</span>
+      </div>
+      <div class="broadcast-card-actions">
+        <button type="button" data-broadcast-edit="${escapeHtml(item.id)}"><i class="fa-solid fa-pen"></i> Edit</button>
+        <button type="button" class="danger" data-broadcast-delete="${escapeHtml(item.id)}"><i class="fa-solid fa-trash"></i> Delete for everyone</button>
+      </div>
+    </article>
+  `).join('');
+}
+
+function editNotification(id){
+  const item=adminNotifications.find(entry=>String(entry.id)===String(id));
+  if(!item)return;
+  editingNotificationId=item.id;
+  const drafts=document.getElementById('broadcastDrafts');
+  drafts.innerHTML=notificationDraftMarkup(item.title||'',item.message||'');
+  renumberNotificationDrafts();
+  document.getElementById('broadcastCancel').hidden=false;
+  document.getElementById('broadcastSubmit').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save changes';
+  document.getElementById('broadcastForm').scrollIntoView({behavior:'smooth',block:'center'});
+  document.getElementById('broadcastDrafts').querySelector('[data-draft-title]')?.focus();
+}
+
+async function saveNotification(event){
+  event.preventDefault();
+  const submit=document.getElementById('broadcastSubmit');
+  const drafts=[...document.querySelectorAll('#broadcastDrafts [data-broadcast-draft]')];
+  const messages=drafts.map(draft=>({
+    title:draft.querySelector('[data-draft-title]').value.trim(),
+    message:draft.querySelector('[data-draft-message]').value.trim()
+  }));
+  if(!messages.length||messages.some(item=>!item.title||!item.message)){
+    alert('Complete the title and message body for every message before publishing.');
+    return;
+  }
+  if(messages.length>20){
+    alert('Publish no more than 20 messages in one batch.');
+    return;
+  }
+
+  const editingId=editingNotificationId;
+  submit.disabled=true;
+  const status=document.getElementById('broadcastStatus');
+  try{
+    const response=await fetch(
+      editingId
+        ? `${API_BASE}/admin/notifications/${encodeURIComponent(editingId)}`
+        : `${API_BASE}/admin/notifications`,
+      {
+        method:editingId?'PUT':'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+        body:JSON.stringify(editingId?messages[0]:{messages})
+      }
+    );
+    const data=await readResponse(response);
+    status.className='broadcast-status success';
+    status.textContent=data.message||'Broadcast messages saved.';
+    resetNotificationDrafts();
+    await loadNotifications();
+  }catch(error){
+    status.className='broadcast-status warning';
+    status.textContent=String(error.message||'').toLowerCase().includes('404')
+      ? 'The live backend has not received the broadcast API release yet. Your message text remains in the form; nothing was published or lost.'
+      : 'Broadcast could not be saved: '+error.message;
+    submit.disabled=false;
+  }
+}
+
+async function deleteNotification(id){
+  if(!confirm('Delete this broadcast for every customer? It will disappear from all customer notification lists.'))return;
+  try{
+    const response=await fetch(`${API_BASE}/admin/notifications/${encodeURIComponent(id)}`,{
+      method:'DELETE',headers:{'Authorization':'Bearer '+token()}
+    });
+    const data=await readResponse(response);
+    alert(data.message||'Broadcast deleted.');
+    await loadNotifications();
+  }catch(error){
+    const status=document.getElementById('broadcastStatus');
+    if(status){
+      status.className='broadcast-status warning';
+      status.textContent=String(error.message||'').toLowerCase().includes('404')
+        ? 'The broadcast API is not active on the live backend yet, so this message has not been deleted.'
+        : error.message;
+    }
+  }
 }
 
 async function loadUsers(){
@@ -1456,6 +1882,8 @@ function logout(){
   const ok=await checkAdmin();
   if(!ok)return;
 
+  initDashboardBroadcastComposer();
+
   await Promise.all([
     loadStats(),
     loadWithdrawalRevenue()
@@ -1464,5 +1892,6 @@ function logout(){
   await loadDashboard();
 })();
 </script>
+  <script src="/js/whatsapp-support.js"></script>
 </body>
 </html>

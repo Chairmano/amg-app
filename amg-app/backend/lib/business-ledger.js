@@ -170,13 +170,73 @@ export async function recordPendingProviderCost(client, {
 }
 
 // Save Paystack's fee reported by the verified transaction API response.
-// The 2% figure is useful for planning, but the provider-reported fee is the
-// booked amount. A missing fee is explicitly marked unavailable, not zero.
+// The 1.95% Ghana rate is used for the customer checkout estimate; the
+// provider-reported fee remains the booked actual expense. A missing fee is
+// explicitly marked unavailable, not zero.
 export async function recordPaystackPaymentFee(client, {
   reference,
   feePesewas,
   channel = null,
 }) {
+  // Record the separately collected customer processing-fee recovery as a
+  // credit, not as product revenue. This offsets the provider expense below.
+  const paymentAmounts = await client.query(
+    `SELECT amount, payment_total, paystack_fee_estimate, paystack_fee_rate
+     FROM pending_payments
+     WHERE reference = $1
+     LIMIT 1`,
+    [reference]
+  );
+
+  const payment = paymentAmounts.rows[0];
+  // Recovery is the full surcharge collected above principal, including
+  // Paystack's one-pesewa rounding allowance. The estimate column tracks
+  // processor fee only; it is not the amount recovered from the customer.
+  const recoveredFeeGHS = payment &&
+    payment.payment_total !== null &&
+    payment.payment_total !== undefined
+      ? money(Number(payment.payment_total) - Number(payment.amount))
+      : 0;
+
+  if (recoveredFeeGHS > 0) {
+    await client.query(
+      `INSERT INTO business_ledger_entries
+        (id, entry_type, category, direction, amount, currency,
+         source_type, source_id, reference, description, cash_account_id,
+         status, metadata, created_at, updated_at)
+       VALUES ($1, 'recovery', 'paystack_payment_fee_recovery', 'credit',
+         $2, 'GHS', 'paystack_payment', $3, $3,
+         'Paystack processing fee collected separately from the customer at checkout.',
+         NULL, 'posted', $4::jsonb, NOW(), NOW())
+       ON CONFLICT (source_type, source_id, entry_type, category)
+         WHERE source_type IS NOT NULL AND source_id IS NOT NULL
+       DO UPDATE SET
+         amount = EXCLUDED.amount,
+         metadata = EXCLUDED.metadata,
+         updated_at = NOW()`,
+      [
+        crypto.randomUUID(),
+        recoveredFeeGHS,
+        reference,
+        JSON.stringify({
+          reference,
+          principalAmount: Number(payment.amount),
+          paymentTotal: Number(payment.payment_total),
+          recoveredFeeGHS,
+          estimatedProcessorFeeGHS: payment.paystack_fee_estimate === null
+            ? null
+            : Number(payment.paystack_fee_estimate),
+          roundingAdjustmentGHS: payment.paystack_fee_estimate === null
+            ? null
+            : Number((recoveredFeeGHS - Number(payment.paystack_fee_estimate)).toFixed(2)),
+          feeRate: payment.paystack_fee_rate === null
+            ? null
+            : Number(payment.paystack_fee_rate),
+        }),
+      ]
+    );
+  }
+
   const validFee = Number.isSafeInteger(feePesewas) && feePesewas >= 0;
 
   if (!validFee) {

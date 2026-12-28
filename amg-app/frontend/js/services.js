@@ -49,7 +49,7 @@ function searchServices() {
 }
 
 function showNotification() { alert("You have 1 new AMG notification."); }
-function openWhatsApp() { window.open("https://wa.me/2330000000000", "_blank"); }
+function openWhatsApp() { window.open("https://wa.me/233241895999", "_blank"); }
 function logout() {
   if (confirm("Are you sure you want to logout?")) {
     localStorage.removeItem('amg_token');

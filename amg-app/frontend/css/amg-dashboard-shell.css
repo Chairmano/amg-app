@@ -1,0 +1,234 @@
+/*
+ * AMG customer dashboard drawer refinement.
+ * The mobile destination bar yields while the drawer is open, and the
+ * account/logout area remains visible instead of sitting underneath it.
+ */
+@media (max-width: 760px) {
+  body.dashboard-app.sidebar-menu-open {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body.dashboard-app .topbar {
+    z-index: 1200 !important;
+  }
+
+  body.dashboard-app .sidebar {
+    z-index: 1120 !important;
+    top: 64px !important;
+    bottom: 0 !important;
+    height: calc(100vh - 64px) !important;
+    height: calc(100dvh - 64px) !important;
+    min-height: 0 !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+
+  body.dashboard-app .sidebar-overlay {
+    z-index: 1110 !important;
+  }
+
+  body.dashboard-app .sidebar-nav {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 16px;
+  }
+
+  body.dashboard-app .sidebar-bottom {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto !important;
+    padding: 12px 0 max(10px, env(safe-area-inset-bottom)) !important;
+    margin-top: auto;
+    background: var(--sidebar);
+    border-top: 1px solid var(--line);
+  }
+
+  body.dashboard-app .mobile-nav {
+    z-index: 1090 !important;
+    transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+  }
+
+  body.dashboard-app.sidebar-menu-open .mobile-nav {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(12px);
+  }
+}
+
+
+/* Dashboard visual refresh: clearer hierarchy, fewer heavy gradients,
+   more deliberate spacing and a quieter premium surface treatment. */
+body.dashboard-app .topbar {
+  background: rgba(10, 16, 21, .94) !important;
+  border-bottom-color: var(--amg-border-soft) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+body.dashboard-app .sidebar {
+  background: var(--amg-ink-900) !important;
+  border-right-color: var(--amg-border-soft) !important;
+}
+body.dashboard-app .main-content {
+  max-width: 1760px;
+  padding-top: 30px;
+}
+body.dashboard-app .wallet-card {
+  padding: 26px 28px !important;
+  border: 1px solid rgba(200,166,107,.23) !important;
+  border-radius: 25px !important;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(200,166,107,.13), transparent 34%),
+    linear-gradient(130deg, #202c32 0%, #121c22 64%, #18242a 100%) !important;
+  box-shadow: 0 20px 48px rgba(0,0,0,.24) !important;
+}
+body.dashboard-app .wallet-welcome {
+  font-size: 16px;
+  letter-spacing: -.025em;
+}
+body.dashboard-app .wallet-balance {
+  font-size: clamp(31px, 4vw, 40px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+}
+body.dashboard-app .section-header {
+  margin-top: 32px;
+  margin-bottom: 16px;
+}
+body.dashboard-app .section-header h2 {
+  font-size: 16px;
+  letter-spacing: -.025em;
+}
+body.dashboard-app .order-card,
+body.dashboard-app .daily-card,
+body.dashboard-app .transactions-card,
+body.dashboard-app .stat-card,
+body.dashboard-app .announcement-card {
+  border-color: var(--amg-border-soft) !important;
+  border-radius: 19px !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.14);
+}
+body.dashboard-app .order-card {
+  padding: 19px 14px;
+  background: linear-gradient(150deg, var(--amg-surface-800), var(--amg-ink-900)) !important;
+}
+body.dashboard-app .order-card:hover {
+  border-color: rgba(200,166,107,.42) !important;
+  box-shadow: 0 16px 34px rgba(0,0,0,.2);
+}
+body.dashboard-app .daily-card,
+body.dashboard-app .transactions-card,
+body.dashboard-app .stat-card {
+  background: linear-gradient(155deg, var(--amg-surface-800), var(--amg-ink-900)) !important;
+}
+body.dashboard-app .announcement-card {
+  background: linear-gradient(145deg, #1d292f, #121c22) !important;
+}
+body.dashboard-app .mobile-nav {
+  background: rgba(15,23,30,.96) !important;
+  border-color: rgba(200,166,107,.24) !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.34) !important;
+}
+@media (max-width: 760px) {
+  body.dashboard-app .main-content { padding: 18px 15px 112px; }
+  body.dashboard-app .wallet-card { padding: 21px 19px !important; }
+  body.dashboard-app .section-header { margin-top: 26px; }
+}
+
+
+/* Compact glass-fintech dashboard visual language. */
+body.dashboard-app {
+  background:
+    radial-gradient(ellipse at 85% 8%, rgba(60,206,187,.09), transparent 26%),
+    radial-gradient(ellipse at 18% 45%, rgba(90,210,172,.045), transparent 32%),
+    var(--amg-ink-950) !important;
+}
+body.dashboard-app .topbar {
+  background: rgba(7,18,23,.78) !important;
+  border-bottom: 1px solid rgba(160,235,220,.12) !important;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+body.dashboard-app .sidebar {
+  background: rgba(8,25,30,.96) !important;
+  border-right: 1px solid rgba(160,235,220,.10) !important;
+}
+body.dashboard-app .main-content { padding-top: 24px; }
+body.dashboard-app .wallet-card {
+  min-height: 0 !important;
+  padding: 21px 23px !important;
+  border: 1px solid rgba(113,230,211,.24) !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(ellipse at 80% 0%, rgba(88,226,201,.20), transparent 38%),
+    linear-gradient(125deg, rgba(20,61,65,.86), rgba(8,27,33,.76)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.11), 0 18px 44px rgba(0,0,0,.24) !important;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+body.dashboard-app .wallet-card:after {
+  width: 200px; height: 200px; right: -60px; bottom: -132px;
+  border-color: rgba(199,250,135,.19);
+  box-shadow: 0 0 0 19px rgba(92,224,196,.035), 0 0 0 40px rgba(92,224,196,.022);
+}
+body.dashboard-app .wallet-welcome { font-size: 14px; margin-bottom: 8px; }
+body.dashboard-app .wallet-balance { margin-top: 7px; font-size: clamp(27px,3vw,34px); }
+body.dashboard-app .wallet-btn {
+  min-height: 37px; padding: 8px 13px; border-radius: 11px;
+  font-size: 10px; box-shadow: none;
+}
+body.dashboard-app .wallet-btn.primary {
+  background: linear-gradient(115deg,#bdf58b,#5ce0c4) !important;
+  color: #072024 !important;
+}
+body.dashboard-app .order-grid { gap: 10px; }
+body.dashboard-app .order-card {
+  min-height: 96px; padding: 13px 10px; border-radius: 16px !important;
+  background: linear-gradient(140deg,rgba(255,255,255,.075),rgba(255,255,255,.025)) !important;
+  border: 1px solid rgba(171,238,225,.13) !important;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px rgba(255,255,255,.06), 0 10px 26px rgba(0,0,0,.14) !important;
+}
+body.dashboard-app .order-logo { width: 37px; height: 37px; border-radius: 12px; font-size: 10px; }
+body.dashboard-app .order-card h3 { margin-top: 8px; font-size: 10px; }
+body.dashboard-app .order-card p { font-size: 8px; }
+body.dashboard-app .daily-card,
+body.dashboard-app .transactions-card,
+body.dashboard-app .stat-card,
+body.dashboard-app .announcement-card {
+  border: 1px solid rgba(171,238,225,.12) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.022)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.055), 0 12px 28px rgba(0,0,0,.16) !important;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+body.dashboard-app .daily-card { padding: 16px; }
+body.dashboard-app .stat-card { padding: 13px; }
+body.dashboard-app .stat-icon { width: 31px; height: 31px; border-radius: 10px; }
+body.dashboard-app .stat-card h4 { margin-top: 9px; font-size: 16px; }
+body.dashboard-app .mobile-nav {
+  background: rgba(7,24,28,.82) !important;
+  border: 1px solid rgba(125,235,217,.2) !important;
+  box-shadow: 0 14px 38px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.08) !important;
+  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+}
+body.dashboard-app .mobile-nav-item.active {
+  color: #c7fa87 !important;
+  background: rgba(92,224,196,.12) !important;
+}
+body.dashboard-app .menu-toggle,
+body.dashboard-app .icon-button {
+  border-color: rgba(160,235,220,.14) !important;
+  background: rgba(255,255,255,.045) !important;
+  color: #c1d6d3 !important;
+}
+@media(max-width:760px){
+ body.dashboard-app .wallet-card { padding:18px 17px !important; border-radius:19px !important; }
+ body.dashboard-app .wallet-balance { font-size:29px; }
+ body.dashboard-app .section-header { margin-top:22px; }
+ body.dashboard-app .order-card { min-height:94px; }
+ body.dashboard-app .mobile-nav { height:66px !important; min-height:66px !important; border-radius:21px !important; }
+ body.dashboard-app .mobile-nav-item { min-height:52px !important; height:52px !important; font-size:9px !important; }
+}

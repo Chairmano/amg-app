@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Admin Profile | AMG</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
@@ -292,9 +292,21 @@ input:disabled{opacity:.65}
   .icon-btn{width:42px;height:42px}
 }
 </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AMG">
+  <script src="/pwa.js" defer></script>
+  <link rel="stylesheet" href="/css/pwa-mobile.css">
+  <link rel="stylesheet" href="/css/amg-design-system.css">
+  <script src="/js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="/css/amg-admin-system.css">
+  <link rel="stylesheet" href="/css/amg-reference-theme.css">
 </head>
 
-<body>
+<body class="amg-admin-page">
 <div class="container">
 
   <div class="top">
@@ -716,5 +728,6 @@ document.getElementById('passwordForm').addEventListener('submit', async (event)
 /* START */
 loadProfile();
 </script>
+  <script src="/js/whatsapp-support.js"></script>
 </body>
 </html>

@@ -4,12 +4,15 @@ on:
   push:
     branches:
       - repair/financial-safety-audit
+      - feature/amg-pwa-foundation
     paths:
       - 'amg-app/backend/**'
+      - 'amg-app/frontend/**'
       - '.github/workflows/backend-financial-safety.yml'
   pull_request:
     paths:
       - 'amg-app/backend/**'
+      - 'amg-app/frontend/**'
       - '.github/workflows/backend-financial-safety.yml'
 
 jobs:
@@ -42,3 +45,74 @@ jobs:
           fs.writeFileSync('/tmp/amg-finance-dashboard.js', scripts[scripts.length - 1][1]);
           NODE
           node --check /tmp/amg-finance-dashboard.js
+
+      - name: Check frontend JavaScript and inline scripts
+        run: |
+          find amg-app/frontend/js -type f -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const vm = require('node:vm');
+          const root = 'amg-app/frontend';
+          let checked = 0;
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(full);
+              else if (entry.isFile() && entry.name.endsWith('.html')) {
+                const html = fs.readFileSync(full, 'utf8');
+                for (const part of html.split('<script').slice(1)) {
+                  const headEnd = part.indexOf('>');
+                  const close = part.indexOf('</script>');
+                  if (headEnd < 0 || close < 0 || close < headEnd) continue;
+                  const attrs = part.slice(0, headEnd).toLowerCase();
+                  if (attrs.includes('src=')) continue;
+                  if (attrs.includes('application/json') || attrs.includes('application/ld+json')) continue;
+                  const source = part.slice(headEnd + 1, close);
+                  new vm.Script(source, { filename: full });
+                  checked++;
+                }
+              }
+            }
+          }
+          walk(root);
+          console.log(`Checked ${checked} inline frontend scripts.`);
+          NODE
+
+      - name: Validate PWA manifest and service-worker pre-cache
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = 'amg-app/frontend';
+          JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+          const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+          const marker = 'const PRECACHE_URLS = [';
+          const markerIndex = sw.indexOf(marker);
+          if (markerIndex < 0) throw new Error('Service-worker pre-cache list was not found.');
+          const bodyStart = markerIndex + marker.length;
+          const bodyEnd = sw.indexOf('];', bodyStart);
+          if (bodyEnd < 0) throw new Error('Service-worker pre-cache list is not closed.');
+          const body = sw.slice(bodyStart, bodyEnd);
+          const urls = body.split('\n').map((line) => {
+            const value = line.trim();
+            if (!value.startsWith('"') && !value.startsWith("'")) return null;
+            const quote = value[0];
+            const close = value.indexOf(quote, 1);
+            return close > 1 ? value.slice(1, close) : null;
+          }).filter(Boolean);
+          for (const url of urls) {
+            const relative = url.startsWith('/') ? url.slice(1) : url;
+            const target = path.join(root, relative);
+            if (!fs.existsSync(target)) throw new Error(`Missing service-worker pre-cache asset: ${url}`);
+          }
+          console.log(`Validated manifest and ${urls.length} pre-cache assets.`);
+          NODE
+
+      - name: Check customer-facing WhatsApp destination
+        run: |
+          if grep -R -n -E '2330000000000|233551234567' amg-app/frontend; then
+            echo "A placeholder/old WhatsApp number remains in the frontend."
+            exit 1
+          fi
+          grep -q 'const PHONE = "233241895999"' amg-app/frontend/js/whatsapp-support.js

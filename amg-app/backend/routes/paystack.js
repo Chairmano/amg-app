@@ -2,6 +2,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { query, withTransaction } from '../lib/db.js';
 import { paystackInit, paystackVerify } from '../lib/paystack.js';
+import { quotePaystackFee, matchesPaystackQuote } from '../lib/payment-fees.js';
 import {
   getQuickPurchaseTransactionStatus,
   shouldRepairCreditedWalletTopup,
@@ -1154,6 +1155,8 @@ router.post('/init', async (req, res) => {
       purpose,
       bundle,
       network,
+      preview,
+      expectedPaymentTotal,
     } = req.body || {};
 
     const normService = String(service || purpose || 'data')
@@ -1257,6 +1260,33 @@ router.post('/init', async (req, res) => {
       });
     }
 
+    const quote = quotePaystackFee(sellingPrice);
+
+    // Preview is deliberately side-effect free: no pending row and no
+    // Paystack authorization session is created until the customer confirms.
+    if (preview === true) {
+      return res.json({
+        success: true,
+        preview: true,
+        productName: product.bundle_name,
+        ...quote,
+      });
+    }
+
+    // Compare against the previously displayed total, but never trust it as
+    // the amount to charge. This server-generated quote remains authoritative.
+    if (
+      expectedPaymentTotal !== undefined &&
+      !matchesPaystackQuote(expectedPaymentTotal, quote)
+    ) {
+      return res.status(409).json({
+        success: false,
+        quoteUpdated: true,
+        message: 'The payment total has changed. Review the updated breakdown before continuing.',
+        ...quote,
+      });
+    }
+
     const reference = `AMG-${crypto.randomUUID()}`;
 
     const savedBundle = {
@@ -1276,18 +1306,22 @@ router.post('/init', async (req, res) => {
       `INSERT INTO pending_payments
         (
           reference, user_id, email, phone, amount,
+          payment_total, paystack_fee_estimate, paystack_fee_rate,
           service, bundle, status, network,
           provider_cost, profit, payment_status, delivery_status
         )
        VALUES
-        ($1, $2, $3, $4, $5, $6, $7, 'pending',
-         $8, $9, $10, 'pending', 'pending')`,
+        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending',
+         $11, $12, $13, 'pending', 'pending')`,
       [
         reference,
         userId,
         userEmail,
         recipientPhone,
         sellingPrice,
+        quote.paymentTotal,
+        quote.paystackFee,
+        quote.feeRate,
         canonicalService,
         JSON.stringify(savedBundle),
         normNetwork,
@@ -1299,7 +1333,7 @@ router.post('/init', async (req, res) => {
     try {
       const initialized = await paystackInit({
         email: userEmail,
-        amountGHS: sellingPrice,
+        amountGHS: quote.paymentTotal,
         reference,
         callback_url: callbackUrl,
         metadata: {
@@ -1309,6 +1343,9 @@ router.post('/init', async (req, res) => {
           network: normNetwork,
           checkerType,
           productId: product.id,
+          principalAmount: sellingPrice,
+          paystackFee: quote.paystackFee,
+          paymentTotal: quote.paymentTotal,
         },
       });
 
@@ -1321,6 +1358,12 @@ router.post('/init', async (req, res) => {
         authorization_url: initialized.authorization_url,
         reference: initialized.reference || reference,
         amount: sellingPrice,
+        principalAmount: sellingPrice,
+        paystackFee: quote.paystackFee,
+        feeAdjustment: quote.feeAdjustment,
+        feeRecovery: quote.feeRecovery,
+        paymentTotal: quote.paymentTotal,
+        feeRate: quote.feeRate,
         currency: 'GHS',
       });
     } catch (error) {
@@ -1610,7 +1653,7 @@ async function refreshPaystackFeeIfMissing(pending) {
   try {
     const reference = String(pending.reference || '');
     const verified = await paystackVerify(reference);
-    const expectedPesewas = toPesewas(pending.amount);
+    const expectedPesewas = toPesewas(pending.payment_total ?? pending.amount);
     const paidPesewas = toPesewas(verified.amountGHS);
 
     if (
@@ -1942,7 +1985,11 @@ async function handleVerify(req, res) {
       });
     }
 
-    const expectedPesewas = toPesewas(pending.amount);
+    // New rows verify against the gross Paystack amount. Older pending rows
+    // have no payment_total and continue to verify against their original amount.
+    const expectedPesewas = toPesewas(
+      pending.payment_total ?? pending.amount
+    );
     const paidPesewas = toPesewas(verified.amountGHS);
 
     if (
@@ -1958,11 +2005,15 @@ async function handleVerify(req, res) {
 
       return res.status(400).json({
         success: false,
-        message: 'Verified amount does not match the requested amount.',
+        message: 'Verified amount does not match the expected checkout total.',
       });
     }
 
-    const paidAmount = paidPesewas / 100;
+    const paidTotal = paidPesewas / 100;
+    const principalAmount = Number(pending.amount);
+    const actualPaystackFee = Number.isSafeInteger(verified.feePesewas)
+      ? verified.feePesewas / 100
+      : null;
 
     // ----------------------------------------------
     // LEGACY WALLET PAYMENT SUPPORT
@@ -2032,7 +2083,7 @@ async function handleVerify(req, res) {
                total_deposits = COALESCE(total_deposits, 0) + $1
            WHERE id = $2
            RETURNING balance`,
-          [paidAmount, row.user_id]
+          [Number(row.amount), row.user_id]
         );
 
         if (!updated.rows.length) {
@@ -2049,7 +2100,7 @@ async function handleVerify(req, res) {
           [
             crypto.randomUUID(),
             row.user_id,
-            paidAmount,
+            Number(row.amount),
             reference,
           ]
         );
@@ -2078,7 +2129,9 @@ async function handleVerify(req, res) {
           ? 'This wallet payment has already been processed.'
           : 'Wallet funded successfully.',
         reference,
-        amount: paidAmount,
+        amount: Number(pending.amount),
+        paymentTotal: paidTotal,
+        paystackFee: actualPaystackFee,
         balance: walletResult.balance,
         type: 'wallet-topup',
       });
@@ -2435,7 +2488,9 @@ async function handleVerify(req, res) {
       alreadyVerified: Boolean(saved.alreadyDelivered),
       message: 'Payment confirmed and your order was completed successfully.',
       reference,
-      amount: paidAmount,
+      amount: principalAmount,
+      paymentTotal: paidTotal,
+      paystackFee: actualPaystackFee,
       service,
       serialNumber: providerData.serialNumber || null,
       pin: providerData.pin || null,

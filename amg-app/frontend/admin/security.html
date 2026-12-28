@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Security | AMG Admin</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Security | AMG Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Inter",sans-serif;background:linear-gradient(145deg,#050318,#08052a,#050318);color:#f8f7ff;padding:18px;min-height:100vh}
 .top{display:flex;justify-content:space-between;align-items:center}.back{padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
@@ -8,8 +8,20 @@
 input{width:100%;padding:13px;margin-bottom:10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.35);color:#fff;outline:none}
 .btn{width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(100deg,#7135f5,#337eff);color:#fff;font-weight:700;cursor:pointer}
 .row{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.06)}.row:last-child{border-bottom:none}.row b{font-size:13px}.row p{font-size:11px;color:#9d98b8}
-</style></head>
-<body>
+</style>  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AMG">
+  <script src="/pwa.js" defer></script>
+  <link rel="stylesheet" href="/css/pwa-mobile.css">
+  <link rel="stylesheet" href="/css/amg-design-system.css">
+  <script src="/js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="/css/amg-admin-system.css">
+  <link rel="stylesheet" href="/css/amg-reference-theme.css">
+</head>
+<body class="amg-admin-page">
 <div class="top"><h2>🔒 Security</h2><button class="back" onclick="location.href='index.html'">← Back</button></div>
 <div class="card"><h3>Change Password</h3><p>Your old password stops working immediately after change.</p>
 <input id="curPass" type="password" placeholder="Current password">
@@ -32,4 +44,5 @@ async function changePass(){
   alert('Password changed! Login again.');
   localStorage.removeItem('amg_token'); localStorage.removeItem('amg_user'); location.href='../index.html';
 }
-</script></body></html>
+</script>  <script src="/js/whatsapp-support.js"></script>
+</body></html>

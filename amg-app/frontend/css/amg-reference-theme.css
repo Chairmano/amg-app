@@ -1,0 +1,403 @@
+/* AMG Reference System — royal blue, gold, glass and crisp light surfaces.
+   One shared visual language for customer and admin screens. */
+:root{
+ --amg-ink-950:#06122f;--amg-ink-900:#091d49;--amg-ink-850:#0d2a63;
+ --amg-surface-800:#123775;--amg-surface-700:#16478f;--amg-surface-600:#235ab0;
+ --amg-border:rgba(166,194,245,.22);--amg-border-soft:rgba(196,215,255,.14);
+ --amg-text:#f7f9ff;--amg-text-muted:#bac9e4;--amg-text-subtle:#90a8d0;
+ --amg-gold:#f6bd27;--amg-gold-bright:#ffda70;--amg-gold-soft:rgba(246,189,39,.15);
+ --amg-success:#2fc78d;--amg-danger:#ef687b;--amg-info:#64a8ff;
+ --amg-radius-xs:8px;--amg-radius-sm:11px;--amg-radius-md:15px;
+ --amg-radius-lg:20px;--amg-radius-xl:26px;
+ --amg-shadow-card:0 13px 34px rgba(0,7,26,.22);
+ --amg-shadow-floating:0 22px 60px rgba(0,7,26,.42);
+ --bg:var(--amg-ink-950);--bg2:var(--amg-ink-900);
+ --panel:var(--amg-surface-800);--panel2:var(--amg-surface-700);
+ --text:var(--amg-text);--muted:var(--amg-text-muted);--line:var(--amg-border);
+ --gold:var(--amg-gold);--gold2:var(--amg-gold-bright);--gold-soft:var(--amg-gold-soft);
+ --input:#0b2456;--sidebar:var(--amg-ink-900);--shadow:var(--amg-shadow-card);
+ --green:var(--amg-success);--red:var(--amg-danger);--blue:var(--amg-info);
+}
+html{scroll-behavior:smooth}
+body{
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;
+ color:var(--amg-text);
+ background:
+  radial-gradient(ellipse at 13% -8%,rgba(28,99,210,.34),transparent 34%),
+  radial-gradient(ellipse at 100% 25%,rgba(7,73,168,.19),transparent 30%),
+  linear-gradient(155deg,#06122f 0%,#081b43 50%,#071632 100%)!important;
+ font-feature-settings:"cv02","cv03","cv04","cv11";
+ -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+body.amg-customer-page{--amg-page-width:1280px}
+body.amg-customer-page :is(.topbar,.top-header,.top-bar){
+ min-height:66px!important;height:66px!important;box-sizing:border-box;
+ display:flex!important;align-items:center!important;gap:12px!important;
+ padding:0 clamp(14px,2.4vw,28px)!important;
+ background:rgba(5,19,52,.88)!important;
+ border-bottom:1px solid rgba(190,211,250,.16)!important;
+ box-shadow:0 8px 30px rgba(0,7,26,.18)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+ backdrop-filter:blur(22px) saturate(145%)!important;
+}
+body.amg-customer-page :is(.topbar,.top-header,.top-bar) :is(.header-brand,.brand-link){
+ display:flex;align-items:center;gap:10px;min-width:0;
+}
+body.amg-customer-page :is(.header-brand-name,.brand-name,.top-heading h1){
+ color:#f8faff!important;font-size:12px!important;font-weight:850!important;
+ letter-spacing:.045em!important;
+}
+body.amg-customer-page :is(.icon-button,.menu-toggle,.header-btn,.icon-btn){
+ width:38px!important;height:38px!important;min-height:38px!important;
+ min-width:38px!important;display:inline-flex!important;align-items:center!important;
+ justify-content:center!important;border-radius:12px!important;
+ border:1px solid rgba(192,214,255,.19)!important;
+ background:rgba(255,255,255,.055)!important;color:#d6e4ff!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.08)!important;
+ font-size:14px!important;
+}
+body.amg-customer-page :is(.icon-button,.menu-toggle,.header-btn,.icon-btn):hover{
+ border-color:rgba(255,210,91,.55)!important;color:var(--amg-gold-bright)!important;
+ background:rgba(255,255,255,.09)!important;
+}
+body.amg-customer-page :is(.topbar-actions,.header-actions,.top-actions){
+ display:flex!important;align-items:center!important;gap:8px!important;margin-left:auto;
+}
+body.amg-customer-page :is(.main-content,.app,.page){
+ max-width:var(--amg-page-width,1280px);
+}
+body.amg-customer-page :is(.wallet-card,.wallet-hero,.services-intro,.services-hero,
+ .daily-card,.transactions-card,.profile-card,.info,.wallet-box,.sec-box,
+ .section-card,.stat-card,.announcement-card,.purchase-card,.panel,.card){
+ border:1px solid rgba(187,212,255,.18)!important;
+ border-radius:19px!important;
+ background:linear-gradient(145deg,rgba(28,74,146,.60),rgba(8,29,76,.68))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.10),0 14px 34px rgba(0,7,26,.22)!important;
+ -webkit-backdrop-filter:blur(17px) saturate(135%);
+ backdrop-filter:blur(17px) saturate(135%);
+}
+body.amg-customer-page :is(.wallet-card,.wallet-hero){
+ background:
+  radial-gradient(ellipse at 89% 4%,rgba(57,130,255,.30),transparent 36%),
+  linear-gradient(128deg,rgba(22,77,170,.92),rgba(7,29,78,.91))!important;
+ border-color:rgba(161,197,255,.30)!important;
+}
+body.amg-customer-page :is(.wallet-balance,.balance-card strong,.greet b){
+ font-variant-numeric:tabular-nums;letter-spacing:-.045em;
+}
+body.amg-customer-page :is(.wallet-btn.primary,.deposit-btn,.announcement-btn,.qp-buy,.wallet-action.primary,.save-btn,.edit-btn){
+ background:linear-gradient(110deg,#ffd34e,#f3ad08)!important;
+ color:#132344!important;border:1px solid rgba(255,225,145,.56)!important;
+ box-shadow:0 7px 18px rgba(246,189,39,.18)!important;
+ font-weight:850!important;
+}
+body.amg-customer-page :is(.order-card,.service-card){
+ border:1px solid rgba(191,216,255,.22)!important;
+ border-radius:16px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(231,240,255,.93))!important;
+ color:#0b2455!important;
+ box-shadow:0 10px 25px rgba(0,7,26,.16),inset 0 1px #fff!important;
+}
+body.amg-customer-page :is(.order-card h3,.service-card h3,.service-copy strong){color:#0b2455!important}
+body.amg-customer-page :is(.order-card p,.service-card p,.service-copy small){color:#536b92!important}
+body.amg-customer-page .order-card{min-height:96px!important;padding:13px 11px!important}
+body.amg-customer-page .order-logo{
+ width:43px!important;height:43px!important;min-width:43px!important;
+ margin:0 auto!important;display:grid!important;place-items:center!important;
+ border-radius:13px!important;border:1px solid rgba(14,47,104,.12)!important;
+ box-shadow:0 6px 14px rgba(10,36,89,.13),inset 0 1px rgba(255,255,255,.5)!important;
+}
+body.amg-customer-page .order-logo svg{width:34px;height:34px;display:block}
+body.amg-customer-page :is(.mobile-nav,.bottom-nav,.bottom-navigation){
+ position:fixed!important;left:10px!important;right:10px!important;
+ bottom:max(9px,env(safe-area-inset-bottom))!important;
+ width:auto!important;max-width:540px!important;margin-inline:auto!important;
+ height:66px!important;min-height:66px!important;padding:6px!important;
+ display:flex!important;align-items:center!important;gap:4px!important;
+ border:1px solid rgba(190,216,255,.20)!important;border-radius:19px!important;
+ background:rgba(5,22,60,.91)!important;
+ box-shadow:0 15px 42px rgba(0,4,23,.42),inset 0 1px rgba(255,255,255,.11)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(150%)!important;
+ backdrop-filter:blur(24px) saturate(150%)!important;z-index:950!important;
+}
+body.amg-customer-page :is(.mobile-nav-item,.bottom-nav-item){
+ flex:1!important;min-width:0!important;height:52px!important;min-height:52px!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:4px!important;padding:5px 2px!important;
+ border:0!important;border-radius:13px!important;background:transparent!important;
+ color:#aabddd!important;font-size:9px!important;font-weight:750!important;
+ text-decoration:none!important;white-space:nowrap!important;
+}
+body.amg-customer-page :is(.mobile-nav-item,.bottom-nav-item) i{font-size:16px!important;color:currentColor!important}
+body.amg-customer-page :is(.mobile-nav-item.active,.bottom-nav-item.active){
+ background:linear-gradient(145deg,rgba(255,204,62,.20),rgba(255,204,62,.06))!important;
+ color:#ffd65c!important;box-shadow:inset 0 0 0 1px rgba(255,211,78,.19)!important;
+}
+body.amg-customer-page :is(.sidebar,.sidemenu){
+ background:linear-gradient(180deg,#071943,#091f4c)!important;
+ border-color:rgba(176,204,255,.16)!important;
+ -webkit-backdrop-filter:blur(23px);backdrop-filter:blur(23px);
+}
+body.amg-customer-page :is(.nav-link,.menu-item){
+ min-height:42px!important;border-radius:11px!important;
+}
+body.amg-customer-page :is(.nav-link.active,.menu-item.active){
+ color:#ffdb70!important;background:rgba(246,189,39,.13)!important;
+ border-color:rgba(255,210,91,.22)!important;
+}
+body.amg-customer-page :is(input,select,textarea){
+ border-color:rgba(186,210,250,.23)!important;
+ border-radius:12px!important;background:rgba(4,22,60,.70)!important;
+ color:#f7f9ff!important;
+}
+body.amg-customer-page :is(input,select,textarea)::placeholder{color:#91a8d0!important}
+body.amg-customer-page .service-card.is-coming-soon{opacity:.55}
+body.amg-customer-page .service-card.is-live{border-color:rgba(246,189,39,.43)!important}
+body.amg-customer-page .service-status.live{background:#fff3cb!important;color:#785100!important}
+body.amg-customer-page :is(.topbar,.top-header,.top-bar) .amg-brand-mark-host{
+ width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;
+ border-radius:13px!important;overflow:hidden!important;
+}
+body.amg-customer-page :is(.header-logo,.brand-shield,.brand-icon,.sidebar-brand-icon).amg-brand-mark-host{
+ width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;
+ border-radius:13px!important;
+}
+body.amg-customer-page .amg-brand-mark-image{width:100%!important;height:100%!important;object-fit:contain!important}
+body.amg-customer-page :is(.topMini,#topMini,.profile-mini,.mini-profile){display:none!important}
+body.amg-admin-page{
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(26,91,194,.26),transparent 35%),
+  linear-gradient(155deg,#06122f,#081b44 65%,#071632)!important;
+ color:#f7f9ff!important;
+}
+body.amg-admin-page .card,
+body.amg-admin-page .section,
+body.amg-admin-page .stat,
+body.amg-admin-page .stat-card,
+body.amg-admin-page .metric,
+body.amg-admin-page .purchase,
+body.amg-admin-page .notice,
+body.amg-admin-page .breakdown,
+body.amg-admin-page .ref,
+body.amg-admin-page .empty,
+body.amg-admin-page .panel,
+body.amg-admin-page .price-product-card,
+body.amg-admin-page .price-workspace,
+body.amg-admin-page .price-hero{
+ border:1px solid rgba(188,213,255,.18)!important;border-radius:18px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.035))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.10),0 14px 34px rgba(0,7,26,.24)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+ backdrop-filter:blur(18px) saturate(140%)!important;
+}
+body.amg-admin-page :is(.btn,.action-btn,button.primary,.save-price){
+ background:linear-gradient(110deg,#ffd34e,#f0ad0b)!important;color:#10234a!important;
+ border:1px solid rgba(255,224,140,.5)!important;border-radius:11px!important;
+ font-weight:850!important;box-shadow:0 7px 18px rgba(246,189,39,.14)!important;
+}
+body.amg-admin-page :is(.btn.green,.btn.red,.menu-item.danger){box-shadow:none!important}
+body.amg-admin-page :is(input,select,textarea,.search,.product-search,.price-field input){
+ background:rgba(4,23,61,.75)!important;color:#f7f9ff!important;
+ border-color:rgba(184,211,255,.22)!important;border-radius:11px!important;
+}
+body.amg-admin-page .service-tab{
+ background:rgba(6,25,66,.62)!important;border-color:rgba(177,205,255,.2)!important;
+ color:#d8e5ff!important;border-radius:14px!important;
+}
+body.amg-admin-page .service-tab[aria-selected="true"]{
+ background:linear-gradient(130deg,rgba(31,104,220,.50),rgba(246,189,39,.14))!important;
+ border-color:rgba(255,210,91,.52)!important;color:#fff!important;
+}
+body.amg-admin-page .service-count{
+ min-width:25px!important;height:25px!important;display:inline-grid!important;place-items:center!important;
+ border-radius:8px!important;background:rgba(255,255,255,.12)!important;
+ color:#ffd96b!important;font-size:10px!important;font-weight:900!important;
+}
+body.amg-admin-page .back-link{background:rgba(255,255,255,.065)!important;color:#e6efff!important}
+body.amg-admin-page .menu-item.active,body.amg-admin-page .menu-item:hover{
+ background:rgba(246,189,39,.13)!important;color:#ffda70!important;
+ border-color:rgba(255,211,78,.2)!important;
+}
+body.amg-admin-page .topbar,body.amg-admin-page .top-header,body.amg-admin-page .top{
+ color:#fff;
+}
+body.amg-admin-page .amg-brand-mark-host{
+ width:44px!important;height:44px!important;min-width:44px!important;flex:0 0 44px!important;
+ border-radius:13px!important;overflow:hidden!important;
+}
+body.amg-admin-page .amg-brand-mark-image{width:100%!important;height:100%!important;object-fit:contain!important}
+body.amg-customer-page.light,body.amg-admin-page.light{
+ color-scheme:light!important;
+ background:linear-gradient(155deg,#eaf1ff,#f7f9ff 54%,#e6edfb)!important;
+ color:#102449!important;
+}
+body.amg-customer-page.light :is(.topbar,.top-header,.top-bar){
+ background:rgba(239,245,255,.91)!important;border-color:rgba(29,72,139,.13)!important;
+}
+body.amg-customer-page.light :is(.header-brand-name,.brand-name,.top-heading h1){color:#102b60!important}
+body.amg-customer-page.light :is(.icon-button,.menu-toggle,.header-btn,.icon-btn){
+ background:rgba(255,255,255,.78)!important;color:#1d4e98!important;border-color:rgba(34,83,153,.16)!important;
+}
+body.amg-customer-page.light :is(.wallet-card,.wallet-hero){color:#fff!important}
+body.amg-customer-page.light :is(.mobile-nav,.bottom-nav,.bottom-navigation){background:rgba(7,28,72,.94)!important}
+body.amg-customer-page.light :is(.mobile-nav-item,.bottom-nav-item){color:#c3d3f0!important}
+body.amg-admin-page.light{color:#102449!important}
+@media(max-width:760px){
+ body.amg-customer-page{padding-bottom:100px!important}
+ body.amg-customer-page :is(.topbar,.top-header,.top-bar){height:62px!important;min-height:62px!important;padding:0 12px!important}
+ body.amg-customer-page :is(.icon-button,.menu-toggle,.header-btn,.icon-btn){width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
+ body.amg-customer-page :is(.mobile-nav,.bottom-nav,.bottom-navigation){height:64px!important;min-height:64px!important;border-radius:18px!important}
+ body.amg-customer-page :is(.mobile-nav-item,.bottom-nav-item){height:50px!important;min-height:50px!important;font-size:8px!important}
+ body.amg-customer-page .wallet-balance{font-size:clamp(27px,8vw,34px)!important}
+ body.amg-customer-page .order-card{min-height:90px!important;padding:11px 8px!important}
+ body.amg-admin-page{padding-bottom:92px}
+ body.amg-admin-page .price-products{grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
+
+/* Service-provider tiles and Quick Purchase network selector. */
+body.amg-customer-page .net-pills{
+ display:flex!important;gap:10px!important;overflow-x:auto!important;
+ padding:8px 2px 12px!important;scrollbar-width:none;
+}
+body.amg-customer-page .net-pills::-webkit-scrollbar{display:none}
+body.amg-customer-page .net-pills button{
+ flex:1 0 84px;min-width:84px;min-height:78px!important;height:78px!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:5px!important;padding:8px!important;
+ border:1px solid rgba(193,216,255,.24)!important;border-radius:17px!important;
+ background:linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.045))!important;
+ color:#f8faff!important;font-size:10px!important;font-weight:850!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.12),0 9px 22px rgba(0,5,25,.20)!important;
+}
+body.amg-customer-page .net-pills button svg{
+ width:48px!important;height:38px!important;display:block!important;flex:0 0 38px;
+}
+body.amg-customer-page .net-pills button[data-net="YELLO"]{border-bottom:3px solid #ffd21f!important}
+body.amg-customer-page .net-pills button[data-net="TELECEL"]{border-bottom:3px solid #e31d35!important}
+body.amg-customer-page .net-pills button[data-net="AT_PREMIUM"]{border-bottom:3px solid #1684ff!important}
+body.amg-customer-page .net-pills button[data-net="CHECKER"]{border-bottom:3px solid #f6bd27!important}
+body.amg-customer-page .net-pills button.active{
+ border-color:rgba(255,213,88,.8)!important;
+ background:linear-gradient(145deg,rgba(37,96,195,.62),rgba(255,255,255,.10))!important;
+ box-shadow:0 0 0 2px rgba(255,207,61,.11),0 10px 28px rgba(0,7,31,.24)!important;
+}
+body.amg-customer-page .net-header{
+ border:1px solid rgba(190,215,255,.22)!important;border-radius:20px!important;
+ background:radial-gradient(ellipse at 80% 0%,rgba(73,144,255,.26),transparent 45%),linear-gradient(130deg,#123f94,#071b4b)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.1),0 16px 35px rgba(0,5,26,.22)!important;
+}
+body.amg-customer-page .info-box{
+ border:1px solid rgba(246,189,39,.2)!important;border-radius:13px!important;
+ background:rgba(255,255,255,.07)!important;color:#dce8ff!important;
+}
+body.amg-customer-page .bcard,
+body.amg-customer-page .qp-card{
+ border:1px solid rgba(190,214,255,.2)!important;border-radius:17px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.035))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.08),0 12px 28px rgba(0,5,26,.21)!important;
+ color:#f7f9ff!important;
+}
+body.amg-customer-page .bcard .choose,
+body.amg-customer-page .qp-choose{
+ background:linear-gradient(110deg,#ffd34e,#f2a900)!important;color:#14264c!important;
+ border:0!important;border-radius:12px!important;font-weight:900!important;
+}
+body.amg-customer-page .qp-buy{
+ background:linear-gradient(110deg,#ffd34e,#f2a900)!important;color:#14264c!important;
+}
+body.amg-customer-page .service-icon{
+ background:linear-gradient(145deg,rgba(31,106,218,.20),rgba(255,255,255,.09))!important;
+ border:1px solid rgba(157,198,255,.23)!important;color:#ffcd42!important;
+}
+body.amg-customer-page .service-icon.checker{color:#ffd45b!important}
+body.amg-customer-page .service-icon svg{filter:drop-shadow(0 2px 6px rgba(0,0,0,.2))}
+body.amg-customer-page .service-status.live{
+ background:rgba(255,211,78,.13)!important;border-color:rgba(255,211,78,.28)!important;
+ color:#ffdf83!important;
+}
+body.amg-customer-page .service-card.is-coming-soon .service-status.soon{
+ background:rgba(179,196,224,.07)!important;color:#b1c2e2!important;
+}
+body.amg-customer-page .service-card.is-live{
+ border-color:rgba(255,211,78,.37)!important;
+}
+body.amg-customer-page .service-card-foot{color:#6b83ab!important}
+body.amg-customer-page .service-card-foot .service-arrow{
+ background:linear-gradient(135deg,#ffd34e,#f1ae11)!important;color:#10244b!important;
+}
+body.amg-customer-page .service-notice{color:#ffdf83!important}
+body.amg-customer-page :is(.page-heading,.section-header,.section-title) h1,
+body.amg-customer-page :is(.page-heading,.section-header,.section-title) h2{letter-spacing:-.035em}
+body.amg-customer-page .whatsapp-button{z-index:500!important}
+body.amg-customer-page:has(.sidemenu.open) .mobile-nav,
+body.amg-customer-page:has(.sidebar.open) .mobile-nav,
+body.amg-customer-page:has(.sidebar-overlay.show) .mobile-nav,
+body.amg-customer-page:has(.menu-overlay.show) .mobile-nav{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+body.amg-customer-page .profile-card .avatar{
+ border-radius:50%!important;border:3px solid rgba(255,211,78,.55)!important;
+ background:linear-gradient(145deg,#236bd7,#092b70)!important;color:#fff!important;
+}
+body.amg-customer-page .balance-card{
+ background:linear-gradient(130deg,#1552b6,#0a2866)!important;color:#fff!important;
+ border:1px solid rgba(174,207,255,.2)!important;border-radius:17px!important;
+}
+body.amg-customer-page .balance-card i{color:#ffd34e!important}
+body.amg-admin-page .price-hero{
+ background:radial-gradient(ellipse at 90% 0%,rgba(60,125,230,.3),transparent 40%),linear-gradient(130deg,#15469e,#081d4d)!important;
+}
+body.amg-admin-page .price-brand-mark{
+ border-color:rgba(255,211,78,.35)!important;background:rgba(255,255,255,.08)!important;color:#ffd45c!important;
+}
+body.amg-admin-page .service-tab .service-count{font-size:11px!important}
+body.amg-admin-page .price-product-card{
+ background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035))!important;
+}
+body.amg-admin-page .price-field input{background:rgba(5,23,62,.82)!important;color:#fff!important}
+body.amg-admin-page .save-price{color:#10244b!important}
+@media(max-width:760px){
+ body.amg-customer-page .net-pills button{min-width:72px;flex-basis:72px;height:70px!important;min-height:70px!important}
+ body.amg-customer-page .net-pills button svg{width:42px!important;height:33px!important}
+}
+
+
+/* Keep the profile screen intentionally narrow while sharing the same shell. */
+body.amg-profile-page .page{
+ width:100%!important;
+ max-width:520px!important;
+ margin-inline:auto!important;
+}
+
+
+/* AMG official wordmark and visual reference alignment. */
+body.amg-customer-page .logo-wrap{margin-bottom:25px!important;text-align:center!important}
+body.amg-customer-page .logo-box.amg-brand-mark-host{
+  width:min(250px,78vw)!important;height:auto!important;aspect-ratio:640/360;
+  min-width:0!important;margin:0 auto 10px!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;overflow:visible!important;
+}
+body.amg-customer-page .logo-box.amg-brand-mark-host .amg-brand-mark-image{
+  width:100%!important;height:100%!important;object-fit:contain!important;
+}
+body.amg-customer-page .brand-icon.amg-brand-mark-host,
+body.amg-customer-page .header-logo.amg-brand-mark-host,
+body.amg-customer-page .sidebar-brand-icon.amg-brand-mark-host{
+  width:88px!important;height:50px!important;min-width:88px!important;
+  flex:0 0 88px!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;
+}
+body.amg-customer-page .amg-brand-mark-image{object-fit:contain!important}
+body.amg-customer-page .buy-card,
+body.amg-customer-page .card{
+  border-color:rgba(246,189,39,.25)!important;
+}
+body.amg-customer-page .btn,
+body.amg-customer-page .buy-card .buy-icon{
+  color:#101b2e;
+}

@@ -3,8 +3,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#080d18">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071b4b">
 <meta name="description" content="AMG Multi-Digital Services - Data, Airtime and More">
 <title>AMG Multi-Digital Services</title>
 
@@ -81,7 +81,7 @@ button{
 /* TOP BAR */
 .top-bar{
   display:flex;
-  justify-content:space-between;
+  justify-content:flex-end;
   align-items:center;
   margin-bottom:26px;
 }
@@ -531,16 +531,74 @@ label.field{
   }
 }
 </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/amg-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AMG">
+  <script src="pwa.js" defer></script>
+  <link rel="stylesheet" href="css/pwa-mobile.css">
+  <link rel="stylesheet" href="css/amg-design-system.css">
+  <script src="js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="css/amg-reference-theme.css">
+  <link rel="stylesheet" href="css/amg-auth-finish.css">
+  <link rel="icon" type="image/svg+xml" href="icons/amg-app-icon.svg">
+  <style id="amg-reference-preview-theme">
+    body.amg-customer-page{
+      color:#f7f9ff!important;
+      background:radial-gradient(ellipse at 12% -8%,rgba(34,105,215,.26),transparent 35%),
+        linear-gradient(155deg,#06122f 0%,#081b43 54%,#071632 100%)!important;
+    }
+    body.amg-customer-page .logo-wrap{text-align:center!important;margin-bottom:25px!important}
+    body.amg-customer-page .logo-box.amg-brand-mark-host{
+      display:block!important;width:min(250px,78vw)!important;height:auto!important;
+      aspect-ratio:640/360;margin:0 auto 10px!important;padding:0!important;
+      border:0!important;border-radius:0!important;background:transparent!important;
+      box-shadow:none!important;overflow:visible!important;
+    }
+    body.amg-customer-page .logo-box .amg-brand-mark-image{
+      display:block!important;width:100%!important;height:100%!important;
+      object-fit:contain!important;border-radius:0!important;
+    }
+    body.amg-customer-page .card{
+      color:#f7f9ff!important;
+      background:linear-gradient(145deg,rgba(18,55,117,.96),rgba(9,29,73,.98))!important;
+      border:1px solid rgba(166,194,245,.22)!important;
+      box-shadow:0 18px 42px rgba(0,7,26,.28)!important;
+    }
+    body.amg-customer-page .buy-card{
+      background:linear-gradient(120deg,rgba(246,189,39,.16),rgba(246,189,39,.045))!important;
+      border:1px solid rgba(246,189,39,.42)!important;
+    }
+    body.amg-customer-page .buy-card h3{color:#fff!important}
+    body.amg-customer-page .buy-card .buy-icon{color:#ffda70!important}
+    body.amg-customer-page .field-title{color:#bac9e4!important}
+    body.amg-customer-page .input{
+      background:rgba(4,22,60,.72)!important;border-color:rgba(166,194,245,.22)!important;
+      color:#f7f9ff!important;
+    }
+    body.amg-customer-page .input input{color:#f7f9ff!important}
+    body.amg-customer-page .btn{
+      background:linear-gradient(100deg,#f0ad16,#ffda70)!important;color:#101b2e!important;
+    }
+    body.amg-customer-page .create button,
+    body.amg-customer-page .forgot{color:#ffda70!important}
+    body.amg-customer-page .heading-icon{color:#ffda70!important}
+    @media(max-width:430px){
+      body.amg-customer-page .logo-box.amg-brand-mark-host{width:min(235px,76vw)!important}
+    }
+  </style>
 </head>
 
-<body>
+<body class="amg-customer-page">
 
 <div class="page">
 
   <!-- TOP BAR: DRAGGABLE WHATSAPP -->
   <div class="top-bar">
 
-    <a href="https://wa.me/2330000000000"
+    <a href="https://wa.me/233241895999"
        target="_blank"
        rel="noopener"
        class="wa-btn"
@@ -565,10 +623,8 @@ label.field{
   <!-- LOGO -->
   <div class="logo-wrap">
 
-    <div class="logo-box">
-      <i class="fa-solid fa-shield-halved logo-shield"></i>
-      <div class="amg">AM<span>G</span></div>
-      <div class="sub">MULTI-DIGITAL SERVICES</div>
+    <div class="logo-box amg-brand-mark-host" data-amg-mark-ready="true" aria-label="AMG Multi-Digital Services">
+      <img class="amg-brand-mark-image" src="icons/amg-mark.svg" alt="AMG Multi-Digital Services" width="640" height="360">
     </div>
 
     <p class="tagline">Data, Airtime & More — Instantly</p>
@@ -1008,5 +1064,6 @@ applyTheme();
 })();
 </script>
 
+  <script src="js/whatsapp-support.js"></script>
 </body>
 </html>

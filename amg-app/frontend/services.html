@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#080d18">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071b4b">
 <meta name="description" content="AMG Multi-Digital Services - Explore all available digital services.">
 <title>Services | AMG Multi-Digital Services</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -322,6 +322,8 @@ transition:.2s;
 transform:translateY(-4px);
 border-color:rgba(234,179,8,.5);
 }
+.service-card.is-coming-soon{cursor:not-allowed}
+.service-card.is-coming-soon:hover{transform:none;border-color:var(--line)}
 .service-icon{
 width:45px;
 height:45px;
@@ -705,8 +707,26 @@ height:35px;
 .service-card{padding:13px}
 }
 </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AMG">
+  <script src="/pwa.js" defer></script>
+  <link rel="stylesheet" href="/css/pwa-mobile.css">
+  <link rel="stylesheet" href="/css/amg-design-system.css">
+  <link rel="stylesheet" href="/css/amg-services-experience.css">
+  <script src="/js/amg-brand.js" defer></script>
+<style>
+.provider-strip{display:flex;align-items:center;gap:6px;margin-top:11px}
+.provider-chip{height:28px;min-width:38px;padding:3px 7px;display:grid;place-items:center;border-radius:8px;box-shadow:inset 0 1px rgba(255,255,255,.35),0 3px 9px rgba(0,0,0,.11)}
+.provider-chip svg{width:32px;height:21px;display:block}
+.provider-chip.mtn{background:#ffd21f}.provider-chip.telecel{background:#e31d35}.provider-chip.at{background:#0870ed}
+</style>
+  <link rel="stylesheet" href="/css/amg-reference-theme.css">
 </head>
-<body>
+<body class="amg-services-page amg-customer-page">
 <!-- FIXED HEADER -->
 <header class="topbar">
 <div class="topbar-left">
@@ -714,7 +734,7 @@ height:35px;
     <div class="header-logo">
       <i class="fa-solid fa-shield-halved"></i>
     </div>
-    <div class="header-brand-name">AMG MULTI DIGITAL SERVICES</div>
+    <div class="header-brand-name">Services</div>
   </div>
 </div>
 <div class="topbar-actions">
@@ -731,98 +751,122 @@ height:35px;
 </div>
 </header>
 <div class="app">
-<main class="main-content">
-<section class="page-heading">
-  <h1>Our Services</h1>
-  <p>Everything you need, all in one place.</p>
-</section>
-<section class="services-hero">
-  <div class="services-hero-content">
-    <h2>All Your Digital Services</h2>
-    <p>Buy data, airtime, pay bills, check examination results and access essential digital services quickly and securely with AMG.</p>
-    <div class="search-container">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input
-        type="text"
-        class="search-input"
-        id="serviceSearch"
-        placeholder="Search for a service..."
-        oninput="searchServices()"
-      >
+<main class="main-content services-main">
+  <div class="services-overline"><span class="overline-mark"></span> AMG SERVICE MARKETPLACE</div>
+  <section class="services-intro">
+    <div class="intro-copy">
+      <span class="intro-kicker">EVERYDAY, MADE EASIER</span>
+      <h1>What do you<br><em>need today?</em></h1>
+      <p>Choose a service, compare available options and complete it securely with AMG.</p>
+      <label class="search-container" for="serviceSearch">
+        <svg class="search-art" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        <input type="search" class="search-input" id="serviceSearch" placeholder="Search data, checkers and more…" oninput="searchServices()" autocomplete="off">
+        <span class="search-shortcut">SEARCH</span>
+      </label>
     </div>
+    <div class="intro-visual" aria-hidden="true">
+      <div class="visual-orbit orbit-one"></div>
+      <div class="visual-orbit orbit-two"></div>
+      <div class="visual-orbit orbit-three"></div>
+      <div class="visual-core">
+        <svg viewBox="0 0 100 100" class="core-symbol">
+          <path d="M20 68 43 24l18 35 18-35" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M28 76h48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+          <circle cx="79" cy="24" r="6" fill="#c7fa87"/>
+        </svg>
+      </div>
+      <span class="visual-label label-top">ONE ACCOUNT</span>
+      <span class="visual-label label-bottom">MORE POSSIBILITIES</span>
+    </div>
+    <div class="intro-foot">
+      <div class="intro-metric"><strong>02</strong><span>AVAILABLE<br>RIGHT NOW</span></div>
+      <div class="intro-divider"></div>
+      <div class="intro-metric"><strong>07</strong><span>COMING<br>SOON</span></div>
+    </div>
+  </section>
+
+  <div class="services-toolbar">
+    <div class="category-filter" role="group" aria-label="Filter services by category">
+      <button class="filter-btn active" type="button" data-filter="all" onclick="filterServices('all', this)">All services</button>
+      <button class="filter-btn" type="button" data-filter="telecom" onclick="filterServices('telecom', this)">Connectivity</button>
+      <button class="filter-btn" type="button" data-filter="bills" onclick="filterServices('bills', this)">Utilities</button>
+      <button class="filter-btn" type="button" data-filter="education" onclick="filterServices('education', this)">Education</button>
+      <button class="filter-btn" type="button" data-filter="entertainment" onclick="filterServices('entertainment', this)">Entertainment</button>
+    </div>
+    <div class="availability-legend"><span class="legend-dot"></span> Live services <span class="legend-divider"></span><span class="legend-dot soon"></span> In development</div>
   </div>
-</section>
-<div class="category-filter">
-  <button class="filter-btn active" onclick="filterServices('all', this)">All</button>
-  <button class="filter-btn" onclick="filterServices('telecom', this)">Telecom</button>
-  <button class="filter-btn" onclick="filterServices('bills', this)">Bills</button>
-  <button class="filter-btn" onclick="filterServices('education', this)">Education</button>
-  <button class="filter-btn" onclick="filterServices('entertainment', this)">Entertainment</button>
-</div>
-<div class="section-title">
-  <h2>Available Services</h2>
-  <span id="serviceCount">9 Services</span>
-</div>
-<section class="services-grid" id="servicesGrid">
-  <div class="service-card" data-category="telecom" data-name="buy data data bundle" onclick="openService('data')">
-    <div class="service-icon"><i class="fa-solid fa-database"></i></div>
-    <h3>Buy Data</h3>
-    <p>Affordable data bundles for MTN, Telecel and AirtelTigo.</p>
-    <div class="service-action"><i class="fa-solid fa-arrow-right"></i></div>
+
+  <div class="section-title">
+    <div><span class="section-eyebrow">YOUR AMG TOOLKIT</span><h2>Services</h2></div>
+    <span id="serviceCount">2 live · 7 coming soon</span>
   </div>
-  <div class="service-card" data-category="telecom" data-name="airtime mobile top up" onclick="openService('airtime')">
-    <div class="service-icon"><i class="fa-solid fa-mobile-screen"></i></div>
-    <h3>Buy Airtime</h3>
-    <p>Top up your mobile airtime instantly.</p>
-    <div class="service-action"><i class="fa-solid fa-arrow-right"></i></div>
+
+  <section class="services-grid" id="servicesGrid" aria-label="AMG services">
+    <button class="service-card is-live" type="button" data-available="true" data-category="telecom" data-name="data bundles mobile internet mtn telecel airteltigo" onclick="openService('data')">
+      <span class="service-card-head"><span class="service-icon"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#data"></use></svg></span><span class="service-status live">LIVE NOW</span></span>
+      <span class="service-copy"><strong>Data bundles</strong><small>MTN, Telecel & AirtelTigo packages.</small></span>
+      <span class="provider-strip" aria-label="MTN, Telecel and AirtelTigo networks">
+        <span class="provider-chip mtn"><svg viewBox="0 0 100 64"><use href="/icons/amg-networks.svg#mtn"></use></svg></span>
+        <span class="provider-chip telecel"><svg viewBox="0 0 100 74"><use href="/icons/amg-networks.svg#telecel"></use></svg></span>
+        <span class="provider-chip at"><svg viewBox="0 0 100 72"><use href="/icons/amg-networks.svg#at"></use></svg></span>
+      </span>
+      <span class="service-card-foot"><span>Explore networks</span><span class="service-arrow"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#arrow"></use></svg></span></span>
+    </button>
+
+    <button class="service-card is-live" type="button" data-available="true" data-category="education" data-name="exam result checker waec wassce bece" onclick="openService('checker')">
+      <span class="service-card-head"><span class="service-icon checker"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#exam"></use></svg></span><span class="service-status live">LIVE NOW</span></span>
+      <span class="service-copy"><strong>Exam checkers</strong><small>WAEC and BECE result checker cards.</small></span>
+      <span class="service-card-foot"><span>View checkers</span><span class="service-arrow"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#arrow"></use></svg></span></span>
+    </button>
+
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="telecom" data-name="airtime mobile top up">
+      <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#airtime"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
+      <span class="service-copy"><strong>Buy airtime</strong><small>Mobile top-ups across supported networks.</small></span>
+      <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
+    </article>
+
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="bills" data-name="electricity prepaid postpaid bill">
+      <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#power"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
+      <span class="service-copy"><strong>Electricity</strong><small>Prepaid and postpaid electricity payments.</small></span>
+      <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
+    </article>
+
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="entertainment" data-name="tv dstv gotv subscription">
+      <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#television"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
+      <span class="service-copy"><strong>TV subscription</strong><small>Manage your television packages and renewals.</small></span>
+      <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
+    </article>
+
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="telecom" data-name="mashup mtn combo minutes sms">
+      <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#mix"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
+      <span class="service-copy"><strong>MTN MashUp</strong><small>Combine data, minutes and messaging.</small></span>
+      <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
+    </article>
+
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="bills" data-name="water bill water utility">
+      <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#water"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
+      <span class="service-copy"><strong>Water bills</strong><small>Water utility payments and account services.</small></span>
+      <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
+    </article>
+
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="education" data-name="education school fees">
+      <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#education"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
+      <span class="service-copy"><strong>Education</strong><small>More education-related digital services.</small></span>
+      <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
+    </article>
+
+    <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="telecom" data-name="internet wifi broadband">
+      <span class="service-card-head"><span class="service-icon muted"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#internet"></use></svg></span><span class="service-status soon">COMING SOON</span></span>
+      <span class="service-copy"><strong>Internet</strong><small>Home and business connectivity services.</small></span>
+      <span class="service-card-foot"><span>Not enabled yet</span><span class="service-arrow disabled"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#lock"></use></svg></span></span>
+    </article>
+  </section>
+
+  <div class="no-services" id="noServices">
+    <strong>No matching services</strong>
+    <p>Try another search or category.</p>
   </div>
-  <div class="service-card" data-category="bills" data-name="electricity prepaid postpaid bill" onclick="openService('electricity')">
-    <div class="service-icon"><i class="fa-solid fa-bolt"></i></div>
-    <h3>Electricity</h3>
-    <p>Pay prepaid and postpaid electricity bills.</p>
-    <div class="service-action"><i class="fa-solid fa-arrow-right"></i></div>
-  </div>
-  <div class="service-card" data-category="education" data-name="exam results wassce bece results checker" onclick="openService('checker')">
-    <div class="service-icon"><i class="fa-solid fa-graduation-cap"></i></div>
-    <h3>Exam Results</h3>
-    <p>Purchase result checkers and access results.</p>
-    <div class="service-action"><i class="fa-solid fa-arrow-right"></i></div>
-  </div>
-  <div class="service-card" data-category="entertainment" data-name="tv dstv gotv subscription" onclick="openService('tv')">
-    <div class="service-icon"><i class="fa-solid fa-tv"></i></div>
-    <h3>TV Subscription</h3>
-    <p>Renew your TV subscription quickly.</p>
-    <div class="service-action"><i class="fa-solid fa-arrow-right"></i></div>
-  </div>
-  <div class="service-card" data-category="telecom" data-name="mashup mtn combo minutes sms internet" onclick="openService('mashup')">
-    <div class="service-icon"><i class="fa-solid fa-fire"></i></div>
-    <h3>MTN MashUp</h3>
-    <p>Data + Minutes + SMS, 30 days.</p>
-    <div class="service-action"><i class="fa-solid fa-arrow-right"></i></div>
-  </div>
-  <div class="service-card" data-category="bills" data-name="water bill" onclick="openService('water')">
-    <div class="service-icon"><i class="fa-solid fa-droplet"></i></div>
-    <h3>Water Bills</h3>
-    <p>Pay your water bills conveniently.</p>
-    <div class="service-action"><i class="fa-solid fa-arrow-right"></i></div>
-  </div>
-  <div class="service-card" data-category="education" data-name="education school fees" onclick="openService('education')">
-    <div class="service-icon"><i class="fa-solid fa-book-open"></i></div>
-    <h3>Education</h3>
-    <p>Education-related digital services.</p>
-    <div class="service-action"><i class="fa-solid fa-arrow-right"></i></div>
-  </div>
-  <div class="service-card" data-category="telecom" data-name="internet wifi broadband" onclick="openService('mashup')">
-    <div class="service-icon"><i class="fa-solid fa-wifi"></i></div>
-    <h3>Internet</h3>
-    <p>Internet and broadband packages.</p>
-    <div class="service-action"><i class="fa-solid fa-arrow-right"></i></div>
-  </div>
-</section>
-<div class="no-services" id="noServices">
-  <i class="fa-solid fa-magnifying-glass"></i>
-  No services found. Try another search.
-</div>
+  <p class="service-notice" id="serviceNotice" role="status" aria-live="polite"></p>
 </main>
 </div>
 <!-- SLIDE OUT MENU -->
@@ -834,8 +878,8 @@ height:35px;
         <i class="fa-solid fa-shield-halved"></i>
       </div>
       <div>
-        <h3>AMG <span style="color:var(--gold)">MULTI-DIGITAL</span></h3>
-        <p>CUSTOMER SERVICES</p>
+        <h3>Dashboard</h3>
+        <p>CUSTOMER MENU</p>
       </div>
     </div>
     <button class="close-menu" onclick="closeMenu()" aria-label="Close menu">
@@ -913,7 +957,7 @@ height:35px;
   </button>
 </nav>
 <!-- WHATSAPP -->
-<a href="https://wa.me/2330000000000"
+<a href="https://wa.me/233241895999"
    target="_blank"
    rel="noopener noreferrer"
    class="whatsapp-button"
@@ -951,7 +995,7 @@ function updateUserDisplay(){
   document.getElementById('sidebarAvatar').textContent = initials;
   document.getElementById('sidebarName').textContent = name;
   document.getElementById('sidebarId').textContent =
-    'ID: ' + (user.amgId || user.id || 'Customer');
+    'AMG ID: ' + (user.amgId || user.amg_id || 'Not assigned');
 }
 /* THEME */
 function applySavedTheme(){
@@ -977,7 +1021,7 @@ function updateThemeControls(){
     toggle.classList.toggle('on',!isLight);
   }
   document.querySelector('meta[name="theme-color"]').content =
-    isLight ? '#f3f5f9' : '#080d18';
+    isLight ? '#eef3ff' : '#071b4b';
 }
 /* SLIDE OUT MENU */
 function openMenu(){
@@ -992,21 +1036,30 @@ function closeMenu(){
 }
 /* SERVICE NAVIGATION */
 function openService(service){
-  const map = {
-    data:'data',
-    airtime:'airtime',
-    electricity:'electricity',
-    checker:'checker',
-    tv:'tv',
-    mashup:'mashup',
-    water:'electricity',
-    education:'checker'
+  const destinations = {
+    data: 'dashboard.html?service=data',
+    checker: 'dashboard.html?service=checker'
   };
-  if(service === 'water' || service === 'education'){
-    alert(service + ' is coming soon. Showing available services.');
+  const key=String(service||'').trim().toLowerCase();
+  const destination=destinations[key];
+
+  if(!destination){
+    const notice=document.getElementById('serviceNotice');
+    if(notice){
+      notice.textContent='This service is not available yet. It will appear here when its in-app purchase page is ready.';
+      notice.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }
+    return false;
   }
-  window.location.href =
-    `quick-purchase.html?service=${map[service] || 'data'}`;
+
+  if(!localStorage.getItem('amg_token')){
+    window.location.assign('login.html');
+    return false;
+  }
+
+  closeMenu();
+  window.location.assign(destination);
+  return true;
 }
 /* CATEGORY FILTER */
 function filterServices(category,button){
@@ -1033,50 +1086,37 @@ function filterServices(category,button){
 }
 /* SEARCH */
 function searchServices(){
-  const query = document
-    .getElementById('serviceSearch')
-    .value
-    .toLowerCase()
-    .trim();
-  const activeFilter =
-    document.querySelector('.filter-btn.active');
-  const category = activeFilter
-    ? activeFilter.textContent.trim().toLowerCase()
-    : 'all';
-  const categoryMap = {
-    all:'all',
-    telecom:'telecom',
-    bills:'bills',
-    education:'education',
-    entertainment:'entertainment'
-  };
-  let count = 0;
+  const query=document.getElementById('serviceSearch').value.toLowerCase().trim();
+  const activeFilter=document.querySelector('.filter-btn.active');
+  const category=activeFilter?.dataset.filter||'all';
+  let count=0;
   document.querySelectorAll('.service-card').forEach(card=>{
-    const matchesSearch =
-      card.dataset.name.toLowerCase().includes(query);
-    const matchesCategory =
-      categoryMap[category] === 'all' ||
-      card.dataset.category === categoryMap[category];
-    const show = matchesSearch && matchesCategory;
-    card.style.display = show ? 'block' : 'none';
-    if(show) count++;
+    const matchesSearch=String(card.dataset.name||'').toLowerCase().includes(query);
+    const matchesCategory=category==='all'||card.dataset.category===category;
+    const show=matchesSearch&&matchesCategory;
+    card.style.display=show?'block':'none';
+    if(show)count++;
   });
   updateServiceCount(count);
 }
 function updateServiceCount(count){
+  const visible=[...document.querySelectorAll('.service-card')]
+    .filter(card=>card.style.display!=='none');
+  const live=visible.filter(card=>card.dataset.available==='true').length;
+  const comingSoon=visible.length-live;
   document.getElementById('serviceCount').textContent =
-    count + (count === 1 ? ' Service' : ' Services');
+    live+' live · '+comingSoon+' coming soon';
   document.getElementById('noServices').style.display =
-    count === 0 ? 'block' : 'none';
+    count===0?'block':'none';
 }
 /* NOTIFICATIONS */
 function showNotification(){
-  alert('You have 1 new AMG notification.');
+  if(window.AMGNotifications) window.AMGNotifications.open();
 }
 /* WHATSAPP SUPPORT */
 function openWhatsApp(){
   window.open(
-    'https://wa.me/2330000000000',
+    'https://wa.me/233241895999',
     '_blank',
     'noopener,noreferrer'
   );
@@ -1090,9 +1130,33 @@ function logout(){
   }
 }
 /* INITIALIZATION */
-document.addEventListener('DOMContentLoaded',()=>{
+async function refreshCustomerIdentity(){
+  const token=localStorage.getItem('amg_token');
+  const cached=getUser();
+  if(!token || (cached && (cached.amgId || cached.amg_id))) return;
+
+  try{
+    const response=await fetch('https://amg-app-1.onrender.com/api/auth/me',{
+      headers:{'Authorization':'Bearer '+token},
+      cache:'no-store'
+    });
+    if(response.status===401) return;
+    if(!response.ok) return;
+    const data=await response.json();
+    const user=data.user||data;
+    if(user && user.id){
+      localStorage.setItem('amg_user',JSON.stringify(user));
+      updateUserDisplay();
+    }
+  }catch(error){
+    console.warn('Could not refresh customer identity:',error);
+  }
+}
+document.addEventListener('DOMContentLoaded',async()=>{
   applySavedTheme();
   updateUserDisplay();
+  await refreshCustomerIdentity();
+  filterServices('all',document.querySelector('.filter-btn.active'));
   document.addEventListener('keydown',event=>{
     if(event.key === 'Escape'){
       closeMenu();
@@ -1100,5 +1164,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
 });
 </script>
+  <script src="/js/whatsapp-support.js"></script>
+<script src="/js/amg-notifications.js" defer></script>
 </body>
 </html>

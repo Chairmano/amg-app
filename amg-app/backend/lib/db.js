@@ -129,6 +129,36 @@ export async function initDB() {
       `);
 
       // ==============================================
+      // ADMIN BROADCAST NOTIFICATIONS
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS admin_notifications (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          message TEXT NOT NULL,
+          is_active BOOLEAN NOT NULL DEFAULT true,
+          created_by TEXT REFERENCES users(id),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS user_notification_reads (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          notification_id TEXT NOT NULL REFERENCES admin_notifications(id) ON DELETE CASCADE,
+          read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (user_id, notification_id)
+        );
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_admin_notifications_active_created
+        ON admin_notifications(is_active, created_at DESC);
+      `);
+
+      // ==============================================
       // TRANSACTIONS
       // ==============================================
 
@@ -685,6 +715,24 @@ export async function initDB() {
       await client.query(`
         ALTER TABLE pending_payments
         ADD COLUMN IF NOT EXISTS paystack_channel TEXT;
+      `);
+
+      // Customer-facing Paystack fee pass-through. The existing amount column
+      // remains the product price or wallet credit; payment_total is the
+      // gross amount verified with Paystack.
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS payment_total NUMERIC(14,2);
+      `);
+
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_fee_estimate NUMERIC(14,2);
+      `);
+
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_fee_rate NUMERIC(8,6);
       `);
       // Backfill DataMart charges only where reported price and balance delta agree.
       await client.query(`

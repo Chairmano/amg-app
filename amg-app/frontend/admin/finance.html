@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Finance & Ledger | AMG Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -34,8 +34,20 @@ button:hover,.btn:hover{border-color:rgba(244,198,94,.6)}button:disabled{opacity
 .detail-content{padding-top:10px}
 @media(max-width:620px){.attention-item{align-items:flex-start;flex-direction:column}.attention-item button{width:100%}}
 </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AMG">
+  <script src="/pwa.js" defer></script>
+  <link rel="stylesheet" href="/css/pwa-mobile.css">
+  <link rel="stylesheet" href="/css/amg-design-system.css">
+  <script src="/js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="/css/amg-admin-system.css">
+  <link rel="stylesheet" href="/css/amg-reference-theme.css">
 </head>
-<body>
+<body class="amg-admin-page">
 <main>
   <header class="top">
     <div>
@@ -341,5 +353,6 @@ if(!token()){location.href='../index.html';}else{loadAll();}
 document.getElementById('search').addEventListener('input',()=>{clearTimeout(requestTimer);requestTimer=setTimeout(loadPurchases,250);});
 document.getElementById('ledgerSearch').addEventListener('input',()=>{clearTimeout(requestTimer);requestTimer=setTimeout(loadLedger,250);});
 </script>
+  <script src="/js/whatsapp-support.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080d18">
 <meta name="description" content="AMG Wallet - Manage your balance and transactions securely.">
 <title>AMG Wallet | AMG Multi-Digital Services</title>
@@ -151,10 +151,13 @@ background:var(--gold-soft);border:1px solid rgba(234,179,8,.18);
 color:var(--muted);font-size:9px;line-height:1.6;
 }
 .withdrawal-note i{color:var(--gold);margin-right:5px}
-.payment-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}
-.payment-method{padding:14px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-align:center;color:var(--muted);font-size:9px;font-weight:600;cursor:pointer}
-.payment-method i{display:block;font-size:19px;margin-bottom:8px;color:var(--gold)}
-.payment-method.selected{border-color:var(--gold);background:var(--gold-soft);color:var(--text)}
+.payment-channel-note{
+display:flex;align-items:flex-start;gap:10px;margin-top:15px;padding:12px;
+border:1px solid var(--line);border-radius:12px;background:var(--panel2);
+color:var(--muted);font-size:10px;line-height:1.6;
+}
+.payment-channel-note>i{flex-shrink:0;margin-top:2px;color:var(--gold);font-size:15px}
+.payment-channel-note strong{display:block;margin-bottom:2px;color:var(--text);font-size:10px}
 .continue-button{
 width:100%;margin-top:17px;padding:14px;border:0;border-radius:11px;
 background:linear-gradient(110deg,#eab308,#f8cf54);color:#172033;
@@ -273,18 +276,37 @@ body.light .mobile-nav-item.active{color:#a47b2f}
 .stat-card{padding:12px 9px}
 .stat-card h3{font-size:12px}
 .amount-grid{grid-template-columns:repeat(3,1fr)}
-.payment-methods{grid-template-columns:1fr 1fr}
 .transaction-details h4{max-width:145px}
 .whatsapp-button{width:45px;height:45px;font-size:21px}
 }
 </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AMG">
+  <script src="/pwa.js" defer></script>
+  <link rel="stylesheet" href="/css/pwa-mobile.css">
+  <link rel="stylesheet" href="/css/amg-design-system.css">
+  <script src="/js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="/css/amg-reference-theme.css">
+<style>
+.payment-quote{margin:14px 0;padding:15px;border:1px solid rgba(52,105,190,.22);border-radius:16px;background:rgba(37,99,235,.055);display:grid;gap:10px}
+.payment-quote[hidden]{display:none!important}
+.payment-quote-row{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:13px;color:var(--text)}
+.payment-quote-row strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.payment-quote-total{padding-top:10px;border-top:1px solid rgba(52,105,190,.2);font-weight:800}
+.payment-quote-total strong{font-size:19px}
+.payment-quote-note{margin:0;font-size:11px;line-height:1.55;color:var(--muted)}
+</style>
 </head>
-<body>
+<body class="amg-customer-page">
 <header class="topbar">
   <div class="topbar-left">
     <a href="dashboard.html" class="header-brand" aria-label="AMG Dashboard">
       <div class="header-logo"><i class="fa-solid fa-shield-halved"></i></div>
-      <div class="header-brand-name">AMG WALLET</div>
+      <div class="header-brand-name">Wallet</div>
     </a>
   </div>
   <div class="topbar-actions">
@@ -382,16 +404,19 @@ body.light .mobile-nav-item.active{color:#a47b2f}
       <span class="currency-symbol">GH₵</span>
       <input type="number" id="customAmount" class="amount-input with-currency" placeholder="0.00" min="1" step="0.01" oninput="customAmountChanged()">
     </div>
-    <label class="input-label">Payment Option</label>
-    <div class="payment-methods">
-      <div class="payment-method selected" onclick="selectMethod('momo',this)">
-        <i class="fa-solid fa-mobile-screen-button"></i>
-        Mobile Money
+    <div class="payment-channel-note" role="note">
+      <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+      <div>
+        <strong>Choose your payment method on Paystack</strong>
+        Use any method enabled for AMG at secure checkout, such as Mobile Money, card, or bank transfer.
       </div>
-      <div class="payment-method" onclick="selectMethod('card',this)">
-        <i class="fa-solid fa-credit-card"></i>
-        Bank Card
-      </div>
+    </div>
+    <div id="fundQuote" class="payment-quote" hidden aria-live="polite">
+      <div class="payment-quote-row"><span>Wallet credit</span><strong id="fundQuotePrincipal">GH₵ 0.00</strong></div>
+      <div class="payment-quote-row"><span>Estimated Paystack fee (<em id="fundQuoteRate">1.95%</em>)</span><strong id="fundQuoteFee">GH₵ 0.00</strong></div>
+      <div class="payment-quote-row"><span>Rounding allowance</span><strong id="fundQuoteAdjustment">GH₵ 0.00</strong></div>
+      <div class="payment-quote-row payment-quote-total"><span>Total to pay</span><strong id="fundQuoteTotal">GH₵ 0.00</strong></div>
+      <p class="payment-quote-note">The wallet receives only the wallet credit shown above. The fee is estimated using Paystack's published rate and rounding guidance; the actual provider fee is recorded after payment.</p>
     </div>
     <button class="continue-button" id="fundBtn" onclick="fundWallet()">
       Continue to Payment <i class="fa-solid fa-arrow-right"></i>
@@ -461,8 +486,8 @@ body.light .mobile-nav-item.active{color:#a47b2f}
     <div class="sidebar-brand">
       <div class="sidebar-brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
       <div>
-        <h3>AMG <span style="color:var(--gold)">MULTI-DIGITAL</span></h3>
-        <p>CUSTOMER SERVICES</p>
+        <h3>Dashboard</h3>
+        <p>CUSTOMER MENU</p>
       </div>
     </div>
     <button class="close-menu" onclick="closeMenu()" aria-label="Close menu">
@@ -509,12 +534,11 @@ body.light .mobile-nav-item.active{color:#a47b2f}
   <button class="mobile-nav-item active" onclick="goTo('wallet.html')"><i class="fa-solid fa-wallet"></i><span>Wallet</span></button>
   <button class="mobile-nav-item" onclick="goTo('profile.html')"><i class="fa-solid fa-user"></i><span>Profile</span></button>
 </nav>
-<a href="https://wa.me/2330000000000" target="_blank" rel="noopener noreferrer" class="whatsapp-button" aria-label="WhatsApp Support">
+<a href="https://wa.me/233241895999" target="_blank" rel="noopener noreferrer" class="whatsapp-button" aria-label="WhatsApp Support">
   <i class="fa-brands fa-whatsapp"></i>
 </a>
 <script>
 const API_BASE = 'https://amg-app-1.onrender.com/api';
-let selectedMethod = 'momo';
 let currentBalance = 0;
 let balanceVisible = true;
 document.addEventListener('DOMContentLoaded', async () => {
@@ -524,6 +548,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.location.href = 'login.html';
     return;
   }
+  await refreshCurrentUser();
   await loadWalletData();
   await loadTransactions();
   await handlePaystackReturn();
@@ -533,6 +558,47 @@ function getUser(){
     return JSON.parse(localStorage.getItem('amg_user') || 'null');
   }catch(e){
     return null;
+  }
+}
+function customerAmgId(user){
+  return String(user?.amgId || user?.amg_id || '').trim();
+}
+function updateWalletIdDisplay(){
+  const user=getUser();
+  const amgId=customerAmgId(user);
+  const walletNumber=document.getElementById('walletNumber');
+  const sidebarId=document.getElementById('sidebarId');
+  if(walletNumber){
+    walletNumber.textContent=amgId
+      ? 'AMG Wallet • '+amgId
+      : 'AMG Wallet ID unavailable';
+  }
+  if(sidebarId){
+    sidebarId.textContent=amgId
+      ? 'AMG ID: '+amgId
+      : 'AMG ID pending';
+  }
+}
+async function refreshCurrentUser(){
+  const token=localStorage.getItem('amg_token');
+  const cached=getUser();
+  if(!token || (cached && customerAmgId(cached))) return;
+
+  try{
+    const response=await fetch(`${API_BASE}/auth/me`,{
+      headers:{'Authorization':'Bearer '+token},
+      cache:'no-store'
+    });
+    if(handleUnauthorized(response)) return;
+    if(!response.ok) return;
+    const data=await response.json();
+    const user=data.user||data;
+    if(user && user.id){
+      localStorage.setItem('amg_user',JSON.stringify(user));
+      updateUserDisplay();
+    }
+  }catch(error){
+    console.warn('Could not refresh customer identity:',error);
   }
 }
 function escapeHTML(value){
@@ -551,7 +617,7 @@ function updateUserDisplay(){
   const initials = name.split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase() || 'AM';
   document.getElementById('sidebarAvatar').textContent = initials;
   document.getElementById('sidebarName').textContent = name;
-  document.getElementById('sidebarId').textContent = 'ID: ' + (u.amgId || u.id || 'Customer');
+  updateWalletIdDisplay();
 }
 function applySavedTheme(){
   const theme = localStorage.getItem('amg_theme') || 'dark';
@@ -610,18 +676,39 @@ function switchFundingByType(type){
   switchFunding(type);
   scrollToFunding();
 }
+function resetTopupQuote(){
+  const button = document.getElementById('fundBtn');
+  const quote = document.getElementById('fundQuote');
+  if(button){
+    button.dataset.quoteAmount = '';
+    button.dataset.expectedPaymentTotal = '';
+    button.disabled = false;
+    button.innerHTML = 'Continue to Payment <i class="fa-solid fa-arrow-right"></i>';
+  }
+  if(quote) quote.hidden = true;
+}
+function renderTopupQuote(data){
+  document.getElementById('fundQuotePrincipal').textContent =
+    `GH₵ ${Number(data.principalAmount).toFixed(2)}`;
+  document.getElementById('fundQuoteFee').textContent =
+    `GH₵ ${Number(data.paystackFee).toFixed(2)}`;
+  document.getElementById('fundQuoteAdjustment').textContent =
+    `GH₵ ${Number(data.feeAdjustment || 0).toFixed(2)}`;
+  document.getElementById('fundQuoteRate').textContent =
+    `${Number(data.feeRatePercent).toFixed(2)}%`;
+  document.getElementById('fundQuoteTotal').textContent =
+    `GH₵ ${Number(data.paymentTotal).toFixed(2)}`;
+  document.getElementById('fundQuote').hidden = false;
+}
 function selectAmount(amount, btn){
   document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
   if(btn) btn.classList.add('selected');
   document.getElementById('customAmount').value = amount;
+  resetTopupQuote();
 }
 function customAmountChanged(){
   document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
-}
-function selectMethod(method, element){
-  selectedMethod = method;
-  document.querySelectorAll('.payment-method').forEach(x=>x.classList.remove('selected'));
-  element.classList.add('selected');
+  resetTopupQuote();
 }
 function toggleBalance(){
   balanceVisible = !balanceVisible;
@@ -671,11 +758,6 @@ async function loadWalletData(){
       `GH₵ ${Number(data.totalDeposits || 0).toFixed(2)}`;
     document.getElementById('statSpent').textContent =
       `GH₵ ${Number(data.totalSpent || 0).toFixed(2)}`;
-    const user = getUser();
-    if(user){
-      document.getElementById('walletNumber').textContent =
-        `AMG Wallet • ${user.amgId || user.id || ''}`;
-    }
     updateUserDisplay();
   }catch(error){
     console.error('Wallet loading error:',error);
@@ -819,7 +901,9 @@ async function fundWallet(){
   const message = document.getElementById('fundMsg');
   const button = document.getElementById('fundBtn');
   const amount = Number(document.getElementById('customAmount').value);
+  const amountKey = Number.isFinite(amount) ? amount.toFixed(2) : '';
   const token = localStorage.getItem('amg_token');
+
   if(!amount || amount < 1 || !Number.isFinite(amount)){
     message.style.color = '#ef4444';
     message.textContent = 'Enter an amount of at least GH₵ 1.00.';
@@ -830,22 +914,70 @@ async function fundWallet(){
     window.location.href = 'login.html';
     return;
   }
+
+  const hasCurrentQuote =
+    button.dataset.quoteAmount === amountKey &&
+    Number.isFinite(Number(button.dataset.expectedPaymentTotal)) &&
+    Number(button.dataset.expectedPaymentTotal) > amount;
+
   button.disabled = true;
-  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Opening Paystack...';
   message.style.color = '#eab308';
-  message.textContent = 'Opening secure payment...';
+
   try{
+    if(!hasCurrentQuote){
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Calculating fee...';
+      message.textContent = 'Preparing your payment breakdown...';
+
+      const quoteResponse = await fetch(`${API_BASE}/wallet/topup`,{
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'Authorization':'Bearer '+token
+        },
+        body:JSON.stringify({amount, preview:true})
+      });
+      if(handleUnauthorized(quoteResponse)) return;
+      const quote = await quoteResponse.json().catch(()=>({}));
+      if(!quoteResponse.ok || !quote.success){
+        throw new Error(quote.message || 'Could not calculate the Paystack fee.');
+      }
+
+      renderTopupQuote(quote);
+      button.dataset.quoteAmount = amountKey;
+      button.dataset.expectedPaymentTotal = Number(quote.paymentTotal).toFixed(2);
+      button.disabled = false;
+      button.innerHTML = `Confirm &amp; Pay GH₵ ${Number(quote.paymentTotal).toFixed(2)} <i class="fa-solid fa-arrow-right"></i>`;
+      message.style.color = 'var(--muted)';
+      message.textContent = 'Review the wallet credit and Paystack fee, then confirm the total.';
+      return;
+    }
+
+    const expectedPaymentTotal = Number(button.dataset.expectedPaymentTotal);
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Opening Paystack...';
+    message.textContent = 'Creating your secure payment session...';
+
     const response = await fetch(`${API_BASE}/wallet/topup`,{
       method:'POST',
       headers:{
         'Content-Type':'application/json',
         'Authorization':'Bearer '+token
       },
-      body:JSON.stringify({amount})
+      body:JSON.stringify({amount, expectedPaymentTotal})
     });
     if(handleUnauthorized(response)) return;
     const data = await response.json().catch(()=>({}));
-    if(!response.ok){
+
+    if(response.status === 409 && data.quoteUpdated){
+      renderTopupQuote(data);
+      button.dataset.quoteAmount = amountKey;
+      button.dataset.expectedPaymentTotal = Number(data.paymentTotal).toFixed(2);
+      button.disabled = false;
+      button.innerHTML = `Confirm &amp; Pay GH₵ ${Number(data.paymentTotal).toFixed(2)} <i class="fa-solid fa-arrow-right"></i>`;
+      message.style.color = '#eab308';
+      message.textContent = 'The total changed. Please review the updated amount and confirm again.';
+      return;
+    }
+    if(!response.ok || !data.success){
       throw new Error(data.message || 'Could not initialize payment.');
     }
     if(data.authorization_url){
@@ -858,8 +990,13 @@ async function fundWallet(){
     message.style.color = '#ef4444';
     message.textContent = error.message;
   }
+
   button.disabled = false;
-  button.innerHTML = 'Continue to Payment <i class="fa-solid fa-arrow-right"></i>';
+  if(button.dataset.quoteAmount === amountKey && button.dataset.expectedPaymentTotal){
+    button.innerHTML = `Confirm &amp; Pay GH₵ ${Number(button.dataset.expectedPaymentTotal).toFixed(2)} <i class="fa-solid fa-arrow-right"></i>`;
+  }else{
+    button.innerHTML = 'Continue to Payment <i class="fa-solid fa-arrow-right"></i>';
+  }
 }
 /* WITHDRAW WALLET */
 async function withdrawWallet(){
@@ -999,7 +1136,7 @@ function showNotification(){
 }
 /* WHATSAPP SUPPORT */
 function openWhatsApp(){
-  window.open('https://wa.me/2330000000000','_blank','noopener,noreferrer');
+  window.open('https://wa.me/233241895999','_blank','noopener,noreferrer');
 }
 /* LOGOUT */
 function logout(){
@@ -1014,5 +1151,7 @@ document.addEventListener('keydown',event=>{
   if(event.key === 'Escape') closeMenu();
 });
 </script>
+  <script src="/js/whatsapp-support.js"></script>
+<script src="/js/amg-notifications.js" defer></script>
 </body>
 </html>

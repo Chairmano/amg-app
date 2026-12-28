@@ -53,9 +53,9 @@ const router = express.Router();
 
 const ESTIMATED_PAYSTACK_TRANSFER_FEE = 1;
 
-// Match the documented AMG planning estimate used by purchase reconciliation.
+// Match Paystack's currently published 1.95% Ghana local-payment rate.
 // Actual Paystack fees continue to come from verified Paystack transactions.
-const AMG_PAYMENT_FEE_ESTIMATE_RATE = 0.02;
+const AMG_PAYMENT_FEE_ESTIMATE_RATE = 0.0195;
 
 // --------------------------------------------------
 // ADMIN AUTHENTICATION
@@ -1286,7 +1286,13 @@ router.get('/finance/reconciliation', async (req, res) => {
             COUNT(*) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed')::int AS payments_with_confirmed_fee,
             COUNT(*) FILTER (WHERE payment_status = 'paid' AND COALESCE(paystack_fee_status, 'unknown') <> 'confirmed')::int AS payments_missing_confirmed_fee,
             COALESCE(SUM(paystack_fee) FILTER (WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS actual_payment_fees,
-            COALESCE(SUM(amount * $1::numeric) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
+            COALESCE(SUM(
+              CASE
+                WHEN paystack_fee_estimate IS NOT NULL THEN paystack_fee_estimate
+                WHEN payment_total IS NOT NULL THEN payment_total * $1::numeric
+                ELSE amount * $1::numeric
+              END
+            ) FILTER (WHERE payment_status = 'paid'),0)::numeric(14,2) AS estimated_payment_fees_at_configured_rate
           FROM pending_payments
         `, [AMG_PAYMENT_FEE_ESTIMATE_RATE]),
 
@@ -1418,7 +1424,8 @@ router.get('/finance/reconciliation', async (req, res) => {
             COALESCE((SELECT SUM(payout_fee) FROM transactions WHERE payout_fee_status = 'confirmed'),0)::numeric(14,2) AS payout_fees_expected,
             COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'withdrawal_payout' AND entry_type = 'expense' AND category = 'paystack_withdrawal_transfer_fee' AND status = 'posted'),0)::numeric(14,2) AS payout_fees_posted,
             COALESCE((SELECT SUM(paystack_fee) FROM pending_payments WHERE payment_status = 'paid' AND paystack_fee_status = 'confirmed'),0)::numeric(14,2) AS payment_fees_expected,
-            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'paystack_payment' AND entry_type = 'expense' AND category = 'paystack_payment_processing_fee' AND status = 'posted'),0)::numeric(14,2) AS payment_fees_posted
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'paystack_payment' AND entry_type = 'expense' AND category = 'paystack_payment_processing_fee' AND status = 'posted'),0)::numeric(14,2) AS payment_fees_posted,
+            COALESCE((SELECT SUM(amount) FROM business_ledger_entries WHERE source_type = 'paystack_payment' AND entry_type = 'recovery' AND category = 'paystack_payment_fee_recovery' AND status = 'posted'),0)::numeric(14,2) AS payment_fees_recovered
         `),
 
         query(`
@@ -1426,7 +1433,24 @@ router.get('/finance/reconciliation', async (req, res) => {
             COALESCE(SUM(amount) FILTER (WHERE direction = 'credit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_credits,
             COALESCE(SUM(amount) FILTER (WHERE direction = 'debit' AND status = 'posted'),0)::numeric(14,2) AS posted_ledger_debits,
             COALESCE(SUM(amount) FILTER (WHERE entry_type = 'revenue' AND status = 'posted'),0)::numeric(14,2) AS posted_revenue,
-            COALESCE(SUM(amount) FILTER (WHERE entry_type IN ('expense','provider_cost') AND status = 'posted'),0)::numeric(14,2) AS posted_costs_and_expenses,
+            (
+              COALESCE(SUM(amount) FILTER (
+                WHERE entry_type IN ('expense','provider_cost')
+                  AND status = 'posted'
+              ),0)
+              - LEAST(
+                  COALESCE(SUM(amount) FILTER (
+                    WHERE entry_type = 'expense'
+                      AND category = 'paystack_payment_processing_fee'
+                      AND status = 'posted'
+                  ),0),
+                  COALESCE(SUM(amount) FILTER (
+                    WHERE entry_type = 'recovery'
+                      AND category = 'paystack_payment_fee_recovery'
+                      AND status = 'posted'
+                  ),0)
+                )
+            )::numeric(14,2) AS posted_costs_and_expenses,
             COUNT(*) FILTER (WHERE status = 'posted' AND cash_account_id IS NULL)::int AS posted_entries_not_assigned_to_cash_account
           FROM business_ledger_entries
         `),
@@ -1562,7 +1586,7 @@ router.get('/finance/reconciliation', async (req, res) => {
         ...payments.rows[0],
         configuredFeeEstimateRate: AMG_PAYMENT_FEE_ESTIMATE_RATE,
         feeVariance: Number(payments.rows[0].actual_payment_fees || 0) - Number(payments.rows[0].estimated_payment_fees_at_configured_rate || 0),
-        feeNote: 'The 2% rate is AMG’s planning estimate only. Actual fees are taken from each Paystack verification response.'
+        feeNote: 'The 1.95% Ghana rate is the current planning rate for cards, Mobile Money and bank transfer. New customer fee recoveries are stored separately; actual provider fees come from Paystack verification.'
       },
       withdrawals: withdrawals.rows[0],
       servicePurchases: purchases.rows[0],
@@ -3357,6 +3381,127 @@ router.delete('/users/:id', async (req, res) => {
       success: false,
       error: 'Delete failed'
     });
+  }
+});
+
+// --------------------------------------------------
+// CUSTOMER BROADCAST NOTIFICATIONS
+// --------------------------------------------------
+
+router.get('/notifications', async (req, res) => {
+  try {
+    const result=await query(
+      `SELECT id,title,message,is_active,created_at,updated_at
+       FROM admin_notifications
+       WHERE is_active=true
+       ORDER BY created_at DESC,id DESC`
+    );
+    return res.json({
+      success:true,
+      notifications:result.rows.map(row=>({
+        id:row.id,title:row.title,message:row.message,
+        isActive:row.is_active,createdAt:row.created_at,updatedAt:row.updated_at
+      }))
+    });
+  }catch(error){
+    console.error('Admin notifications list:',error.message);
+    return res.status(500).json({success:false,error:'Could not load broadcast messages.'});
+  }
+});
+
+router.post('/notifications', async (req,res)=>{
+  try{
+    const incoming=Array.isArray(req.body?.messages)
+      ?req.body.messages
+      :[{title:req.body?.title,message:req.body?.message}];
+
+    if(!incoming.length||incoming.length>20){
+      return res.status(400).json({
+        success:false,
+        error:'Publish between 1 and 20 messages in each batch.'
+      });
+    }
+
+    const messages=incoming.map(item=>({
+      title:String(item?.title||'').trim(),
+      message:String(item?.message||'').trim()
+    }));
+
+    const invalid=messages.some(item=>
+      !item.title||item.title.length>120||!item.message||item.message.length>4000
+    );
+    if(invalid){
+      return res.status(400).json({
+        success:false,
+        error:'Every message needs a title (up to 120 characters) and body (up to 4,000 characters).'
+      });
+    }
+
+    const published=await withTransaction(async client=>{
+      const records=[];
+      for(const item of messages){
+        const id=crypto.randomUUID();
+        const result=await client.query(
+          `INSERT INTO admin_notifications
+           (id,title,message,is_active,created_by,created_at,updated_at)
+           VALUES ($1,$2,$3,true,$4,NOW(),NOW())
+           RETURNING id,title,message,created_at,updated_at`,
+          [id,item.title,item.message,req.user.id]
+        );
+        records.push(result.rows[0]);
+      }
+      return records;
+    });
+
+    return res.status(201).json({
+      success:true,
+      message:published.length+' broadcast message'+(published.length===1?'':'s')+' published to all customers.',
+      notifications:published
+    });
+  }catch(error){
+    console.error('Admin notification create:',error.message);
+    return res.status(500).json({success:false,error:'Could not publish broadcast batch.'});
+  }
+});
+
+router.put('/notifications/:id', async (req,res)=>{
+  try{
+    const title=String(req.body?.title||'').trim();
+    const message=String(req.body?.message||'').trim();
+    if(!title||title.length>120||!message||message.length>4000){
+      return res.status(400).json({success:false,error:'Enter a title (up to 120 characters) and message (up to 4,000 characters).'});
+    }
+    const updated=await withTransaction(async client=>{
+      const result=await client.query(
+        `UPDATE admin_notifications
+         SET title=$1,message=$2,updated_at=NOW()
+         WHERE id=$3 AND is_active=true
+         RETURNING id,title,message,created_at,updated_at`,
+        [title,message,req.params.id]
+      );
+      if(!result.rows.length)return null;
+      await client.query('DELETE FROM user_notification_reads WHERE notification_id=$1',[req.params.id]);
+      return result.rows[0];
+    });
+    if(!updated)return res.status(404).json({success:false,error:'Broadcast not found or already deleted.'});
+    return res.json({
+      success:true,message:'Broadcast updated and made new for all customers.',
+      notification:updated
+    });
+  }catch(error){
+    console.error('Admin notification update:',error.message);
+    return res.status(500).json({success:false,error:'Could not update broadcast.'});
+  }
+});
+
+router.delete('/notifications/:id', async (req,res)=>{
+  try{
+    const result=await query('DELETE FROM admin_notifications WHERE id=$1 RETURNING id',[req.params.id]);
+    if(!result.rows.length)return res.status(404).json({success:false,error:'Broadcast not found or already deleted.'});
+    return res.json({success:true,message:'Broadcast deleted from all customer notification feeds.'});
+  }catch(error){
+    console.error('Admin notification delete:',error.message);
+    return res.status(500).json({success:false,error:'Could not delete broadcast.'});
   }
 });
 

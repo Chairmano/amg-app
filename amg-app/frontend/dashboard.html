@@ -3,8 +3,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#080d18">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071b4b">
 <meta name="description" content="AMG Multi-Digital Services Dashboard">
 <title>Dashboard | AMG Multi-Digital Services</title>
 
@@ -18,14 +18,27 @@
   try{
     const raw=localStorage.getItem('amg_user');
     if(raw){
-      const u=JSON.parse(raw);
-      if((u.email||'').toLowerCase()==='demo@amg.com'||u.id==='demo-user'){
+      const user=JSON.parse(raw);
+      if((user.email||'').toLowerCase()==='demo@amg.com'||user.id==='demo-user'){
         localStorage.removeItem('amg_user');
       }
     }
     if(!localStorage.getItem('amg_token')) location.replace('login.html');
-  }catch(e){
+  }catch(error){
     location.replace('login.html');
+  }
+
+  // Apply the direct-purchase layout before the browser paints the dashboard.
+  const requestedService=String(
+    new URLSearchParams(window.location.search).get('service')||''
+  ).trim().toLowerCase();
+
+  if(requestedService==='data'||requestedService==='checker'){
+    document.documentElement.classList.add('amg-direct-service-route');
+    document.documentElement.dataset.amgDirectService=requestedService;
+    document.title=requestedService==='checker'
+      ? 'Exam Checkers | AMG'
+      : 'Data Bundles | AMG';
   }
 })();
 </script>
@@ -176,6 +189,21 @@ a{color:inherit;text-decoration:none}
 .whatsapp-button.dragging{cursor:grabbing;transition:none}
 .mobile-nav{display:none}
 #serviceView{display:none}
+html.amg-direct-service-route .sidebar,
+html.amg-direct-service-route .sidebar-overlay,
+html.amg-direct-service-route .topbar,
+html.amg-direct-service-route .mobile-nav,
+html.amg-direct-service-route .whatsapp-button{
+  display:none!important;
+}
+html.amg-direct-service-route #mainDashboard{display:none!important}
+html.amg-direct-service-route #serviceView{display:block!important}
+html.amg-direct-service-route .main-content{
+  width:100%;max-width:900px;margin:0 auto;padding:18px 15px 48px!important;
+}
+html.amg-direct-service-route .service-back{
+  display:inline-flex;align-items:center;gap:7px;margin-bottom:16px;
+}
 .service-back{padding:11px 15px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:700;margin-bottom:14px;font-size:11px}
 .qp-header{padding:18px;border-radius:15px;margin-bottom:12px}
 .qp-header.yello{background:#ffcc00;color:#111}
@@ -296,15 +324,27 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
   .daily-grid div b{font-size:12px}
 }
 </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/amg-logo-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AMG">
+  <script src="/pwa.js" defer></script>
+  <link rel="stylesheet" href="/css/pwa-mobile.css">
+  <link rel="stylesheet" href="/css/amg-design-system.css">
+  <link rel="stylesheet" href="/css/amg-dashboard-shell.css">
+  <script src="/js/amg-brand.js" defer></script>
+  <link rel="stylesheet" href="/css/amg-reference-theme.css">
 </head>
 
-<body>
+<body class="dashboard-app amg-customer-page">
 <div class="app">
 
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
     <div class="brand-orb"><i class="fa-solid fa-shield-halved"></i></div>
-    <div class="brand-info"><h2>AMG Multi-Digital</h2><p>SERVICES</p></div>
+    <div class="brand-info"><h2>Dashboard</h2><p>CUSTOMER MENU</p></div>
   </div>
   <nav class="sidebar-nav">
     <div class="nav-label">Main Menu</div>
@@ -328,13 +368,13 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
   <div class="topbar-left">
     <div class="header-brand" onclick="navigateTo('dashboard')" role="button" aria-label="Go to dashboard">
       <div class="header-logo"><i class="fa-solid fa-shield-halved"></i></div>
-      <div class="header-brand-name">AMG MULTI DIGITAL SERVICES</div>
+      <div class="header-brand-name">Dashboard</div>
     </div>
   </div>
   <div class="topbar-actions">
     <button class="icon-button" id="themeBtn" onclick="toggleTheme()" title="Dark / Light" aria-label="Toggle theme"><i id="themeIcon" class="fa-solid fa-moon"></i></button>
     <button class="icon-button" onclick="showNotifications()" title="Notifications" aria-label="Notifications"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
-    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Open menu" title="Menu"><i class="fa-solid fa-bars"></i></button>
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-controls="sidebar" aria-expanded="false" aria-label="Open menu" title="Menu"><i class="fa-solid fa-bars"></i></button>
   </div>
 </header>
 
@@ -356,10 +396,10 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
 
   <div class="section-header"><h2>Place New Order</h2><button class="view-all" onclick="navigateTo('services')">View All <i class="fa-solid fa-arrow-right"></i></button></div>
   <section class="order-grid">
-    <div class="order-card" onclick="openService('data','YELLO')"><div class="order-logo mtn">MTN</div><h3>MTN</h3><p>Data Bundles</p></div>
-    <div class="order-card" onclick="openService('data','AT_PREMIUM')"><div class="order-logo at">AT</div><h3>ATigo</h3><p>Data Bundles</p></div>
-    <div class="order-card" onclick="openService('data','TELECEL')"><div class="order-logo telecel">T</div><h3>Telecel</h3><p>Data Bundles</p></div>
-    <div class="order-card" onclick="openService('checker','CHECKER')"><div class="order-logo checker">🎓</div><h3>Checkers</h3><p>Available exam checkers</p></div>
+    <div class="order-card" onclick="openService('data','YELLO')"><div class="order-logo mtn"><svg viewBox="0 0 100 64"><use href="/icons/amg-networks.svg#mtn"></use></svg></div><h3>MTN</h3><p>Data Bundles</p></div>
+    <div class="order-card" onclick="openService('data','AT_PREMIUM')"><div class="order-logo at"><svg viewBox="0 0 100 72"><use href="/icons/amg-networks.svg#at"></use></svg></div><h3>ATigo</h3><p>Data Bundles</p></div>
+    <div class="order-card" onclick="openService('data','TELECEL')"><div class="order-logo telecel"><svg viewBox="0 0 100 74"><use href="/icons/amg-networks.svg#telecel"></use></svg></div><h3>Telecel</h3><p>Data Bundles</p></div>
+    <div class="order-card" onclick="openService('checker','CHECKER')"><div class="order-logo checker"><svg viewBox="0 0 100 72"><use href="/icons/amg-networks.svg#checker"></use></svg></div><h3>Checkers</h3><p>Available exam checkers</p></div>
   </section>
 
   <section class="daily-card">
@@ -487,14 +527,23 @@ function money(value){
 }
 
 function toggleSidebar(){
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('sidebarOverlay').classList.toggle('show');
+  const sidebar=document.getElementById('sidebar');
+  const isOpen=sidebar.classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show',isOpen);
+  document.body.classList.toggle('sidebar-menu-open',isOpen);
+  document.querySelector('.menu-toggle')?.setAttribute('aria-expanded',String(isOpen));
 }
 
 function closeSidebar(){
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebarOverlay').classList.remove('show');
+  document.body.classList.remove('sidebar-menu-open');
+  document.querySelector('.menu-toggle')?.setAttribute('aria-expanded','false');
 }
+
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape')closeSidebar();
+});
 
 function isDemoUser(u){
   if(!u)return true;
@@ -505,9 +554,9 @@ function renderUser(user){
   if(!user||isDemoUser(user))return;
   const fullName=String(user.fullName||user.full_name||user.name||user.firstName||user.first_name||user.username||'').trim();
   if(fullName)document.getElementById('welcomeName').textContent=fullName.split(/\s+/)[0];
-  const walletId=String(user.amgId||user.amg_id||user.id||'').trim();
-  const shortWalletId=walletId.length>8?walletId.substring(0,8)+'...':walletId;
-  document.getElementById('walletAccount').textContent=shortWalletId?'AMG Wallet • '+shortWalletId:'AMG Wallet';
+  const walletId=String(user.amgId||user.amg_id||'').trim();
+  document.getElementById('walletAccount').textContent=
+    walletId?'AMG Wallet • '+walletId:'AMG Wallet ID unavailable';
 }
 
 async function loadUser(){
@@ -655,10 +704,22 @@ async function loadTransactions(){
 
 document.addEventListener('DOMContentLoaded',async()=>{
   applyTheme();
+
+  const requestedService=String(
+    new URLSearchParams(window.location.search).get('service')||''
+  ).trim().toLowerCase();
+
+  // Switch to the purchase interface before awaiting profile, wallet or history
+  // requests. The early HTML class also hides dashboard chrome before first paint.
+  if(requestedService==='data'||requestedService==='checker'){
+    openService(requestedService);
+  }else{
+    initDraggableWhatsApp();
+  }
+
   await loadUser();
   await loadWallet();
   await loadTransactions();
-  initDraggableWhatsApp();
 });
 
 function toggleBalance(){
@@ -856,6 +917,11 @@ function openService(service,network){
 }
 
 function closeService(){
+  const directService=String(new URLSearchParams(window.location.search).get('service')||'').toLowerCase();
+  if(directService==='data'||directService==='checker'){
+    window.location.replace('dashboard.html');
+    return;
+  }
   document.getElementById('serviceView').style.display='none';
   document.getElementById('mainDashboard').style.display='block';
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1186,7 +1252,7 @@ function navigateTo(page){
 }
 
 function showNotifications(){
-  alert('You have 1 new AMG notification.');
+  if (window.AMGNotifications) window.AMGNotifications.open();
 }
 
 /* LOGOUT */
@@ -1286,5 +1352,7 @@ function initDraggableWhatsApp(){
   });
 }
 </script>
+  <script src="/js/whatsapp-support.js"></script>
+<script src="/js/amg-notifications.js" defer></script>
 </body>
 </html>

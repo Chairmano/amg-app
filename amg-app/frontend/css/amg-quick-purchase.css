@@ -1,0 +1,300 @@
+/*
+ * AMG Quick Purchase visual layer.
+ * Presentation-only overrides. Catalogue loading, selling-price selection,
+ * Paystack initiation and provider delivery remain in quick-purchase.html.
+ */
+body {
+  background: var(--amg-ink-950) !important;
+  color: var(--amg-text) !important;
+}
+
+.wrap {
+  background: var(--amg-ink-950) !important;
+  color: var(--amg-text) !important;
+  border-inline: 1px solid rgba(180, 198, 221, .05);
+  box-shadow: 0 0 48px rgba(0, 0, 0, .18);
+}
+
+.header {
+  background: rgba(9, 23, 42, .96) !important;
+  color: var(--amg-text) !important;
+  border-bottom: 1px solid var(--amg-border) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.back {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px;
+  border-radius: 14px !important;
+  border: 1px solid var(--amg-border) !important;
+  background: var(--amg-surface-800) !important;
+  color: var(--amg-gold-bright) !important;
+}
+
+.brand h1 {
+  color: var(--amg-text) !important;
+  font-size: 14px !important;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+.brand p {
+  color: var(--amg-text-subtle) !important;
+  font-size: 9px !important;
+  font-weight: 700;
+  letter-spacing: .18em !important;
+}
+
+.header #topLink {
+  color: var(--amg-gold-bright) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+
+.net-header {
+  margin: 14px 16px 0;
+  border: 1px solid var(--amg-border) !important;
+  border-left: 4px solid var(--amg-gold) !important;
+  border-radius: var(--amg-radius-lg);
+  background: linear-gradient(145deg, var(--amg-surface-800), var(--amg-ink-900)) !important;
+  color: var(--amg-text) !important;
+  box-shadow: var(--amg-shadow-card);
+}
+
+.net-header.telecel { border-left-color: #e85b69 !important; }
+.net-header.at { border-left-color: #e25b65 !important; }
+.net-header.checker { border-left-color: #9585f5 !important; }
+
+.net-header h2 {
+  color: var(--amg-text) !important;
+  font-size: 20px !important;
+  letter-spacing: -.025em;
+}
+
+.net-header p {
+  color: var(--amg-text-muted) !important;
+  opacity: 1 !important;
+}
+
+.net-meta span {
+  border: 1px solid var(--amg-border-soft);
+  background: rgba(5, 15, 28, .58) !important;
+  color: var(--amg-text-muted);
+}
+
+.net-meta b,
+.net-header .net-meta b,
+.net-header.telecel .net-meta b {
+  color: var(--amg-success) !important;
+}
+
+.stock-row {
+  color: var(--amg-text-muted);
+}
+
+.info-box {
+  margin-top: 12px;
+  border: 1px solid var(--amg-border) !important;
+  border-radius: var(--amg-radius-md) !important;
+  background: var(--amg-surface-800) !important;
+  color: var(--amg-text-muted) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+
+.info-box b {
+  color: var(--amg-gold-bright) !important;
+}
+
+.net-pills {
+  padding-top: 16px !important;
+}
+
+.net-pills button {
+  min-height: 44px;
+  border: 1px solid var(--amg-border) !important;
+  border-radius: 13px !important;
+  background: var(--amg-surface-800) !important;
+  color: var(--amg-text-muted) !important;
+  font-weight: 800;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+
+.net-pills button.active,
+.net-pills button.active.mtn,
+.net-pills button.active.telecel,
+.net-pills button.active.at,
+.net-pills button.active.checker {
+  border-color: rgba(217, 173, 85, .72) !important;
+  background: var(--amg-gold-soft) !important;
+  color: var(--amg-gold-bright) !important;
+}
+
+.list {
+  padding-top: 16px !important;
+  gap: 12px !important;
+}
+
+.bcard,
+.bcard.mtn,
+.bcard.telecel,
+.bcard.at,
+.bcard.checker {
+  border: 1px solid var(--amg-border) !important;
+  border-left: 4px solid var(--amg-gold) !important;
+  border-radius: var(--amg-radius-lg) !important;
+  background: linear-gradient(150deg, var(--amg-surface-800), var(--amg-ink-900)) !important;
+  color: var(--amg-text) !important;
+  box-shadow: var(--amg-shadow-card);
+}
+
+.bcard.telecel { border-left-color: #e85b69 !important; }
+.bcard.at { border-left-color: #e25b65 !important; }
+.bcard.checker { border-left-color: #9585f5 !important; }
+
+.bcard.selected {
+  outline: 2px solid var(--amg-gold) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(217, 173, 85, .10), var(--amg-shadow-card);
+}
+
+.bcard-top b,
+.bcard-price .new {
+  color: var(--amg-text) !important;
+}
+
+.bcard-top small,
+.bcard-meta div small {
+  color: var(--amg-text-subtle) !important;
+  opacity: 1 !important;
+}
+
+.bcard-meta {
+  border-top: 1px solid var(--amg-border) !important;
+}
+
+.bcard-meta div b,
+.total,
+.total b,
+.expand label {
+  color: var(--amg-text) !important;
+}
+
+.choose,
+.bcard.telecel .choose,
+.pay,
+.bcard.telecel .pay {
+  min-height: 46px;
+  border: 1px solid rgba(240, 209, 139, .38) !important;
+  border-radius: 13px !important;
+  background: linear-gradient(105deg, #c79643, #c7fa87) !important;
+  color: #111b29 !important;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 8px 20px rgba(217, 173, 85, .12);
+}
+
+.choose:disabled,
+.pay:disabled {
+  opacity: .52;
+  filter: grayscale(.2);
+}
+
+.expand {
+  border-top: 1px solid var(--amg-border) !important;
+}
+
+.input,
+.bcard.telecel .input {
+  min-height: 48px;
+  border: 1px solid var(--amg-border) !important;
+  border-radius: 13px !important;
+  background: rgba(5, 15, 28, .66) !important;
+  color: var(--amg-text) !important;
+}
+
+.input i {
+  color: var(--amg-text-subtle);
+  opacity: 1 !important;
+}
+
+.input input {
+  color: var(--amg-text) !important;
+  font-size: 16px !important;
+}
+
+.input input::placeholder {
+  color: var(--amg-text-subtle);
+}
+
+.status {
+  color: var(--amg-gold-bright) !important;
+}
+
+.secure {
+  color: var(--amg-text-subtle) !important;
+}
+
+.empty,
+.loading {
+  border: 1px solid var(--amg-border) !important;
+  border-radius: var(--amg-radius-md) !important;
+  background: var(--amg-surface-800) !important;
+  color: var(--amg-text-muted) !important;
+}
+
+.empty i,
+.loading i {
+  color: var(--amg-gold);
+}
+
+@media (max-width: 430px) {
+  .wrap { border-inline: 0; }
+  .net-header { margin-inline: 12px; }
+  .info-box { margin-inline: 12px; }
+  .net-pills { padding-inline: 12px; }
+  .list { padding-inline: 12px; }
+}
+
+
+/* Transparent two-step Paystack checkout summary. */
+.amg-customer-page .checkout-quote {
+  margin-top: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(104, 151, 224, .28);
+  border-radius: 15px;
+  background: rgba(95, 143, 218, .09);
+  color: inherit;
+}
+.amg-customer-page .checkout-quote[hidden] {
+  display: none !important;
+}
+.amg-customer-page .checkout-quote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.amg-customer-page .checkout-quote-row strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.amg-customer-page .checkout-quote-total {
+  padding-top: 10px;
+  border-top: 1px solid rgba(104, 151, 224, .25);
+  font-weight: 800;
+}
+.amg-customer-page .checkout-quote-total strong {
+  font-size: 18px;
+}
+.amg-customer-page .checkout-quote-note {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.55;
+  opacity: .75;
+}

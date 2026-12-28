@@ -25,7 +25,14 @@ function togglePassword(inputId, btn) {
 }
 
 function forgotPassword() {
-  alert('Forgot password coming soon. Please contact AMG support on WhatsApp.');
+  const message = encodeURIComponent(
+    'Hello AMG Support, I need help recovering access to my account.'
+  );
+  window.open(
+    `https://wa.me/233241895999?text=${message}`,
+    '_blank',
+    'noopener,noreferrer'
+  );
 }
 
 function openQuickPurchase(service) {
@@ -79,8 +86,13 @@ async function handleLogin(event) {
     localStorage.setItem('amg_token', data.token);
     localStorage.setItem('amg_user', JSON.stringify(data.user));
 
-    // Save the email for convenience, not the password.
-    localStorage.setItem('amg_saved_email', email);
+    // Respect the Remember me choice; never store the password.
+    const remember = document.getElementById('rememberLogin')?.checked !== false;
+    if (remember) {
+      localStorage.setItem('amg_saved_email', email);
+    } else {
+      localStorage.removeItem('amg_saved_email');
+    }
 
     const destination =
       String(data.user.role || '').toLowerCase() === 'admin'
