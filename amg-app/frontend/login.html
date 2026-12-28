@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#071b4b">
 <meta name="description" content="Sign in to AMG Multi-Digital Services">
 <title>Login | AMG Multi-Digital Services</title>
+<link rel="preconnect" href="https://amg-app-1.onrender.com" crossorigin>
+<link rel="dns-prefetch" href="//amg-app-1.onrender.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -638,6 +640,17 @@ function toggleTheme(){
   localStorage.setItem('amg_theme', isLight ? 'dark' : 'light');
   applyTheme();
 }
+/* Warm the API while the customer enters credentials. Render's free service can
+   sleep after inactivity; this background health request starts the wake-up
+   before the customer submits the login form. It never blocks the UI. */
+(function warmAmgApi(){
+  try{
+    fetch(`${API_BASE.replace(/\\/api$/, '')}/health`, {
+      method:'GET', cache:'no-store', keepalive:true,
+      signal:AbortSignal.timeout(10000)
+    }).catch(()=>{});
+  }catch(_){ }
+})();
 /* Login page initialization.
    Do not automatically redirect using an existing token.
    This allows users to sign into another account. */
