@@ -18,19 +18,27 @@
   try{
     const raw=localStorage.getItem('amg_user');
     if(raw){
-      const u=JSON.parse(raw);
-      if((u.email||'').toLowerCase()==='demo@amg.com'||u.id==='demo-user'){
+      const user=JSON.parse(raw);
+      if((user.email||'').toLowerCase()==='demo@amg.com'||user.id==='demo-user'){
         localStorage.removeItem('amg_user');
       }
     }
     if(!localStorage.getItem('amg_token')) location.replace('login.html');
-  }catch(e){
+  }catch(error){
     location.replace('login.html');
   }
-})();
-  const requestedService=new URLSearchParams(window.location.search).get('service');
-  if(['data','checker'].includes(String(requestedService||'').toLowerCase())){
+
+  // Apply the direct-purchase layout before the browser paints the dashboard.
+  const requestedService=String(
+    new URLSearchParams(window.location.search).get('service')||''
+  ).trim().toLowerCase();
+
+  if(requestedService==='data'||requestedService==='checker'){
     document.documentElement.classList.add('amg-direct-service-route');
+    document.documentElement.dataset.amgDirectService=requestedService;
+    document.title=requestedService==='checker'
+      ? 'Exam Checkers | AMG'
+      : 'Data Bundles | AMG';
   }
 })();
 </script>
