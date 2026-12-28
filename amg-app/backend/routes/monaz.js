@@ -26,15 +26,18 @@ router.post('/chat', authRequired, async (req, res) => {
       date: row.created_at
     }));
 
-    const guided = () => res.json({
+    const guided = (notice) => res.json({
       success: true,
       mode: 'guided',
-      notice: 'MONAZ AI replies are temporarily paused because the AI provider account has no available credits. Basic account help is still available.',
+      notice,
       reply: localReply(message, orders, req.user)
     });
 
     const key = process.env.MONAZ_API_KEY;
-    if (!key || Date.now() < providerQuotaBackoffUntil) return guided();
+    if (!key) return guided('MONAZ AI is not configured yet. Basic account help is still available.');
+    if (Date.now() < providerQuotaBackoffUntil) {
+      return guided('MONAZ AI replies are paused because the AI provider account has no available credits. Basic account help is still available.');
+    }
 
     const endpoint = process.env.MONAZ_API_URL || 'https://api.openai.com/v1/chat/completions';
     const model = process.env.MONAZ_MODEL || 'gpt-4o-mini';
