@@ -7,7 +7,7 @@
  * - Only same-origin static assets are eligible for cache storage.
  * - Static assets are network-first so deployed fixes are not hidden by stale cache.
  */
-const CACHE_NAME = "amg-pwa-shell-v5";
+const CACHE_NAME = "amg-pwa-shell-v6";
 const PRECACHE_URLS = [
   "/offline.html",
   "/css/amg-reference-theme.css",

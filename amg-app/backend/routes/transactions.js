@@ -198,6 +198,7 @@ function providerError(result, fallback, purchaseRequest = false) {
 
   error.statusCode = result.statusCode;
   error.providerBody = result.body;
+  error.isProviderError = true;
 
   error.uncertain =
     !result.statusCode ||
@@ -206,6 +207,34 @@ function providerError(result, fallback, purchaseRequest = false) {
     (purchaseRequest && result.ok);
 
   return error;
+}
+
+function isOutOfStockRejection(error) {
+  const status = Number(error?.statusCode || 0);
+  if (![400, 404, 422].includes(status)) return false;
+  const details = [
+    error?.message || '',
+    JSON.stringify(error?.providerBody || {}),
+  ].join(' ').toLowerCase();
+  return /out[\s_-]*of[\s_-]*stock|no[\s_-]*(?:available[\s_-]+)?stock|insufficient[\s_-]+(?:stock|inventory)|inventory[\s_-]+(?:unavailable|exhausted)|sold[\s_-]*out|(?:bundle|product)[\s_-]+(?:is[\s_-]+)?unavailable/.test(details);
+}
+
+async function markProductUnavailable(productId, reference) {
+  if (!productId) return;
+  try {
+    await query(
+      \`UPDATE service_prices
+       SET provider_available = false, updated_at = NOW()
+       WHERE id = $1\`,
+      [productId]
+    );
+    console.warn('AMG product marked unavailable after a confirmed stock rejection.', { reference, productId });
+  } catch (error) {
+    console.error('Could not update product availability after stock rejection.', {
+      reference,
+      message: error.message,
+    });
+  }
 }
 
 // --------------------------------------------------
@@ -786,7 +815,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       message: deliveryStatus === 'delivered'
         ? 'Data delivery confirmed successfully.'
         : deliveryStatus === 'refunded'
-          ? 'DataMart confirmed that the order failed or was cancelled. The amount has been returned to your wallet.'
+          ? 'This order could not be completed. The amount has been returned to your AMG wallet.'
           : 'Your order is still processing. No new purchase has been submitted.',
     });
 
@@ -802,7 +831,9 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       reference,
       status: 'pending',
       deliveryStatus: 'unknown',
-      message: error.message || 'Could not refresh this order. Your wallet charge has not been changed.',
+      message: error.isProviderError
+        ? 'We could not refresh your order status just now. Your wallet charge has not been changed.'
+        : error.message || 'Could not refresh this order. Your wallet charge has not been changed.',
     });
   }
 });
@@ -1135,7 +1166,12 @@ router.post('/buy', authRequired, async (req, res) => {
       }
 
     } catch (providerError) {
-      console.error('Wallet DataMart purchase error:', {
+      const stockRejected = isOutOfStockRejection(providerError);
+      if (stockRejected) {
+        await markProductUnavailable(product?.id, reference);
+      }
+
+      console.error('Wallet purchase fulfilment error:', {
         reference,
         message: providerError.message,
         statusCode: providerError.statusCode || null,
@@ -1288,8 +1324,10 @@ router.post('/buy', authRequired, async (req, res) => {
         balance: refund.balance ?? reservation.balance,
 
         message: refund.refunded
-          ? `DataMart rejected the purchase. GH₵${sellingPrice.toFixed(2)} has been returned to your wallet.`
-          : 'The purchase needs support review. Please contact AMG with your reference.',
+          ? (stockRejected
+              ? `This package is currently unavailable. GH₵${sellingPrice.toFixed(2)} has been returned to your AMG wallet.`
+              : `We couldn't complete this purchase. GH₵${sellingPrice.toFixed(2)} has been returned to your AMG wallet.`)
+          : 'Your purchase needs a quick review. Please contact AMG support with your reference.',
       });
     }
 
@@ -1425,12 +1463,19 @@ router.post('/buy', authRequired, async (req, res) => {
   } catch (error) {
     console.error('Wallet purchase error:', error);
 
+    if (isOutOfStockRejection(error) && product?.id) {
+      await markProductUnavailable(product.id, null);
+    }
+
     return res.status(
       error.status || error.statusCode || 500
     ).json({
       success: false,
-      error: error.message ||
-        'Purchase could not be completed.',
+      error: isOutOfStockRejection(error)
+        ? 'This product is currently unavailable. Please choose another package.'
+        : error.isProviderError
+          ? 'We could not complete the purchase just now. Please try again shortly.'
+          : error.message || 'Purchase could not be completed.',
     });
   }
 });
