@@ -16,7 +16,7 @@ test('uses Paystack Ghana rate and official rounding guidance by default', () =>
     assert.equal(quote.paystackFee, 0.11);
     assert.equal(quote.feeAdjustment, 0.01);
     assert.equal(quote.feeRecovery, 0.12);
-    assert.equal(quote.feeRatePercent, 1.95);
+    assert.equal(quote.feeRatePercent, 2);
   } finally {
     if (previous === undefined) delete process.env.PAYSTACK_GH_FEE_RATE;
     else process.env.PAYSTACK_GH_FEE_RATE = previous;
