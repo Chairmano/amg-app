@@ -982,6 +982,44 @@
     }
   }
 
+  // Safari/iOS can restore this page from the back-forward cache after a
+  // customer cancels Paystack. Re-enable checkout controls on every return.
+  function restoreCheckoutAfterReturn() {
+    document.querySelectorAll('.bcard').forEach(card => {
+      const button = card.querySelector('.pay');
+      if (!button) return;
+      button.disabled = false;
+      button.innerHTML = card.dataset.quoteReady === 'true'
+        ? `Confirm &amp; Pay ${formatMoney(Number(card.dataset.expectedPaymentTotal))} <i class="fa-solid fa-arrow-right"></i>`
+        : 'Preview Checkout <i class="fa-solid fa-arrow-right"></i>';
+    });
+    setStatus('Checkout is ready. Review the recipient number before trying again.');
+  }
+
+  // A quote is valid for the product and amount, but the recipient can change.
+  // Force a fresh preview when the phone number changes so the next Paystack
+  // session is created against the corrected recipient.
+  document.addEventListener('input', event => {
+    if (!event.target.matches('.phoneInput')) return;
+    const card = event.target.closest('.bcard');
+    if (!card) return;
+    card.dataset.quoteReady = '';
+    card.dataset.quoteAmount = '';
+    card.dataset.expectedPaymentTotal = '';
+    const quoteBox = card.querySelector('.checkout-quote');
+    if (quoteBox) quoteBox.hidden = true;
+    const button = card.querySelector('.pay');
+    if (button) {
+      button.disabled = false;
+      button.innerHTML = 'Preview Checkout <i class="fa-solid fa-arrow-right"></i>';
+    }
+    setStatus('Recipient number changed. Review the updated checkout before paying.');
+  });
+
+  window.addEventListener('pageshow', () => {
+    restoreCheckoutAfterReturn();
+  });
+
   function renderQuickPurchaseQuote(card, quote) {
     const quoteBox = card.querySelector('.checkout-quote');
     if (!quoteBox) return;
