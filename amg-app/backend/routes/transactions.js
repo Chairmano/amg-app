@@ -633,7 +633,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         reference,
         status: 'pending',
         deliveryStatus: 'unknown',
-        message: 'DataMart has not returned its order reference yet. AMG will not look up a Yello/MTN order using the AMG payment reference.',
+        message: 'Your order is still being checked. Please try refreshing its status shortly. Your wallet charge has not been changed.',
       });
     }
 
@@ -646,7 +646,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
     if (!statusResult.ok || statusResult.body?.status !== 'success') {
       const error = new Error(
         statusResult.body?.message || statusResult.body?.error ||
-        'Could not retrieve the DataMart order status.'
+        'Could not retrieve the order status.'
       );
       error.statusCode = statusResult.statusCode;
       throw error;
@@ -659,7 +659,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         reference,
         status: 'pending',
         deliveryStatus: 'unknown',
-        message: 'DataMart returned an unrecognised order status. Your wallet charge has been kept safe; please try again.',
+        message: 'Your order status is still being confirmed. Your wallet charge has not been changed. Please try again shortly.',
       });
     }
 
@@ -1288,8 +1288,8 @@ router.post('/buy', authRequired, async (req, res) => {
         balance: refund.balance ?? reservation.balance,
 
         message: refund.refunded
-          ? `DataMart rejected the purchase. GH₵${sellingPrice.toFixed(2)} has been returned to your wallet.`
-          : 'The purchase needs support review. Please contact AMG with your reference.',
+          ? `This product is temporarily unavailable. GH₵${sellingPrice.toFixed(2)} has been returned to your wallet. Please check your updated balance.`
+          : 'Your purchase is being checked. Please contact AMG support with your reference. Do not try again yet.',
       });
     }
 
