@@ -14,6 +14,7 @@ import {
 } from '../lib/business-ledger.js';
 import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
+import { makePaystackRefundReference, requestPaystackRefund } from '../lib/paystack-refunds.js';
 
 const router = express.Router();
 
@@ -307,6 +308,10 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
       currency: 'GHS',
       paymentStatus: 'paid',
       deliveryStatus,
+      refundStatus: row.paystack_refund_status || 'not_requested',
+      refundReference: row.paystack_refund_reference || null,
+      refundAmount: row.paystack_refund_amount === null || row.paystack_refund_amount === undefined ? null : Number(row.paystack_refund_amount),
+      refundMessage: ['failed', 'refunded', 'cancelled'].includes(String(deliveryStatus || '').toLowerCase()) ? getPaystackRefundMessage(row.paystack_refund_status) : null,
       purchaseDateTime,
       date: purchaseDateTime,
       serialNumber: providerData.serialNumber || null,
@@ -315,6 +320,84 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
   };
 }
 
+function getPaystackRefundMessage(status) {
+  switch (String(status || '').toLowerCase()) {
+    case 'pending':
+    case 'processing':
+      return 'Your refund request has been submitted and is being processed. Please allow time for your payment method to reflect the reversal.';
+    case 'processed':
+      return 'Your refund has been processed. Depending on your bank or payment method, it may take up to 10 business days to appear.';
+    case 'needs-attention':
+      return 'Your refund needs additional information before it can continue. Please contact AMG Support for assistance.';
+    case 'failed':
+    case 'needs_review':
+      return 'We could not complete the refund automatically. Please contact AMG Support with your purchase reference.';
+    default:
+      return 'Your delivery could not be completed. Your refund is awaiting review. Please contact AMG Support if you need assistance.';
+  }
+}
+
+async function savePaystackRefundState(reference, refund, errorMessage = null) {
+  return withTransaction(async client => {
+    const locked = await client.query(
+      `SELECT paystack_refund_status FROM pending_payments WHERE reference = $1 FOR UPDATE`,
+      [reference]
+    );
+    if (!locked.rows.length) return null;
+    const currentStatus = String(locked.rows[0].paystack_refund_status || 'not_requested');
+    // A late API response must never downgrade a refund already confirmed processed.
+    const incomingStatus = currentStatus === 'processed'
+      ? 'processed'
+      : String(refund?.status || (errorMessage ? 'needs_review' : 'pending'));
+    const refundReference = refund?.reference || makePaystackRefundReference(reference);
+    const amountGHS = Number.isSafeInteger(refund?.amountPesewas)
+      ? refund.amountPesewas / 100
+      : null;
+    const updated = await client.query(
+      `UPDATE pending_payments
+       SET paystack_refund_reference = COALESCE(paystack_refund_reference, $2),
+           paystack_refund_status = $3,
+           paystack_refund_amount = COALESCE($4, paystack_refund_amount),
+           paystack_refund_response = COALESCE($5::jsonb, paystack_refund_response),
+           paystack_refund_error = $6,
+           paystack_refund_updated_at = NOW(),
+           paystack_refunded_at = CASE WHEN $3 = 'processed' THEN COALESCE(paystack_refunded_at, NOW()) ELSE paystack_refunded_at END,
+           updated_at = NOW()
+       WHERE reference = $1 RETURNING *`,
+      [
+        reference, refundReference, incomingStatus, amountGHS,
+        refund?.response ? JSON.stringify(refund.response) : null, errorMessage,
+      ]
+    );
+    return updated.rows[0] || null;
+  });
+}
+
+async function ensureQuickPurchaseRefund(paymentRow) {
+  if (
+    !paymentRow ||
+    paymentRow.payment_status !== 'paid' ||
+    !['data', 'checker'].includes(String(paymentRow.service || '').toLowerCase()) ||
+    !['failed', 'refunded', 'cancelled'].includes(String(paymentRow.delivery_status || '').toLowerCase())
+  ) return paymentRow;
+  const grossAmount = Number(paymentRow.payment_total ?? paymentRow.amount);
+  const amountPesewas = toPesewas(grossAmount);
+  const reference = String(paymentRow.reference || '');
+  try {
+    const refund = await requestPaystackRefund({ paymentReference: reference, amountPesewas });
+    const saved = await savePaystackRefundState(reference, refund);
+    return saved || paymentRow;
+  } catch (error) {
+    console.error('AMG automatic Paystack refund requires attention:', {
+      reference, statusCode: error.statusCode || null, message: error.message,
+    });
+    const saved = await savePaystackRefundState(reference, null, error.message).catch(saveError => {
+      console.error('Could not save Paystack refund state:', { reference, message: saveError.message });
+      return null;
+    });
+    return saved || paymentRow;
+  }
+}
 function mapDataMartStatus(orderStatus) {
   const status = String(orderStatus || '').trim().toLowerCase();
 
