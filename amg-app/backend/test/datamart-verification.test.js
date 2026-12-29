@@ -32,7 +32,7 @@ test('a serviceable MTN line can buy any bundle size', () => {
   assert.equal(result.notice, null);
 });
 
-test('a frozen new line may buy only the 1GB activation bundle', () => {
+test('a new or frozen line may purchase 1GB with an activation warning', () => {
   const result = evaluateMtnVerification({
     network: 'MTN',
     servable: false,
@@ -41,19 +41,22 @@ test('a frozen new line may buy only the 1GB activation bundle', () => {
   }, 1);
 
   assert.equal(result.servable, false);
-  assert.equal(result.activationRequired, true);
-  assert.match(result.notice, /up to 72 hours/);
+  assert.equal(result.activationRequired, false);
+  assert.match(result.notice, /recommend starting with at least 1GB/i);
+  assert.match(result.notice, /larger bundle now/i);
 });
 
-test('a frozen new line cannot buy a larger bundle before activation', () => {
-  assert.throws(
-    () => evaluateMtnVerification({
-      network: 'MTN',
-      servable: false,
-      recommendation: 'activate_first',
-    }, 5),
-    error => error.code === 'MTN_ACTIVATION_BUNDLE_REQUIRED' && error.statusCode === 400
-  );
+test('a new or frozen line may also purchase a larger bundle with a warning', () => {
+  const result = evaluateMtnVerification({
+    network: 'MTN',
+    servable: false,
+    recommendation: 'activate_first',
+    cached: false,
+  }, 10);
+
+  assert.equal(result.servable, false);
+  assert.equal(result.activationRequired, false);
+  assert.match(result.notice, /larger bundle now/i);
 });
 
 test('an unserviceable number with another recommendation is blocked', () => {
