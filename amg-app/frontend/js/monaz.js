@@ -55,6 +55,16 @@
     @media(max-width:480px){#monazWidget{right:13px;bottom:145px}#monazPanel{position:fixed;right:10px;bottom:205px;width:calc(100vw - 20px);height:min(66dvh,540px);min-height:330px}}
     @media(prefers-reduced-motion:reduce){#monazLauncher{transition:none;animation:none}}
   `;
+
+  style.textContent+=`
+    .monaz-complaint{margin:0 12px 10px;padding:13px;border:1px solid rgba(238,198,103,.28);border-radius:15px;background:linear-gradient(145deg,#142d50,#0b1c37)}
+    .monaz-complaint strong{display:block;color:#f6d47e;font-size:12px;margin-bottom:8px}
+    .monaz-complaint label{display:block;margin-top:9px;color:#bfd0e7;font-size:10px;font-weight:700}
+    .monaz-complaint input,.monaz-complaint textarea,.monaz-complaint select{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #385579;border-radius:10px;background:#081a33;color:#f7f9ff;font:12px Inter,Arial,sans-serif}
+    .monaz-complaint textarea{min-height:86px;resize:vertical}
+    .monaz-complaint button{width:100%;margin-top:11px;padding:11px;border:0;border-radius:11px;background:linear-gradient(110deg,#f0c04c,#f7d77d);color:#10213d;font-size:11px;font-weight:850}
+    .monaz-complaint .complaint-result{margin-top:8px;color:#a9e8d5;font-size:10px;line-height:1.5}
+  `;
   document.head.appendChild(style);
 
   const widget=document.createElement('div');widget.id='monazWidget';
@@ -145,15 +155,85 @@
     try{localStorage.setItem('amg_monaz_position',JSON.stringify({left,top}));}catch{}
   });
 
+
+  const apiBase=API_ROOT.replace(/\\/monaz\\/?$/,'');
+  function showComplaintForm(originalMessage){
+    const wrap=document.createElement('section');wrap.className='monaz-complaint';
+    wrap.innerHTML='<strong>Send a complaint to AMG Admin</strong>'+
+      '<form id="monazComplaintForm">'+
+      '<label>Complaint category<select name="category"><option value="delivery">Order delivery</option><option value="payment">Payment or refund</option><option value="service">Service issue</option><option value="account">Account or wallet</option><option value="other">Other</option></select></label>'+
+      '<label>Subject<input name="subject" maxlength="140" required value="Customer complaint"></label>'+
+      '<label>What happened?<textarea name="details" maxlength="5000" required></textarea></label>'+
+      '<label>Order reference (optional)<input name="reference" maxlength="150" placeholder="Enter your AMG reference"></label>'+
+      '<button type="submit">Send complaint to AMG Admin</button>'+
+      '<p class="complaint-result" role="status" aria-live="polite">Review your details before sending. It is only submitted when you tap the button.</p></form>';
+    wrap.querySelector('[name="details"]').value=originalMessage;
+    wrap.querySelector('form').addEventListener('submit',async event=>{
+      event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),result=form.querySelector('.complaint-result');
+      const payload={category:form.category.value,subject:form.subject.value.trim(),details:form.details.value.trim(),reference:form.reference.value.trim()};
+      if(payload.details.length<8){result.textContent='Please add a little more detail so the admin team can investigate.';return;}
+      button.disabled=true;button.textContent='Sending complaint…';result.textContent='Submitting securely…';
+      try{
+        const response=await fetch(apiBase+'/complaints',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload)});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(data.message||'The complaint could not be submitted.');
+        const complaint=data.complaint||{},success=document.createElement('p'),heading=document.createElement('strong');
+        heading.textContent='Complaint sent to AMG Admin';
+        success.className='complaint-result';success.textContent='Your complaint has been recorded. Reference: '+(complaint.id||'submitted')+'. The admin team can review it in the Customer Complaints inbox.';
+        wrap.replaceChildren(heading,success);
+        await add('Your complaint has been sent to AMG Admin. Complaint reference: '+(complaint.id||'submitted')+'.','bot');
+      }catch(error){result.textContent=error.message||'The complaint could not be submitted.';button.disabled=false;button.textContent='Try again';}
+    });
+    messages.appendChild(wrap);messages.scrollTop=messages.scrollHeight;
+  }
+  async function checkLatestOrderStatus(message){
+    const response=await fetch(apiBase+'/transactions/me?limit=20',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(body.message||'Your transactions could not be checked.');
+    const transactions=Array.isArray(body.transactions)?body.transactions:[];
+    if(!transactions.length)return 'I cannot see an order on your AMG account yet. After placing an order, share its AMG reference and I can check the recorded status. AMG does not currently publish a guaranteed delivery time because processing depends on the service provider.';
+    const refs=String(message||'').match(/[A-Za-z0-9][A-Za-z0-9_-]{7,}/g)||[];
+    let selected=refs.length?transactions.find(item=>refs.some(ref=>String(item.reference||'').toLowerCase()===ref.toLowerCase())):null;
+    if(!selected)selected=transactions.find(item=>['pending','processing','initiated'].includes(String(item.status||'').toLowerCase()))||transactions[0];
+    if(!selected.reference)return 'I can see recent AMG activity, but it does not have a customer order reference I can refresh. Please open Transactions and share the AMG reference for the order you mean.';
+    let result=await fetch(apiBase+'/transactions/'+encodeURIComponent(selected.reference)+'/status',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+    let update=await result.json().catch(()=>({}));
+    const type=String(selected.type||'').toLowerCase(),title=String(selected.title||'').toLowerCase();
+    const isQuick=type.includes('quick')||title.includes('quick purchase');
+    if((!result.ok||String(update.message||'').toLowerCase().includes('automatic status refresh is currently available'))&&isQuick){
+      result=await fetch(apiBase+'/paystack/verify/'+encodeURIComponent(selected.reference),{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+      update=await result.json().catch(()=>({}));
+    }
+    if(!result.ok||update.success===false)throw new Error(update.message||'The provider status could not be refreshed just now.');
+    const status=String(update.deliveryStatus||update.status||selected.status||'unknown').toLowerCase();
+    const placed=selected.createdAt||selected.created_at,placedText=placed?new Date(placed).toLocaleString('en-GB'):'time unavailable';
+    let explanation='The order is currently '+status.replace(/_/g,' ')+'.';
+    if(['delivered','success','completed'].includes(status))explanation='The latest status confirms that this order has been delivered.';
+    else if(['refunded','failed','cancelled'].includes(status))explanation='The latest status shows that this order was not completed. '+String(update.message||'Please check your wallet and transaction record for the refund update.');
+    else explanation='The latest status is still processing. Please do not submit the same order again while it is processing.';
+    return 'I checked order '+selected.reference+', placed '+placedText+'. '+explanation+' The current tracker returns order status, not a verified delivery ETA, so I cannot promise an exact number of minutes or hours.';
+  }
+
   widget.querySelector('#monazForm').addEventListener('submit',async e=>{
     e.preventDefault();await historyReady;const message=input.value.trim();if(!message)return;
     const saveUserMessage=add(message,'user');input.value='';send.disabled=true;send.textContent='…';
     const pending=document.createElement('div');pending.className='monaz-msg bot';pending.textContent='MONAZ is thinking…';messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
     try{
       await saveUserMessage;
+      pending.remove();
+      if(/\\b(complaint|complain|file a complaint|raise an issue|report an issue|report a problem)\\b/i.test(message)){
+        await add('I can send this to the AMG admin team. Please review the details below and tap Send complaint when you are ready.','bot');
+        showComplaintForm(message);
+        return;
+      }
+      if(/\\b(how long|how much time|delivery time|\\beta\\b|when will|track(ing)?|order status|where is my order|has my order|still processing)\\b/i.test(message)){
+        mode.textContent='Order status check';
+        try{await add(await checkLatestOrderStatus(message),'bot');}
+        catch(error){await add((error.message||'I could not refresh the order status.')+' Please do not place the same order again while you are waiting. For help, contact AMG Support on WhatsApp at +233241895999.','bot');}
+        return;
+      }
       const response=await fetch(API_ROOT+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message})});
       const data=await response.json().catch(()=>({}));
-      pending.remove();
       if(!response.ok)throw new Error(data.message||'Please try again.');
       mode.textContent=data.mode==='guided'?'Guided help':'AI assistant';
       if(data.notice&&!widget.querySelector('.monaz-notice')){const notice=document.createElement('div');notice.className='monaz-notice';notice.textContent=data.notice;panel.insertBefore(notice,widget.querySelector('.monaz-suggestions'));}
