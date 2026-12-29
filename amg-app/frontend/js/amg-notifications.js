@@ -30,6 +30,12 @@
       const button=dot.closest("button");
       if(button)button.setAttribute("aria-label",unreadCount>0?"Notifications, "+unreadCount+" unread":"Notifications");
     });
+    document.querySelectorAll("[data-amg-notification-count]").forEach(count=>{
+      count.textContent=unreadCount>99?"99+":String(unreadCount);
+      count.hidden=unreadCount===0;
+      count.classList.toggle("is-visible",unreadCount>0);
+      count.setAttribute("aria-label",unreadCount+" unread notifications");
+    });
   };
 
   const ensurePanel=()=>{
@@ -103,6 +109,10 @@
       if(panel.classList.contains("open")&&event.key==="ArrowRight")move(1);
     });
   };
+
+  // Inject the numeric glowing badge styles as soon as the script loads.
+  // Do not wait for the customer to open the notification panel first.
+  ensurePanel();
 
   const close=()=>{
     if(!panel)return;
@@ -241,5 +251,5 @@
   });
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",refreshBadge,{once:true});
   else refreshBadge();
-  window.setInterval(refreshBadge,30000);
+  window.setInterval(refreshBadge,15000);
 })();
