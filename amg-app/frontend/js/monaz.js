@@ -75,10 +75,12 @@
       const response=await fetch(API_ROOT+'/history',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:snapshot})});
       if(!response.ok)throw new Error('MONAZ history save failed');
     }).catch(error=>console.warn(error.message||'MONAZ history save failed'));
+    return persistQueue;
   }
   function add(text,who,save=true){
     const el=document.createElement('div');el.className='monaz-msg '+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;
-    if(save){const item={text:String(text),who,at:Date.now()};conversation.push(item);persist(item);}
+    if(save){const item={text:String(text),who,at:Date.now()};conversation.push(item);return persist(item);}
+    return Promise.resolve();
   }
   const historyReady=(async()=>{
     try{
@@ -145,10 +147,11 @@
 
   widget.querySelector('#monazForm').addEventListener('submit',async e=>{
     e.preventDefault();await historyReady;const message=input.value.trim();if(!message)return;
-    add(message,'user');input.value='';send.disabled=true;send.textContent='…';
+    const saveUserMessage=add(message,'user');input.value='';send.disabled=true;send.textContent='…';
     const pending=document.createElement('div');pending.className='monaz-msg bot';pending.textContent='MONAZ is thinking…';messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
     try{
-      const response=await fetch(API_ROOT+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message,history:conversation.slice(0,-1).slice(-16)})});
+      await saveUserMessage;
+      const response=await fetch(API_ROOT+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message})});
       const data=await response.json().catch(()=>({}));
       pending.remove();
       if(!response.ok)throw new Error(data.message||'Please try again.');
