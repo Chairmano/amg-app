@@ -207,11 +207,6 @@
     return 'Your latest complaint ('+latest.id+') about "'+latest.subject+'" is currently '+status+'.'+(latest.admin_note?' Admin update: '+latest.admin_note:' The admin team has not added an update note yet.');
   }
   async function checkLatestOrderStatus(message){
-    const response=await fetch(apiBase+'/transactions/me?limit=20',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
-    const body=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(body.message||'Your transactions could not be checked.');
-    const transactions=Array.isArray(body.transactions)?body.transactions:[];
-    if(!transactions.length)return 'I cannot see an order on your AMG account yet. After placing an order, share its AMG reference and I can check the recorded status. AMG does not currently publish a guaranteed delivery time because processing depends on the service provider.';
     const refMatch=String(message||'').match(/(?:^|[^A-Za-z0-9])(?:reference|ref|order)[^A-Za-z0-9]+([A-Za-z0-9][A-Za-z0-9_-]{7,})/i);
     const trimmed=String(message||'').trim();
     const explicitReference=refMatch?.[1]||( /^[A-Za-z0-9_-]{8,}$/.test(trimmed)?trimmed:'');
@@ -231,6 +226,11 @@
         console.warn('MONAZ Quick Purchase tracking check:',error.message);
       }
     }
+    const response=await fetch(apiBase+'/transactions/me?limit=20',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(body.message||'Your transactions could not be checked.');
+    const transactions=Array.isArray(body.transactions)?body.transactions:[];
+    if(!transactions.length)return 'I cannot see an order on your AMG account yet. After placing an order, share its AMG reference and I can check the recorded status. AMG does not currently publish a guaranteed delivery time because processing depends on the service provider.';
     const matchingOrder=explicitReference?transactions.find(item=>String(item.reference||'').toLowerCase()===explicitReference.toLowerCase()):null;
     if(explicitReference&&!matchingOrder)return 'I could not find that reference on this AMG account. Please double-check the reference in your transaction receipt.';
     const pendingOrders=transactions.filter(item=>['pending','processing','initiated'].includes(String(item.status||'').toLowerCase()));

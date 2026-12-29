@@ -836,7 +836,8 @@ async function refreshExistingDataOrder(reference) {
    QUICK PURCHASE ORDER TRACKING
 -------------------------------------------------- */
 const TRACK_TERMINAL_STATUSES = new Set([
-  'delivered', 'failed', 'delivery_failed', 'refunded', 'cancelled',
+  'delivered', 'done', 'success', 'successful', 'completed',
+  'failed', 'delivery_failed', 'refunded', 'cancelled',
 ]);
 
 function maskTrackingPhone(value) {
