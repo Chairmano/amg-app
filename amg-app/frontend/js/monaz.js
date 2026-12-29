@@ -156,7 +156,7 @@
   });
 
 
-  const apiBase=API_ROOT.replace(/\\/monaz\\/?$/,'');
+  const apiBase=API_ROOT.endsWith('/monaz')?API_ROOT.slice(0,-6):API_ROOT;
   function showComplaintForm(originalMessage){
     const wrap=document.createElement('section');wrap.className='monaz-complaint';
     wrap.innerHTML='<strong>Send a complaint to AMG Admin</strong>'+
@@ -221,12 +221,12 @@
     try{
       await saveUserMessage;
       pending.remove();
-      if(/\\b(complaint|complain|file a complaint|raise an issue|report an issue|report a problem)\\b/i.test(message)){
+      if(/complaint|complain|file a complaint|raise an issue|report an issue|report a problem/i.test(message)){
         await add('I can send this to the AMG admin team. Please review the details below and tap Send complaint when you are ready.','bot');
         showComplaintForm(message);
         return;
       }
-      if(/\\b(how long|how much time|delivery time|\\beta\\b|when will|track(ing)?|order status|where is my order|has my order|still processing)\\b/i.test(message)){
+      if(/how long|how much time|delivery time|eta|when will|track|order status|where is my order|has my order|still processing/i.test(message)){
         mode.textContent='Order status check';
         try{await add(await checkLatestOrderStatus(message),'bot');}
         catch(error){await add((error.message||'I could not refresh the order status.')+' Please do not place the same order again while you are waiting. For help, contact AMG Support on WhatsApp at +233241895999.','bot');}
