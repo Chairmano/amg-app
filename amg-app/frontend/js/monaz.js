@@ -230,12 +230,12 @@
     const body=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(body.message||'Your transactions could not be checked.');
     const transactions=Array.isArray(body.transactions)?body.transactions:[];
-    if(!transactions.length)return 'I cannot see an order on your AMG account yet. After placing an order, share its AMG reference and I can check the recorded status. AMG does not currently publish a guaranteed delivery time because processing depends on the service provider.';
+    if(!transactions.length)return 'I cannot see an order on your AMG account yet. After placing an order, share its AMG reference and I can check the recorded status. AMG does not currently publish a guaranteed delivery time because processing depends on service and network conditions.';
     const matchingOrder=explicitReference?transactions.find(item=>String(item.reference||'').toLowerCase()===explicitReference.toLowerCase()):null;
     if(explicitReference&&!matchingOrder)return 'I could not find that reference on this AMG account. Please double-check the reference in your transaction receipt.';
     const pendingOrders=transactions.filter(item=>['pending','processing','initiated'].includes(String(item.status||'').toLowerCase()));
     const newOrderQuestion=/new order|before i order|if i (?:place|buy|make)|about to order|planning to order/i.test(message);
-    if(newOrderQuestion&&!pendingOrders.length&&!explicitReference)return 'AMG does not currently publish a verified standard delivery ETA. Delivery time depends on the service, network and provider availability. Once an order is submitted, I can check its live status using the AMG reference, but I will not invent a guaranteed time.';
+    if(newOrderQuestion&&!pendingOrders.length&&!explicitReference)return 'AMG does not currently publish a verified standard delivery ETA. Delivery time depends on the service and network conditions. Once an order is submitted, I can check its live status using the AMG reference, but I will not invent a guaranteed time.';
     let selected=matchingOrder||pendingOrders[0]||transactions[0];
     if(!selected.reference)return 'I can see recent AMG activity, but it does not have a customer order reference I can refresh. Please open Transactions and share the AMG reference for the order you mean.';
     let result=await fetch(apiBase+'/transactions/'+encodeURIComponent(selected.reference)+'/status',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
@@ -246,7 +246,7 @@
       result=await fetch(apiBase+'/paystack/verify/'+encodeURIComponent(selected.reference),{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
       update=await result.json().catch(()=>({}));
     }
-    if(!result.ok||update.success===false)throw new Error(update.message||'The provider status could not be refreshed just now.');
+    if(!result.ok||update.success===false)throw new Error(update.message||'The order status could not be refreshed just now.');
     const status=String(update.deliveryStatus||update.status||selected.status||'unknown').toLowerCase();
     const placed=selected.createdAt||selected.created_at,placedText=placed?new Date(placed).toLocaleString('en-GB'):'time unavailable';
     let explanation='The order is currently '+status.replace(/_/g,' ')+'.';

@@ -15,6 +15,7 @@ import {
 import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { authRequired, verifyToken } from '../lib/auth.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
+import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
 import { keepNewestPaystackRefundStatus, makePaystackRefundReference, normalizePaystackRefundStatus, requestPaystackRefund } from '../lib/paystack-refunds.js';
 
 const router = express.Router();
@@ -40,6 +41,12 @@ const DATAMART_ORDER_STATUSES = [
 // --------------------------------------------------
 // GENERAL HELPERS
 // --------------------------------------------------
+
+function customerSafeErrorMessage(error, fallback) {
+  const message = String(error?.message || '').trim();
+  if (/data[\s-]?mart|supplier|provider/i.test(message)) return fallback;
+  return message || fallback;
+}
 
 function money(value) {
   const number = Number(value);
@@ -146,72 +153,7 @@ function getProviderData(providerResult) {
 // Extract only known provider reference fields.
 // Do not accidentally use an unrelated customer or payment reference.
 function getProviderOrderReference(providerResult, amgReference = null) {
-  const root = getStoredObject(providerResult);
-  const data = getStoredObject(root.data);
-  const order = getStoredObject(root.order);
-  const nestedOrder = getStoredObject(data.order);
-
-  const candidates = [
-    // DataMart may return its generated ID under any of these documented
-    // response-style names, at the root, data, or nested order level.
-    data.orderReference,
-    data.order_reference,
-    data.providerOrderReference,
-    data.provider_order_reference,
-    data.providerReference,
-    data.provider_reference,
-    data.transactionReference,
-    data.transaction_reference,
-    data.orderId,
-    data.order_id,
-    data.reference,
-    data.ref,
-    nestedOrder.orderReference,
-    nestedOrder.order_reference,
-    nestedOrder.providerOrderReference,
-    nestedOrder.provider_order_reference,
-    nestedOrder.reference,
-    nestedOrder.ref,
-    order.orderReference,
-    order.order_reference,
-    order.providerOrderReference,
-    order.provider_order_reference,
-    order.reference,
-    order.ref,
-    root.orderReference,
-    root.order_reference,
-    root.providerOrderReference,
-    root.provider_order_reference,
-    root.providerReference,
-    root.provider_reference,
-    root.transactionReference,
-    root.transaction_reference,
-    root.orderId,
-    root.order_id,
-    root.reference,
-    root.ref,
-  ];
-
-  for (const candidate of candidates) {
-    if (
-      typeof candidate === 'string' &&
-      candidate.trim() &&
-      candidate.length <= 200 &&
-      (!amgReference || candidate.trim() !== String(amgReference).trim())
-    ) {
-      return candidate.trim();
-    }
-
-    if (
-      typeof candidate === 'number' &&
-      Number.isFinite(candidate) &&
-      (!amgReference || String(candidate) !== String(amgReference).trim())
-    ) {
-      return String(candidate);
-    }
-  }
-
-  return null;
+  return getDataMartOrderReference(providerResult, amgReference);
 }
 
 function getSavedOrderReference(row, bundle) {
@@ -792,7 +734,10 @@ async function refreshExistingDataOrder(reference) {
            payment_status = 'paid',
            delivery_status = $3,
            bundle = $4,
-           provider_reference = COALESCE(provider_reference, $5),
+           provider_reference = CASE
+             WHEN provider_reference = reference THEN $5
+             ELSE COALESCE(provider_reference, $5)
+           END,
            delivered_at = CASE
              WHEN $3 = 'delivered'
                THEN COALESCE(delivered_at, NOW())
@@ -1234,7 +1179,7 @@ router.get('/prices', async (req, res) => {
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || 'Could not load AMG prices.',
+      message: customerSafeErrorMessage(error, 'AMG prices could not be loaded right now. Please try again.'),
     });
   }
 });
@@ -1684,7 +1629,7 @@ router.post('/init', optionalAuth, async (req, res) => {
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || 'Could not start payment.',
+      message: customerSafeErrorMessage(error, 'We could not prepare this purchase right now. Please try again.'),
     });
   }
 });
@@ -1882,7 +1827,10 @@ async function saveDeliveredOrder(reference, providerResult) {
            payment_status = 'paid',
            delivery_status = 'delivered',
            bundle = $2,
-           provider_reference = COALESCE($3, provider_reference),
+           provider_reference = CASE
+             WHEN provider_reference = reference THEN $3
+             ELSE COALESCE($3, provider_reference)
+           END,
            provider_response = $4,
            provider_error = NULL,
            actual_provider_cost = CASE WHEN $5 = 'confirmed' THEN $6 ELSE actual_provider_cost END,
@@ -2680,7 +2628,10 @@ async function handleVerify(req, res) {
                payment_status = 'paid',
                delivery_status = $3,
                bundle = $4,
-               provider_reference = COALESCE(provider_reference, $5),
+               provider_reference = CASE
+             WHEN provider_reference = reference THEN $5
+             ELSE COALESCE(provider_reference, $5)
+           END,
                provider_error = $6,
                provider_response = COALESCE($7, provider_response),
                actual_provider_cost = CASE WHEN $8 = 'confirmed' THEN $9 ELSE actual_provider_cost END,
@@ -2817,11 +2768,9 @@ async function handleVerify(req, res) {
       serialNumber: providerData.serialNumber || null,
       pin: providerData.pin || null,
       order: {
-        orderReference:
-          getProviderOrderReference(providerResult, reference) ||
-          (!['YELLO', 'MTN'].includes(String(bundle.network || '').toUpperCase())
-            ? reference
-            : null),
+        // The browser receives AMG's purchase reference only. The separate
+        // DataMart tracking reference stays private for server-side status checks.
+        orderReference: reference,
         orderStatus: providerData.orderStatus || 'completed',
         network: providerData.network || bundle.network || null,
         capacity: providerData.capacity || bundle.capacity || null,
@@ -2840,8 +2789,7 @@ async function handleVerify(req, res) {
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message ||
-        'Could not verify or process this payment. Please contact support if you were charged.',
+      message: 'We could not refresh your payment or delivery status just now. Your AMG reference remains safe; please try again or contact AMG Support.',
     });
   }
 }
