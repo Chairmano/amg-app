@@ -765,7 +765,7 @@ height:35px;
       <p>Choose a service, compare available options and complete it securely with AMG.</p>
       <label class="search-container" for="serviceSearch">
         <svg class="search-art" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
-        <input type="search" class="search-input" id="serviceSearch" placeholder="Search data, checkers and more…" oninput="searchServices()" autocomplete="off">
+        <input type="search" class="search-input" id="serviceSearch" placeholder="Search data, checkers, games and more…" oninput="searchServices()" autocomplete="off">
         <span class="search-shortcut">SEARCH</span>
       </label>
     </div>
@@ -784,7 +784,7 @@ height:35px;
       <span class="visual-label label-bottom">MORE POSSIBILITIES</span>
     </div>
     <div class="intro-foot">
-      <div class="intro-metric"><strong>02</strong><span>AVAILABLE<br>RIGHT NOW</span></div>
+      <div class="intro-metric"><strong>03</strong><span>AVAILABLE<br>RIGHT NOW</span></div>
       <div class="intro-divider"></div>
       <div class="intro-metric"><strong>07</strong><span>COMING<br>SOON</span></div>
     </div>
@@ -803,7 +803,7 @@ height:35px;
 
   <div class="section-title">
     <div><span class="section-eyebrow">YOUR AMG TOOLKIT</span><h2>Services</h2></div>
-    <span id="serviceCount">2 live · 7 coming soon</span>
+    <span id="serviceCount">3 live · 7 coming soon</span>
   </div>
 
   <section class="services-grid" id="servicesGrid" aria-label="AMG services">
@@ -822,6 +822,12 @@ height:35px;
       <span class="service-card-head"><span class="service-icon checker"><svg viewBox="0 0 48 48"><use href="/icons/amg-interface.svg#exam"></use></svg></span><span class="service-status live">LIVE NOW</span></span>
       <span class="service-copy"><strong>Exam checkers</strong><small>WAEC and BECE result checker cards.</small></span>
       <span class="service-card-foot"><span>View checkers</span><span class="service-arrow"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#arrow"></use></svg></span></span>
+    </button>
+
+    <button class="service-card is-live games-service-card" type="button" data-available="true" data-category="entertainment" data-name="games mini games snake sokoban arcade puzzle" onclick="openService('games')">
+      <span class="service-card-head"><span class="service-icon games-service-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 18h22a8 8 0 0 1 7.7 10.2l-2.1 7.1a4.5 4.5 0 0 1-7.6 1.8l-4.4-4.4H19.4L15 37.1a4.5 4.5 0 0 1-7.6-1.8l-2.1-7.1A8 8 0 0 1 13 18Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 23v9m-4.5-4.5h9m10-2h.1m5 5h.1" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/><circle cx="31" cy="26" r="1.5" fill="currentColor"/><circle cx="36" cy="31" r="1.5" fill="currentColor"/></svg></span><span class="service-status live">LIVE NOW</span></span>
+      <span class="service-copy"><strong>AMG Games</strong><small>Quick arcade and puzzle breaks with Snake and Sokoban.</small></span>
+      <span class="service-card-foot"><span>Choose a game</span><span class="service-arrow"><svg viewBox="0 0 24 24"><use href="/icons/amg-interface.svg#arrow"></use></svg></span></span>
     </button>
 
     <article class="service-card is-coming-soon" aria-disabled="true" data-available="false" data-category="telecom" data-name="airtime mobile top up">
@@ -1043,7 +1049,8 @@ function closeMenu(){
 function openService(service){
   const destinations = {
     data: 'dashboard.html?service=data',
-    checker: 'dashboard.html?service=checker'
+    checker: 'dashboard.html?service=checker',
+    games: 'games.html'
   };
   const key=String(service||'').trim().toLowerCase();
   const destination=destinations[key];
@@ -1172,7 +1179,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
   <script src="/js/whatsapp-support.js"></script>
 <script src="/js/amg-notifications.js" defer></script>
 
-<section class="amg-games-promo" style="margin:24px 16px 110px;padding:20px;border:1px solid #d6a82e;border-radius:18px;background:linear-gradient(135deg,#102b66,#101a30);color:#f7f9ff;box-shadow:0 12px 30px #0003"><div style="font-size:11px;letter-spacing:2px;color:#f6cb51;font-weight:800">NEW · TAKE A BREAK</div><h2 style="margin:8px 0 6px;font-size:22px">🎮 AMG Games</h2><p style="margin:0 0 14px;color:#c5d2e8;font-size:13px">Enjoy quick rounds of Snake and Sokoban, right inside AMG.</p><a href="games.html" style="display:inline-block;background:#eab308;color:#14213d;text-decoration:none;padding:11px 17px;border-radius:11px;font-weight:800">Play Games →</a></section>
 <script src="/js/monaz.js" defer></script>
 </body>
 </html>
