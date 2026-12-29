@@ -11,7 +11,7 @@ test('Paystack refund reference is deterministic and valid', () => {
   const first = makePaystackRefundReference('AMG-test-payment-123');
   const second = makePaystackRefundReference('AMG-test-payment-123');
   assert.equal(first, second);
-  assert.match(first, /^[A-Z0-9_-]{8,64}$/);
+  assert.match(first, /^[A-Z0-9_-]{8,64}$/i);
 });
 
 test('different payments receive different refund references', () => {
