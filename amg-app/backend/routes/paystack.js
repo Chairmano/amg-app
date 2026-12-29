@@ -13,6 +13,7 @@ import {
   recordPaystackPaymentFee,
 } from '../lib/business-ledger.js';
 import { extractActualProviderCost } from '../lib/provider-cost.js';
+import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 
 const router = express.Router();
 
@@ -293,6 +294,7 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
   return {
     receipt: {
       purchaseReference,
+      mtnActivationNotice: bundle.mtnVerification?.notice || null,
       reference: purchaseReference,
       service: String(row.service || '').toLowerCase(),
       product: getProductName(row, bundle),
@@ -1276,6 +1278,15 @@ router.post('/init', async (req, res) => {
       });
     }
 
+    // The MTN beneficiary check runs only after the customer confirms the quote,
+    // and before AMG creates a Paystack session or accepts payment.
+    const mtnVerification =
+      canonicalService === 'data' &&
+      normNetwork === 'YELLO' &&
+      isMtnVerificationEnabled()
+        ? await verifyMtnDataOrder({ phone: recipientPhone, capacity })
+        : null;
+
     const reference = `AMG-${crypto.randomUUID()}`;
 
     const savedBundle = {
@@ -1286,6 +1297,14 @@ router.post('/init', async (req, res) => {
       checkerType,
       customerPrice: sellingPrice,
       providerCost,
+      mtnVerification: mtnVerification ? {
+        servable: mtnVerification.servable,
+        recommendation: mtnVerification.recommendation,
+        activationRequired: mtnVerification.activationRequired,
+        notice: mtnVerification.notice,
+        checkedAt: mtnVerification.checkedAt,
+        cached: mtnVerification.cached,
+      } : null,
     };
 
     const callbackUrl =
@@ -1353,6 +1372,7 @@ router.post('/init', async (req, res) => {
         feeRecovery: quote.feeRecovery,
         paymentTotal: quote.paymentTotal,
         feeRate: quote.feeRate,
+        mtnActivationNotice: mtnVerification?.notice || null,
         currency: 'GHS',
       });
     } catch (error) {
