@@ -41,7 +41,7 @@ function make(tag,className,text){
 }
 function orderDetails(order){
  return [
-  'AMG QUICK PURCHASE ORDER',
+  accountMode ? 'AMG ACCOUNT ORDER' : 'AMG QUICK PURCHASE ORDER',
   'Reference: '+(order.reference||'—'),
   'Product: '+(order.product||'Quick Purchase'),
   'Service: '+(order.serviceLabel||order.service||'—'),
@@ -106,7 +106,7 @@ function renderOrder(order){
   const ask=make('button','order-action primary','');
   ask.type='button';ask.innerHTML='<i class="fa-solid fa-robot"></i> Ask MONAZ';
   ask.addEventListener('click',()=>{
-   const prompt='Please cross-check my AMG Quick Purchase order. Order reference: '+order.reference+'. Product: '+order.product+'. Purchased: '+dateTime(order.purchaseDate)+'. The tracker currently shows: '+statusLabel(order.deliveryStatus)+'. Please verify the latest recorded delivery status for this order and explain what it means.';
+   const prompt='Please cross-check my AMG '+(accountMode?'account':'Quick Purchase')+' order. Order reference: '+order.reference+'. Product: '+order.product+'. Purchased: '+dateTime(order.purchaseDate)+'. The tracker currently shows: '+statusLabel(order.deliveryStatus)+'. Please explain what this status means.';
    if(window.AMGMonaz&&typeof window.AMGMonaz.ask==='function'){
     window.AMGMonaz.ask(prompt);
    }else{
@@ -127,7 +127,7 @@ function toggleComplaintForm(card,order){
  const form=make('form','complaint-form');
  const label=make('label','','Tell AMG what went wrong with this order');
  const textarea=make('textarea','');textarea.required=true;textarea.maxLength=5000;
- textarea.value='I need help with Quick Purchase order '+order.reference+' ('+order.product+'). Please investigate the delivery status and advise me.';
+ textarea.value='I need help with my '+(accountMode?'AMG account':'Quick Purchase')+' order '+order.reference+' ('+order.product+'). Please investigate the status and advise me.';
  const submit=make('button','','Send complaint to AMG Admin');submit.type='submit';
  const result=make('p','complaint-result','Your complaint will be attached to this order reference and sent to the AMG admin inbox.');
  label.appendChild(textarea);form.append(label,submit,result);
@@ -139,7 +139,7 @@ function toggleComplaintForm(card,order){
   try{
    const response=await fetch(API+'/complaints',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({
     category:'delivery',
-    subject:'Quick Purchase order issue: '+order.reference,
+    subject:(accountMode?'Account order issue: ':'Quick Purchase order issue: ')+order.reference,
     details,
     reference:order.reference
    })});
@@ -158,27 +158,31 @@ function toggleComplaintForm(card,order){
 async function refreshOne(order,card,button){
  button.disabled=true;button.textContent='Refreshing…';
  try{
-  const endpoint=accountMode?'/paystack/track/account?reference=':'/paystack/track?reference=';
-  const response=await fetch(API+endpoint+encodeURIComponent(order.reference),{
-   headers:accountMode?authHeaders():{},cache:'no-store'
-  });
+  if(accountMode){
+   const response=await fetch(API+'/transactions/'+encodeURIComponent(order.reference)+'/status',{
+    headers:authHeaders(),cache:'no-store'
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.message||'Could not refresh this account order.');
+   const updatedOrder={...order,status:data.status||order.status,deliveryStatus:data.deliveryStatus||order.deliveryStatus,lastUpdatedAt:new Date().toISOString(),statusRefreshNote:data.message||''};
+   card.replaceWith(renderOrder(updatedOrder));setFeedback(data.message||'Account order status refreshed.');
+   return;
+  }
+  const response=await fetch(API+'/paystack/track?reference='+encodeURIComponent(order.reference),{cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.message||'Could not refresh this order.');
   const latest=data.orders?.[0];if(!latest)throw new Error('No matching Quick Purchase order was returned.');
-  const updated=renderOrder(latest);card.replaceWith(updated);setFeedback('Order status refreshed.');
- }catch(error){
-  setFeedback(error.message||'Could not refresh this order.',true);
-  button.disabled=false;button.innerHTML='<i class="fa-solid fa-rotate"></i> Try again';
- }
+  card.replaceWith(renderOrder(latest));setFeedback('Order status refreshed.');
+ }catch(error){setFeedback(error.message||'Could not refresh this order.',true);button.disabled=false;button.innerHTML='<i class="fa-solid fa-rotate"></i> Try again';}
 }
 function showOrders(orders,subtext){
  const list=$('trackingList');list.replaceChildren();
  $('resultHeading').hidden=false;
- $('resultCount').textContent=orders.length+' Quick Purchase order'+(orders.length===1?'':'s')+' found';
+ $('resultCount').textContent=orders.length+(accountMode?' account order':' Quick Purchase order')+(orders.length===1?'':'s')+' found';
  $('resultSubtext').textContent=subtext||'Newest orders first';
  if(!orders.length){
   const empty=make('div','tracking-empty');
-  empty.append(make('i','fa-solid fa-magnifying-glass'),make('strong','','No matching paid Quick Purchase orders found.'),make('p','lookup-hint',accountMode?'Only orders purchased while signed into this AMG account appear here. Guest purchases can be found from the Quick Purchase tracker using the recipient number or reference.':'Check the mobile number or AMG reference and try again.'));
+  empty.append(make('i','fa-solid fa-magnifying-glass'),make('strong','',accountMode?'No matching account orders found.':'No matching paid Quick Purchase orders found.'),make('p','lookup-hint',accountMode?'Only service purchases recorded under this signed-in account appear here. Quick Purchase orders are tracked separately.':'Check the mobile number or AMG reference and try again.'));
   list.appendChild(empty);return;
  }
  orders.forEach(order=>list.appendChild(renderOrder(order)));
@@ -192,19 +196,16 @@ async function loadPublicLookup(value){
  const subtext=lookupMode==='phone'?'All matching orders · newest first':'The one order matching this reference';
  showOrders(Array.isArray(data.orders)?data.orders:[],subtext);
 }
-async function loadAccountOrders(reference=''){
+async function loadAccountOrders(value=''){
  if(!token()){
-  $('trackingList').replaceChildren();
-  const empty=make('div','tracking-empty');
-  empty.append(make('i','fa-solid fa-lock'),make('strong','','Sign in to track your account orders.'),make('p','lookup-hint','This view only displays Quick Purchase orders linked to your AMG account.'),make('a','tracker-back','Sign in'));
-  empty.querySelector('a').href='login.html';
-  $('trackingList').appendChild(empty);$('resultHeading').hidden=true;return;
+  $('trackingList').replaceChildren();const empty=make('div','tracking-empty');
+  empty.append(make('i','fa-solid fa-lock'),make('strong','','Sign in to track your account orders.'),make('p','lookup-hint','This private view only searches purchases recorded under your AMG account.'),make('a','tracker-back','Sign in'));
+  empty.querySelector('a').href='login.html';$('trackingList').appendChild(empty);$('resultHeading').hidden=true;return;
  }
- const url=API+'/paystack/track/account'+(reference?'?reference='+encodeURIComponent(reference):'');
- const response=await fetch(url,{headers:authHeaders(),cache:'no-store'});
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.message||'Your account orders could not be loaded.');
- showOrders(Array.isArray(data.orders)?data.orders:[],'Only Quick Purchase orders linked to this AMG account');
+ const query=new URLSearchParams();if(value)query.set(lookupMode==='phone'?'phone':'reference',value);
+ const response=await fetch(API+'/transactions/track'+(query.toString()?'?'+query.toString():''),{headers:authHeaders(),cache:'no-store'});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||'Your account orders could not be loaded.');
+ showOrders(Array.isArray(data.orders)?data.orders:[],'Only service purchases recorded under this AMG account');
 }
 function setLookupMode(mode){
  lookupMode=mode;
@@ -216,21 +217,30 @@ function setLookupMode(mode){
  if(mode==='phone'){
   input.type='tel';input.inputMode='tel';input.autocomplete='tel';input.maxLength=20;
   input.placeholder='0241234567 or +233241234567';
-  $('lookupHint').textContent='Enter the recipient mobile number used for Quick Purchase. All matching paid orders will appear newest first.';
+  $('lookupHint').textContent=accountMode?'Enter the recipient mobile number used on an order from this signed-in account.':'Enter the recipient mobile number used for Quick Purchase. All matching paid orders will appear newest first.';
  }else{
   input.type='text';input.inputMode='text';input.autocomplete='off';input.maxLength=150;
   input.placeholder='AMG-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
-  $('lookupHint').textContent='Enter the exact AMG order reference. This lookup returns only that specific Quick Purchase order.';
+  $('lookupHint').textContent=accountMode?'Enter the exact reference for an order recorded under this account.':'Enter the exact AMG order reference. This lookup returns only that specific Quick Purchase order.';
  }
  input.value='';
 }
 if(accountMode){
- $('trackerBack').href='dashboard.html';
- $('trackerTitle').textContent='Your Quick Purchase Orders';
- $('trackerIntro').textContent='A simple list of the Quick Purchase orders purchased while signed into this AMG account.';
- $('scopeNote').querySelector('span').textContent='Private account view: only orders associated with your signed-in AMG account are shown. Guest Quick Purchases are not mixed into this history.';
- $('lookupPanel').hidden=true;
- loadAccountOrders().catch(error=>setFeedback(error.message||'Your orders could not be loaded.',true));
+ $('trackerBack').href='dashboard.html';$('trackerTitle').textContent='Your Account Orders';
+ $('trackerIntro').textContent='Track purchases placed from this signed-in AMG account. Searches stay private to this account and never include Quick Purchase orders.';
+ $('trackerBrandScope').textContent='PRIVATE ACCOUNT ORDER TRACKING';
+ $('scopeNote').querySelector('span').textContent='Private account lookup: the recipient number or reference is matched only against purchases recorded under your signed-in AMG account. Quick Purchase tracking remains separate.';
+ $('lookupPanel').hidden=false;
+ document.querySelectorAll('[data-lookup-mode]').forEach(button=>button.addEventListener('click',()=>setLookupMode(button.dataset.lookupMode)));
+ setLookupMode('phone');loadAccountOrders().catch(error=>setFeedback(error.message||'Your account orders could not be loaded.',true));
+ $('trackingForm').addEventListener('submit',async event=>{
+  event.preventDefault();const value=$('trackingInput').value.trim();if(!value){setFeedback('Enter the recipient mobile number or account order reference.',true);return;}
+  const button=$('trackSubmit');button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Searching…';
+  $('resultHeading').hidden=true;$('trackingList').replaceChildren(make('div','tracking-empty','Searching your account orders…'));setFeedback('');
+  try{await loadAccountOrders(value);setFeedback('Your account order results are loaded.');}
+  catch(error){$('trackingList').replaceChildren();$('trackingList').appendChild(make('div','tracking-empty',error.message||'Could not find those account orders.'));setFeedback(error.message||'Account order lookup failed.',true);}
+  finally{button.disabled=false;button.innerHTML='<i class="fa-solid fa-magnifying-glass"></i> Track Order';}
+ });
 }else{
  $('trackerBack').href='quick-purchase.html';
  document.querySelectorAll('[data-lookup-mode]').forEach(button=>button.addEventListener('click',()=>setLookupMode(button.dataset.lookupMode)));
@@ -238,16 +248,10 @@ if(accountMode){
   event.preventDefault();const value=$('trackingInput').value.trim();
   if(!value){setFeedback('Enter a mobile number or AMG order reference.',true);return;}
   const button=$('trackSubmit');button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Searching…';
-  $('resultHeading').hidden=true;$('trackingList').replaceChildren(make('div','tracking-empty','Searching Quick Purchase order records…'));
-  setFeedback('');
-  try{
-   await loadPublicLookup(value);
-   setFeedback('Tracking results loaded. Delivery information reflects the latest status available to AMG.');
-  }catch(error){
-   $('trackingList').replaceChildren();
-   $('trackingList').appendChild(make('div','tracking-empty',error.message||'Could not find those orders.'));
-   setFeedback(error.message||'Tracking lookup failed.',true);
-  }finally{button.disabled=false;button.innerHTML='<i class="fa-solid fa-magnifying-glass"></i> Track Order';}
+  $('resultHeading').hidden=true;$('trackingList').replaceChildren(make('div','tracking-empty','Searching Quick Purchase order records…'));setFeedback('');
+  try{await loadPublicLookup(value);setFeedback('Tracking results loaded. Delivery information reflects the latest status available to AMG.');}
+  catch(error){$('trackingList').replaceChildren();$('trackingList').appendChild(make('div','tracking-empty',error.message||'Could not find those orders.'));setFeedback(error.message||'Tracking lookup failed.',true);}
+  finally{button.disabled=false;button.innerHTML='<i class="fa-solid fa-magnifying-glass"></i> Track Order';}
  });
 }
 })();

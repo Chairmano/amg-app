@@ -551,6 +551,80 @@ router.get('/prices', authRequired, async (req, res) => {
   }
 });
 
+/* --------------------------------------------------
+   ACCOUNT ORDER TRACKING
+   Reads signed-in user's transactions only. Quick Purchase pending-payments
+   records are intentionally excluded from this endpoint.
+-------------------------------------------------- */
+router.get('/track', authRequired, async (req, res) => {
+  try {
+    const reference = String(req.query.reference || '').trim();
+    const phoneRaw = String(req.query.phone || '').trim();
+    if (reference && phoneRaw) {
+      return res.status(400).json({ success: false, message: 'Search by either recipient number or order reference.' });
+    }
+    if (reference && !/^[A-Za-z0-9_-]{6,150}$/.test(reference)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid AMG order reference.' });
+    }
+    const phone = phoneRaw ? normalizePhone(phoneRaw) : null;
+    if (phoneRaw && !phone) {
+      return res.status(400).json({ success: false, message: 'Enter a valid Ghana mobile number, such as 0241234567.' });
+    }
+    const values = [req.user.id];
+    let filter = '';
+    if (reference) {
+      values.push(reference);
+      filter = 'AND reference = $2';
+    } else if (phone) {
+      values.push(phone.slice(-9));
+      filter = "AND RIGHT(regexp_replace(COALESCE(subtitle, ''), '[^0-9]', '', 'g'), 9) = $2";
+    }
+    const result = await query(
+      `SELECT id, type, title, subtitle, reference, amount, status, created_at
+       FROM transactions
+       WHERE user_id = $1
+         AND COALESCE(amount, 0) < 0
+         AND LOWER(COALESCE(type, '')) NOT IN ('deposit', 'topup', 'top_up', 'wallet', 'withdraw', 'withdrawal')
+         ${filter}
+       ORDER BY created_at DESC
+       LIMIT 100`,
+      values
+    );
+    const orders = result.rows.map(row => {
+      const rawStatus = String(row.status || 'pending').toLowerCase();
+      const deliveryStatus = ['success', 'successful'].includes(rawStatus) ? 'delivered'
+        : rawStatus === 'refunded' ? 'refunded'
+        : ['failed', 'cancelled'].includes(rawStatus) ? rawStatus : 'processing';
+      const service = String(row.type || '').trim();
+      const serviceLabel = service
+        ? service.replace(/[_-]+/g, ' ').replace(/\\b\\w/g, letter => letter.toUpperCase())
+        : 'AMG service';
+      return {
+        id: row.id,
+        reference: row.reference || '',
+        product: row.title || serviceLabel,
+        service,
+        serviceLabel,
+        network: serviceLabel,
+        recipient: String(row.subtitle || '').replace(/^To\\s*/i, ''),
+        amount: Math.abs(Number(row.amount || 0)),
+        status: rawStatus,
+        deliveryStatus,
+        purchaseDate: row.created_at,
+        lastUpdatedAt: row.created_at,
+        deliveredAt: deliveryStatus === 'delivered' ? row.created_at : null,
+      };
+    });
+    if (reference && !orders.length) {
+      return res.status(404).json({ success: false, message: 'That order was not found in this AMG account.' });
+    }
+    return res.json({ success: true, scope: 'account', count: orders.length, orders });
+  } catch (error) {
+    console.error('Account order tracking error:', error.message);
+    return res.status(500).json({ success: false, message: 'Your account orders could not be retrieved right now. Please try again.' });
+  }
+});
+
 // --------------------------------------------------
 // WALLET DATA ORDER STATUS RECONCILIATION
 // GET /api/transactions/:reference/status

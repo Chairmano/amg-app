@@ -30,7 +30,9 @@
     #monazNudge strong{display:block;color:#f5d98c;font-size:11px;letter-spacing:.04em}
     #monazNudge span{display:block;margin-top:2px;color:#d2deef;font-size:10px}
     #monazNudge.hide{opacity:0}
-    #monazNudge:after{content:'';position:absolute;right:-5px;top:16px;width:9px;height:9px;transform:rotate(45deg);background:#102849;border-top:1px solid rgba(238,198,103,.38);border-right:1px solid rgba(238,198,103,.38)}
+    #monazNudge:after{content:'';position:absolute;top:16px;width:9px;height:12px;background:#102849}
+    #monazNudge[data-side="left"]:after{right:-8px;clip-path:polygon(0 0,100% 50%,0 100%);border-right:1px solid rgba(238,198,103,.38)}
+    #monazNudge[data-side="right"]:after{left:-8px;clip-path:polygon(100% 0,0 50%,100% 100%);border-left:1px solid rgba(238,198,103,.38)}
     #monazLauncher.dragging{cursor:grabbing;transition:none}
     .monaz-owl-mark{width:100%;height:100%;display:block}
     #monazPanel{display:none;position:absolute;right:0;bottom:62px;width:min(390px,calc(100vw - 22px));height:min(540px,68dvh);min-height:360px;background:linear-gradient(165deg,#11284d,#09172f 66%);color:#f7f9ff;border:1px solid rgba(157,190,229,.25);border-radius:23px;box-shadow:0 22px 65px rgba(0,0,0,.48);overflow:hidden;flex-direction:column}
@@ -124,7 +126,9 @@
   let drag=null,dragged=false;
   const updateNudge=()=>{
     const r=launcher.getBoundingClientRect(),width=Math.min(190,window.innerWidth-90);
-    const left=r.left>width+18?r.left-width-9:Math.min(window.innerWidth-width-8,r.right+9);
+    const leftOfLauncher=r.left>width+18;
+    const left=leftOfLauncher?r.left-width-9:Math.min(window.innerWidth-width-8,r.right+9);
+    nudge.dataset.side=leftOfLauncher?'left':'right';
     nudge.style.left=Math.max(8,left)+'px';
     nudge.style.top=Math.max(8,Math.min(window.innerHeight-58,r.top+2))+'px';
   };
