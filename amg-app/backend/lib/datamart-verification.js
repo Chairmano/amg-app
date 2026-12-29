@@ -1,6 +1,6 @@
 // DataMart MTN beneficiary verification.
-// Keep this integration disabled until DataMart raises the documented
-// two-checks-per-minute limit for AMG's API key.
+// This check is advisory for new/frozen lines; it never forces a 1GB
+// purchase or blocks a higher-capacity bundle.
 const DATAMART_BASE = (
   process.env.DATAMART_BASE || 'https://api.datamartgh.shop'
 ).replace(/\/+$/, '');
@@ -61,23 +61,15 @@ export function evaluateMtnVerification(data, capacity) {
     };
   }
 
-  if (recommendation === 'activate_first' && Number(capacity) === 1) {
+  if (recommendation === 'activate_first') {
     return {
       servable: false,
       recommendation,
       cached: data.cached === true,
       message: String(data.message || ''),
-      activationRequired: true,
-      notice: 'AMG has checked this MTN number and found that it needs first-time activation. Your 1GB bundle is the activation bundle. Allow up to 72 hours before buying a larger bundle for this number.',
+      activationRequired: false,
+      notice: 'This MTN number appears to be new and may take longer to receive data while the network activates it. We recommend starting with at least 1GB, but you can purchase a larger bundle now if you prefer. Activation may take up to 72 hours.',
     };
-  }
-
-  if (recommendation === 'activate_first') {
-    throw makeVerificationError(
-      'This MTN number is new and must be activated first. Please buy the 1GB MTN bundle, then allow up to 72 hours before purchasing a larger bundle.',
-      400,
-      'MTN_ACTIVATION_BUNDLE_REQUIRED'
-    );
   }
 
   throw makeVerificationError(
@@ -129,40 +121,67 @@ export async function verifyMtnDataOrder({ phone, capacity }) {
 
     body = await response.json().catch(() => ({}));
   } catch {
-    throw makeVerificationError(
-      'MTN number verification is temporarily unavailable. No payment has been taken. Please try again shortly.',
-      503,
-      'VERIFY_UNAVAILABLE'
-    );
+    return {
+      phoneNumber: normalizedPhone,
+      network: 'MTN',
+      servable: null,
+      recommendation: 'verification_unavailable',
+      cached: false,
+      message: 'MTN verification could not be completed right now.',
+      activationRequired: false,
+      notice: 'We could not verify this MTN number right now. You can continue with your purchase, but delivery may take longer if the number is new or not yet activated.',
+      verificationUnavailable: true,
+      checkedAt: new Date().toISOString(),
+    };
   }
 
   const providerCode = String(body.code || '').trim().toUpperCase();
 
   if (response.status === 429 || providerCode === 'RATE_LIMIT_EXCEEDED') {
     const retryAfter = Math.max(1, Number(body.retryAfter) || 60);
-    throw makeVerificationError(
-      `MTN number verification is busy. Please wait ${retryAfter} seconds and try again. No payment has been taken.`,
-      503,
-      'RATE_LIMIT_EXCEEDED',
-      { retryAfter }
-    );
+    return {
+      phoneNumber: normalizedPhone,
+      network: 'MTN',
+      servable: null,
+      recommendation: 'verification_rate_limited',
+      cached: false,
+      message: 'DataMart verification rate limit reached.',
+      activationRequired: false,
+      notice: `MTN verification is busy. You can continue with your purchase, but delivery may take longer if the number is new or not yet activated. You may retry verification in ${retryAfter} seconds.`,
+      verificationUnavailable: true,
+      retryAfter,
+      checkedAt: new Date().toISOString(),
+    };
   }
 
   if (response.status === 503 || providerCode === 'VERIFY_UNAVAILABLE') {
-    throw makeVerificationError(
-      'MTN number verification is temporarily unavailable. No payment has been taken. Please try again shortly.',
-      503,
-      'VERIFY_UNAVAILABLE'
-    );
+    return {
+      phoneNumber: normalizedPhone,
+      network: 'MTN',
+      servable: null,
+      recommendation: 'verification_unavailable',
+      cached: false,
+      message: 'DataMart verification is temporarily unavailable.',
+      activationRequired: false,
+      notice: 'MTN verification is temporarily unavailable. You can continue with your purchase, but delivery may take longer if the number is new or not yet activated.',
+      verificationUnavailable: true,
+      checkedAt: new Date().toISOString(),
+    };
   }
 
   if (!response.ok || body.status !== 'success' || !body.data) {
-    const statusCode = response.status >= 500 ? 503 : (response.status || 502);
-    throw makeVerificationError(
-      'AMG could not verify this MTN number. No payment has been taken. Please check the number or try again.',
-      statusCode,
-      providerCode || 'VERIFY_FAILED'
-    );
+    return {
+      phoneNumber: normalizedPhone,
+      network: 'MTN',
+      servable: null,
+      recommendation: 'verification_unavailable',
+      cached: false,
+      message: 'DataMart returned an unexpected verification response.',
+      activationRequired: false,
+      notice: 'We could not complete the MTN number check. You can continue with your purchase, but delivery may take longer if the number is new or not yet activated.',
+      verificationUnavailable: true,
+      checkedAt: new Date().toISOString(),
+    };
   }
 
   return {
