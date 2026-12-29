@@ -129,6 +129,24 @@ export async function initDB() {
       `);
 
       // ==============================================
+      // MONAZ CUSTOMER CONVERSATION HISTORY (24-HOUR TTL)
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS monaz_conversations (
+          user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          messages JSONB NOT NULL DEFAULT '[]'::jsonb,
+          expires_at TIMESTAMPTZ NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_monaz_conversations_expiry
+        ON monaz_conversations(expires_at);
+      `);
+
+      // ==============================================
       // ADMIN BROADCAST NOTIFICATIONS
       // ==============================================
 
