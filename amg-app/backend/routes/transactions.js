@@ -661,7 +661,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         reference,
         status: 'pending',
         deliveryStatus: 'unknown',
-        message: 'DataMart has not returned its order reference yet. AMG will not look up a Yello/MTN order using the AMG payment reference.',
+        message: 'Your order is still awaiting its delivery reference. Your wallet charge is safe; please check again shortly.',
       });
     }
 
@@ -687,7 +687,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         reference,
         status: 'pending',
         deliveryStatus: 'unknown',
-        message: 'DataMart returned an unrecognised order status. Your wallet charge has been kept safe; please try again.',
+        message: 'We could not read the latest delivery update. Your wallet charge has been kept safe; please try again.',
       });
     }
 
@@ -830,9 +830,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       reference,
       status: 'pending',
       deliveryStatus: 'unknown',
-      message: error.isProviderError
-        ? 'We could not refresh your order status just now. Your wallet charge has not been changed.'
-        : error.message || 'Could not refresh this order. Your wallet charge has not been changed.',
+      message: 'We could not refresh your order status just now. Your wallet charge has not been changed.'
     });
   }
 });
