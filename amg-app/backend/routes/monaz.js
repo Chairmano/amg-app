@@ -84,37 +84,46 @@ router.get('/history', authRequired, async (req, res) => {
   }
 });
 
-router.put('/history', authRequired, async (req, res) => {
+router.post('/history', authRequired, async (req, res) => {
   try {
-    const supplied = Array.isArray(req.body?.messages) ? req.body.messages : [];
-    const messages = supplied
-      .filter(item =>
-        item &&
-        ['user', 'bot'].includes(item.who) &&
-        typeof item.text === 'string' &&
-        item.text.trim()
-      )
-      .slice(-500)
-      .map(item => ({
-        who: item.who,
-        text: item.text.trim().slice(0, 3000),
-        at: Number.isFinite(Number(item.at)) ? Number(item.at) : Date.now()
-      }));
+    const item = req.body?.message;
+    if (
+      !item ||
+      !['user', 'bot'].includes(item.who) ||
+      typeof item.text !== 'string' ||
+      !item.text.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid conversation message is required.'
+      });
+    }
+
+    const message = {
+      who: item.who,
+      text: item.text.trim().slice(0, 3000),
+      at: Number.isFinite(Number(item.at)) ? Number(item.at) : Date.now()
+    };
 
     const result = await query(
       `INSERT INTO monaz_conversations (user_id, messages, expires_at, updated_at)
-       VALUES ($1, $2::jsonb, NOW() + INTERVAL '24 hours', NOW())
+       VALUES ($1, jsonb_build_array($2::jsonb), NOW() + INTERVAL '24 hours', NOW())
        ON CONFLICT (user_id) DO UPDATE
-       SET messages = EXCLUDED.messages,
+       SET messages = (
+             CASE
+               WHEN monaz_conversations.expires_at > NOW()
+                 THEN monaz_conversations.messages
+               ELSE '[]'::jsonb
+             END
+           ) || EXCLUDED.messages,
            expires_at = EXCLUDED.expires_at,
            updated_at = NOW()
        RETURNING expires_at`,
-      [req.user.id, JSON.stringify(messages)]
+      [req.user.id, JSON.stringify(message)]
     );
 
     return res.json({
       success: true,
-      saved: messages.length,
       expiresAt: result.rows[0]?.expires_at || null
     });
   } catch (error) {
