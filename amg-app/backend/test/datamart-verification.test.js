@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   evaluateMtnVerification,
   normalizeMtnPhone,
+  verifyMtnDataOrder,
 } from '../lib/datamart-verification.js';
 
 test('normalizes Ghana MTN phone numbers to local ten-digit format', () => {
@@ -87,4 +88,78 @@ test('verification fails closed if the provider reports another network', () => 
     }, 1),
     error => error.code === 'UNEXPECTED_VERIFY_NETWORK'
   );
+});
+
+function mockProvider(t, handler) {
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.DATAMART_API_KEY;
+  const originalSecret = process.env.DATAMART_API_SECRET;
+  process.env.DATAMART_API_KEY = 'test-key';
+  process.env.DATAMART_API_SECRET = 'test-secret';
+  globalThis.fetch = handler;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.DATAMART_API_KEY;
+    else process.env.DATAMART_API_KEY = originalKey;
+    if (originalSecret === undefined) delete process.env.DATAMART_API_SECRET;
+    else process.env.DATAMART_API_SECRET = originalSecret;
+  });
+}
+
+function providerResponse(body, status = 200) {
+  return { ok: status >= 200 && status < 300, status, async json() { return body; } };
+}
+
+test('a 429 response honours retryAfter without retrying or blocking the purchase', async t => {
+  let calls = 0;
+  mockProvider(t, async (url, options) => {
+    calls += 1;
+    assert.match(String(url), /\/api\/developer\/verify-number$/);
+    assert.equal(options.method, 'POST');
+    assert.equal(JSON.parse(options.body).phoneNumber, '0244100459');
+    assert.equal(options.headers['X-API-Key'], 'test-key');
+    assert.equal(options.headers['X-API-Secret'], 'test-secret');
+    return providerResponse({
+      status: 'error',
+      code: 'RATE_LIMIT_EXCEEDED',
+      retryAfter: 37,
+    }, 429);
+  });
+
+  const result = await verifyMtnDataOrder({
+    phone: '+233244100459',
+    capacity: 15,
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.recommendation, 'verification_rate_limited');
+  assert.equal(result.retryAfter, 37);
+  assert.equal(result.verificationUnavailable, true);
+  assert.match(result.notice, /continue with your purchase/i);
+});
+
+test('a provider timeout returns an advisory warning rather than blocking checkout', async t => {
+  mockProvider(t, async () => { throw new Error('network timeout'); });
+  const result = await verifyMtnDataOrder({
+    phone: '0244100459',
+    capacity: 10,
+  });
+  assert.equal(result.verificationUnavailable, true);
+  assert.match(result.notice, /continue with your purchase/i);
+});
+
+test('a new beneficiary response permits a larger bundle and keeps activation advisory', async t => {
+  mockProvider(t, async () => providerResponse({
+    status: 'success',
+    data: {
+      network: 'MTN',
+      servable: false,
+      recommendation: 'activate_first',
+    },
+  }));
+  const result = await verifyMtnDataOrder({
+    phone: '0244100459',
+    capacity: 50,
+  });
+  assert.equal(result.activationRequired, false);
+  assert.match(result.notice, /larger bundle now/i);
 });
