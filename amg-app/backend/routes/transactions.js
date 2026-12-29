@@ -595,15 +595,24 @@ router.get('/track', authRequired, async (req, res) => {
       const deliveryStatus = ['success', 'successful', 'completed', 'delivered'].includes(rawStatus) ? 'delivered'
         : rawStatus === 'refunded' ? 'refunded'
         : ['failed', 'cancelled'].includes(rawStatus) ? rawStatus : 'processing';
-      const service = String(row.type || '').trim();
-      const serviceLabel = service
-        ? service.replace(/[_-]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase())
-        : 'AMG service';
+      const serviceKey = String(row.type || '').trim().toLowerCase();
+      const serviceNames = {
+        data: 'Mobile Data', yello: 'Mobile Data', telecel: 'Mobile Data',
+        at: 'Mobile Data', at_premium: 'Mobile Data', wallet_data: 'Mobile Data',
+        airtime: 'Airtime', electricity: 'Electricity',
+        dstv: 'TV Subscription', gotv: 'TV Subscription', startimes: 'TV Subscription',
+        exam: 'Examination PIN', game: 'Game Credits',
+      };
+      const genericService = serviceKey.replace(/[_-]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
+      const serviceLabel = /data.?mart|supplier|provider/i.test(genericService)
+        ? 'AMG service'
+        : serviceNames[serviceKey] || genericService || 'AMG service';
+      const productTitle = String(row.title || '').replace(/\b(data.?mart|supplier|provider)\b/ig, '').trim();
       return {
         id: row.id,
         reference: row.reference || '',
-        product: row.title || serviceLabel,
-        service,
+        product: productTitle || serviceLabel,
+        service: serviceLabel,
         serviceLabel,
         network: serviceLabel,
         recipient: String(row.subtitle || '').replace(/^To\s*/i, ''),
