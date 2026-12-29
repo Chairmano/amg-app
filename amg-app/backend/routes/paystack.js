@@ -1911,7 +1911,16 @@ async function handleVerify(req, res) {
         });
       }
 
-      // Refresh the existing DataMart order. No new purchase is made.
+      // Result checkers do not have the same customer-facing status endpoint;
+      // retry/check the stable refund reference for a previously failed card order.
+      if (
+        service === 'checker' &&
+        ['failed', 'refunded', 'cancelled'].includes(String(pending.delivery_status || '').toLowerCase())
+      ) {
+        pending = await ensureQuickPurchaseRefund(pending);
+      }
+
+      // Refresh the existing order. No new purchase is made.
       if (service === 'data') {
         try {
           const refreshedOrder = await refreshExistingDataOrder(reference);
@@ -1925,13 +1934,20 @@ async function handleVerify(req, res) {
 
           const currentDelivery = refreshedOrder.deliveryStatus;
 
+          if (['failed', 'refunded', 'cancelled'].includes(currentDelivery)) {
+            pending = await ensureQuickPurchaseRefund({
+              ...pending,
+              delivery_status: currentDelivery,
+            });
+          }
+
           if (currentDelivery === 'delivered') {
             return res.json({
               ...paymentResponse(
                 reference,
                 'paid',
                 'delivered',
-                'DataMart has confirmed successful delivery.'
+                'Your delivery has been confirmed successfully.'
               ),
               alreadyVerified: true,
               amount: Number(pending.amount),
@@ -1947,12 +1963,7 @@ async function handleVerify(req, res) {
           if (
             ['failed', 'refunded', 'cancelled'].includes(currentDelivery)
           ) {
-            let message = `DataMart order status: ${currentDelivery}.`;
-
-            if (currentDelivery === 'refunded') {
-              message =
-                'DataMart reports that this order was refunded to the provider wallet. This does not confirm a refund to the customer payment method.';
-            }
+            const message = getPaystackRefundMessage(pending.paystack_refund_status);
 
             return res.json({
               ...paymentResponse(
@@ -1976,7 +1987,7 @@ async function handleVerify(req, res) {
               reference,
               'paid',
               'processing',
-              'Your payment is confirmed. DataMart is still processing your order.'
+              'Your payment is confirmed. Your order is still being processed.'
             ),
             amount: Number(pending.amount),
             service,
@@ -2009,6 +2020,13 @@ async function handleVerify(req, res) {
           const savedDelivery =
             pending.delivery_status || 'processing';
 
+          if (['failed', 'refunded', 'cancelled'].includes(savedDelivery)) {
+            pending = await ensureQuickPurchaseRefund({
+              ...pending,
+              delivery_status: savedDelivery,
+            });
+          }
+
           return res.json({
             ...paymentResponse(
               reference,
@@ -2028,14 +2046,17 @@ async function handleVerify(req, res) {
       }
 
       const savedDelivery = pending.delivery_status || 'processing';
+      if (['failed', 'refunded', 'cancelled'].includes(savedDelivery)) {
+        pending = await ensureQuickPurchaseRefund(pending);
+      }
 
       return res.json({
         ...paymentResponse(
           reference,
           'paid',
           savedDelivery,
-          savedDelivery === 'failed'
-            ? 'Your payment is confirmed, but delivery was not successful. Please contact AMG support with your reference.'
+          ['failed', 'refunded', 'cancelled'].includes(savedDelivery)
+            ? getPaystackRefundMessage(pending.paystack_refund_status)
             : 'Your payment is confirmed. Your order is awaiting delivery reconciliation.'
         ),
         amount: Number(pending.amount),
