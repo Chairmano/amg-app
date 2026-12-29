@@ -19,6 +19,7 @@ import adminRoutes from './routes/admin.js';
 import profileRoutes from './routes/profile.js';
 import notificationRoutes from './routes/notifications.js';
 import monazRoutes from './routes/monaz.js';
+import complaintRoutes from './routes/complaints.js';
 
 const app = express();
 
@@ -128,6 +129,7 @@ app.use('/api/transactions', buyLimiter, transactionRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/monaz', rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true }), monazRoutes);
+app.use('/api/complaints', complaintRoutes);
 
 // Admin routes enabled
 app.use('/api/admin', adminRoutes);

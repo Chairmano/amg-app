@@ -13,7 +13,9 @@ import {
   recordPaystackPaymentFee,
 } from '../lib/business-ledger.js';
 import { extractActualProviderCost } from '../lib/provider-cost.js';
+import { authRequired, verifyToken } from '../lib/auth.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
+import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
 import { keepNewestPaystackRefundStatus, makePaystackRefundReference, normalizePaystackRefundStatus, requestPaystackRefund } from '../lib/paystack-refunds.js';
 
 const router = express.Router();
@@ -39,6 +41,12 @@ const DATAMART_ORDER_STATUSES = [
 // --------------------------------------------------
 // GENERAL HELPERS
 // --------------------------------------------------
+
+function customerSafeErrorMessage(error, fallback) {
+  const message = String(error?.message || '').trim();
+  if (/data[\s-]?mart|supplier|provider/i.test(message)) return fallback;
+  return message || fallback;
+}
 
 function money(value) {
   const number = Number(value);
@@ -145,72 +153,7 @@ function getProviderData(providerResult) {
 // Extract only known provider reference fields.
 // Do not accidentally use an unrelated customer or payment reference.
 function getProviderOrderReference(providerResult, amgReference = null) {
-  const root = getStoredObject(providerResult);
-  const data = getStoredObject(root.data);
-  const order = getStoredObject(root.order);
-  const nestedOrder = getStoredObject(data.order);
-
-  const candidates = [
-    // DataMart may return its generated ID under any of these documented
-    // response-style names, at the root, data, or nested order level.
-    data.orderReference,
-    data.order_reference,
-    data.providerOrderReference,
-    data.provider_order_reference,
-    data.providerReference,
-    data.provider_reference,
-    data.transactionReference,
-    data.transaction_reference,
-    data.orderId,
-    data.order_id,
-    data.reference,
-    data.ref,
-    nestedOrder.orderReference,
-    nestedOrder.order_reference,
-    nestedOrder.providerOrderReference,
-    nestedOrder.provider_order_reference,
-    nestedOrder.reference,
-    nestedOrder.ref,
-    order.orderReference,
-    order.order_reference,
-    order.providerOrderReference,
-    order.provider_order_reference,
-    order.reference,
-    order.ref,
-    root.orderReference,
-    root.order_reference,
-    root.providerOrderReference,
-    root.provider_order_reference,
-    root.providerReference,
-    root.provider_reference,
-    root.transactionReference,
-    root.transaction_reference,
-    root.orderId,
-    root.order_id,
-    root.reference,
-    root.ref,
-  ];
-
-  for (const candidate of candidates) {
-    if (
-      typeof candidate === 'string' &&
-      candidate.trim() &&
-      candidate.length <= 200 &&
-      (!amgReference || candidate.trim() !== String(amgReference).trim())
-    ) {
-      return candidate.trim();
-    }
-
-    if (
-      typeof candidate === 'number' &&
-      Number.isFinite(candidate) &&
-      (!amgReference || String(candidate) !== String(amgReference).trim())
-    ) {
-      return String(candidate);
-    }
-  }
-
-  return null;
+  return getDataMartOrderReference(providerResult, amgReference);
 }
 
 function getSavedOrderReference(row, bundle) {
@@ -791,7 +734,10 @@ async function refreshExistingDataOrder(reference) {
            payment_status = 'paid',
            delivery_status = $3,
            bundle = $4,
-           provider_reference = COALESCE(provider_reference, $5),
+           provider_reference = CASE
+             WHEN provider_reference = reference THEN $5
+             ELSE COALESCE(provider_reference, $5)
+           END,
            delivered_at = CASE
              WHEN $3 = 'delivered'
                THEN COALESCE(delivered_at, NOW())
@@ -830,6 +776,102 @@ async function refreshExistingDataOrder(reference) {
 }
 
 // --------------------------------------------------
+
+/* --------------------------------------------------
+   QUICK PURCHASE ORDER TRACKING
+-------------------------------------------------- */
+const TRACK_TERMINAL_STATUSES = new Set([
+  'delivered', 'done', 'success', 'successful', 'completed',
+  'failed', 'delivery_failed', 'refunded', 'cancelled',
+]);
+
+function maskTrackingPhone(value) {
+  const phone = normalizePhone(value);
+  return phone ? '••••••' + phone.slice(-4) : null;
+}
+
+function quickPurchaseTrackingItem(row, refreshWarning = false) {
+  const bundle = getBundleObject(row.bundle);
+  const service = String(row.service || '').toLowerCase();
+  let deliveryStatus = String(row.delivery_status || row.status || 'processing').toLowerCase();
+
+  if (['delivered', 'done', 'completed', 'success', 'successful'].includes(String(row.status || '').toLowerCase())) {
+    deliveryStatus = 'delivered';
+  } else if (
+    ['delivery_failed', 'failed'].includes(String(row.status || '').toLowerCase()) &&
+    !['refunded', 'cancelled'].includes(deliveryStatus)
+  ) {
+    deliveryStatus = 'failed';
+  }
+
+  return {
+    reference: String(row.reference || ''),
+    service,
+    serviceLabel: service === 'checker' ? 'Result Checker' : 'Data Bundle',
+    product: getProductName(row, bundle),
+    network: service === 'checker'
+      ? String(bundle.checkerType || 'WAEC / BECE')
+      : getNetworkLabel(bundle.network || row.network),
+    recipient: maskTrackingPhone(row.phone),
+    amount: Number(row.amount || 0),
+    currency: 'GHS',
+    paymentStatus: String(row.payment_status || 'paid').toLowerCase(),
+    deliveryStatus,
+    purchaseDate: row.created_at ? new Date(row.created_at).toISOString() : null,
+    deliveredAt: row.delivered_at ? new Date(row.delivered_at).toISOString() : null,
+    lastUpdatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,
+    refundStatus: String(row.paystack_refund_status || 'not_requested').toLowerCase(),
+    statusRefreshNote: refreshWarning
+      ? 'Live status could not be refreshed. Showing the last status recorded by AMG.'
+      : null,
+  };
+}
+
+async function refreshTrackingRows(rows, maxRefresh = 3) {
+  const refreshable = rows
+    .filter(row =>
+      String(row.service || '').toLowerCase() === 'data' &&
+      !TRACK_TERMINAL_STATUSES.has(String(row.delivery_status || '').toLowerCase()) &&
+      !TRACK_TERMINAL_STATUSES.has(String(row.status || '').toLowerCase())
+    )
+    .slice(0, maxRefresh);
+
+  const refreshed = new Map();
+  await Promise.all(refreshable.map(async row => {
+    try {
+      const result = await refreshExistingDataOrder(row.reference);
+      if (result?.row) refreshed.set(row.reference, result.row);
+    } catch (error) {
+      console.warn('AMG Quick Purchase tracking refresh failed:', {
+        reference: row.reference,
+        statusCode: error.statusCode || null,
+        message: error.message,
+      });
+      refreshed.set(row.reference, { ...row, _trackingRefreshFailed: true });
+    }
+  }));
+
+  return rows.map(row => {
+    const current = refreshed.get(row.reference) || row;
+    return quickPurchaseTrackingItem(current, Boolean(current._trackingRefreshFailed));
+  });
+}
+
+async function findQuickPurchaseByReference(reference) {
+  const result = await query(
+    `SELECT reference, user_id, phone, amount, service, bundle, network,
+            status, payment_status, delivery_status, created_at, updated_at,
+            delivered_at, paystack_refund_status
+     FROM pending_payments
+     WHERE reference = $1
+       AND service IN ('data', 'checker')
+       AND payment_status = 'paid'
+     LIMIT 1`,
+    [reference]
+  );
+  return result.rows[0] || null;
+}
+
 // PUBLIC DATAMART CATALOGUE PROXY
 // --------------------------------------------------
 
@@ -1137,7 +1179,7 @@ router.get('/prices', async (req, res) => {
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || 'Could not load AMG prices.',
+      message: customerSafeErrorMessage(error, 'AMG prices could not be loaded right now. Please try again.'),
     });
   }
 });
@@ -1282,10 +1324,62 @@ async function purchaseChecker({ phone, checkerType, reference }) {
 }
 
 // --------------------------------------------------
-// INITIALIZE GUEST PAYSTACK PAYMENT
+// INITIALIZE QUICK PURCHASE PAYSTACK PAYMENT
 // --------------------------------------------------
 
-router.post('/init', async (req, res) => {
+
+/*
+ * Quick Purchase remains available to guests. When a valid AMG session token
+ * is supplied, attach the account ID so the payment record belongs to that
+ * customer. Invalid supplied tokens are rejected rather than silently
+ * creating an unlinked guest order.
+ */
+async function optionalAuth(req, res, next) {
+  const header = String(req.headers.authorization || '');
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+
+  if (!token) return next();
+
+  let decoded;
+  try {
+    decoded = verifyToken(token);
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: 'Your session has expired. Please log in again.',
+    });
+  }
+
+  try {
+    const result = await query(
+      'SELECT id, role, blocked FROM users WHERE id = $1 LIMIT 1',
+      [decoded.id]
+    );
+    if (!result.rows.length) {
+      return res.status(401).json({
+        success: false,
+        message: 'Your AMG account could not be found. Please log in again.',
+      });
+    }
+    if (result.rows[0].blocked) {
+      return res.status(403).json({
+        success: false,
+        message: 'This AMG account has been blocked. Contact support.',
+      });
+    }
+
+    req.user = { id: result.rows[0].id, role: result.rows[0].role || 'user' };
+    return next();
+  } catch (error) {
+    console.error('Quick Purchase optional authentication:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Your AMG account could not be verified right now.',
+    });
+  }
+}
+
+router.post('/init', optionalAuth, async (req, res) => {
   try {
     const {
       email,
@@ -1535,7 +1629,7 @@ router.post('/init', async (req, res) => {
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || 'Could not start payment.',
+      message: customerSafeErrorMessage(error, 'We could not prepare this purchase right now. Please try again.'),
     });
   }
 });
@@ -1733,7 +1827,10 @@ async function saveDeliveredOrder(reference, providerResult) {
            payment_status = 'paid',
            delivery_status = 'delivered',
            bundle = $2,
-           provider_reference = COALESCE($3, provider_reference),
+           provider_reference = CASE
+             WHEN provider_reference = reference THEN $3
+             ELSE COALESCE($3, provider_reference)
+           END,
            provider_response = $4,
            provider_error = NULL,
            actual_provider_cost = CASE WHEN $5 = 'confirmed' THEN $6 ELSE actual_provider_cost END,
@@ -2531,7 +2628,10 @@ async function handleVerify(req, res) {
                payment_status = 'paid',
                delivery_status = $3,
                bundle = $4,
-               provider_reference = COALESCE(provider_reference, $5),
+               provider_reference = CASE
+             WHEN provider_reference = reference THEN $5
+             ELSE COALESCE(provider_reference, $5)
+           END,
                provider_error = $6,
                provider_response = COALESCE($7, provider_response),
                actual_provider_cost = CASE WHEN $8 = 'confirmed' THEN $9 ELSE actual_provider_cost END,
@@ -2668,11 +2768,9 @@ async function handleVerify(req, res) {
       serialNumber: providerData.serialNumber || null,
       pin: providerData.pin || null,
       order: {
-        orderReference:
-          getProviderOrderReference(providerResult, reference) ||
-          (!['YELLO', 'MTN'].includes(String(bundle.network || '').toUpperCase())
-            ? reference
-            : null),
+        // The browser receives AMG's purchase reference only. The separate
+        // DataMart tracking reference stays private for server-side status checks.
+        orderReference: reference,
         orderStatus: providerData.orderStatus || 'completed',
         network: providerData.network || bundle.network || null,
         capacity: providerData.capacity || bundle.capacity || null,
@@ -2691,8 +2789,7 @@ async function handleVerify(req, res) {
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message ||
-        'Could not verify or process this payment. Please contact support if you were charged.',
+      message: 'We could not refresh your payment or delivery status just now. Your AMG reference remains safe; please try again or contact AMG Support.',
     });
   }
 }
@@ -2849,6 +2946,119 @@ router.post('/webhook', async (req, res) => {
 });
 
 // --------------------------------------------------
+
+/* --------------------------------------------------
+   PUBLIC QUICK PURCHASE TRACKING
+-------------------------------------------------- */
+router.get('/track', async (req, res) => {
+  try {
+    const reference = String(req.query.reference || '').trim();
+    const phoneRaw = String(req.query.phone || '').trim();
+
+    if (Boolean(reference) === Boolean(phoneRaw)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Enter either a Quick Purchase reference or a mobile number.',
+      });
+    }
+
+    if (reference) {
+      if (!/^[A-Za-z0-9_-]{8,150}$/.test(reference)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Enter a valid AMG Quick Purchase reference.',
+        });
+      }
+      const row = await findQuickPurchaseByReference(reference);
+      if (!row) {
+        return res.status(404).json({
+          success: false,
+          message: 'No paid Quick Purchase order was found for that reference.',
+        });
+      }
+      const orders = await refreshTrackingRows([row], 1);
+      return res.json({ success: true, lookupType: 'reference', count: 1, orders });
+    }
+
+    const phone = normalizePhone(phoneRaw);
+    if (!phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Enter a valid Ghana mobile number, such as 0241234567.',
+      });
+    }
+
+    const result = await query(
+      `SELECT reference, user_id, phone, amount, service, bundle, network,
+              status, payment_status, delivery_status, created_at, updated_at,
+              delivered_at, paystack_refund_status
+       FROM pending_payments
+       WHERE phone = $1
+         AND service IN ('data', 'checker')
+         AND payment_status = 'paid'
+       ORDER BY created_at DESC`,
+      [phone]
+    );
+    const orders = await refreshTrackingRows(result.rows, 3);
+    return res.json({ success: true, lookupType: 'phone', count: orders.length, orders });
+  } catch (error) {
+    console.error('Public Quick Purchase tracking:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'AMG could not retrieve those Quick Purchase orders right now. Please try again.',
+    });
+  }
+});
+
+/* Signed-in history is always scoped to the authenticated AMG account. */
+router.get('/track/account', authRequired, async (req, res) => {
+  try {
+    const reference = String(req.query.reference || '').trim();
+    if (reference && !/^[A-Za-z0-9_-]{8,150}$/.test(reference)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Enter a valid AMG Quick Purchase reference.',
+      });
+    }
+
+    const values = [req.user.id];
+    let referenceClause = '';
+    if (reference) {
+      values.push(reference);
+      referenceClause = 'AND reference = $2';
+    }
+
+    const result = await query(
+      `SELECT reference, user_id, phone, amount, service, bundle, network,
+              status, payment_status, delivery_status, created_at, updated_at,
+              delivered_at, paystack_refund_status
+       FROM pending_payments
+       WHERE user_id = $1
+         AND service IN ('data', 'checker')
+         AND payment_status = 'paid'
+         ${referenceClause}
+       ORDER BY created_at DESC`,
+      values
+    );
+
+    if (reference && !result.rows.length) {
+      return res.status(404).json({
+        success: false,
+        message: 'That Quick Purchase order is not available in this AMG account.',
+      });
+    }
+
+    const orders = await refreshTrackingRows(result.rows, 3);
+    return res.json({ success: true, lookupType: 'account', count: orders.length, orders });
+  } catch (error) {
+    console.error('Account Quick Purchase tracking:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Your Quick Purchase orders could not be retrieved right now. Please try again.',
+    });
+  }
+});
+
 // VERIFICATION ROUTES
 // --------------------------------------------------
 

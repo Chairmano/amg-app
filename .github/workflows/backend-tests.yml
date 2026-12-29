@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "amg-app/backend/**"
+      - "amg-app/frontend/**"
       - ".github/workflows/backend-tests.yml"
   pull_request:
     paths:
       - "amg-app/backend/**"
+      - "amg-app/frontend/**"
       - ".github/workflows/backend-tests.yml"
   workflow_dispatch:
 
@@ -30,6 +32,24 @@ jobs:
       - name: Install backend dependencies
         working-directory: amg-app/backend
         run: npm install --no-audit --no-fund
+
+      - name: Check backend and customer frontend JavaScript syntax
+        working-directory: amg-app/backend
+        run: |
+          node --check server.js
+          node --check lib/db.js
+          node --check routes/admin.js
+          node --check routes/complaints.js
+          node --check routes/monaz.js
+          node --check routes/paystack.js
+          node --check ../frontend/js/monaz.js
+          node --check ../frontend/js/amg-order-tracking.js
+          node --check ../frontend/js/amg-notifications.js
+          node --check ../frontend/js/amg-game-sounds.js
+          node --check ../frontend/js/sokoban.js
+          node --check ../frontend/js/snake.js
+          node --check ../frontend/js/tic-tac-toe.js
+          node --check ../frontend/js/whack-a-mole.js
 
       - name: Run backend tests
         working-directory: amg-app/backend

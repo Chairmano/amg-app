@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071632"><title>Customer Complaints | AMG Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#10213d;--line:#2b4264;--gold:#f3c451;--text:#eff5ff;--muted:#9dafc9}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1b3c6a,#071426 68%);color:var(--text);font-family:Inter,Arial,sans-serif}
+a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}
+.header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px max(calc((100vw - 1080px)/2),18px);border-bottom:1px solid rgba(170,199,236,.16);background:rgba(7,20,38,.94);backdrop-filter:blur(15px)}
+.brand{display:flex;align-items:center;gap:11px}.brand-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#25466f,#10213d);color:var(--gold);font-size:19px}.brand strong{display:block;font-size:14px}.brand small{display:block;margin-top:4px;color:var(--muted);font-size:9px;letter-spacing:.12em}
+.header a{font-size:11px;font-weight:800;color:#f6d47e}
+main{width:min(1080px,100%);margin:0 auto;padding:26px 18px 60px}
+.eyebrow{margin:0 0 7px;color:#7ce0c2;font-size:10px;letter-spacing:.18em;font-weight:850}
+h1{margin:0;font-size:clamp(24px,5vw,34px);letter-spacing:-.04em}
+.subtitle{margin:8px 0 21px;color:var(--muted);font-size:12px;line-height:1.6}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+select,.refresh{min-height:42px;border:1px solid var(--line);border-radius:12px;background:#10213d;color:var(--text);padding:0 12px;font-size:11px;font-weight:700}
+.refresh{cursor:pointer;color:#f3d37e}
+#status{min-height:20px;margin-bottom:12px;color:#a8dfcc;font-size:11px}
+.list{display:grid;gap:13px}
+.complaint{border:1px solid rgba(161,195,235,.18);border-radius:17px;padding:17px;background:linear-gradient(150deg,rgba(20,43,77,.97),rgba(10,25,48,.98));box-shadow:0 10px 27px rgba(0,0,0,.16)}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.card-head h2{margin:0;font-size:14px;line-height:1.4}.status-tag{white-space:nowrap;padding:6px 9px;border-radius:99px;background:rgba(243,196,81,.12);color:#f6d47e;font-size:9px;font-weight:850;text-transform:uppercase;letter-spacing:.06em}
+.meta{display:flex;gap:7px 15px;flex-wrap:wrap;margin:9px 0 12px;color:#9dafc9;font-size:10px}
+.body{margin:0;color:#e1eaf8;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.ref{margin:10px 0 0;color:#8ce0c6;font-size:10px;font-weight:700}
+.actions{display:grid;grid-template-columns:minmax(130px,.5fr) 1fr auto;gap:9px;margin-top:15px;align-items:start}
+.actions select,.actions textarea{width:100%;min-height:42px;border:1px solid var(--line);border-radius:11px;background:#091a31;color:var(--text);padding:10px;font-size:10px}
+.actions textarea{min-height:66px;resize:vertical}
+.actions button{min-height:42px;padding:0 14px;border:0;border-radius:11px;background:linear-gradient(100deg,#efb833,#f8d879);color:#10213d;font-size:10px;font-weight:900;cursor:pointer}
+.empty{padding:38px 18px;text-align:center;border:1px dashed rgba(161,195,235,.25);border-radius:16px;color:var(--muted);font-size:12px;line-height:1.7}
+@media(max-width:640px){.actions{grid-template-columns:1fr 1fr}.actions textarea{grid-column:1/-1}.actions button{grid-column:1/-1}.card-head{align-items:flex-start}}
+</style></head>
+<body>
+<script>if(!localStorage.getItem('amg_token'))location.replace('../login.html');</script>
+<header class="header"><div class="brand"><div class="brand-icon"><i class="fa-solid fa-inbox"></i></div><div><strong>AMG · Customer Complaints</strong><small>ADMIN COMMAND CENTRE</small></div></div><a href="index.html">← Back to admin</a></header>
+<main><p class="eyebrow">CUSTOMER CARE</p><h1>Complaint inbox</h1><p class="subtitle">Read customer complaints submitted through MONAZ, review the order reference and update each case as it progresses.</p>
+<div class="toolbar"><select id="filter"><option value="">All complaints</option><option value="open">Open</option><option value="in_review">In review</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button class="refresh" id="refresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+<div id="status" role="status" aria-live="polite"></div><section class="list" id="complaintList"><div class="empty">Loading complaint records…</div></section>
+</main>
+<script>
+const API='https://amg-app-1.onrender.com/api';const token=()=>localStorage.getItem('amg_token')||'';
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const label=value=>String(value||'open').replace('_',' ');
+function setStatus(message,error=false){const el=document.getElementById('status');el.textContent=message;el.style.color=error?'#ff9999':'#a8dfcc'}
+async function load(){
+ const list=document.getElementById('complaintList');list.innerHTML='<div class="empty">Loading complaint records…</div>';
+ try{
+  const filter=document.getElementById('filter').value;
+  const response=await fetch(API+'/admin/complaints'+(filter?'?status='+encodeURIComponent(filter):''),{headers:{Authorization:'Bearer '+token()},cache:'no-store'});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||data.message||'Could not load complaints.');
+  const items=Array.isArray(data.complaints)?data.complaints:[];setStatus(items.length+' complaint'+(items.length===1?'':'s')+' in this view.');
+  if(!items.length){list.innerHTML='<div class="empty">No complaints in this view.<br>New customer submissions will appear here.</div>';return}
+  list.innerHTML=items.map(item=>'<article class="complaint" data-id="'+esc(item.id)+'"><div class="card-head"><h2>'+esc(item.subject)+'</h2><span class="status-tag">'+esc(label(item.status))+'</span></div>'+
+   '<div class="meta"><span>'+esc(item.full_name||'Customer')+'</span><span>'+esc(item.email||'')+'</span><span>AMG ID: '+esc(item.amg_id||'—')+'</span><span>'+esc(item.created_at?new Date(item.created_at).toLocaleString('en-GB'):'Date unavailable')+'</span></div>'+
+   '<p class="body">'+esc(item.details)+'</p>'+(item.reference?'<p class="ref">Order reference: '+esc(item.reference)+'</p>':'')+
+   '<div class="actions"><select data-status><option value="open" '+(item.status==='open'?'selected':'')+'>Open</option><option value="in_review" '+(item.status==='in_review'?'selected':'')+'>In review</option><option value="resolved" '+(item.status==='resolved'?'selected':'')+'>Resolved</option><option value="closed" '+(item.status==='closed'?'selected':'')+'>Closed</option></select>'+
+   '<textarea data-note maxlength="3000" placeholder="Internal admin note (optional)">'+esc(item.admin_note||'')+'</textarea><button type="button" data-save>Save update</button></div></article>').join('');
+ }catch(error){list.innerHTML='<div class="empty">'+esc(error.message)+'</div>';setStatus(error.message,true)}
+}
+document.getElementById('complaintList').addEventListener('click',async event=>{
+ const button=event.target.closest('[data-save]');if(!button)return;const card=button.closest('[data-id]'),id=card.dataset.id;
+ button.disabled=true;button.textContent='Saving…';
+ try{
+  const response=await fetch(API+'/admin/complaints/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({status:card.querySelector('[data-status]').value,adminNote:card.querySelector('[data-note]').value})});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||data.message||'Could not update complaint.');
+  setStatus('Complaint updated.');await load();
+ }catch(error){setStatus(error.message,true);button.disabled=false;button.textContent='Save update'}
+});
+document.getElementById('refresh').addEventListener('click',load);document.getElementById('filter').addEventListener('change',load);load();
+</script></body></html>

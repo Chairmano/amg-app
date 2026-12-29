@@ -176,6 +176,32 @@ export async function initDB() {
         ON admin_notifications(is_active, created_at DESC);
       `);
 
+      // CUSTOMER COMPLAINTS
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS customer_complaints (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          reference TEXT,
+          category TEXT NOT NULL DEFAULT 'general',
+          subject TEXT NOT NULL,
+          details TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'open'
+            CHECK (status IN ('open','in_review','resolved','closed')),
+          admin_note TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          resolved_at TIMESTAMPTZ
+        );
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_customer_complaints_status_created
+        ON customer_complaints(status, created_at DESC);
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_customer_complaints_user_created
+        ON customer_complaints(user_id, created_at DESC);
+      `);
+
       // ==============================================
       // TRANSACTIONS
       // ==============================================
@@ -1104,6 +1130,18 @@ export async function initDB() {
       await client.query(`
         CREATE INDEX IF NOT EXISTS idx_pending_user
         ON pending_payments(user_id);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_quick_purchase_phone_created
+        ON pending_payments(phone, created_at DESC)
+        WHERE service IN ('data', 'checker') AND payment_status = 'paid';
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_quick_purchase_user_created
+        ON pending_payments(user_id, created_at DESC)
+        WHERE service IN ('data', 'checker') AND payment_status = 'paid';
       `);
 
       await client.query(`

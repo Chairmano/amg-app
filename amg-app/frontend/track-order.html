@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071632">
+<meta name="description" content="Track delivery status for AMG Quick Purchase orders.">
+<title>Track Your Order | AMG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="/css/amg-design-system.css">
+<style>
+:root{--track-bg:#071426;--track-panel:#10213d;--track-panel2:#142b4d;--track-line:rgba(161,195,235,.19);--track-text:#f2f6ff;--track-muted:#9fb0ca;--track-gold:#f3c451}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -14%,rgba(32,82,148,.48),transparent 48%),linear-gradient(160deg,#071632,#071426 60%,#091a33);color:var(--track-text);font-family:Inter,Arial,sans-serif}
+button,input,textarea{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+.tracker-shell{width:min(820px,100%);margin:0 auto;padding:0 16px 54px}
+.tracker-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;margin:0 -16px;padding:12px 16px;background:rgba(7,20,38,.94);border-bottom:1px solid var(--track-line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.tracker-brand{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.tracker-logo{width:43px;height:43px;flex:0 0 43px;border:1px solid rgba(243,196,81,.34);border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#274875,#10213d);color:var(--track-gold);font-size:18px;box-shadow:0 5px 18px rgba(0,0,0,.2)}
+.tracker-brand strong{display:block;font-size:13px;font-weight:850;letter-spacing:.01em}
+.tracker-brand small{display:block;margin-top:4px;color:var(--track-muted);font-size:9px;letter-spacing:.14em;font-weight:800}
+.tracker-back{flex-shrink:0;display:inline-flex;align-items:center;gap:7px;padding:10px 12px;border:1px solid var(--track-line);border-radius:11px;background:rgba(255,255,255,.035);color:#f3d47b;font-size:10px;font-weight:850}
+.tracker-intro{padding:27px 2px 16px}
+.eyebrow{margin:0 0 9px;color:#7ce0c2;font-size:9px;font-weight:900;letter-spacing:.2em}
+h1{margin:0;font-size:clamp(25px,6vw,36px);line-height:1.12;letter-spacing:-.045em}
+.intro-copy{max-width:620px;margin:10px 0 0;color:var(--track-muted);font-size:12px;line-height:1.75}
+.scope-note{display:flex;align-items:flex-start;gap:9px;margin-top:15px;padding:11px 13px;border:1px solid rgba(124,224,194,.18);border-radius:13px;background:rgba(49,160,127,.075);color:#b9d9d2;font-size:10px;line-height:1.6}
+.scope-note i{margin-top:2px;color:#7ce0c2}
+.lookup-panel{padding:17px;border:1px solid var(--track-line);border-radius:19px;background:linear-gradient(145deg,rgba(20,43,77,.96),rgba(9,25,48,.98));box-shadow:0 16px 40px rgba(0,0,0,.2)}
+.lookup-label{display:block;margin-bottom:10px;color:#d8e4f8;font-size:11px;font-weight:850}
+.lookup-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;border:1px solid rgba(161,195,235,.11);border-radius:12px;background:rgba(0,0,0,.16)}
+.lookup-tabs button{min-height:39px;border:0;border-radius:9px;background:transparent;color:#a9bad3;font-size:10px;font-weight:850}
+.lookup-tabs button.active{background:linear-gradient(110deg,#f0bd45,#f7d77e);color:#10213d;box-shadow:0 4px 12px rgba(0,0,0,.16)}
+.lookup-form{display:flex;gap:9px;margin-top:13px}
+.lookup-form input{min-width:0;flex:1;height:48px;padding:0 13px;border:1px solid rgba(161,195,235,.24);border-radius:12px;outline:none;background:#081a32;color:#f6f8ff;font-size:13px}
+.lookup-form input::placeholder{color:#758aa9}
+.lookup-form input:focus{border-color:#e8bd58;box-shadow:0 0 0 3px rgba(232,189,88,.11)}
+.primary-btn{min-width:126px;min-height:48px;padding:0 15px;border:0;border-radius:12px;background:linear-gradient(110deg,#f0bd45,#f8d77e);color:#11213b;font-size:11px;font-weight:900;box-shadow:0 8px 20px rgba(0,0,0,.16)}
+.primary-btn:disabled{opacity:.55;cursor:wait}
+.lookup-hint{margin:10px 2px 0;color:#8fa3c2;font-size:9px;line-height:1.6}
+.tracking-feedback{min-height:20px;margin:13px 2px 8px;color:#a7e4d2;font-size:11px;line-height:1.6}
+.tracking-feedback.error{color:#ffadad}
+.result-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 2px 11px}
+.result-heading strong{font-size:13px;font-weight:900}
+.result-heading span{color:var(--track-muted);font-size:9px;text-align:right}
+.tracking-list{display:grid;gap:11px}
+.tracking-empty{padding:28px 18px;text-align:center;border:1px dashed rgba(161,195,235,.23);border-radius:16px;background:rgba(12,28,52,.44);color:var(--track-muted);font-size:11px;line-height:1.7}
+.tracking-empty i{display:block;margin-bottom:10px;color:#7e9bc5;font-size:23px}
+.tracking-card{padding:16px;border:1px solid var(--track-line);border-radius:17px;background:linear-gradient(145deg,rgba(20,43,77,.97),rgba(9,25,48,.98));box-shadow:0 10px 26px rgba(0,0,0,.14)}
+.order-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.order-product{min-width:0}
+.order-product strong{display:block;font-size:13px;font-weight:900;line-height:1.45;overflow-wrap:anywhere}
+.order-product small{display:block;margin-top:4px;color:var(--track-muted);font-size:9px;letter-spacing:.06em;text-transform:uppercase;font-weight:800}
+.order-status{flex-shrink:0;padding:6px 9px;border:1px solid rgba(161,195,235,.17);border-radius:999px;background:rgba(255,255,255,.045);color:#dce8fa;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.order-status.delivered{background:rgba(43,190,132,.13);border-color:rgba(80,214,159,.3);color:#83e6bf}
+.order-status.failed,.order-status.refunded,.order-status.cancelled{background:rgba(230,82,96,.12);border-color:rgba(230,82,96,.26);color:#ff9ba5}
+.order-status.processing,.order-status.pending{background:rgba(243,196,81,.1);border-color:rgba(243,196,81,.24);color:#f4d477}
+.order-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;padding:12px 0;border-top:1px solid rgba(161,195,235,.11);border-bottom:1px solid rgba(161,195,235,.11)}
+.order-meta small{display:block;color:#8499b7;font-size:8px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
+.order-meta b{display:block;margin-top:4px;color:#e9f0fc;font-size:10px;font-weight:750;overflow-wrap:anywhere}
+.order-reference{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px}
+.order-reference small{color:#8fa4c3;font-size:9px;font-weight:750}
+.order-reference code{color:#8be0c5;font-size:10px;font-weight:850;overflow-wrap:anywhere;text-align:right}
+.refresh-note{margin:10px 0 0;color:#e8c978;font-size:9px;line-height:1.5}
+.order-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.order-action{min-height:36px;padding:8px 10px;border:1px solid rgba(161,195,235,.18);border-radius:10px;background:rgba(255,255,255,.04);color:#dce8fb;font-size:9px;font-weight:850}
+.order-action i{margin-right:5px}
+.order-action.primary{border-color:rgba(243,196,81,.27);background:rgba(243,196,81,.1);color:#f5d477}
+.complaint-form{margin-top:13px;padding:12px;border:1px solid rgba(243,196,81,.2);border-radius:13px;background:rgba(0,0,0,.13)}
+.complaint-form label{display:block;margin-bottom:7px;color:#dce8fb;font-size:10px;font-weight:800}
+.complaint-form textarea{display:block;width:100%;min-height:82px;resize:vertical;padding:10px;border:1px solid rgba(161,195,235,.2);border-radius:10px;outline:none;background:#07172e;color:#f3f6ff;font-size:11px;line-height:1.6}
+.complaint-form button{min-height:37px;margin-top:9px;padding:8px 12px;border:0;border-radius:10px;background:linear-gradient(110deg,#f0bd45,#f8d77e);color:#10213d;font-size:10px;font-weight:900}
+.complaint-result{margin-top:8px;color:#8de0c4;font-size:10px;line-height:1.6}
+@media(max-width:520px){
+ .tracker-shell{padding-inline:12px}
+ .tracker-header{margin-inline:-12px;padding-inline:12px}
+ .tracker-intro{padding-top:23px}
+ .lookup-panel{padding:13px}
+ .lookup-form{display:grid;grid-template-columns:1fr}
+ .primary-btn{width:100%}
+ .tracker-back{padding:9px 10px}
+ .order-top{gap:8px}
+ .order-meta{gap:9px}
+}
+</style>
+</head>
+<body class="amg-customer-page">
+<div class="tracker-shell">
+  <header class="tracker-header">
+    <div class="tracker-brand">
+      <span class="tracker-logo"><i class="fa-solid fa-shield-halved"></i></span>
+      <span><strong>AMG · Track Your Order</strong><small>QUICK PURCHASE TRACKING</small></span>
+    </div>
+    <a class="tracker-back" id="trackerBack" href="quick-purchase.html"><i class="fa-solid fa-arrow-left"></i><span>Back</span></a>
+  </header>
+
+  <section class="tracker-intro">
+    <p class="eyebrow">ORDER DELIVERY STATUS</p>
+    <h1 id="trackerTitle">Track Your Order</h1>
+    <p class="intro-copy" id="trackerIntro">Find Quick Purchase orders using the recipient mobile number or the AMG order reference.</p>
+    <div class="scope-note" id="scopeNote"><i class="fa-solid fa-circle-info"></i><span>Mobile number lookup shows all paid Quick Purchase orders for that number, including purchases made on other devices. Reference lookup shows one specific order.</span></div>
+  </section>
+
+  <section class="lookup-panel" id="lookupPanel">
+    <label class="lookup-label" for="trackingInput">Choose how you want to track</label>
+    <div class="lookup-tabs" role="tablist" aria-label="Tracking lookup type">
+      <button type="button" class="active" data-lookup-mode="phone" role="tab" aria-selected="true">Mobile number</button>
+      <button type="button" data-lookup-mode="reference" role="tab" aria-selected="false">Order reference</button>
+    </div>
+    <form class="lookup-form" id="trackingForm">
+      <input id="trackingInput" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0241234567 or +233241234567" required>
+      <button class="primary-btn" id="trackSubmit" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Track Order</button>
+    </form>
+    <p class="lookup-hint" id="lookupHint">Enter the mobile number used as the recipient when the Quick Purchase was placed. Results are shown newest first.</p>
+  </section>
+
+  <div class="tracking-feedback" id="trackingFeedback" role="status" aria-live="polite"></div>
+  <div class="result-heading" id="resultHeading" hidden><strong id="resultCount">Orders found</strong><span id="resultSubtext">Newest orders first</span></div>
+  <section class="tracking-list" id="trackingList">
+    <div class="tracking-empty"><i class="fa-solid fa-location-crosshairs"></i>Enter a mobile number or an AMG reference to see your order status.</div>
+  </section>
+</div>
+<script src="/js/monaz.js" defer></script>
+<script src="/js/amg-order-tracking.js" defer></script>
+</body>
+</html>

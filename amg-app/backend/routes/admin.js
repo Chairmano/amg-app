@@ -3505,4 +3505,60 @@ router.delete('/notifications/:id', async (req,res)=>{
   }
 });
 
+
+/* --------------------------------------------------
+   CUSTOMER COMPLAINTS — ADMIN INBOX
+-------------------------------------------------- */
+router.get('/complaints', async (req,res)=>{
+  try{
+    const allowed=['open','in_review','resolved','closed'];
+    const status=String(req.query.status||'').trim();
+    if(status&&!allowed.includes(status)){
+      return res.status(400).json({success:false,error:'Invalid complaint status filter.'});
+    }
+    const values=[];
+    const where=status?(values.push(status),'WHERE c.status=$1'):'';
+    const result=await query(
+      `SELECT c.id,c.user_id,c.reference,c.category,c.subject,c.details,c.status,
+              c.admin_note,c.created_at,c.updated_at,c.resolved_at,
+              u.full_name,u.email,u.amg_id,u.phone
+       FROM customer_complaints c
+       JOIN users u ON u.id=c.user_id
+       ${where}
+       ORDER BY CASE c.status WHEN 'open' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END,
+                c.created_at DESC
+       LIMIT 250`,
+      values
+    );
+    return res.json({success:true,complaints:result.rows});
+  }catch(error){
+    console.error('Admin complaint inbox:',error.message);
+    return res.status(500).json({success:false,error:'Could not load customer complaints.'});
+  }
+});
+
+router.put('/complaints/:id', async (req,res)=>{
+  try{
+    const status=String(req.body?.status||'').trim();
+    const adminNote=String(req.body?.adminNote||'').trim().slice(0,3000);
+    if(!['open','in_review','resolved','closed'].includes(status)){
+      return res.status(400).json({success:false,error:'Choose a valid complaint status.'});
+    }
+    const result=await query(
+      `UPDATE customer_complaints
+       SET status=$1,admin_note=$2,updated_at=NOW(),
+           resolved_at=CASE WHEN $1 IN ('resolved','closed')
+             THEN COALESCE(resolved_at,NOW()) ELSE NULL END
+       WHERE id=$3
+       RETURNING id,status,admin_note,updated_at,resolved_at`,
+      [status,adminNote||null,req.params.id]
+    );
+    if(!result.rows.length)return res.status(404).json({success:false,error:'Complaint not found.'});
+    return res.json({success:true,message:'Complaint updated.',complaint:result.rows[0]});
+  }catch(error){
+    console.error('Admin complaint update:',error.message);
+    return res.status(500).json({success:false,error:'Could not update this complaint.'});
+  }
+});
+
 export default router;

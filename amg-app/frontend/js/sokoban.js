@@ -39,7 +39,10 @@ function render(){
     tile.className='soko-tile';
     if(walls.has(key)){tile.classList.add('wall');tile.textContent='';}
     else if(boxSet.has(key)){tile.classList.add(goalSet.has(key)?'complete':'box');tile.textContent=goalSet.has(key)?'✓':'◆';}
-    else if(key===playerKey){tile.classList.add('player');tile.textContent='●';}
+    else if(key===playerKey){
+      tile.classList.add('player');
+      tile.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="7.5" r="5" fill="#fff0c8"/><path d="M12 18c0-3 3-5 8-5s8 2 8 5v8H12z" fill="#174b68"/><path d="M13 21 7 28m20-7 6 7M16 26l-2 10m10-10 2 10" stroke="#fff0c8" stroke-width="3.3" stroke-linecap="round"/><path d="M15 18h10" stroke="#f3c451" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    }
     else if(goalSet.has(key)){tile.classList.add('goal');tile.textContent='◎';}
     else tile.textContent='';
     board.appendChild(tile);
@@ -52,15 +55,16 @@ function move(name){
   const next=point(player.x+dx,player.y+dy),key=positionKey(next);
   if(walls.has(key))return;
   const boxIndex=boxes.findIndex(b=>positionKey(b)===key);
-  let nextBoxes=boxes;
+  let nextBoxes=boxes,pushed=false;
   if(boxIndex>=0){
     const beyond=point(next.x+dx,next.y+dy),beyondKey=positionKey(beyond);
     if(walls.has(beyondKey)||boxes.some((box,i)=>i!==boxIndex&&positionKey(box)===beyondKey))return;
-    saveHistory();nextBoxes=boxes.map((box,i)=>i===boxIndex?beyond:box);
+    saveHistory();nextBoxes=boxes.map((box,i)=>i===boxIndex?beyond:box);pushed=true;
   }else saveHistory();
   player=next;boxes=nextBoxes;moves++;$('sokoMoves').textContent=String(moves);render();
+  if(window.AMGGameSounds){if(pushed)AMGGameSounds.push();else AMGGameSounds.move();}
   if(boxes.length===goals.length&&boxes.every(box=>goals.some(goal=>positionKey(goal)===positionKey(box)))){
-    complete=true;$('sokoNext').disabled=false;
+    complete=true;if(window.AMGGameSounds)AMGGameSounds.win();$('sokoNext').disabled=false;
     $('sokoMessage').textContent=levelIndex===levels.length-1?'Excellent! You cleared every level.':'Level complete! Great work. You can move to the next level.';
   }
 }
@@ -69,8 +73,14 @@ function undo(){
   player=prev.player;boxes=prev.boxes;moves=prev.moves;complete=false;
   $('sokoMoves').textContent=String(moves);$('sokoNext').disabled=true;
   $('sokoMessage').textContent='Move undone. Keep guiding each crate onto a target.';render();
+  if(window.AMGGameSounds)AMGGameSounds.tap();
 }
 $('sokoUndo').addEventListener('click',undo);
+if(window.AMGGameSounds)$('sokoSoundToggle').textContent=AMGGameSounds.isEnabled()?'Sound: On':'Sound: Off';
+$('sokoSoundToggle').addEventListener('click',()=>{
+ const on=window.AMGGameSounds?AMGGameSounds.toggle():false;
+ $('sokoSoundToggle').textContent=on?'Sound: On':'Sound: Off';
+});
 $('sokoReset').addEventListener('click',loadLevel);
 $('sokoNext').addEventListener('click',()=>{
   if(!complete)return;

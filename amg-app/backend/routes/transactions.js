@@ -15,6 +15,7 @@ import {
 import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { resolveWalletDataNetwork } from '../lib/financial-safety.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
+import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
 
 const router = express.Router();
 
@@ -47,6 +48,12 @@ function money(value) {
     : null;
 }
 
+function customerSafePurchaseError(error, fallback) {
+  const message = String(error?.message || '').trim();
+  if (/data[\s-]?mart|supplier|provider/i.test(message)) return fallback;
+  return message || fallback;
+}
+
 function getObject(value) {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     return value;
@@ -66,42 +73,9 @@ function getObject(value) {
   return {};
 }
 
-function getProviderOrderReference(providerResult) {
-  const root = getObject(providerResult);
-  const data = getObject(root.data);
-  const order = getObject(root.order);
-  const nestedOrder = getObject(data.order);
-
-  const candidates = [
-    data.orderReference, data.order_reference,
-    data.providerReference, data.provider_reference,
-    data.transactionReference, data.transaction_reference,
-    data.orderId, data.order_id, data.reference,
-    nestedOrder.orderReference, nestedOrder.order_reference,
-    nestedOrder.reference, order.orderReference,
-    order.order_reference, order.reference,
-    root.orderReference, root.order_reference,
-    root.providerReference, root.provider_reference,
-    root.transactionReference, root.transaction_reference,
-    root.orderId, root.order_id,
-  ];
-
-  for (const candidate of candidates) {
-    if (typeof candidate === 'string' && candidate.trim() && candidate.length <= 200) {
-      return candidate.trim();
-    }
-    if (typeof candidate === 'number' && Number.isFinite(candidate)) {
-      return String(candidate);
-    }
-  }
-
-  return null;
+function getProviderOrderReference(providerResult, amgReference = null) {
+  return getDataMartOrderReference(providerResult, amgReference);
 }
-
-const DATAMART_ORDER_STATUSES = [
-  'pending', 'waiting', 'processing', 'completed',
-  'failed', 'refunded', 'cancelled',
-];
 
 function extractDataMartOrderStatus(body) {
   const root = getObject(body);
@@ -401,7 +375,7 @@ router.get('/me', authRequired, async (req, res) => {
     const [result, summaryResult] = await Promise.all([
       query(
         `SELECT id, user_id, type, title, subtitle, reference,
-                provider_reference, amount, status, created_at
+                amount, status, created_at
          FROM transactions
          WHERE user_id = $1
          ORDER BY created_at DESC
@@ -427,7 +401,6 @@ router.get('/me', authRequired, async (req, res) => {
       title: row.title || '',
       subtitle: row.subtitle || '',
       reference: row.reference,
-      providerReference: row.provider_reference || null,
       amount: Number(row.amount || 0),
       status: row.status,
       createdAt: row.created_at,
@@ -655,7 +628,15 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       purchaseNetwork === 'YELLO' ||
       purchaseNetwork === 'MTN';
 
-    if (requiresProviderReference && !initial.provider_reference) {
+    const storedProviderReference = String(initial.provider_reference || '').trim();
+    const recoveredProviderReference = getProviderOrderReference(initial.provider_response, reference);
+    const savedProviderReference = storedProviderReference &&
+      storedProviderReference.toLowerCase() !== reference.trim().toLowerCase()
+        ? storedProviderReference
+        : recoveredProviderReference;
+    const hasDistinctProviderReference = Boolean(savedProviderReference);
+
+    if (requiresProviderReference && !hasDistinctProviderReference) {
       return res.status(409).json({
         success: false,
         reference,
@@ -665,7 +646,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       });
     }
 
-    const providerReference = initial.provider_reference || reference;
+    const providerReference = savedProviderReference || reference;
     const statusResult = await datamartRequest(
       `/order-status/${encodeURIComponent(providerReference)}`,
       { method: 'GET' }
@@ -722,7 +703,10 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         const update = await client.query(
           `UPDATE transactions
            SET status = 'success',
-               provider_reference = COALESCE(provider_reference, $2),
+               provider_reference = CASE
+                    WHEN provider_reference = reference THEN $2
+                    ELSE COALESCE(provider_reference, $2)
+                  END,
                provider_response = $3::jsonb
            WHERE id = $1 AND status = 'pending'
            RETURNING *`,
@@ -766,7 +750,10 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         const update = await client.query(
           `UPDATE transactions
            SET status = 'refunded',
-               provider_reference = COALESCE(provider_reference, $2),
+               provider_reference = CASE
+                    WHEN provider_reference = reference THEN $2
+                    ELSE COALESCE(provider_reference, $2)
+                  END,
                provider_response = $3::jsonb
            WHERE id = $1 AND status = 'pending'
            RETURNING *`,
@@ -782,7 +769,10 @@ router.get('/:reference/status', authRequired, async (req, res) => {
 
       await client.query(
         `UPDATE transactions
-         SET provider_reference = COALESCE(provider_reference, $2),
+         SET provider_reference = CASE
+                    WHEN provider_reference = reference THEN $2
+                    ELSE COALESCE(provider_reference, $2)
+                  END,
              provider_response = $3::jsonb
          WHERE id = $1 AND status = 'pending'`,
         [row.id, providerReference, JSON.stringify(providerResponse)]
@@ -806,8 +796,6 @@ router.get('/:reference/status', authRequired, async (req, res) => {
     return res.json({
       success: true,
       reference,
-      providerReference,
-      providerOrderStatus,
       status: finalStatus,
       deliveryStatus,
       ...(refreshed.balance !== undefined ? { balance: refreshed.balance } : {}),
@@ -1203,7 +1191,10 @@ router.post('/buy', authRequired, async (req, res) => {
           await client.query(
             `UPDATE transactions
              SET status = 'pending',
-                 provider_reference = COALESCE(provider_reference, $2),
+                 provider_reference = CASE
+                    WHEN provider_reference = reference THEN $2
+                    ELSE COALESCE(provider_reference, $2)
+                  END,
                  provider_response = COALESCE($3::jsonb, provider_response),
                  actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,
                  provider_reported_price = COALESCE($6, provider_reported_price),
@@ -1395,7 +1386,10 @@ router.post('/buy', authRequired, async (req, res) => {
       const completed = await client.query(
         `UPDATE transactions
          SET status = 'success',
-             provider_reference = COALESCE(provider_reference, $2),
+             provider_reference = CASE
+                    WHEN provider_reference = reference THEN $2
+                    ELSE COALESCE(provider_reference, $2)
+                  END,
              provider_response = COALESCE($3::jsonb, provider_response),
              actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,
              provider_reported_price = COALESCE($6, provider_reported_price),
@@ -1415,7 +1409,7 @@ router.post('/buy', authRequired, async (req, res) => {
          RETURNING id`,
         [
           transactionId,
-          getProviderOrderReference(providerResult),
+          getProviderOrderReference(providerResult, reference),
           JSON.stringify(providerResult),
           costEvidence.status,
           costEvidence.actualProviderCost,
@@ -1489,7 +1483,7 @@ router.post('/buy', authRequired, async (req, res) => {
         ? 'This product is currently unavailable. Please choose another package.'
         : error.isProviderError
           ? 'We could not complete the purchase just now. Please try again shortly.'
-          : error.message || 'Purchase could not be completed.',
+          : customerSafePurchaseError(error, 'Purchase could not be completed.'),
     });
   }
 });
