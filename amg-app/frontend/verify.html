@@ -692,14 +692,14 @@ function renderReceipt(data) {
     getValue(r, ['refundMessage', 'refund_message']) || ''
   ).trim();
 
-  if (mtnActivationNotice) {
+  if (['failed', 'refunded', 'cancelled'].includes(deliveryState)) {
+    $('receiptNotice').textContent = refundMessage ||
+      'We could not complete this delivery. Please contact AMG Support with your purchase reference for help with your refund. Do not pay again for this order.';
+  } else if (mtnActivationNotice) {
     $('receiptNotice').textContent = mtnActivationNotice;
   } else if (deliveryState === 'delivered') {
     $('receiptNotice').textContent =
       'Your payment and delivery have been confirmed. Thank you for choosing AMG APP.';
-  } else if (['failed', 'refunded', 'cancelled'].includes(deliveryState)) {
-    $('receiptNotice').textContent = refundMessage ||
-      'We could not complete this delivery. Please contact AMG Support with your purchase reference for help with your refund. Do not pay again for this order.';
   } else {
     $('receiptNotice').textContent =
       'Your payment is confirmed. Delivery is being checked separately. Please do not pay again for this order.';
