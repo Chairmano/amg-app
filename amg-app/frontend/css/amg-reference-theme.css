@@ -374,6 +374,14 @@ body.amg-profile-page .page{
 }
 
 
+
+/* Profile top bar intentionally stays transparent and card-free. */
+body.amg-customer-page.amg-profile-page .top-bar{
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ border-radius:0!important;
+}
+
 /* AMG official wordmark and visual reference alignment. */
 body.amg-customer-page .logo-wrap{margin-bottom:25px!important;text-align:center!important}
 body.amg-customer-page .logo-box.amg-brand-mark-host{
