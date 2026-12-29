@@ -24,7 +24,7 @@ export function normalizeMtnPhone(value) {
     phone = `0${phone.slice(4)}`;
   } else if (phone.startsWith('233')) {
     phone = `0${phone.slice(3)}`;
-  } else if (/^\d{9}$/.test(phone)) {
+  } else if (/^[1-9]\d{8}$/.test(phone)) {
     phone = `0${phone}`;
   }
 
