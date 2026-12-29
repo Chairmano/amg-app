@@ -13,7 +13,7 @@ import {
   recordPaystackPaymentFee,
 } from '../lib/business-ledger.js';
 import { extractActualProviderCost } from '../lib/provider-cost.js';
-import { authRequired } from '../lib/auth.js';
+import { authRequired, verifyToken } from '../lib/auth.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 import { keepNewestPaystackRefundStatus, makePaystackRefundReference, normalizePaystackRefundStatus, requestPaystackRefund } from '../lib/paystack-refunds.js';
 
@@ -1378,10 +1378,62 @@ async function purchaseChecker({ phone, checkerType, reference }) {
 }
 
 // --------------------------------------------------
-// INITIALIZE GUEST PAYSTACK PAYMENT
+// INITIALIZE QUICK PURCHASE PAYSTACK PAYMENT
 // --------------------------------------------------
 
-router.post('/init', async (req, res) => {
+
+/*
+ * Quick Purchase remains available to guests. When a valid AMG session token
+ * is supplied, attach the account ID so the payment record belongs to that
+ * customer. Invalid supplied tokens are rejected rather than silently
+ * creating an unlinked guest order.
+ */
+async function optionalAuth(req, res, next) {
+  const header = String(req.headers.authorization || '');
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+
+  if (!token) return next();
+
+  let decoded;
+  try {
+    decoded = verifyToken(token);
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: 'Your session has expired. Please log in again.',
+    });
+  }
+
+  try {
+    const result = await query(
+      'SELECT id, role, blocked FROM users WHERE id = $1 LIMIT 1',
+      [decoded.id]
+    );
+    if (!result.rows.length) {
+      return res.status(401).json({
+        success: false,
+        message: 'Your AMG account could not be found. Please log in again.',
+      });
+    }
+    if (result.rows[0].blocked) {
+      return res.status(403).json({
+        success: false,
+        message: 'This AMG account has been blocked. Contact support.',
+      });
+    }
+
+    req.user = { id: result.rows[0].id, role: result.rows[0].role || 'user' };
+    return next();
+  } catch (error) {
+    console.error('Quick Purchase optional authentication:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Your AMG account could not be verified right now.',
+    });
+  }
+}
+
+router.post('/init', optionalAuth, async (req, res) => {
   try {
     const {
       email,

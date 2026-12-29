@@ -939,7 +939,12 @@
       // The preview request creates no payment record or authorization session.
       const response = await fetch(`${API_BASE}/paystack/init`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(localStorage.getItem('amg_token')
+            ? { 'Authorization': 'Bearer ' + localStorage.getItem('amg_token') }
+            : {})
+        },
         body: JSON.stringify(requestBody)
       });
 
