@@ -54,6 +54,78 @@ function getProviders() {
   return providers;
 }
 
+// Read the signed-in customer's conversation. Expired history is deleted
+// on access, and the database row is scoped by authenticated user ID.
+router.get('/history', authRequired, async (req, res) => {
+  try {
+    await query(
+      'DELETE FROM monaz_conversations WHERE user_id = $1 AND expires_at <= NOW()',
+      [req.user.id]
+    );
+    const result = await query(
+      `SELECT messages, expires_at
+       FROM monaz_conversations
+       WHERE user_id = $1 AND expires_at > NOW()
+       LIMIT 1`,
+      [req.user.id]
+    );
+    const row = result.rows[0];
+    return res.json({
+      success: true,
+      messages: Array.isArray(row?.messages) ? row.messages : [],
+      expiresAt: row?.expires_at || null
+    });
+  } catch (error) {
+    console.error('MONAZ history read failed:', error?.name || 'Error');
+    return res.status(500).json({
+      success: false,
+      message: 'Conversation history could not be loaded.'
+    });
+  }
+});
+
+router.put('/history', authRequired, async (req, res) => {
+  try {
+    const supplied = Array.isArray(req.body?.messages) ? req.body.messages : [];
+    const messages = supplied
+      .filter(item =>
+        item &&
+        ['user', 'bot'].includes(item.who) &&
+        typeof item.text === 'string' &&
+        item.text.trim()
+      )
+      .slice(-500)
+      .map(item => ({
+        who: item.who,
+        text: item.text.trim().slice(0, 3000),
+        at: Number.isFinite(Number(item.at)) ? Number(item.at) : Date.now()
+      }));
+
+    const result = await query(
+      `INSERT INTO monaz_conversations (user_id, messages, expires_at, updated_at)
+       VALUES ($1, $2::jsonb, NOW() + INTERVAL '24 hours', NOW())
+       ON CONFLICT (user_id) DO UPDATE
+       SET messages = EXCLUDED.messages,
+           expires_at = EXCLUDED.expires_at,
+           updated_at = NOW()
+       RETURNING expires_at`,
+      [req.user.id, JSON.stringify(messages)]
+    );
+
+    return res.json({
+      success: true,
+      saved: messages.length,
+      expiresAt: result.rows[0]?.expires_at || null
+    });
+  } catch (error) {
+    console.error('MONAZ history save failed:', error?.name || 'Error');
+    return res.status(500).json({
+      success: false,
+      message: 'Conversation history could not be saved.'
+    });
+  }
+});
+
 router.post('/chat', authRequired, async (req, res) => {
   try {
     const message = String(req.body?.message || '').trim().slice(0, MAX_MESSAGE);
