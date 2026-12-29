@@ -157,10 +157,10 @@
       if(!response.ok)throw new Error(data.message||'Please try again.');
       mode.textContent=data.mode==='guided'?'Guided help':'AI assistant';
       if(data.notice&&!widget.querySelector('.monaz-notice')){const notice=document.createElement('div');notice.className='monaz-notice';notice.textContent=data.notice;panel.insertBefore(notice,widget.querySelector('.monaz-suggestions'));}
-      add(data.reply||'I could not prepare a reply. Please try again.','bot');
+      await add(data.reply||'I could not prepare a reply. Please try again.','bot');
     }catch(error){
       pending.remove();
-      add(error.message||'MONAZ is temporarily unavailable. Please contact AMG support.','bot');
+      await add(error.message||'MONAZ is temporarily unavailable. Please contact AMG support.','bot');
     }finally{send.disabled=false;send.textContent='➤';input.focus();}
   });
 })();
