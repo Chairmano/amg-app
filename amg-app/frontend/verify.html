@@ -686,7 +686,11 @@ function renderReceipt(data) {
     $('receiptPin').textContent = '-';
   }
 
-  if (deliveryState === 'delivered') {
+  const mtnActivationNotice = String(getValue(r,['mtnActivationNotice','mtn_activation_notice']) || '').trim();
+
+  if (mtnActivationNotice) {
+    $('receiptNotice').textContent = mtnActivationNotice;
+  } else if (deliveryState === 'delivered') {
     $('receiptNotice').textContent =
       'Your payment and delivery have been confirmed. Thank you for choosing AMG APP.';
   } else if (deliveryState === 'failed') {
