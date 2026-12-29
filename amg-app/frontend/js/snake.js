@@ -75,7 +75,7 @@ function tick(){
   const body=eating?snake:snake.slice(0,-1);
   if(head.x<0||head.y<0||head.x>=CELLS||head.y>=CELLS||body.some(p=>p.x===head.x&&p.y===head.y)){finish();return;}
   snake.unshift(head);
-  if(eating){score+=10;updateScore();food=randomFood()}else snake.pop();
+  if(eating){score+=10;updateScore();food=randomFood();if(window.AMGGameSounds)AMGGameSounds.collect()}else snake.pop();
   draw();
 }
 function start(){
@@ -92,10 +92,14 @@ function steer(name){
   const map={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
   const next=map[name];if(!next)return;
   if(next.x===-direction.x&&next.y===-direction.y)return;
-  queued=next;
+  queued=next;if(window.AMGGameSounds)AMGGameSounds.move();
 }
 document.querySelectorAll('[data-dir]').forEach(button=>button.addEventListener('click',()=>steer(button.dataset.dir)));
 $('snakeStart').addEventListener('click',start);$('snakePause').addEventListener('click',pause);$('snakeReset').addEventListener('click',reset);
+$('snakeSoundToggle').addEventListener('click',()=>{
+ const on=window.AMGGameSounds?AMGGameSounds.toggle():false;
+ $('snakeSoundToggle').textContent=on?'Sound: On':'Sound: Off';
+});
 window.addEventListener('keydown',event=>{
   const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
   if(map[event.key]&&!event.target.closest('input,textarea,select')){event.preventDefault();steer(map[event.key]);}

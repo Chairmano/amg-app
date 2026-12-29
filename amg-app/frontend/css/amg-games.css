@@ -62,3 +62,6 @@ button{font:inherit}
 @media(prefers-reduced-motion:reduce){.game-choice:hover,.game-choice:hover .game-choice-icon{transform:none}}
 
 .game-choice-icon.game-emoji{font-size:38px;line-height:1;}
+
+.soko-tile.player svg{display:block;width:78%;height:88%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}
+#sokoSoundToggle,#snakeSoundToggle{white-space:nowrap}
