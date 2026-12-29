@@ -60,3 +60,5 @@ button{font:inherit}
 .soko-tile{transition:background .12s,transform .12s}
 .soko-tile.box,.soko-tile.player{box-shadow:inset 0 1px rgba(255,255,255,.28),0 3px 8px rgba(0,0,0,.18)}
 @media(prefers-reduced-motion:reduce){.game-choice:hover,.game-choice:hover .game-choice-icon{transform:none}}
+
+.game-choice-icon.game-emoji{font-size:38px;line-height:1;}
