@@ -124,6 +124,22 @@ color:var(--gold2);
 color:var(--gold2);
 }
 
+/* The profile header is a simple brand row, not a floating card. */
+body.amg-profile-page .top-bar{
+  min-height:50px!important;height:auto!important;
+  margin:0 0 22px!important;padding:0 0 4px!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.amg-profile-page .top-heading p{display:none!important}
+body.amg-profile-page .top-heading h1{font-size:21px!important;letter-spacing:-.45px!important}
+body.amg-profile-page .top-left .header-logo.amg-brand-mark-host{
+  width:44px!important;height:44px!important;min-width:44px!important;
+  flex:0 0 44px!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+}
+body.amg-profile-page .top-left .amg-brand-mark-image{object-fit:contain!important}
+
 /* PROFILE CARD */
 
 .profile-card{
@@ -689,21 +705,20 @@ font-size:21px;
 <div class="header-logo"><i class="fa-solid fa-shield-halved"></i></div>
 <div class="top-heading">
 <h1>My Profile</h1>
-<p>Manage your AMG account settings.</p>
+
 </div>
 </div>
 
 <div class="top-actions">
 
-<button class="icon-btn" onclick="location.href='dashboard.html'" aria-label="Dashboard">
-<i class="fa-solid fa-house"></i>
+<button class="icon-btn notification-btn" onclick="showNotification()" aria-label="Notifications">
+<i class="fa-regular fa-bell"></i>
+<span class="notification-dot" aria-hidden="true"></span>
 </button>
 
 <button class="icon-btn theme-btn" id="themeButton" onclick="toggleTheme()" aria-label="Toggle theme">
 <i class="fa-solid fa-moon" id="themeIcon"></i>
 </button>
-
-
 
 </div>
 </header>
@@ -950,7 +965,7 @@ Home
 </a>
 
 <a class="mobile-nav-item" href="services.html">
-<i class="fa-solid fa-table-cells" aria-hidden="true"></i>
+<i class="fa-solid fa-layer-group" aria-hidden="true"></i>
 Services
 </a>
 
@@ -1509,6 +1524,7 @@ loadProfile();
 </script>
 
   <script src="/js/whatsapp-support.js"></script>
+<script src="/js/amg-notifications.js" defer></script>
 <script src="/js/monaz.js" defer></script>
 </body>
 </html>
