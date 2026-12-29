@@ -14,7 +14,7 @@ import {
 } from '../lib/business-ledger.js';
 import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
-import { makePaystackRefundReference, requestPaystackRefund } from '../lib/paystack-refunds.js';
+import { makePaystackRefundReference, normalizePaystackRefundStatus, requestPaystackRefund } from '../lib/paystack-refunds.js';
 
 const router = express.Router();
 
@@ -2685,7 +2685,73 @@ router.post('/webhook', async (req, res) => {
     }
 
     const event = req.body || {};
-    if (event.event !== 'charge.success') {
+    const eventName = String(event.event || '');
+
+    // Refund lifecycle events are authoritative for the customer refund state.
+    if (eventName.startsWith('refund.')) {
+      const refundData = event.data || {};
+      const paymentReference = String(refundData.transaction_reference || '').trim();
+      if (!paymentReference || paymentReference.length > 150) {
+        return res.sendStatus(200);
+      }
+
+      const suffixStatus = eventName.slice('refund.'.length);
+      const refundStatus = normalizePaystackRefundStatus(
+        refundData.status || suffixStatus
+      );
+      const amountPesewas = Number(refundData.amount);
+      const refundReference = String(
+        refundData.refund_reference || refundData.reference || ''
+      ).trim();
+
+      await withTransaction(async client => {
+        const locked = await client.query(
+          `SELECT paystack_refund_status
+           FROM pending_payments
+           WHERE reference = $1
+           FOR UPDATE`,
+          [paymentReference]
+        );
+        if (!locked.rows.length) return;
+
+        const currentStatus = String(
+          locked.rows[0].paystack_refund_status || 'not_requested'
+        );
+        const nextStatus = currentStatus === 'processed'
+          ? 'processed'
+          : refundStatus;
+
+        await client.query(
+          `UPDATE pending_payments
+           SET paystack_refund_reference = COALESCE(paystack_refund_reference, $2),
+               paystack_refund_status = $3,
+               paystack_refund_amount = CASE
+                 WHEN $4 > 0 THEN $4::numeric / 100
+                 ELSE paystack_refund_amount
+               END,
+               paystack_refund_response = $5::jsonb,
+               paystack_refund_error = NULL,
+               paystack_refund_updated_at = NOW(),
+               paystack_refunded_at = CASE
+                 WHEN $3 = 'processed' THEN COALESCE(paystack_refunded_at, NOW())
+                 ELSE paystack_refunded_at
+               END,
+               updated_at = NOW()
+           WHERE reference = $1`,
+          [
+            paymentReference,
+            refundReference || makePaystackRefundReference(paymentReference),
+            nextStatus,
+            Number.isSafeInteger(amountPesewas) ? amountPesewas : null,
+            JSON.stringify(refundData),
+          ]
+        );
+      });
+
+      return res.sendStatus(200);
+    }
+
+    if (eventName !== 'charge.success') {
       return res.sendStatus(200);
     }
 
