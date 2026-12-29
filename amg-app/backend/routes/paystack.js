@@ -402,9 +402,10 @@ async function claimQuickPurchaseRefund(reference) {
       : 0;
     const ageMs = Date.now() - updatedAt;
 
-    // Already queued or in a terminal Paystack state: the webhook/list lookup
-    // will provide the status. Never submit a second refund.
-    if (['pending', 'processing', 'needs-attention', 'failed', 'processed'].includes(status)) {
+    // A processed refund is final. For every other state, re-check Paystack
+    // using the same unique refund reference; the helper never posts a second
+    // refund when Paystack already has a record.
+    if (status === 'processed') {
       return { claimed: false, row };
     }
 
