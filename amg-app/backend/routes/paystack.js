@@ -2547,7 +2547,13 @@ async function handleVerify(req, res) {
         [reference]
       );
 
-      const failedRow = latest.rows[0] || pending;
+      let failedRow = latest.rows[0] || pending;
+      if (!uncertain) {
+        failedRow = await ensureQuickPurchaseRefund({
+          ...failedRow,
+          delivery_status: 'failed',
+        });
+      }
       const failedBundle = getBundleObject(failedRow.bundle);
 
       return res.status(200).json({
@@ -2555,8 +2561,8 @@ async function handleVerify(req, res) {
         paymentStatus: 'paid',
         deliveryStatus: uncertain ? 'processing' : 'failed',
         message: uncertain
-          ? 'Your payment is confirmed, but the delivery response is uncertain. Please check the order status again shortly or contact AMG support with your reference.'
-          : providerError.message,
+          ? 'Your payment is confirmed, but delivery could not yet be confirmed. Please check the order status again shortly or contact AMG Support with your reference. Do not pay again.'
+          : getPaystackRefundMessage(failedRow.paystack_refund_status),
         reference,
         amount: Number(failedRow.amount),
         service,
