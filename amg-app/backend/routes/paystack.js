@@ -321,6 +321,24 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
   };
 }
 
+function keepNewestPaystackRefundStatus(currentStatus, incomingStatus) {
+  const statusRank = {
+    not_requested: 0,
+    requesting: 1,
+    needs_review: 1,
+    pending: 2,
+    processing: 3,
+    'needs-attention': 4,
+    failed: 4,
+    processed: 5,
+  };
+  const current = String(currentStatus || 'not_requested');
+  const incoming = String(incomingStatus || 'pending');
+  return (statusRank[current] ?? 0) > (statusRank[incoming] ?? 0)
+    ? current
+    : incoming;
+}
+
 function getPaystackRefundMessage(status) {
   switch (String(status || '').toLowerCase()) {
     case 'requesting':
@@ -349,20 +367,8 @@ async function savePaystackRefundState(reference, refund, errorMessage = null) {
     if (!locked.rows.length) return null;
     const currentStatus = String(locked.rows[0].paystack_refund_status || 'not_requested');
     // Keep lifecycle updates monotonic if a webhook arrives before the API response.
-    const statusRank = {
-      not_requested: 0,
-      requesting: 1,
-      needs_review: 1,
-      pending: 2,
-      processing: 3,
-      'needs-attention': 4,
-      failed: 4,
-      processed: 5,
-    };
     const requestedStatus = String(refund?.status || (errorMessage ? 'needs_review' : 'pending'));
-    const incomingStatus = (statusRank[currentStatus] ?? 0) > (statusRank[requestedStatus] ?? 0)
-      ? currentStatus
-      : requestedStatus;
+    const incomingStatus = keepNewestPaystackRefundStatus(currentStatus, requestedStatus);
     const refundReference = refund?.reference || makePaystackRefundReference(reference);
     const amountGHS = Number.isSafeInteger(refund?.amountPesewas)
       ? refund.amountPesewas / 100
@@ -2783,9 +2789,10 @@ router.post('/webhook', async (req, res) => {
         const currentStatus = String(
           locked.rows[0].paystack_refund_status || 'not_requested'
         );
-        const nextStatus = currentStatus === 'processed'
-          ? 'processed'
-          : refundStatus;
+        const nextStatus = keepNewestPaystackRefundStatus(
+          currentStatus,
+          refundStatus
+        );
 
         await client.query(
           `UPDATE pending_payments
