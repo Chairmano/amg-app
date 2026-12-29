@@ -735,6 +735,42 @@ export async function initDB() {
         ADD COLUMN IF NOT EXISTS paystack_channel TEXT;
       `);
 
+      // Track automated Paystack refunds separately from supplier-side order state.
+      // Refund creation is idempotent and completion is confirmed by Paystack events.
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_reference TEXT;
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_status TEXT NOT NULL DEFAULT 'not_requested';
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_amount NUMERIC(14,2);
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_response JSONB;
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_error TEXT;
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_updated_at TIMESTAMPTZ;
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refunded_at TIMESTAMPTZ;
+      `);
+      await client.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_payments_paystack_refund_reference
+        ON pending_payments(paystack_refund_reference)
+        WHERE paystack_refund_reference IS NOT NULL;
+      `);
+
       // Customer-facing Paystack fee pass-through. The existing amount column
       // remains the product price or wallet credit; payment_total is the
       // gross amount verified with Paystack.
