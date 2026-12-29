@@ -22,10 +22,30 @@ function draw(){
   }
   ctx.fillStyle='#f3c451';ctx.shadowColor='rgba(243,196,81,.7)';ctx.shadowBlur=13;
   ctx.beginPath();ctx.arc((food.x+.5)*CELL,(food.y+.5)*CELL,CELL*.28,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  // Draw a continuous, rounded snake with a distinct head and animated-looking scales.
   snake.forEach((part,index)=>{
-    const pad=index===0?2.2:3.2;ctx.fillStyle=index===0?'#a4eed9':'#49b99f';
-    ctx.beginPath();ctx.roundRect(part.x*CELL+pad,part.y*CELL+pad,CELL-pad*2,CELL-pad*2,5);ctx.fill();
+    const cx=(part.x+.5)*CELL,cy=(part.y+.5)*CELL;
+    const radius=index===0?CELL*.47:CELL*.43;
+    ctx.fillStyle=index===0?'#b9f5e2':(index%2?'#43b99c':'#55c9a8');
+    ctx.shadowColor=index===0?'rgba(151,244,218,.45)':'transparent';
+    ctx.shadowBlur=index===0?9:0;
+    ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;
+    if(index>0&&index%3===0){
+      ctx.fillStyle='rgba(9,55,61,.24)';ctx.beginPath();ctx.arc(cx,cy,CELL*.12,0,Math.PI*2);ctx.fill();
+    }
   });
+  // Head eyes sit on the leading edge and turn with the snake.
+  if(snake.length){
+    const head=snake[0],cx=(head.x+.5)*CELL,cy=(head.y+.5)*CELL;
+    const forward=direction,side={x:-forward.y,y:forward.x};
+    for(const offset of [-1,1]){
+      const ex=cx+forward.x*CELL*.19+side.x*CELL*.19*offset;
+      const ey=cy+forward.y*CELL*.19+side.y*CELL*.19*offset;
+      ctx.fillStyle='#083344';ctx.beginPath();ctx.arc(ex,ey,CELL*.075,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex-forward.x*1.2,ey-forward.y*1.2,CELL*.025,0,Math.PI*2);ctx.fill();
+    }
+  }
 }
 function updateScore(){
   $('snakeScore').textContent=score;
