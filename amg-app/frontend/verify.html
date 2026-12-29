@@ -664,7 +664,7 @@ function renderReceipt(data) {
     processing: 'PROCESSING',
     pending: 'AWAITING CONFIRMATION',
     failed: 'DELIVERY FAILED',
-    refunded: 'PROVIDER REFUNDED',
+    refunded: 'DELIVERY ISSUE',
     cancelled: 'ORDER CANCELLED'
   };
 
@@ -688,20 +688,18 @@ function renderReceipt(data) {
 
   const mtnActivationNotice = String(getValue(r,['mtnActivationNotice','mtn_activation_notice']) || '').trim();
 
+  const refundMessage = String(
+    getValue(r, ['refundMessage', 'refund_message']) || ''
+  ).trim();
+
   if (mtnActivationNotice) {
     $('receiptNotice').textContent = mtnActivationNotice;
   } else if (deliveryState === 'delivered') {
     $('receiptNotice').textContent =
       'Your payment and delivery have been confirmed. Thank you for choosing AMG APP.';
-  } else if (deliveryState === 'failed') {
-    $('receiptNotice').textContent =
-      'Your payment is confirmed, but DataMart reports that delivery failed. Please contact AMG support with your reference. Do not make another payment.';
-  } else if (deliveryState === 'refunded') {
-    $('receiptNotice').textContent =
-      'DataMart reports that this provider order was refunded. This does not by itself confirm that your original Paystack payment has been refunded. Please contact AMG support.';
-  } else if (deliveryState === 'cancelled') {
-    $('receiptNotice').textContent =
-      'DataMart reports that this order was cancelled. Your Paystack payment remains confirmed. Contact AMG support for assistance with the payment.';
+  } else if (['failed', 'refunded', 'cancelled'].includes(deliveryState)) {
+    $('receiptNotice').textContent = refundMessage ||
+      'We could not complete this delivery. Please contact AMG Support with your purchase reference for help with your refund. Do not pay again for this order.';
   } else {
     $('receiptNotice').textContent =
       'Your payment is confirmed. Delivery is being checked separately. Please do not pay again for this order.';
@@ -813,9 +811,9 @@ async function checkStatus() {
       } else if (deliveryState === 'failed') {
         setMessage('Payment confirmed. Delivery failed; contact AMG support.','error');
       } else if (deliveryState === 'refunded') {
-        setMessage('Provider reports a refund. Contact AMG support about your payment.','error');
+        setMessage('Your delivery could not be completed. Check the refund status on your receipt.','error');
       } else if (deliveryState === 'cancelled') {
-        setMessage('Provider reports this order was cancelled. Contact AMG support.','error');
+        setMessage('Your order was cancelled. Check the refund status on your receipt.','error');
       } else {
         setMessage('Payment confirmed. Order information refreshed.','success');
       }
