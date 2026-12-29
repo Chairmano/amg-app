@@ -22,6 +22,12 @@ function draw(){
   }
   ctx.fillStyle='#f3c451';ctx.shadowColor='rgba(243,196,81,.7)';ctx.shadowBlur=13;
   ctx.beginPath();ctx.arc((food.x+.5)*CELL,(food.y+.5)*CELL,CELL*.28,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  // Join body segments into one continuous, rounded snake before adding scale details.
+  if(snake.length>1){
+    ctx.strokeStyle='#49b99f';ctx.lineWidth=CELL*.72;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo((snake[0].x+.5)*CELL,(snake[0].y+.5)*CELL);
+    snake.slice(1).forEach(part=>ctx.lineTo((part.x+.5)*CELL,(part.y+.5)*CELL));ctx.stroke();
+  }
   // Draw a continuous, rounded snake with a distinct head and animated-looking scales.
   snake.forEach((part,index)=>{
     const cx=(part.x+.5)*CELL,cy=(part.y+.5)*CELL;
