@@ -322,6 +322,8 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
 
 function getPaystackRefundMessage(status) {
   switch (String(status || '').toLowerCase()) {
+    case 'requesting':
+      return 'AMG is submitting your refund request securely. You do not need to make another payment.';
     case 'pending':
     case 'processing':
       return 'Your refund request has been submitted and is being processed. Please allow time for your payment method to reflect the reversal.';
