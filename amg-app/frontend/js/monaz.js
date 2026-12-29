@@ -53,7 +53,7 @@
     #monazSend{border:0;border-radius:14px;width:46px;background:linear-gradient(135deg,#f1c44c,#dca42b);color:#122341;font-size:19px;cursor:pointer}
     #monazSend:disabled{opacity:.55;cursor:wait}
     @media(max-width:480px){#monazWidget{right:13px;bottom:145px}#monazPanel{position:fixed;right:10px;bottom:205px;width:calc(100vw - 20px);height:min(66dvh,540px);min-height:330px}}
-    @media(prefers-reduced-motion:reduce){#monazLauncher{transition:none}}
+    @media(prefers-reduced-motion:reduce){#monazLauncher{transition:none;animation:none}}
   `;
   document.head.appendChild(style);
 
