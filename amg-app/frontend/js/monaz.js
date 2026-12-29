@@ -61,7 +61,7 @@
   document.body.appendChild(widget);
 
   const panel=widget.querySelector('#monazPanel'),messages=widget.querySelector('#monazMessages'),input=widget.querySelector('#monazInput'),send=widget.querySelector('#monazSend'),launcher=widget.querySelector('#monazLauncher'),mode=widget.querySelector('#monazMode');
-  function persist(){try{sessionStorage.setItem(historyKey,JSON.stringify(conversation.slice(-250)));}catch{}}
+  function persist(){try{sessionStorage.setItem(historyKey,JSON.stringify(conversation));}catch{}}
   function add(text,who,save=true){const el=document.createElement('div');el.className='monaz-msg '+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;if(save){conversation.push({text:String(text),who,at:Date.now()});persist();}}
   if(conversation.length){conversation.forEach(item=>add(item.text,item.who,false));}
   else add('Hello '+(user.fullName||user.full_name||'there')+'! I’m MONAZ. I can help with your wallet, recent orders and AMG services. What can I help you with?', 'bot');
