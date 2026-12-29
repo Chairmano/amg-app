@@ -205,14 +205,10 @@
     </button>
 
     <div class="brand">
-      <div class="brand-icon">AMG</div>
-      <div>
-        <h1>Quick Purchase</h1>
-        <p>SERVICES</p>
-      </div>
+      <div class="brand-icon" aria-label="AMG">AMG</div>
     </div>
 
-    <a id="topLink" href="index.html" style="color:#2563ff;font-size:12px;font-weight:700;">Login</a>
+    <a id="topLink" href="login.html" style="color:#ffda70;font-size:12px;font-weight:800;">Login</a>
     <a class="track-order-link" href="track-order.html" aria-label="Track your Quick Purchase order"><i class="fa-solid fa-location-crosshairs"></i><span>Track Your Order</span></a>
   </header>
 
@@ -303,14 +299,8 @@
     }
   }
 
-  (function updateTopLink() {
-    const link = document.getElementById('topLink');
-
-    if (localStorage.getItem('amg_token')) {
-      link.textContent = 'Dashboard';
-      link.href = 'dashboard.html';
-    }
-  })();
+  // The header always offers Login; dashboard access remains inside the signed-in dashboard.
+  document.getElementById('topLink').href = 'login.html';
 
   function netClass(net) {
     if (net === 'YELLO') return 'mtn';

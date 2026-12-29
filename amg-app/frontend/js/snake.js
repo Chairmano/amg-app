@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const canvas=$('snakeBoard'),ctx=canvas.getContext('2d');
 const SIZE=420,CELLS=21,CELL=SIZE/CELLS;
-let snake=[],direction={x:1,y:0},queued={x:1,y:0},food={x:15,y:10},score=0,timer=null,running=false,ended=false;
+let snake=[],direction={x:1,y:0},queued={x:1,y:0},food={x:15,y:10},score=0,timer=null,running=false,ended=false,pausedByShell=false,moveInterval=135;
 const storageKey='amg_snake_best';
 let best=Number(localStorage.getItem(storageKey)||0);
 $('snakeBest').textContent=best;
@@ -82,13 +82,14 @@ function start(){
   if(running)return;
   if(ended||!snake.length)reset();
   running=true;ended=false;setState('PLAYING');$('snakePause').disabled=false;$('snakeStart').textContent='Running';$('snakeMessage').textContent='Use the arrow pad to steer.';
-  timer=setInterval(tick,135);
+  timer=setInterval(tick,moveInterval);
 }
 function pause(){
   if(running){clearInterval(timer);timer=null;running=false;setState('PAUSED');$('snakePause').textContent='Resume';$('snakeMessage').textContent='Game paused. Resume when ready.'}
   else if(!ended&&snake.length){start();$('snakePause').textContent='Pause'}
 }
 function steer(name){
+  if(pausedByShell)return;
   const map={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
   const next=map[name];if(!next)return;
   if(next.x===-direction.x&&next.y===-direction.y)return;
@@ -107,5 +108,8 @@ window.addEventListener('keydown',event=>{
 });
 canvas.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false});
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
+document.addEventListener('amg:game-pause',()=>{if(running){pausedByShell=true;clearInterval(timer);timer=null;setState('PAUSED')}});
+document.addEventListener('amg:game-resume',()=>{if(pausedByShell){pausedByShell=false;if(running)timer=setInterval(tick,moveInterval);setState('PLAYING')}});
+document.addEventListener('amg:game-difficulty',e=>{const speeds={easy:165,medium:135,hard:105,challenging:78};moveInterval=speeds[e.detail?.difficulty]||135;if(running&&!pausedByShell){clearInterval(timer);timer=setInterval(tick,moveInterval)}});
 reset();
 })();

@@ -1,0 +1,122 @@
+/* Shared drawer occupies the same place and uses the same structure on every customer screen. */
+:root{--amg-shell-header-height:66px}
+.amg-customer-sidebar-overlay{position:fixed;inset:var(--amg-shell-header-height) 0 0;background:rgba(0,0,0,.62);z-index:998;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+.amg-customer-sidebar-overlay.show{opacity:1;visibility:visible;pointer-events:auto}
+.amg-customer-sidebar{position:fixed!important;left:-330px!important;top:var(--amg-shell-header-height)!important;bottom:0!important;width:305px!important;max-width:88vw!important;padding:22px 16px!important;display:flex!important;flex-direction:column!important;overflow-y:auto!important;background:var(--sidebar,#0b1424)!important;border-right:1px solid var(--line,#26344d)!important;z-index:999!important;transition:left .3s ease!important;box-shadow:12px 0 34px rgba(0,0,0,.16)!important}
+.amg-customer-sidebar.open{left:0!important}
+.amg-customer-sidebar .sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:0 5px 20px;border-bottom:1px solid var(--line)}
+.amg-customer-sidebar .sidebar-brand{display:flex;align-items:center;gap:11px}
+.amg-customer-sidebar .sidebar-brand-icon{width:43px;height:43px;flex:0 0 43px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:linear-gradient(145deg,#273451,#0b1424);border:1px solid rgba(234,179,8,.45);color:var(--gold2,#f8cf54);font-size:21px}
+.amg-customer-sidebar .sidebar-brand h3{font-size:12px;font-weight:800;color:var(--text)}
+.amg-customer-sidebar .sidebar-brand p{font-size:8px;letter-spacing:1.7px;color:var(--muted);margin-top:4px}
+.amg-customer-sidebar .close-menu{width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);display:grid;place-items:center}
+.amg-customer-sidebar .user-panel{display:flex;align-items:center;gap:11px;padding:15px 10px;margin:17px 0;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.amg-customer-sidebar .user-avatar{width:39px;height:39px;flex:0 0 39px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--gold-soft);color:var(--gold);font-size:12px;font-weight:800}
+.amg-customer-sidebar .user-details{min-width:0}
+.amg-customer-sidebar .user-details h4{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.amg-customer-sidebar .user-details p{font-size:8px;color:var(--muted);margin-top:4px}
+.amg-customer-sidebar .sidebar-nav{padding:0;flex:1;overflow-y:auto}
+.amg-customer-sidebar .nav-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;padding:8px 12px 10px;font-weight:700}
+.amg-customer-sidebar .nav-link{width:100%;display:flex;align-items:center;gap:13px;padding:12px;margin-bottom:5px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--muted);font-size:10px;font-weight:600;text-align:left;text-decoration:none;transition:.2s}
+.amg-customer-sidebar .nav-link i{width:19px;flex:0 0 19px;text-align:center;font-size:13px;color:var(--gold)}
+.amg-customer-sidebar .nav-link:hover,.amg-customer-sidebar .nav-link.active{background:var(--gold-soft);border-color:rgba(234,179,8,.14);color:var(--gold)}
+.amg-customer-sidebar .nav-link.active{font-weight:800}
+.amg-customer-sidebar .sidebar-section{margin-top:18px}
+.amg-customer-sidebar .sidebar-bottom{border-top:1px solid var(--line);padding-top:14px;margin-top:15px}
+.amg-customer-sidebar .logout-btn,.amg-customer-sidebar .logout-btn i{color:var(--red,#ef4444)}
+.amg-customer-sidebar .preference-row{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;color:var(--muted);font-size:10px}
+.amg-customer-sidebar .preference-row span{display:flex;align-items:center;gap:10px}
+.amg-customer-sidebar .preference-row i{color:var(--gold)}
+.amg-customer-sidebar .toggle-switch{width:34px;height:19px;border:0;border-radius:20px;background:#475569;position:relative;flex:0 0 34px}
+.amg-customer-sidebar .toggle-switch:after{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.2s}
+.amg-customer-sidebar .toggle-switch.on{background:var(--gold)}
+.amg-customer-sidebar .toggle-switch.on:after{left:18px}
+.amg-sidebar-unread-count{margin-left:auto;min-width:18px;height:18px;padding:0 5px;display:none;align-items:center;justify-content:center;border-radius:999px;background:#ef3340;color:#fff;font:800 9px/1 Inter,Arial,sans-serif;box-shadow:0 0 8px rgba(239,51,64,.6);font-variant-numeric:tabular-nums}
+.amg-sidebar-unread-count.is-visible{display:inline-flex}
+body.amg-customer-page.light .amg-customer-sidebar{background:linear-gradient(180deg,#fff,#f4f7fc)!important;border-color:#dfe6f1!important;box-shadow:12px 0 34px rgba(28,54,92,.12)!important}
+body.amg-customer-page.light .amg-customer-sidebar .sidebar-brand-icon{background:linear-gradient(145deg,#fff,#edf2f9);color:#a47b2f;border-color:rgba(202,151,0,.35)}
+body.amg-customer-page.light .amg-customer-sidebar .close-menu{background:#fff;color:#64748b;border-color:#dfe6f1}
+body.amg-customer-page.light .amg-customer-sidebar .user-panel{background:#fff;border-color:#e1e7f0}
+body.amg-customer-page.light .amg-customer-sidebar .nav-link{color:#64748b}
+body.amg-customer-page.light .amg-customer-sidebar .nav-link i{color:#a47b2f}
+body.amg-customer-page.light .amg-customer-sidebar .nav-link:hover,body.amg-customer-page.light .amg-customer-sidebar .nav-link.active{background:rgba(202,151,0,.11);color:#946d1c;border-color:rgba(202,151,0,.16)}
+body.amg-customer-page.light .amg-customer-sidebar .preference-row{color:#64748b}
+body.amg-customer-page.light .amg-customer-sidebar .sidebar-bottom{border-color:#e1e7f0}
+body.amg-customer-page .notification-btn{position:relative!important;overflow:visible!important}
+body.dashboard-app .main-content,body.amg-transactions-page .main-content{margin-left:0!important;width:100%!important;max-width:1700px!important}
+body.amg-customer-page .amg-customer-sidebar .notification-dot{position:static!important;display:none!important}
+
+/* Reconcile the services marketplace with AMG's wallet blue/gold palette in both modes. */
+body.amg-services-page:not(.light){--amg-service-card:rgba(15,38,72,.88);background:radial-gradient(ellipse at 9% 0%,rgba(35,105,206,.20),transparent 34%),radial-gradient(ellipse at 95% 22%,rgba(234,179,8,.09),transparent 28%),#071329!important;color:#f4f7ff!important}
+body.amg-services-page:not(.light) .topbar{background:rgba(7,20,43,.94)!important;border-color:rgba(169,198,242,.18)!important}
+body.amg-services-page:not(.light) .header-brand-name{color:#f5f8ff!important}
+body.amg-services-page:not(.light) .header-logo{background:linear-gradient(145deg,#17376a,#0a1d3c)!important;border-color:rgba(246,189,39,.4)!important;color:#ffda70!important}
+body.amg-services-page:not(.light) .services-intro{border-color:rgba(177,204,246,.23)!important;background:radial-gradient(ellipse at 78% 9%,rgba(52,125,225,.27),transparent 38%),linear-gradient(128deg,rgba(19,52,99,.95),rgba(7,24,53,.97))!important;box-shadow:inset 0 1px rgba(255,255,255,.10),0 25px 65px rgba(0,0,0,.28)!important}
+body.amg-services-page:not(.light) :is(.services-overline,.intro-kicker,.section-eyebrow){color:#f4ca64!important}
+body.amg-services-page:not(.light) .overline-mark{background:#f8cf54!important;box-shadow:0 0 14px rgba(248,207,84,.7)!important}
+body.amg-services-page:not(.light) .intro-copy h1{color:#f4f7ff!important}
+body.amg-services-page:not(.light) .intro-copy h1 em{color:#f8cf54!important}
+body.amg-services-page:not(.light) .intro-copy p{color:#bdcce3!important}
+body.amg-services-page:not(.light) .search-container{background:rgba(3,13,31,.64)!important;border-color:rgba(177,204,246,.22)!important}
+body.amg-services-page:not(.light) .search-art{stroke:#f8cf54!important}
+body.amg-services-page:not(.light) .search-input{color:#f4f7ff!important}
+body.amg-services-page:not(.light) .search-input::placeholder{color:#94a8c8!important}
+body.amg-services-page:not(.light) .visual-core{background:linear-gradient(145deg,rgba(63,137,231,.28),rgba(248,207,84,.08))!important;border-color:rgba(157,194,247,.45)!important;box-shadow:0 0 45px rgba(54,132,233,.2),inset 0 1px rgba(255,255,255,.18)!important}
+body.amg-services-page:not(.light) .core-symbol{color:#f8cf54!important}
+body.amg-services-page:not(.light) :is(.intro-metric strong,.section-title h2){color:#f5f8ff!important}
+body.amg-services-page:not(.light) :is(.intro-metric span,.section-title span){color:#a8bddf!important}
+body.amg-services-page:not(.light) .filter-btn{background:rgba(255,255,255,.035)!important;color:#b8c9e3!important;border-color:rgba(174,202,244,.17)!important}
+body.amg-services-page:not(.light) .filter-btn.active{background:rgba(246,189,39,.16)!important;color:#ffda70!important;border-color:rgba(248,207,84,.35)!important}
+body.amg-services-page:not(.light) .service-card{background:linear-gradient(145deg,rgba(21,49,89,.94),rgba(10,29,59,.97))!important;border-color:rgba(166,197,243,.2)!important;color:#f4f7ff!important;box-shadow:inset 0 1px rgba(255,255,255,.07),0 13px 32px rgba(0,5,20,.25)!important}
+body.amg-services-page:not(.light) button.service-card:hover{background:linear-gradient(145deg,rgba(32,73,126,.98),rgba(12,35,70,.98))!important;border-color:rgba(248,207,84,.42)!important}
+body.amg-services-page:not(.light) .service-copy strong{color:#f3f7ff!important}
+body.amg-services-page:not(.light) .service-copy small{color:#aebfda!important}
+body.amg-services-page:not(.light) .service-card-foot{color:#b5c9e7!important;border-color:rgba(166,197,243,.14)!important}
+body.amg-services-page:not(.light) .service-icon{background:linear-gradient(145deg,rgba(42,111,205,.32),rgba(246,189,39,.10))!important;border:1px solid rgba(156,193,241,.28)!important;color:#ffda70!important}
+body.amg-services-page:not(.light) .service-icon.checker{background:linear-gradient(145deg,rgba(246,189,39,.19),rgba(42,111,205,.13))!important;color:#ffe08a!important}
+body.amg-services-page:not(.light) .service-icon.muted{background:rgba(145,164,194,.10)!important;border-color:rgba(145,164,194,.16)!important;color:#a9bad5!important}
+body.amg-services-page:not(.light) .service-arrow{background:linear-gradient(135deg,#ffd34e,#f0ad0b)!important;color:#10244b!important}
+body.amg-services-page:not(.light) .service-arrow.disabled{background:rgba(145,164,194,.12)!important;color:#9dafc9!important}
+body.amg-services-page:not(.light) .service-status.live{background:rgba(47,199,141,.12)!important;color:#83e4bf!important;border-color:rgba(47,199,141,.25)!important}
+body.amg-services-page:not(.light) .service-status.soon{background:rgba(145,164,194,.08)!important;color:#acbdd8!important;border-color:rgba(145,164,194,.15)!important}
+body.amg-services-page.light{color-scheme:light!important;background:radial-gradient(ellipse at 8% 0%,rgba(64,128,215,.10),transparent 33%),linear-gradient(155deg,#edf3fc,#f8faff 55%,#eaf1fb)!important;color:#172b49!important}
+body.amg-services-page.light .topbar{background:rgba(255,255,255,.94)!important;border-color:#dce6f3!important;box-shadow:0 8px 30px rgba(30,57,92,.08)!important}
+body.amg-services-page.light .header-brand-name{color:#17345d!important}
+body.amg-services-page.light .header-logo{background:linear-gradient(145deg,#fff,#e9f0fa)!important;border-color:rgba(202,151,0,.35)!important;color:#9a7226!important}
+body.amg-services-page.light .icon-button,body.amg-services-page.light .menu-toggle{background:#fff!important;color:#64748b!important;border-color:#dfe7f2!important}
+body.amg-services-page.light .services-intro{border-color:rgba(50,91,145,.16)!important;background:radial-gradient(ellipse at 78% 9%,rgba(76,139,218,.13),transparent 40%),linear-gradient(128deg,rgba(255,255,255,.98),rgba(231,239,250,.96))!important;box-shadow:inset 0 1px #fff,0 20px 50px rgba(34,62,100,.09)!important}
+body.amg-services-page.light :is(.services-overline,.intro-kicker,.section-eyebrow){color:#8b6822!important}
+body.amg-services-page.light .overline-mark{background:#d7a72b!important;box-shadow:0 0 10px rgba(202,151,0,.35)!important}
+body.amg-services-page.light .intro-copy h1{color:#17345d!important}
+body.amg-services-page.light .intro-copy h1 em{color:#ad7e20!important}
+body.amg-services-page.light .intro-copy p{color:#61748e!important}
+body.amg-services-page.light .search-container{background:rgba(255,255,255,.9)!important;border-color:#d9e3f0!important}
+body.amg-services-page.light .search-art{stroke:#9b7529!important}
+body.amg-services-page.light .search-input{color:#17345d!important}
+body.amg-services-page.light .search-input::placeholder{color:#8292a7!important}
+body.amg-services-page.light .visual-core{background:linear-gradient(145deg,rgba(81,145,223,.15),rgba(246,189,39,.12))!important;border-color:rgba(83,125,183,.27)!important;box-shadow:0 0 35px rgba(66,123,194,.12),inset 0 1px #fff!important}
+body.amg-services-page.light .core-symbol{color:#9c7425!important}
+body.amg-services-page.light .visual-label{color:#6d819f!important}
+body.amg-services-page.light :is(.intro-metric strong,.section-title h2){color:#17345d!important}
+body.amg-services-page.light :is(.intro-metric span,.section-title span){color:#6c7e98!important}
+body.amg-services-page.light .filter-btn{background:rgba(255,255,255,.78)!important;color:#60738e!important;border-color:#dbe5f1!important}
+body.amg-services-page.light .filter-btn.active{background:linear-gradient(110deg,#ffe18a,#f3c44f)!important;color:#263b58!important;border-color:#e1bb58!important}
+body.amg-services-page.light .service-card{background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(237,243,251,.97))!important;border-color:rgba(43,83,136,.15)!important;color:#17345d!important;box-shadow:0 12px 28px rgba(35,62,99,.08),inset 0 1px #fff!important}
+body.amg-services-page.light button.service-card:hover{background:linear-gradient(145deg,#fff,#eaf1fb)!important;border-color:rgba(202,151,0,.38)!important}
+body.amg-services-page.light .service-copy strong{color:#17345d!important}
+body.amg-services-page.light .service-copy small{color:#687d99!important}
+body.amg-services-page.light .service-card-foot{color:#647b98!important;border-color:rgba(50,91,145,.12)!important}
+body.amg-services-page.light .service-icon{background:linear-gradient(145deg,rgba(71,132,211,.15),rgba(246,189,39,.14))!important;border-color:rgba(72,117,179,.2)!important;color:#8b6822!important}
+body.amg-services-page.light .service-icon.muted{background:rgba(106,130,166,.08)!important;border-color:rgba(106,130,166,.13)!important;color:#7c8da7!important}
+body.amg-services-page.light .service-arrow{background:linear-gradient(135deg,#ffe18a,#f0bd38)!important;color:#263b58!important}
+body.amg-services-page.light .service-arrow.disabled{background:rgba(106,130,166,.1)!important;color:#8b9bb2!important}
+body.amg-services-page.light .service-status.live{background:rgba(29,155,111,.10)!important;color:#19714f!important;border-color:rgba(29,155,111,.22)!important}
+body.amg-services-page.light .service-status.soon{background:rgba(106,130,166,.08)!important;color:#70819a!important;border-color:rgba(106,130,166,.14)!important}
+body.amg-services-page.light .no-services{background:rgba(255,255,255,.72)!important;color:#657995!important;border-color:#dbe5f1!important}
+body.amg-services-page.light .service-notice{color:#8b6822!important}
+body.amg-services-page .service-icon svg{width:30px!important;height:30px!important;filter:drop-shadow(0 5px 8px rgba(0,0,0,.18))}
+body.amg-services-page.light .service-icon svg{filter:drop-shadow(0 4px 5px rgba(39,72,115,.13))}
+body.amg-services-page .service-card{min-height:185px!important}
+body.amg-services-page .games-service-card .service-icon{color:#f8cf54!important;border-color:rgba(248,207,84,.34)!important}
+body.amg-services-page.light .games-service-card .service-icon{color:#9a7226!important}
+@media(max-width:760px){:root{--amg-shell-header-height:62px}}

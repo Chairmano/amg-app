@@ -48,7 +48,7 @@ function searchServices() {
   document.getElementById("serviceCount").textContent = visibleCount + " Services";
 }
 
-function showNotification() { alert("You have 1 new AMG notification."); }
+function showNotification() { if (window.AMGNotifications) window.AMGNotifications.open(); }
 function openWhatsApp() { window.open("https://wa.me/233241895999", "_blank"); }
 function logout() {
   if (confirm("Are you sure you want to logout?")) {

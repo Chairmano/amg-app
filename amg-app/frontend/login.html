@@ -486,17 +486,19 @@ label.field{
 .amg-login-loading-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(3,10,25,.84);-webkit-backdrop-filter:blur(13px);backdrop-filter:blur(13px)}
 .amg-login-loading-overlay[hidden]{display:none!important}
 .amg-login-loading-card{width:min(100%,340px);padding:30px 24px;border:1px solid rgba(246,205,105,.3);border-radius:24px;text-align:center;background:linear-gradient(145deg,#142b54,#071633);box-shadow:0 24px 70px rgba(0,0,0,.44)}
+.amg-login-logo{display:block;width:min(160px,72%);height:auto;max-height:88px;object-fit:contain;margin:0 auto 12px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.3));animation:amgLoginLogoPulse 1.8s ease-in-out infinite}
 .amg-login-spinner{width:58px;height:58px;margin:0 auto 18px;border:4px solid rgba(255,255,255,.13);border-top-color:#f5ce69;border-right-color:#6dd7bd;border-radius:50%;animation:amgLoginSpin .8s linear infinite}
 .amg-login-loading-card strong{display:block;color:#fff;font-size:17px;font-weight:850}
 .amg-login-loading-card p{margin:8px 0 0;color:#c0cde3;font-size:12px;line-height:1.65}
 .amg-login-loading-card small{display:block;margin-top:13px;color:#e9c978;font-size:10px;font-weight:700;letter-spacing:.04em}
 @keyframes amgLoginSpin{to{transform:rotate(360deg)}}
+@keyframes amgLoginLogoPulse{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-3px);opacity:1}}
 @media(prefers-reduced-motion:reduce){.amg-login-spinner{animation-duration:2.5s}}
 </style>
 </head>
 <body class="amg-customer-page">
 <div class="amg-login-loading-overlay" id="loginLoadingOverlay" role="status" aria-live="polite" aria-label="Signing in" hidden aria-hidden="true">
- <div class="amg-login-loading-card"><div class="amg-login-spinner" aria-hidden="true"></div><strong>Signing you in</strong><p>Securing your session and loading your AMG account.</p><small>Please keep this screen open.</small></div>
+ <div class="amg-login-loading-card"><img class="amg-login-logo" src="icons/amg-mark.svg" alt="AMG"><div class="amg-login-spinner" aria-hidden="true"></div><strong>Signing you in</strong><p>Securing your session and loading your AMG account.</p><small>Please keep this screen open.</small></div>
 </div>
 <div class="page">
   <div class="top-bar">
@@ -690,7 +692,10 @@ async function doLogin(event){
     return;
   }
   setLoginLoading(true);
+  const loadingStartedAt = Date.now();
   try{
+    // Let the branded loader paint for customer and admin accounts alike.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     // The health request warms Render in the background; never make the customer
     // wait for it before submitting credentials.
     const response = await fetch(`${API_BASE}/auth/login`, {
@@ -720,6 +725,9 @@ async function doLogin(event){
     /* Replace the previous account session */
     localStorage.setItem('amg_token', data.token);
     localStorage.setItem('amg_user', JSON.stringify(data.user));
+    // Make fast successful logins show the branded loading state for at least half a second.
+    const remainingLoaderMs = Math.max(0, 500 - (Date.now() - loadingStartedAt));
+    if (remainingLoaderMs) await new Promise(resolve => setTimeout(resolve, remainingLoaderMs));
     /* Redirect according to account role */
     window.location.replace(destinationFor(data.user));
   }catch(error){
