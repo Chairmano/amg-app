@@ -96,6 +96,7 @@ function steer(name){
 }
 document.querySelectorAll('[data-dir]').forEach(button=>button.addEventListener('click',()=>steer(button.dataset.dir)));
 $('snakeStart').addEventListener('click',start);$('snakePause').addEventListener('click',pause);$('snakeReset').addEventListener('click',reset);
+if(window.AMGGameSounds)$('snakeSoundToggle').textContent=AMGGameSounds.isEnabled()?'Sound: On':'Sound: Off';
 $('snakeSoundToggle').addEventListener('click',()=>{
  const on=window.AMGGameSounds?AMGGameSounds.toggle():false;
  $('snakeSoundToggle').textContent=on?'Sound: On':'Sound: Off';

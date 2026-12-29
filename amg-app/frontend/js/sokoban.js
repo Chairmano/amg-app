@@ -76,6 +76,7 @@ function undo(){
   if(window.AMGGameSounds)AMGGameSounds.tap();
 }
 $('sokoUndo').addEventListener('click',undo);
+if(window.AMGGameSounds)$('sokoSoundToggle').textContent=AMGGameSounds.isEnabled()?'Sound: On':'Sound: Off';
 $('sokoSoundToggle').addEventListener('click',()=>{
  const on=window.AMGGameSounds?AMGGameSounds.toggle():false;
  $('sokoSoundToggle').textContent=on?'Sound: On':'Sound: Off';

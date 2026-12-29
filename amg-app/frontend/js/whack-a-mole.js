@@ -26,6 +26,7 @@ holes.forEach(hole=>hole.addEventListener('click',()=>{
  if(window.AMGGameSounds)AMGGameSounds.collect();pop();
 }));
 $('moleStart').addEventListener('click',start);
+if(window.AMGGameSounds)$('moleSoundToggle').textContent=AMGGameSounds.isEnabled()?'Sound: On':'Sound: Off';
 $('moleSoundToggle').addEventListener('click',()=>{const on=window.AMGGameSounds?AMGGameSounds.toggle():false;$('moleSoundToggle').textContent=on?'Sound: On':'Sound: Off';});
 paint();
 })();

@@ -186,15 +186,30 @@
     });
     messages.appendChild(wrap);messages.scrollTop=messages.scrollHeight;
   }
+  async function checkMyComplaints(){
+    const response=await fetch(apiBase+'/complaints/mine',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(body.message||'Your complaint history could not be checked.');
+    const items=Array.isArray(body.complaints)?body.complaints:[];
+    if(!items.length)return 'I cannot see a complaint submitted from this AMG account yet. You can tell me what happened and use the complaint form to send it to the admin team.';
+    const latest=items[0],status=String(latest.status||'open').replace(/_/g,' ');
+    return 'Your latest complaint ('+latest.id+') about "'+latest.subject+'" is currently '+status+'.'+(latest.admin_note?' Admin update: '+latest.admin_note:' The admin team has not added an update note yet.');
+  }
   async function checkLatestOrderStatus(message){
     const response=await fetch(apiBase+'/transactions/me?limit=20',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
     const body=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(body.message||'Your transactions could not be checked.');
     const transactions=Array.isArray(body.transactions)?body.transactions:[];
     if(!transactions.length)return 'I cannot see an order on your AMG account yet. After placing an order, share its AMG reference and I can check the recorded status. AMG does not currently publish a guaranteed delivery time because processing depends on the service provider.';
-    const refs=String(message||'').match(/[A-Za-z0-9][A-Za-z0-9_-]{7,}/g)||[];
-    let selected=refs.length?transactions.find(item=>refs.some(ref=>String(item.reference||'').toLowerCase()===ref.toLowerCase())):null;
-    if(!selected)selected=transactions.find(item=>['pending','processing','initiated'].includes(String(item.status||'').toLowerCase()))||transactions[0];
+    const refMatch=String(message||'').match(/(?:reference|ref|order)\\s*(?:number|no\\.?|#)?\\s*[:#-]?\\s*([A-Za-z0-9][A-Za-z0-9_-]{7,})/i);
+    const trimmed=String(message||'').trim();
+    const explicitReference=refMatch?.[1]||( /^[A-Za-z0-9_-]{8,}$/.test(trimmed)?trimmed:'');
+    const matchingOrder=explicitReference?transactions.find(item=>String(item.reference||'').toLowerCase()===explicitReference.toLowerCase()):null;
+    if(explicitReference&&!matchingOrder)return 'I could not find that reference on this AMG account. Please double-check the reference in your transaction receipt.';
+    const pendingOrders=transactions.filter(item=>['pending','processing','initiated'].includes(String(item.status||'').toLowerCase()));
+    const newOrderQuestion=/new order|before i order|if i (?:place|buy|make)|about to order|planning to order/i.test(message);
+    if(newOrderQuestion&&!pendingOrders.length&&!explicitReference)return 'AMG does not currently publish a verified standard delivery ETA. Delivery time depends on the service, network and provider availability. Once an order is submitted, I can check its live status using the AMG reference, but I will not invent a guaranteed time.';
+    let selected=matchingOrder||pendingOrders[0]||transactions[0];
     if(!selected.reference)return 'I can see recent AMG activity, but it does not have a customer order reference I can refresh. Please open Transactions and share the AMG reference for the order you mean.';
     let result=await fetch(apiBase+'/transactions/'+encodeURIComponent(selected.reference)+'/status',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
     let update=await result.json().catch(()=>({}));
@@ -221,6 +236,11 @@
     try{
       await saveUserMessage;
       pending.remove();
+      if(/my complaints?|complaint status|status of my complaint|did you receive my complaint|update on my complaint/i.test(message)){
+        mode.textContent='Complaint status';
+        await add(await checkMyComplaints(),'bot');
+        return;
+      }
       if(/complaint|complain|file a complaint|raise an issue|report an issue|report a problem/i.test(message)){
         await add('I can send this to the AMG admin team. Please review the details below and tap Send complaint when you are ready.','bot');
         showComplaintForm(message);

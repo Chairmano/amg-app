@@ -24,6 +24,7 @@ function reset(){board=Array(9).fill('');turn='X';locked=false;$('tttMessage').t
 cells.forEach(cell=>cell.addEventListener('click',()=>play(Number(cell.dataset.cell))));
 $('tttReset').addEventListener('click',reset);
 $('tttClear').addEventListener('click',()=>{xScore=0;oScore=0;reset();});
+if(window.AMGGameSounds)$('tttSoundToggle').textContent=AMGGameSounds.isEnabled()?'Sound: On':'Sound: Off';
 $('tttSoundToggle').addEventListener('click',()=>{const on=window.AMGGameSounds?AMGGameSounds.toggle():false;$('tttSoundToggle').textContent=on?'Sound: On':'Sound: Off';});
 reset();
 })();
