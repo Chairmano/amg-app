@@ -221,7 +221,7 @@
       const items=await fetchFeed();
       setUnreadCount(items.filter(item=>!item.isRead).length);
     }catch(error){
-      setUnreadCount(0);
+       // Preserve the last known unread count during a temporary API/network failure.
     }
   };
 
