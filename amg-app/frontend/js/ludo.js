@@ -38,7 +38,12 @@ function cpuTurn(){
  if(paused||finished||turn===0)return;dice=1+Math.floor(Math.random()*6);rolled=true;const legal=legalTokens();if(!legal.length){nextTurn(dice===6);return}
  let choice=legal[Math.floor(Math.random()*legal.length)].i;
  const difficultyRank={easy:0,medium:1,hard:2,challenging:3}[difficulty]||1;
- if(difficultyRank>0){const captureChoice=legal.find(({i,v})=>v>=0&&v<52&&players.some((pl,pi)=>pi!==turn&&pl.tokens.some((op,oi)=>op>=0&&op<52&&(()=>{const a=pointOnTrack(turn,v+dice),b=pointOnTrack(pi,op);return a&&b&&a[0]===b[0]&&a[1]===b[1]})())));if(captureChoice)choice=captureChoice.i;else choice=legal.slice().sort((a,b)=>b.v-a.v)[0].i}
+ const furthest=legal.slice().sort((a,b)=>b.v-a.v)[0];
+ if(difficultyRank===1)choice=furthest.i;
+ if(difficultyRank>=2){
+  const captureChoice=legal.find(({v})=>v>=0&&v<52&&players.some((pl,pi)=>pi!==turn&&pl.tokens.some(op=>op>=0&&op<52&&(()=>{const a=pointOnTrack(turn,v+dice),b=pointOnTrack(pi,op);return a&&b&&a[0]===b[0]&&a[1]===b[1]})())));
+  choice=captureChoice?captureChoice.i:furthest.i;
+ }
  if(difficulty==='challenging'){const finish=legal.find(({v})=>v+dice>=57);if(finish)choice=finish.i}
  makeMove(choice);
 }
