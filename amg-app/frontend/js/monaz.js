@@ -17,6 +17,9 @@
   <circle cx="31" cy="63" r="2" fill="#f2c65f"/>
 </svg>`;
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const historyKey='amg_monaz_history_'+String(user.id);
+  let conversation=[];
+  try{const saved=JSON.parse(sessionStorage.getItem(historyKey)||'[]');if(Array.isArray(saved))conversation=saved.filter(item=>item&&['user','bot'].includes(item.who)&&typeof item.text==='string').slice(-250);}catch{}
   const style=document.createElement('style');
   style.textContent=`
     #monazWidget{position:fixed;right:17px;bottom:148px;z-index:1250;font-family:Inter,Arial,sans-serif;touch-action:manipulation}
@@ -51,14 +54,17 @@
   const widget=document.createElement('div');widget.id='monazWidget';
   widget.innerHTML=`<section id="monazPanel" role="dialog" aria-label="Chat with MONAZ" aria-modal="false">
     <header class="monaz-head"><div class="monaz-avatar">${owl}</div><div><strong>MONAZ</strong><small>Your AMG assistant</small></div><span class="monaz-mode" id="monazMode">AI assistant</span><button id="monazClose" aria-label="Close chat">×</button></header>
-    <div id="monazMessages" aria-live="polite"><div class="monaz-msg bot">Hello ${escapeHtml(user.fullName||user.full_name||'there')}! I’m MONAZ. I can help with your wallet, recent orders and AMG services. What can I help you with?</div></div>
+    <div id="monazMessages" aria-live="polite"></div>
     <div class="monaz-suggestions"><button data-prompt="Check my recent orders">My orders</button><button data-prompt="What is my wallet balance?">Wallet balance</button><button data-prompt="How can I contact support?">Contact support</button></div>
     <form class="monaz-compose" id="monazForm"><input id="monazInput" maxlength="1200" placeholder="Ask MONAZ anything…" autocomplete="off" required><button id="monazSend" aria-label="Send message">➤</button></form>
   </section><button id="monazLauncher" aria-label="Open MONAZ assistant" title="Drag to move · Tap to chat">${owl}</button>`;
   document.body.appendChild(widget);
 
   const panel=widget.querySelector('#monazPanel'),messages=widget.querySelector('#monazMessages'),input=widget.querySelector('#monazInput'),send=widget.querySelector('#monazSend'),launcher=widget.querySelector('#monazLauncher'),mode=widget.querySelector('#monazMode');
-  function add(text,who){const el=document.createElement('div');el.className='monaz-msg '+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;}
+  function persist(){try{sessionStorage.setItem(historyKey,JSON.stringify(conversation.slice(-250)));}catch{}}
+  function add(text,who,save=true){const el=document.createElement('div');el.className='monaz-msg '+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;if(save){conversation.push({text:String(text),who,at:Date.now()});persist();}}
+  if(conversation.length){conversation.forEach(item=>add(item.text,item.who,false));}
+  else add('Hello '+(user.fullName||user.full_name||'there')+'! I’m MONAZ. I can help with your wallet, recent orders and AMG services. What can I help you with?', 'bot');
   function open(){panel.classList.add('open');launcher.setAttribute('aria-expanded','true');input.focus();}
   function close(){panel.classList.remove('open');launcher.setAttribute('aria-expanded','false');}
   launcher.setAttribute('aria-expanded','false');
