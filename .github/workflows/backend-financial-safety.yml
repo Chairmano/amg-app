@@ -87,12 +87,12 @@ jobs:
           const root = 'amg-app/frontend';
           JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
           const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-          const marker = 'const PRECACHE_URLS = [';
+          const marker = 'const APP_SHELL = [';
           const markerIndex = sw.indexOf(marker);
-          if (markerIndex < 0) throw new Error('Service-worker pre-cache list was not found.');
+          if (markerIndex < 0) throw new Error('Service-worker app-shell cache list was not found.');
           const bodyStart = markerIndex + marker.length;
           const bodyEnd = sw.indexOf('];', bodyStart);
-          if (bodyEnd < 0) throw new Error('Service-worker pre-cache list is not closed.');
+          if (bodyEnd < 0) throw new Error('Service-worker app-shell cache list is not closed.');
           const body = sw.slice(bodyStart, bodyEnd);
           const urls = body.split('\n').map((line) => {
             const value = line.trim();
@@ -106,7 +106,7 @@ jobs:
             const target = path.join(root, relative);
             if (!fs.existsSync(target)) throw new Error(`Missing service-worker pre-cache asset: ${url}`);
           }
-          console.log(`Validated manifest and ${urls.length} pre-cache assets.`);
+          console.log(`Validated manifest and ${urls.length} app-shell assets.`);
           NODE
 
       - name: Check customer-facing WhatsApp destination

@@ -8,8 +8,45 @@
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js", { scope: "/" })
+        .then((registration) => {
+          // Pick up offline-shell improvements without waiting for a browser restart.
+          registration.update().catch(() => {});
+        })
         .catch((error) => console.warn("AMG service worker registration failed:", error));
     }, { once: true });
+  }
+
+  // A small, accessible connection indicator. This is informational only:
+  // financial actions still require a live server response.
+  const installNetworkStatus = () => {
+    if (!document.body || document.getElementById("amg-network-status")) return;
+    const status = document.createElement("div");
+    status.id = "amg-network-status";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    status.style.cssText = "position:fixed;z-index:9998;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);padding:7px 12px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:#172238;color:#f4f7ff;box-shadow:0 8px 24px rgba(0,0,0,.18);font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;opacity:0;transition:opacity .18s ease;white-space:nowrap";
+    document.body.appendChild(status);
+    const update = () => {
+      const online = navigator.onLine !== false;
+      status.textContent = online ? "● Back online" : "● Offline · Games and saved app pages remain available";
+      status.style.background = online ? "#14532d" : "#7f1d1d";
+      status.style.opacity = online ? "1" : "1";
+      status.style.display = "block";
+      if (online) {
+        window.clearTimeout(status._hideTimer);
+        status._hideTimer = window.setTimeout(() => { status.style.opacity = "0"; }, 2400);
+      } else {
+        window.clearTimeout(status._hideTimer);
+      }
+    };
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    update();
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", installNetworkStatus, { once: true });
+  } else {
+    installNetworkStatus();
   }
 
   const isStandalone = () =>

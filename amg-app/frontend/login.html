@@ -633,7 +633,14 @@ function setLoginLoading(loading){
   btn.disabled=loading;
   document.getElementById('loginForm')?.setAttribute('aria-busy',String(loading));
   document.body.style.overflow=loading?'hidden':'';
-  if(overlay){overlay.hidden=!loading;overlay.setAttribute('aria-hidden',loading?'false':'true');}
+  if(overlay){
+    overlay.hidden = !loading;
+    overlay.setAttribute('aria-hidden', loading ? 'false' : 'true');
+    // Explicit inline display avoids mobile Safari/WebView inconsistencies with
+    // the hidden attribute being toggled during a form-submit event.
+    overlay.style.display = loading ? 'flex' : 'none';
+    overlay.style.visibility = loading ? 'visible' : 'hidden';
+  }
   btn.innerHTML=loading
     ? '<i class="fa-solid fa-spinner fa-spin"></i> Signing in...'
     : '<i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In';
@@ -691,11 +698,16 @@ async function doLogin(event){
     showError('Please enter your email or phone number and password.');
     return;
   }
-  setLoginLoading(true);
+  // Always show the same branded blocking state for every valid customer or
+  // admin sign-in attempt. Prevent duplicate taps on slower mobile devices.
+  if (document.getElementById('loginBtn').disabled) return;
   const loadingStartedAt = Date.now();
+  setLoginLoading(true);
   try{
-    // Let the branded loader paint for customer and admin accounts alike.
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // Give mobile browsers two paint opportunities before the network request.
+    await new Promise(resolve => requestAnimationFrame(() =>
+      requestAnimationFrame(() => setTimeout(resolve, 80))
+    ));
     // The health request warms Render in the background; never make the customer
     // wait for it before submitting credentials.
     const response = await fetch(`${API_BASE}/auth/login`, {
