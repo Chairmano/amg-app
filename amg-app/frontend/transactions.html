@@ -1369,7 +1369,7 @@ function goTo(page){
 /* NOTIFICATIONS */
 
 function showNotification(){
-  alert("You have 1 new AMG notification.");
+  if(window.AMGNotifications)window.AMGNotifications.open();
 }
 
 /* INITIALIZE */

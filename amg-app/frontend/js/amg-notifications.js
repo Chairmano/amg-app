@@ -6,6 +6,12 @@
   "use strict";
   const API_BASE="https://amg-app-1.onrender.com/api";
   let panel=null,messageList=null,unreadCount=0,feedItems=[],currentIndex=0,pollHandle=null;
+  let syncChannel=null;
+  try{if('BroadcastChannel' in window)syncChannel=new BroadcastChannel('amg-notifications');}catch(error){}
+  const notifyOtherTabs=()=>{
+    try{syncChannel?.postMessage({type:'refresh'});}catch(error){}
+    try{localStorage.setItem('amg_notifications_sync',String(Date.now()));}catch(error){}
+  };
 
   const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,char=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -154,6 +160,7 @@
       if(response.ok){
         item.isRead=true;
         setUnreadCount(feedItems.filter(entry=>!entry.isRead).length);
+        notifyOtherTabs();
       }
     }catch(error){}
   };
@@ -221,10 +228,18 @@
   window.AMGNotifications={open,close,refresh:refreshBadge};
   window.showNotifications=open;
   window.showNotification=open;
+  if(syncChannel)syncChannel.addEventListener("message",event=>{
+    if(event.data?.type==="refresh")refreshBadge();
+  });
+  window.addEventListener("storage",event=>{
+    if(event.key==="amg_notifications_sync")refreshBadge();
+  });
+  window.addEventListener("focus",refreshBadge);
+  window.addEventListener("pageshow",refreshBadge);
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden)refreshBadge();
+  });
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",refreshBadge,{once:true});
   else refreshBadge();
-
-  // Keep the count current while the customer remains signed in, without
-  // making viewed notifications reappear on later visits.
-  window.setInterval(refreshBadge,60000);
+  window.setInterval(refreshBadge,30000);
 })();
