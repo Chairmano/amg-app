@@ -345,10 +345,21 @@ async function savePaystackRefundState(reference, refund, errorMessage = null) {
     );
     if (!locked.rows.length) return null;
     const currentStatus = String(locked.rows[0].paystack_refund_status || 'not_requested');
-    // A late API response must never downgrade a refund already confirmed processed.
-    const incomingStatus = currentStatus === 'processed'
-      ? 'processed'
-      : String(refund?.status || (errorMessage ? 'needs_review' : 'pending'));
+    // Keep lifecycle updates monotonic if a webhook arrives before the API response.
+    const statusRank = {
+      not_requested: 0,
+      requesting: 1,
+      needs_review: 1,
+      pending: 2,
+      processing: 3,
+      'needs-attention': 4,
+      failed: 4,
+      processed: 5,
+    };
+    const requestedStatus = String(refund?.status || (errorMessage ? 'needs_review' : 'pending'));
+    const incomingStatus = (statusRank[currentStatus] ?? 0) > (statusRank[requestedStatus] ?? 0)
+      ? currentStatus
+      : requestedStatus;
     const refundReference = refund?.reference || makePaystackRefundReference(reference);
     const amountGHS = Number.isSafeInteger(refund?.amountPesewas)
       ? refund.amountPesewas / 100
@@ -373,6 +384,52 @@ async function savePaystackRefundState(reference, refund, errorMessage = null) {
   });
 }
 
+async function claimQuickPurchaseRefund(reference) {
+  return withTransaction(async client => {
+    const result = await client.query(
+      `SELECT * FROM pending_payments WHERE reference = $1 FOR UPDATE`,
+      [reference]
+    );
+    if (!result.rows.length) return { claimed: false, row: null };
+
+    const row = result.rows[0];
+    const status = String(row.paystack_refund_status || 'not_requested');
+    const updatedAt = row.paystack_refund_updated_at
+      ? new Date(row.paystack_refund_updated_at).getTime()
+      : 0;
+    const ageMs = Date.now() - updatedAt;
+
+    // Already queued or in a terminal Paystack state: the webhook/list lookup
+    // will provide the status. Never submit a second refund.
+    if (['pending', 'processing', 'needs-attention', 'failed', 'processed'].includes(status)) {
+      return { claimed: false, row };
+    }
+
+    // A crashed request can be recovered by the same unique Paystack reference.
+    // A recent claim is left alone so parallel verify requests cannot race.
+    if (status === 'requesting' && ageMs < 120000) {
+      return { claimed: false, row };
+    }
+    if (status === 'needs_review' && ageMs < 60000) {
+      return { claimed: false, row };
+    }
+
+    const refundReference = makePaystackRefundReference(reference);
+    const updated = await client.query(
+      `UPDATE pending_payments
+       SET paystack_refund_reference = COALESCE(paystack_refund_reference, $2),
+           paystack_refund_status = 'requesting',
+           paystack_refund_error = NULL,
+           paystack_refund_updated_at = NOW(),
+           updated_at = NOW()
+       WHERE reference = $1
+       RETURNING *`,
+      [reference, refundReference]
+    );
+    return { claimed: true, row: updated.rows[0] || row };
+  });
+}
+
 async function ensureQuickPurchaseRefund(paymentRow) {
   if (
     !paymentRow ||
@@ -380,9 +437,14 @@ async function ensureQuickPurchaseRefund(paymentRow) {
     !['data', 'checker'].includes(String(paymentRow.service || '').toLowerCase()) ||
     !['failed', 'refunded', 'cancelled'].includes(String(paymentRow.delivery_status || '').toLowerCase())
   ) return paymentRow;
+
+  const reference = String(paymentRow.reference || '');
+  const claim = await claimQuickPurchaseRefund(reference);
+  if (!claim.claimed) return claim.row || paymentRow;
+
   const grossAmount = Number(paymentRow.payment_total ?? paymentRow.amount);
   const amountPesewas = toPesewas(grossAmount);
-  const reference = String(paymentRow.reference || '');
+
   try {
     const refund = await requestPaystackRefund({ paymentReference: reference, amountPesewas });
     const saved = await savePaystackRefundState(reference, refund);
