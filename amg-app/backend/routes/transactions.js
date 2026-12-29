@@ -592,12 +592,12 @@ router.get('/track', authRequired, async (req, res) => {
     );
     const orders = result.rows.map(row => {
       const rawStatus = String(row.status || 'pending').toLowerCase();
-      const deliveryStatus = ['success', 'successful'].includes(rawStatus) ? 'delivered'
+      const deliveryStatus = ['success', 'successful', 'completed', 'delivered'].includes(rawStatus) ? 'delivered'
         : rawStatus === 'refunded' ? 'refunded'
         : ['failed', 'cancelled'].includes(rawStatus) ? rawStatus : 'processing';
       const service = String(row.type || '').trim();
       const serviceLabel = service
-        ? service.replace(/[_-]+/g, ' ').replace(/\\b\\w/g, letter => letter.toUpperCase())
+        ? service.replace(/[_-]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase())
         : 'AMG service';
       return {
         id: row.id,
@@ -606,7 +606,7 @@ router.get('/track', authRequired, async (req, res) => {
         service,
         serviceLabel,
         network: serviceLabel,
-        recipient: String(row.subtitle || '').replace(/^To\\s*/i, ''),
+        recipient: String(row.subtitle || '').replace(/^To\s*/i, ''),
         amount: Math.abs(Number(row.amount || 0)),
         status: rawStatus,
         deliveryStatus,
