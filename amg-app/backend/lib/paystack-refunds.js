@@ -1,3 +1,21 @@
+export function keepNewestPaystackRefundStatus(currentStatus, incomingStatus) {
+  const statusRank = {
+    not_requested: 0,
+    requesting: 1,
+    needs_review: 1,
+    pending: 2,
+    processing: 3,
+    'needs-attention': 4,
+    failed: 4,
+    processed: 5,
+  };
+  const current = String(currentStatus || 'not_requested');
+  const incoming = String(incomingStatus || 'pending');
+  return (statusRank[current] ?? 0) > (statusRank[incoming] ?? 0)
+    ? current
+    : incoming;
+}
+
 import crypto from 'node:crypto';
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
