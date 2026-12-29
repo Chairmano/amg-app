@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  keepNewestPaystackRefundStatus,
   makePaystackRefundReference,
   normalizePaystackRefundStatus,
   requestPaystackRefund,
@@ -146,4 +147,17 @@ test('rejects invalid refund amounts before making a Paystack request', async t 
     /positive integer in pesewas/
   );
   assert.equal(calls, 0);
+});
+
+test('late or duplicate refund webhooks cannot move refund status backwards', () => {
+  assert.equal(keepNewestPaystackRefundStatus('processing', 'pending'), 'processing');
+  assert.equal(keepNewestPaystackRefundStatus('processed', 'pending'), 'processed');
+  assert.equal(keepNewestPaystackRefundStatus('processed', 'failed'), 'processed');
+  assert.equal(keepNewestPaystackRefundStatus('needs-attention', 'processing'), 'needs-attention');
+});
+
+test('refund statuses can advance through the documented lifecycle', () => {
+  assert.equal(keepNewestPaystackRefundStatus('requesting', 'pending'), 'pending');
+  assert.equal(keepNewestPaystackRefundStatus('pending', 'processing'), 'processing');
+  assert.equal(keepNewestPaystackRefundStatus('processing', 'processed'), 'processed');
 });
