@@ -14,6 +14,7 @@ import {
 } from '../lib/business-ledger.js';
 import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { resolveWalletDataNetwork } from '../lib/financial-safety.js';
+import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 
 const router = express.Router();
 
@@ -930,6 +931,7 @@ router.post('/buy', authRequired, async (req, res) => {
   let checkerType = null;
   let transactionType;
   let title;
+  let mtnVerification = null;
 
   try {
     // ----------------------------------------------
@@ -1066,6 +1068,18 @@ router.post('/buy', authRequired, async (req, res) => {
       return res.status(503).json({
         success: false,
         error: 'Product pricing is not valid. Please contact support.',
+      });
+    }
+
+    // Verify MTN serviceability before reserving or deducting wallet funds.
+    if (
+      canonicalService === 'data' &&
+      canonicalNetwork === 'YELLO' &&
+      isMtnVerificationEnabled()
+    ) {
+      mtnVerification = await verifyMtnDataOrder({
+        phone: phoneNumber,
+        capacity,
       });
     }
 
@@ -1243,8 +1257,11 @@ router.post('/buy', authRequired, async (req, res) => {
           chargedAmount: sellingPrice,
           balance: reservation.balance,
 
-          message:
+          message: [
+            mtnVerification?.notice,
             'Your purchase is being checked. Delivery could not yet be confirmed. Please contact AMG support with your reference. Do not purchase again yet.',
+          ].filter(Boolean).join(' '),
+          mtnActivationNotice: mtnVerification?.notice || null,
         });
       }
 
@@ -1442,7 +1459,8 @@ router.post('/buy', authRequired, async (req, res) => {
       reference,
       status: 'success',
       deliveryStatus: 'delivered',
-      message: 'Purchase completed successfully.',
+      message: mtnVerification?.notice || 'Purchase completed successfully.',
+      mtnActivationNotice: mtnVerification?.notice || null,
       chargedAmount: sellingPrice,
       balance: reservation.balance,
 
