@@ -1133,6 +1133,18 @@ export async function initDB() {
       `);
 
       await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_quick_purchase_phone_created
+        ON pending_payments(phone, created_at DESC)
+        WHERE service IN ('data', 'checker') AND payment_status = 'paid';
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_pending_quick_purchase_user_created
+        ON pending_payments(user_id, created_at DESC)
+        WHERE service IN ('data', 'checker') AND payment_status = 'paid';
+      `);
+
+      await client.query(`
         CREATE INDEX IF NOT EXISTS idx_pending_status
         ON pending_payments(status);
       `);
