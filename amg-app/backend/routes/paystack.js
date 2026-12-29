@@ -289,8 +289,9 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
 
   const network = String(bundle.network || row.network || '').toUpperCase();
   const isMtn = network === 'YELLO' || network === 'MTN';
-  const purchaseReference =
-    getSavedOrderReference(row, bundle) || (!isMtn ? row.reference : null);
+  // Show the customer's AMG reference on receipts. Supplier order references
+  // remain internal and are used only for backend delivery reconciliation.
+  const purchaseReference = String(row.reference || '');
 
   return {
     receipt: {
