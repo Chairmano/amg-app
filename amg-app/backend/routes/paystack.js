@@ -13,6 +13,8 @@ import {
   recordPaystackPaymentFee,
 } from '../lib/business-ledger.js';
 import { extractActualProviderCost } from '../lib/provider-cost.js';
+import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
+import { keepNewestPaystackRefundStatus, makePaystackRefundReference, normalizePaystackRefundStatus, requestPaystackRefund } from '../lib/paystack-refunds.js';
 
 const router = express.Router();
 
@@ -287,12 +289,14 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
 
   const network = String(bundle.network || row.network || '').toUpperCase();
   const isMtn = network === 'YELLO' || network === 'MTN';
-  const purchaseReference =
-    getSavedOrderReference(row, bundle) || (!isMtn ? row.reference : null);
+  // Show the customer's AMG reference on receipts. Supplier order references
+  // remain internal and are used only for backend delivery reconciliation.
+  const purchaseReference = String(row.reference || '');
 
   return {
     receipt: {
       purchaseReference,
+      mtnActivationNotice: bundle.mtnVerification?.notice || null,
       reference: purchaseReference,
       service: String(row.service || '').toLowerCase(),
       product: getProductName(row, bundle),
@@ -305,6 +309,10 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
       currency: 'GHS',
       paymentStatus: 'paid',
       deliveryStatus,
+      refundStatus: row.paystack_refund_status || 'not_requested',
+      refundReference: row.paystack_refund_reference || null,
+      refundAmount: row.paystack_refund_amount === null || row.paystack_refund_amount === undefined ? null : Number(row.paystack_refund_amount),
+      refundMessage: ['failed', 'refunded', 'cancelled'].includes(String(deliveryStatus || '').toLowerCase()) ? getPaystackRefundMessage(row.paystack_refund_status) : null,
       purchaseDateTime,
       date: purchaseDateTime,
       serialNumber: providerData.serialNumber || null,
@@ -313,6 +321,137 @@ function receiptDetails(row, deliveryStatus, providerData = {}) {
   };
 }
 
+function getPaystackRefundMessage(status) {
+  switch (String(status || '').toLowerCase()) {
+    case 'requesting':
+      return 'AMG is submitting your refund request securely. You do not need to make another payment.';
+    case 'pending':
+    case 'processing':
+      return 'Your refund request has been submitted and is being processed. Please allow time for your payment method to reflect the reversal.';
+    case 'processed':
+      return 'Your refund has been processed. Depending on your bank or payment method, it may take up to 10 business days to appear.';
+    case 'needs-attention':
+      return 'Your refund needs additional information before it can continue. Please contact AMG Support for assistance.';
+    case 'failed':
+    case 'needs_review':
+      return 'We could not complete the refund automatically. Please contact AMG Support with your purchase reference.';
+    default:
+      return 'Your delivery could not be completed. Your refund is awaiting review. Please contact AMG Support if you need assistance.';
+  }
+}
+
+async function savePaystackRefundState(reference, refund, errorMessage = null) {
+  return withTransaction(async client => {
+    const locked = await client.query(
+      `SELECT paystack_refund_status FROM pending_payments WHERE reference = $1 FOR UPDATE`,
+      [reference]
+    );
+    if (!locked.rows.length) return null;
+    const currentStatus = String(locked.rows[0].paystack_refund_status || 'not_requested');
+    // Keep lifecycle updates monotonic if a webhook arrives before the API response.
+    const requestedStatus = String(refund?.status || (errorMessage ? 'needs_review' : 'pending'));
+    const incomingStatus = keepNewestPaystackRefundStatus(currentStatus, requestedStatus);
+    const refundReference = refund?.reference || makePaystackRefundReference(reference);
+    const amountGHS = Number.isSafeInteger(refund?.amountPesewas)
+      ? refund.amountPesewas / 100
+      : null;
+    const updated = await client.query(
+      `UPDATE pending_payments
+       SET paystack_refund_reference = COALESCE(paystack_refund_reference, $2),
+           paystack_refund_status = $3,
+           paystack_refund_amount = COALESCE($4, paystack_refund_amount),
+           paystack_refund_response = COALESCE($5::jsonb, paystack_refund_response),
+           paystack_refund_error = $6,
+           paystack_refund_updated_at = NOW(),
+           paystack_refunded_at = CASE WHEN $3 = 'processed' THEN COALESCE(paystack_refunded_at, NOW()) ELSE paystack_refunded_at END,
+           updated_at = NOW()
+       WHERE reference = $1 RETURNING *`,
+      [
+        reference, refundReference, incomingStatus, amountGHS,
+        refund?.response ? JSON.stringify(refund.response) : null, errorMessage,
+      ]
+    );
+    return updated.rows[0] || null;
+  });
+}
+
+async function claimQuickPurchaseRefund(reference) {
+  return withTransaction(async client => {
+    const result = await client.query(
+      `SELECT * FROM pending_payments WHERE reference = $1 FOR UPDATE`,
+      [reference]
+    );
+    if (!result.rows.length) return { claimed: false, row: null };
+
+    const row = result.rows[0];
+    const status = String(row.paystack_refund_status || 'not_requested');
+    const updatedAt = row.paystack_refund_updated_at
+      ? new Date(row.paystack_refund_updated_at).getTime()
+      : 0;
+    const ageMs = Date.now() - updatedAt;
+
+    // A processed refund is final. For every other state, re-check Paystack
+    // using the same unique refund reference; the helper never posts a second
+    // refund when Paystack already has a record.
+    if (status === 'processed') {
+      return { claimed: false, row };
+    }
+
+    // A crashed request can be recovered by the same unique Paystack reference.
+    // A recent claim is left alone so parallel verify requests cannot race.
+    if (status === 'requesting' && ageMs < 120000) {
+      return { claimed: false, row };
+    }
+    if (status === 'needs_review' && ageMs < 60000) {
+      return { claimed: false, row };
+    }
+
+    const refundReference = makePaystackRefundReference(reference);
+    const updated = await client.query(
+      `UPDATE pending_payments
+       SET paystack_refund_reference = COALESCE(paystack_refund_reference, $2),
+           paystack_refund_status = 'requesting',
+           paystack_refund_error = NULL,
+           paystack_refund_updated_at = NOW(),
+           updated_at = NOW()
+       WHERE reference = $1
+       RETURNING *`,
+      [reference, refundReference]
+    );
+    return { claimed: true, row: updated.rows[0] || row };
+  });
+}
+
+async function ensureQuickPurchaseRefund(paymentRow) {
+  if (
+    !paymentRow ||
+    paymentRow.payment_status !== 'paid' ||
+    !['data', 'checker'].includes(String(paymentRow.service || '').toLowerCase()) ||
+    !['failed', 'refunded', 'cancelled'].includes(String(paymentRow.delivery_status || '').toLowerCase())
+  ) return paymentRow;
+
+  const reference = String(paymentRow.reference || '');
+  const claim = await claimQuickPurchaseRefund(reference);
+  if (!claim.claimed) return claim.row || paymentRow;
+
+  const grossAmount = Number(paymentRow.payment_total ?? paymentRow.amount);
+  const amountPesewas = toPesewas(grossAmount);
+
+  try {
+    const refund = await requestPaystackRefund({ paymentReference: reference, amountPesewas });
+    const saved = await savePaystackRefundState(reference, refund);
+    return saved || paymentRow;
+  } catch (error) {
+    console.error('AMG automatic Paystack refund requires attention:', {
+      reference, statusCode: error.statusCode || null, message: error.message,
+    });
+    const saved = await savePaystackRefundState(reference, null, error.message).catch(saveError => {
+      console.error('Could not save Paystack refund state:', { reference, message: saveError.message });
+      return null;
+    });
+    return saved || paymentRow;
+  }
+}
 function mapDataMartStatus(orderStatus) {
   const status = String(orderStatus || '').trim().toLowerCase();
 
@@ -1276,6 +1415,15 @@ router.post('/init', async (req, res) => {
       });
     }
 
+    // The MTN beneficiary check runs only after the customer confirms the quote,
+    // and before AMG creates a Paystack session or accepts payment.
+    const mtnVerification =
+      canonicalService === 'data' &&
+      normNetwork === 'YELLO' &&
+      isMtnVerificationEnabled()
+        ? await verifyMtnDataOrder({ phone: recipientPhone, capacity })
+        : null;
+
     const reference = `AMG-${crypto.randomUUID()}`;
 
     const savedBundle = {
@@ -1286,6 +1434,14 @@ router.post('/init', async (req, res) => {
       checkerType,
       customerPrice: sellingPrice,
       providerCost,
+      mtnVerification: mtnVerification ? {
+        servable: mtnVerification.servable,
+        recommendation: mtnVerification.recommendation,
+        activationRequired: mtnVerification.activationRequired,
+        notice: mtnVerification.notice,
+        checkedAt: mtnVerification.checkedAt,
+        cached: mtnVerification.cached,
+      } : null,
     };
 
     const callbackUrl =
@@ -1353,6 +1509,7 @@ router.post('/init', async (req, res) => {
         feeRecovery: quote.feeRecovery,
         paymentTotal: quote.paymentTotal,
         feeRate: quote.feeRate,
+        mtnActivationNotice: mtnVerification?.notice || null,
         currency: 'GHS',
       });
     } catch (error) {
@@ -1808,7 +1965,16 @@ async function handleVerify(req, res) {
         });
       }
 
-      // Refresh the existing DataMart order. No new purchase is made.
+      // Result checkers do not have the same customer-facing status endpoint;
+      // retry/check the stable refund reference for a previously failed card order.
+      if (
+        service === 'checker' &&
+        ['failed', 'refunded', 'cancelled'].includes(String(pending.delivery_status || '').toLowerCase())
+      ) {
+        pending = await ensureQuickPurchaseRefund(pending);
+      }
+
+      // Refresh the existing order. No new purchase is made.
       if (service === 'data') {
         try {
           const refreshedOrder = await refreshExistingDataOrder(reference);
@@ -1822,13 +1988,20 @@ async function handleVerify(req, res) {
 
           const currentDelivery = refreshedOrder.deliveryStatus;
 
+          if (['failed', 'refunded', 'cancelled'].includes(currentDelivery)) {
+            pending = await ensureQuickPurchaseRefund({
+              ...pending,
+              delivery_status: currentDelivery,
+            });
+          }
+
           if (currentDelivery === 'delivered') {
             return res.json({
               ...paymentResponse(
                 reference,
                 'paid',
                 'delivered',
-                'DataMart has confirmed successful delivery.'
+                'Your delivery has been confirmed successfully.'
               ),
               alreadyVerified: true,
               amount: Number(pending.amount),
@@ -1844,12 +2017,7 @@ async function handleVerify(req, res) {
           if (
             ['failed', 'refunded', 'cancelled'].includes(currentDelivery)
           ) {
-            let message = `DataMart order status: ${currentDelivery}.`;
-
-            if (currentDelivery === 'refunded') {
-              message =
-                'DataMart reports that this order was refunded to the provider wallet. This does not confirm a refund to the customer payment method.';
-            }
+            const message = getPaystackRefundMessage(pending.paystack_refund_status);
 
             return res.json({
               ...paymentResponse(
@@ -1873,7 +2041,7 @@ async function handleVerify(req, res) {
               reference,
               'paid',
               'processing',
-              'Your payment is confirmed. DataMart is still processing your order.'
+              'Your payment is confirmed. Your order is still being processed.'
             ),
             amount: Number(pending.amount),
             service,
@@ -1906,6 +2074,13 @@ async function handleVerify(req, res) {
           const savedDelivery =
             pending.delivery_status || 'processing';
 
+          if (['failed', 'refunded', 'cancelled'].includes(savedDelivery)) {
+            pending = await ensureQuickPurchaseRefund({
+              ...pending,
+              delivery_status: savedDelivery,
+            });
+          }
+
           return res.json({
             ...paymentResponse(
               reference,
@@ -1925,14 +2100,17 @@ async function handleVerify(req, res) {
       }
 
       const savedDelivery = pending.delivery_status || 'processing';
+      if (['failed', 'refunded', 'cancelled'].includes(savedDelivery)) {
+        pending = await ensureQuickPurchaseRefund(pending);
+      }
 
       return res.json({
         ...paymentResponse(
           reference,
           'paid',
           savedDelivery,
-          savedDelivery === 'failed'
-            ? 'Your payment is confirmed, but delivery was not successful. Please contact AMG support with your reference.'
+          ['failed', 'refunded', 'cancelled'].includes(savedDelivery)
+            ? getPaystackRefundMessage(pending.paystack_refund_status)
             : 'Your payment is confirmed. Your order is awaiting delivery reconciliation.'
         ),
         amount: Number(pending.amount),
@@ -2423,7 +2601,13 @@ async function handleVerify(req, res) {
         [reference]
       );
 
-      const failedRow = latest.rows[0] || pending;
+      let failedRow = latest.rows[0] || pending;
+      if (!uncertain) {
+        failedRow = await ensureQuickPurchaseRefund({
+          ...failedRow,
+          delivery_status: 'failed',
+        });
+      }
       const failedBundle = getBundleObject(failedRow.bundle);
 
       return res.status(200).json({
@@ -2431,8 +2615,8 @@ async function handleVerify(req, res) {
         paymentStatus: 'paid',
         deliveryStatus: uncertain ? 'processing' : 'failed',
         message: uncertain
-          ? 'Your payment is confirmed, but the delivery response is uncertain. Please check the order status again shortly or contact AMG support with your reference.'
-          : providerError.message,
+          ? 'Your payment is confirmed, but delivery could not yet be confirmed. Please check the order status again shortly or contact AMG Support with your reference. Do not pay again.'
+          : getPaystackRefundMessage(failedRow.paystack_refund_status),
         reference,
         amount: Number(failedRow.amount),
         service,
@@ -2555,7 +2739,74 @@ router.post('/webhook', async (req, res) => {
     }
 
     const event = req.body || {};
-    if (event.event !== 'charge.success') {
+    const eventName = String(event.event || '');
+
+    // Refund lifecycle events are authoritative for the customer refund state.
+    if (eventName.startsWith('refund.')) {
+      const refundData = event.data || {};
+      const paymentReference = String(refundData.transaction_reference || '').trim();
+      if (!paymentReference || paymentReference.length > 150) {
+        return res.sendStatus(200);
+      }
+
+      const suffixStatus = eventName.slice('refund.'.length);
+      const refundStatus = normalizePaystackRefundStatus(
+        refundData.status || suffixStatus
+      );
+      const amountPesewas = Number(refundData.amount);
+      const refundReference = String(
+        refundData.refund_reference || refundData.reference || ''
+      ).trim();
+
+      await withTransaction(async client => {
+        const locked = await client.query(
+          `SELECT paystack_refund_status
+           FROM pending_payments
+           WHERE reference = $1
+           FOR UPDATE`,
+          [paymentReference]
+        );
+        if (!locked.rows.length) return;
+
+        const currentStatus = String(
+          locked.rows[0].paystack_refund_status || 'not_requested'
+        );
+        const nextStatus = keepNewestPaystackRefundStatus(
+          currentStatus,
+          refundStatus
+        );
+
+        await client.query(
+          `UPDATE pending_payments
+           SET paystack_refund_reference = COALESCE(paystack_refund_reference, $2),
+               paystack_refund_status = $3,
+               paystack_refund_amount = CASE
+                 WHEN $4 > 0 THEN $4::numeric / 100
+                 ELSE paystack_refund_amount
+               END,
+               paystack_refund_response = $5::jsonb,
+               paystack_refund_error = NULL,
+               paystack_refund_updated_at = NOW(),
+               paystack_refunded_at = CASE
+                 WHEN $3 = 'processed' THEN COALESCE(paystack_refunded_at, NOW())
+                 ELSE paystack_refunded_at
+               END,
+               updated_at = NOW()
+           WHERE reference = $1`,
+          [
+            paymentReference,
+            refundReference || makePaystackRefundReference(paymentReference),
+            nextStatus,
+            Number.isSafeInteger(amountPesewas) ? amountPesewas : null,
+            JSON.stringify(refundData),
+          ]
+        );
+      });
+
+      return res.sendStatus(200);
+    }
+
+    if (eventName !== 'charge.success') {
       return res.sendStatus(200);
     }
 

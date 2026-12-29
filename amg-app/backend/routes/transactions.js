@@ -14,6 +14,7 @@ import {
 } from '../lib/business-ledger.js';
 import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { resolveWalletDataNetwork } from '../lib/financial-safety.js';
+import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 
 const router = express.Router();
 
@@ -660,7 +661,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         reference,
         status: 'pending',
         deliveryStatus: 'unknown',
-        message: 'DataMart has not returned its order reference yet. AMG will not look up a Yello/MTN order using the AMG payment reference.',
+        message: 'Your order is still awaiting its delivery reference. Your wallet charge is safe; please check again shortly.',
       });
     }
 
@@ -686,7 +687,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         reference,
         status: 'pending',
         deliveryStatus: 'unknown',
-        message: 'DataMart returned an unrecognised order status. Your wallet charge has been kept safe; please try again.',
+        message: 'We could not read the latest delivery update. Your wallet charge has been kept safe; please try again.',
       });
     }
 
@@ -829,9 +830,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       reference,
       status: 'pending',
       deliveryStatus: 'unknown',
-      message: error.isProviderError
-        ? 'We could not refresh your order status just now. Your wallet charge has not been changed.'
-        : error.message || 'Could not refresh this order. Your wallet charge has not been changed.',
+      message: 'We could not refresh your order status just now. Your wallet charge has not been changed.'
     });
   }
 });
@@ -930,6 +929,7 @@ router.post('/buy', authRequired, async (req, res) => {
   let checkerType = null;
   let transactionType;
   let title;
+  let mtnVerification = null;
 
   try {
     // ----------------------------------------------
@@ -1066,6 +1066,18 @@ router.post('/buy', authRequired, async (req, res) => {
       return res.status(503).json({
         success: false,
         error: 'Product pricing is not valid. Please contact support.',
+      });
+    }
+
+    // Verify MTN serviceability before reserving or deducting wallet funds.
+    if (
+      canonicalService === 'data' &&
+      canonicalNetwork === 'YELLO' &&
+      isMtnVerificationEnabled()
+    ) {
+      mtnVerification = await verifyMtnDataOrder({
+        phone: phoneNumber,
+        capacity,
       });
     }
 
@@ -1243,8 +1255,11 @@ router.post('/buy', authRequired, async (req, res) => {
           chargedAmount: sellingPrice,
           balance: reservation.balance,
 
-          message:
+          message: [
+            mtnVerification?.notice,
             'Your purchase is being checked. Delivery could not yet be confirmed. Please contact AMG support with your reference. Do not purchase again yet.',
+          ].filter(Boolean).join(' '),
+          mtnActivationNotice: mtnVerification?.notice || null,
         });
       }
 
@@ -1442,7 +1457,8 @@ router.post('/buy', authRequired, async (req, res) => {
       reference,
       status: 'success',
       deliveryStatus: 'delivered',
-      message: 'Purchase completed successfully.',
+      message: mtnVerification?.notice || 'Purchase completed successfully.',
+      mtnActivationNotice: mtnVerification?.notice || null,
       chargedAmount: sellingPrice,
       balance: reservation.balance,
 

@@ -7,7 +7,8 @@
   "use strict";
 
   const PHONE = "233241895999";
-  const WHATSAPP_URL = `https://wa.me/${PHONE}`;
+  const SUPPORT_MESSAGE = "Hello AMG Support, I need assistance with my AMG account. Please help me."; 
+  const WHATSAPP_URL = `https://wa.me/${PHONE}?text=${encodeURIComponent(SUPPORT_MESSAGE)}`;
   const STORAGE_KEY = "amg_whatsapp_floating_position_v1";
   const BUTTON_ID = "amgWhatsAppFloating";
   const BUTTON_SIZE = 46;
@@ -50,7 +51,8 @@
         border-radius: 50%;
         background: #168b58;
         color: #fff;
-        box-shadow: 0 7px 20px rgba(0,0,0,.22);
+        box-shadow: 0 0 0 1px rgba(37,211,102,.18), 0 0 14px rgba(37,211,102,.42), 0 0 28px rgba(37,211,102,.2), 0 7px 20px rgba(0,0,0,.22);
+        animation: amgWhatsAppGlow 2.8s ease-in-out infinite;
         font-size: 20px;
         line-height: 1;
         text-decoration: none;
@@ -61,6 +63,10 @@
         -webkit-user-select: none;
         -webkit-tap-highlight-color: transparent;
         transition: box-shadow .16s ease, background-color .16s ease;
+      }
+      @keyframes amgWhatsAppGlow {
+        0%,100% { box-shadow: 0 0 0 1px rgba(37,211,102,.14), 0 0 11px rgba(37,211,102,.3), 0 0 22px rgba(37,211,102,.15), 0 7px 20px rgba(0,0,0,.22); }
+        50% { box-shadow: 0 0 0 2px rgba(37,211,102,.22), 0 0 22px rgba(37,211,102,.62), 0 0 38px rgba(37,211,102,.25), 0 7px 20px rgba(0,0,0,.22); }
       }
       #${BUTTON_ID}:hover {
         background: #11784c;
@@ -76,7 +82,7 @@
         #${BUTTON_ID} { width: 44px; height: 44px; font-size: 19px; }
       }
       @media (prefers-reduced-motion: reduce) {
-        #${BUTTON_ID} { transition: none; }
+        #${BUTTON_ID} { transition: none; animation: none; }
       }
     `;
     document.head.appendChild(style);

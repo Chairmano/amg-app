@@ -14,10 +14,15 @@
 
   const setUnreadCount=count=>{
     unreadCount=Math.max(0,Number(count)||0);
+    const label=unreadCount>99?"99+":String(unreadCount);
     document.querySelectorAll(".notification-dot").forEach(dot=>{
+      dot.textContent=unreadCount>0?label:"";
       dot.classList.toggle("is-visible",unreadCount>0);
       dot.setAttribute("aria-hidden",unreadCount>0?"false":"true");
+      dot.setAttribute("aria-label",unreadCount>0?unreadCount+" unread notifications":"No unread notifications");
       dot.title=unreadCount>0?unreadCount+" unread notification(s)":"";
+      const button=dot.closest("button");
+      if(button)button.setAttribute("aria-label",unreadCount>0?"Notifications, "+unreadCount+" unread":"Notifications");
     });
   };
 
@@ -26,8 +31,11 @@
     const style=document.createElement("style");
     style.id="amg-notifications-style";
     style.textContent=`
-      .notification-dot{display:none!important}
-      .notification-dot.is-visible{display:block!important}
+      .notification-btn{position:relative!important}
+      .notification-dot{display:none!important;position:absolute!important;top:-5px!important;right:-5px!important;z-index:2;min-width:17px;height:17px;padding:0 4px;align-items:center;justify-content:center;border:1.5px solid #fff;border-radius:999px;background:#ef3340;color:#fff;font:800 9px/1 Inter,Arial,sans-serif;text-align:center;white-space:nowrap;box-shadow:0 0 0 2px rgba(239,51,64,.16),0 0 8px rgba(239,51,64,.78)}
+      .notification-dot.is-visible{display:flex!important;animation:amgNotificationGlow 1.8s ease-in-out infinite}
+      @keyframes amgNotificationGlow{0%,100%{box-shadow:0 0 0 2px rgba(239,51,64,.14),0 0 6px rgba(239,51,64,.55)}50%{box-shadow:0 0 0 3px rgba(239,51,64,.18),0 0 13px rgba(239,51,64,.95)}}
+      @media(prefers-reduced-motion:reduce){.notification-dot.is-visible{animation:none}}
       .amg-notification-overlay{position:fixed;inset:0;z-index:2200;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(2,8,20,.68);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
       .amg-notification-overlay.open{display:flex}
       .amg-notification-panel{width:min(100%,540px);max-height:min(82vh,720px);overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(234,179,8,.22);border-radius:22px;color:#f4f7ff;background:linear-gradient(145deg,#10234a,#071633);box-shadow:0 24px 70px rgba(0,0,0,.42)}
@@ -188,7 +196,8 @@
     }
     try{
       feedItems=await fetchFeed();
-      currentIndex=0;
+      const firstUnread=feedItems.findIndex(item=>!item.isRead);
+      currentIndex=firstUnread>=0?firstUnread:0;
       renderCurrent();
       setUnreadCount(feedItems.filter(item=>!item.isRead).length);
       await markCurrentRead();
@@ -214,4 +223,8 @@
   window.showNotification=open;
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",refreshBadge,{once:true});
   else refreshBadge();
+
+  // Keep the count current while the customer remains signed in, without
+  // making viewed notifications reappear on later visits.
+  window.setInterval(refreshBadge,60000);
 })();

@@ -564,63 +564,12 @@ function getProductName(data) {
   return explicit || titleCase(service || 'Purchase');
 }
 
-/*
- * Only treat a reference as a DataMart reference when it has
- * a provider-style prefix. Do not relabel AMG/TRX references
- * as DataMart references.
- */
-function isDataMartReference(value) {
-  const reference = String(value || '').trim();
-  return /^(MN|AGT|DATAMART)[-_][A-Z0-9-]+$/i.test(reference);
-}
-
+// Customer receipts show only AMG's own purchase reference.
 function getPurchaseReference(data) {
-  const candidates = [
-    data?.providerReference,
-    data?.provider_reference,
-    data?.datamartReference,
-    data?.datamart_reference,
-    data?.dataMartReference,
-    data?.data_mart_reference,
-    data?.orderReference,
-    data?.order_reference,
-    data?.purchaseReference,
-    data?.purchase_reference,
-    data?.provider?.reference,
-    data?.provider?.orderReference,
-    data?.provider?.order_reference,
-    data?.order?.reference,
-    data?.order?.orderReference,
-    data?.order?.order_reference
-  ];
-
-  const found = candidates.find(isDataMartReference);
-
-  if (found) return String(found).trim();
-
-  /*
-   * For Telecel/AT, the provider may use AMG's reference.
-   * For MTN/Yello, never pretend an AMG/TRX reference is
-   * the original DataMart reference.
-   */
-  const network = normalize(data?.network);
-
-  if (['telecel','at_premium','airtel_tigo','airteltigo'].includes(network)) {
-    return String(
-      getValue(data,[
-        'purchaseReference','purchase_reference',
-        'providerReference','provider_reference',
-        'reference','transactionReference','transaction_reference'
-      ]) || ref
-    ).trim();
-  }
-
   return String(
-    getValue(data,[
-      'purchaseReference','purchase_reference',
-      'providerReference','provider_reference',
-      'reference','transactionReference','transaction_reference'
-    ]) || ref
+    getValue(data, ['amgReference', 'amg_reference', 'reference', 'purchaseReference', 'purchase_reference']) ||
+    ref ||
+    ''
   ).trim();
 }
 
@@ -664,7 +613,7 @@ function renderReceipt(data) {
     processing: 'PROCESSING',
     pending: 'AWAITING CONFIRMATION',
     failed: 'DELIVERY FAILED',
-    refunded: 'PROVIDER REFUNDED',
+    refunded: 'DELIVERY ISSUE',
     cancelled: 'ORDER CANCELLED'
   };
 
@@ -686,18 +635,20 @@ function renderReceipt(data) {
     $('receiptPin').textContent = '-';
   }
 
-  if (deliveryState === 'delivered') {
+  const mtnActivationNotice = String(getValue(r,['mtnActivationNotice','mtn_activation_notice']) || '').trim();
+
+  const refundMessage = String(
+    getValue(r, ['refundMessage', 'refund_message']) || ''
+  ).trim();
+
+  if (['failed', 'refunded', 'cancelled'].includes(deliveryState)) {
+    $('receiptNotice').textContent = refundMessage ||
+      'We could not complete this delivery. Please contact AMG Support with your purchase reference for help with your refund. Do not pay again for this order.';
+  } else if (mtnActivationNotice) {
+    $('receiptNotice').textContent = mtnActivationNotice;
+  } else if (deliveryState === 'delivered') {
     $('receiptNotice').textContent =
       'Your payment and delivery have been confirmed. Thank you for choosing AMG APP.';
-  } else if (deliveryState === 'failed') {
-    $('receiptNotice').textContent =
-      'Your payment is confirmed, but DataMart reports that delivery failed. Please contact AMG support with your reference. Do not make another payment.';
-  } else if (deliveryState === 'refunded') {
-    $('receiptNotice').textContent =
-      'DataMart reports that this provider order was refunded. This does not by itself confirm that your original Paystack payment has been refunded. Please contact AMG support.';
-  } else if (deliveryState === 'cancelled') {
-    $('receiptNotice').textContent =
-      'DataMart reports that this order was cancelled. Your Paystack payment remains confirmed. Contact AMG support for assistance with the payment.';
   } else {
     $('receiptNotice').textContent =
       'Your payment is confirmed. Delivery is being checked separately. Please do not pay again for this order.';
@@ -809,9 +760,9 @@ async function checkStatus() {
       } else if (deliveryState === 'failed') {
         setMessage('Payment confirmed. Delivery failed; contact AMG support.','error');
       } else if (deliveryState === 'refunded') {
-        setMessage('Provider reports a refund. Contact AMG support about your payment.','error');
+        setMessage('Your delivery could not be completed. Check the refund status on your receipt.','error');
       } else if (deliveryState === 'cancelled') {
-        setMessage('Provider reports this order was cancelled. Contact AMG support.','error');
+        setMessage('Your order was cancelled. Check the refund status on your receipt.','error');
       } else {
         setMessage('Payment confirmed. Order information refreshed.','success');
       }
@@ -880,5 +831,6 @@ if (!ref) {
 }
 </script>
   <script src="/js/whatsapp-support.js"></script>
+<script src="/js/monaz.js" defer></script>
 </body>
 </html>

@@ -46,3 +46,19 @@ button{font:inherit}
 .game-message{min-height:22px;margin:12px 0 0;text-align:center;color:var(--game-mint);font-size:12px;font-weight:700}
 @media(max-width:520px){.games-shell{padding-left:14px;padding-right:14px}.games-panel{padding:13px;border-radius:20px}.games-grid{gap:9px}.game-choice{min-height:198px;padding:13px;border-radius:16px}.game-choice-icon{width:62px;height:62px;border-radius:18px}.game-choice-icon svg{width:42px;height:42px}.game-choice strong{font-size:16px}.dpad{grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,54px)}.game-toolbar .game-btn{flex:1}}
 @media(prefers-reduced-motion:reduce){.game-choice,.game-btn{transition:none}}
+
+/* More inviting arcade cards and tactile game controls */
+.game-choice{position:relative;overflow:hidden}
+.game-choice:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 18% 8%,rgba(124,224,194,.12),transparent 42%);opacity:.55;pointer-events:none;transition:opacity .22s}
+.game-choice:hover{transform:translateY(-4px);border-color:rgba(243,196,81,.55);box-shadow:0 18px 34px rgba(0,0,0,.28),0 0 0 1px rgba(243,196,81,.08)}
+.game-choice:hover:before{opacity:1}
+.game-choice-icon{position:relative;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
+.game-choice:hover .game-choice-icon{transform:translateY(-3px) rotate(-5deg) scale(1.06);box-shadow:0 10px 24px rgba(0,0,0,.2),0 0 22px rgba(124,224,194,.13)}
+.game-choice-icon svg{overflow:visible;filter:drop-shadow(0 4px 5px rgba(0,0,0,.22))}
+.game-btn{transition:transform .15s,border-color .15s,filter .15s}
+.game-btn:not(:disabled):active{transform:translateY(1px) scale(.97);filter:brightness(1.12)}
+.soko-tile{transition:background .12s,transform .12s}
+.soko-tile.box,.soko-tile.player{box-shadow:inset 0 1px rgba(255,255,255,.28),0 3px 8px rgba(0,0,0,.18)}
+@media(prefers-reduced-motion:reduce){.game-choice:hover,.game-choice:hover .game-choice-icon{transform:none}}
+
+.game-choice-icon.game-emoji{font-size:38px;line-height:1;}

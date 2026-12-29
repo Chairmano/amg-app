@@ -129,6 +129,24 @@ export async function initDB() {
       `);
 
       // ==============================================
+      // MONAZ CUSTOMER CONVERSATION HISTORY (24-HOUR TTL)
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS monaz_conversations (
+          user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          messages JSONB NOT NULL DEFAULT '[]'::jsonb,
+          expires_at TIMESTAMPTZ NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_monaz_conversations_expiry
+        ON monaz_conversations(expires_at);
+      `);
+
+      // ==============================================
       // ADMIN BROADCAST NOTIFICATIONS
       // ==============================================
 
@@ -715,6 +733,42 @@ export async function initDB() {
       await client.query(`
         ALTER TABLE pending_payments
         ADD COLUMN IF NOT EXISTS paystack_channel TEXT;
+      `);
+
+      // Track automated Paystack refunds separately from supplier-side order state.
+      // Refund creation is idempotent and completion is confirmed by Paystack events.
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_reference TEXT;
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_status TEXT NOT NULL DEFAULT 'not_requested';
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_amount NUMERIC(14,2);
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_response JSONB;
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_error TEXT;
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refund_updated_at TIMESTAMPTZ;
+      `);
+      await client.query(`
+        ALTER TABLE pending_payments
+        ADD COLUMN IF NOT EXISTS paystack_refunded_at TIMESTAMPTZ;
+      `);
+      await client.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_payments_paystack_refund_reference
+        ON pending_payments(paystack_refund_reference)
+        WHERE paystack_refund_reference IS NOT NULL;
       `);
 
       // Customer-facing Paystack fee pass-through. The existing amount column
