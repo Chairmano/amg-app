@@ -17,7 +17,7 @@
   <circle cx="31" cy="63" r="2" fill="#f2c65f"/>
 </svg>`;
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const historyKey='amg_monaz_history_'+String(user.id);
+  const historyKey='amg_monaz_history_'+String(user.id)+'_'+String(token).slice(-16);
   let conversation=[];
   try{const saved=JSON.parse(sessionStorage.getItem(historyKey)||'[]');if(Array.isArray(saved))conversation=saved.filter(item=>item&&['user','bot'].includes(item.who)&&typeof item.text==='string').slice(-250);}catch{}
   const style=document.createElement('style');
