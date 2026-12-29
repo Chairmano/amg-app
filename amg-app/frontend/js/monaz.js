@@ -19,7 +19,7 @@
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const historyKey='amg_monaz_history_'+String(user.id)+'_'+String(token).slice(-16);
   let conversation=[];
-  try{const saved=JSON.parse(sessionStorage.getItem(historyKey)||'[]');if(Array.isArray(saved))conversation=saved.filter(item=>item&&['user','bot'].includes(item.who)&&typeof item.text==='string').slice(-250);}catch{}
+  try{const saved=JSON.parse(sessionStorage.getItem(historyKey)||'[]');if(Array.isArray(saved))conversation=saved.filter(item=>item&&['user','bot'].includes(item.who)&&typeof item.text==='string');}catch{}
   const style=document.createElement('style');
   style.textContent=`
     #monazWidget{position:fixed;right:17px;bottom:148px;z-index:1250;font-family:Inter,Arial,sans-serif;touch-action:manipulation}
@@ -117,7 +117,7 @@
     add(message,'user');input.value='';send.disabled=true;send.textContent='…';
     const pending=document.createElement('div');pending.className='monaz-msg bot';pending.textContent='MONAZ is thinking…';messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
     try{
-      const response=await fetch('https://amg-app-1.onrender.com/api/monaz/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message})});
+      const response=await fetch('https://amg-app-1.onrender.com/api/monaz/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message,history:conversation.slice(0,-1).slice(-16)})});
       const data=await response.json().catch(()=>({}));
       pending.remove();
       if(!response.ok)throw new Error(data.message||'Please try again.');
