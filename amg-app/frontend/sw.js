@@ -12,6 +12,7 @@
 const CACHE_NAME = "amg-pwa-shell-v8";
 const APP_SHELL = [
   "/offline.html",
+  "/index.html",
   "/login.html",
   "/games.html",
   "/snake.html",
@@ -57,7 +58,7 @@ const APP_SHELL = [
 ];
 const STATIC_ASSET_PATTERN = /\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$/i;
 const APP_DOCUMENTS = new Set([
-  "/offline.html", "/login.html", "/games.html", "/snake.html", "/sokoban.html",
+  "/offline.html", "/index.html", "/login.html", "/games.html", "/snake.html", "/sokoban.html",
   "/ludo.html", "/tetris.html", "/zuma.html", "/tic-tac-toe.html",
   "/memory-match.html", "/whack-a-mole.html", "/dashboard.html",
   "/services.html", "/profile.html", "/transactions.html", "/wallet.html",
