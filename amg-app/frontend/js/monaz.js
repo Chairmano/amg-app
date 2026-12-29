@@ -201,7 +201,7 @@
     if(!response.ok)throw new Error(body.message||'Your transactions could not be checked.');
     const transactions=Array.isArray(body.transactions)?body.transactions:[];
     if(!transactions.length)return 'I cannot see an order on your AMG account yet. After placing an order, share its AMG reference and I can check the recorded status. AMG does not currently publish a guaranteed delivery time because processing depends on the service provider.';
-    const refMatch=String(message||'').match(/(?:reference|ref|order)\\s*(?:number|no\\.?|#)?\\s*[:#-]?\\s*([A-Za-z0-9][A-Za-z0-9_-]{7,})/i);
+    const refMatch=String(message||'').match(/(?:^|[^A-Za-z0-9])(?:reference|ref|order)[^A-Za-z0-9]+([A-Za-z0-9][A-Za-z0-9_-]{7,})/i);
     const trimmed=String(message||'').trim();
     const explicitReference=refMatch?.[1]||( /^[A-Za-z0-9_-]{8,}$/.test(trimmed)?trimmed:'');
     const matchingOrder=explicitReference?transactions.find(item=>String(item.reference||'').toLowerCase()===explicitReference.toLowerCase()):null;
