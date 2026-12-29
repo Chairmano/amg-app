@@ -161,7 +161,7 @@
     const wrap=document.createElement('section');wrap.className='monaz-complaint';
     wrap.innerHTML='<strong>Send a complaint to AMG Admin</strong>'+
       '<form id="monazComplaintForm">'+
-      '<label>Complaint category<select name="category"><option value="delivery">Order delivery</option><option value="payment">Payment or refund</option><option value="service">Service issue</option><option value="account">Account or wallet</option><option value="other">Other</option></select></label>'+
+      '<label>Complaint category<select name="category"><option value="other">Other</option><option value="delivery">Order delivery</option><option value="payment">Payment or refund</option><option value="service">Service issue</option><option value="account">Account or wallet</option></select></label>'+
       '<label>Subject<input name="subject" maxlength="140" required value="Customer complaint"></label>'+
       '<label>What happened?<textarea name="details" maxlength="5000" required></textarea></label>'+
       '<label>Order reference (optional)<input name="reference" maxlength="150" placeholder="Enter your AMG reference"></label>'+
