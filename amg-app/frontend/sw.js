@@ -22,6 +22,13 @@ const APP_SHELL = [
   "/tic-tac-toe.html",
   "/memory-match.html",
   "/whack-a-mole.html",
+  "/dashboard.html",
+  "/services.html",
+  "/profile.html",
+  "/transactions.html",
+  "/wallet.html",
+  "/quick-purchase.html",
+  "/track-order.html",
   "/css/amg-reference-theme.css",
   "/css/amg-design-system.css",
   "/css/amg-games.css",
@@ -52,7 +59,9 @@ const STATIC_ASSET_PATTERN = /\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$/i;
 const APP_DOCUMENTS = new Set([
   "/offline.html", "/login.html", "/games.html", "/snake.html", "/sokoban.html",
   "/ludo.html", "/tetris.html", "/zuma.html", "/tic-tac-toe.html",
-  "/memory-match.html", "/whack-a-mole.html"
+  "/memory-match.html", "/whack-a-mole.html", "/dashboard.html",
+  "/services.html", "/profile.html", "/transactions.html", "/wallet.html",
+  "/quick-purchase.html", "/track-order.html"
 ]);
 
 self.addEventListener("install", (event) => {
