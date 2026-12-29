@@ -140,6 +140,13 @@ a{color:inherit;text-decoration:none}
 .wallet-btn{padding:10px 16px;border-radius:9px;border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.07);color:#fff;font-size:10px;font-weight:800;transition:all .2s}
 .wallet-btn:hover{transform:translateY(-2px)}
 .wallet-btn.primary{background:linear-gradient(135deg,var(--gold2),#d49b13);color:#172337;border-color:transparent}
+.track-order-card{display:flex;align-items:center;gap:14px;margin:14px 0 4px;padding:16px 18px;border:1px solid rgba(96,165,250,.26);border-radius:17px;background:radial-gradient(circle at 100% 0,rgba(96,165,250,.16),transparent 42%),linear-gradient(120deg,#122746,#101b30);box-shadow:var(--shadow);transition:transform .2s,border-color .2s}
+.track-order-card:hover{transform:translateY(-2px);border-color:rgba(248,207,84,.42)}
+.track-order-icon{width:43px;height:43px;flex:0 0 43px;border-radius:13px;display:grid;place-items:center;background:rgba(96,165,250,.14);color:#8fc5ff;font-size:18px}
+.track-order-copy{min-width:0;flex:1}
+.track-order-copy strong{display:block;color:#f5f8ff;font-size:12px;font-weight:850}
+.track-order-copy span{display:block;margin-top:4px;color:#aabbd4;font-size:10px;line-height:1.45}
+.track-order-cta{display:flex;align-items:center;gap:7px;color:var(--gold2);font-size:10px;font-weight:900;white-space:nowrap}
 .section-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:28px 0 14px}
 .section-header h2{font-size:15px;font-weight:800}
 .view-all{border:0;background:none;color:var(--gold2);font-size:10px;font-weight:800}
@@ -398,6 +405,12 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
       <button class="wallet-btn" onclick="withdrawMoney()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Withdraw</button>
     </div>
   </section>
+
+  <a class="track-order-card" href="track-order.html?scope=account">
+    <span class="track-order-icon"><i class="fa-solid fa-location-crosshairs"></i></span>
+    <span class="track-order-copy"><strong>Track Your Order</strong><span>Quickly check the delivery status of Quick Purchase orders linked to this account.</span></span>
+    <span class="track-order-cta">Track <i class="fa-solid fa-arrow-right"></i></span>
+  </a>
 
   <div class="section-header"><h2>Place New Order</h2><button class="view-all" onclick="navigateTo('services')">View All <i class="fa-solid fa-arrow-right"></i></button></div>
   <section class="order-grid">

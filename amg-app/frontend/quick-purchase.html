@@ -23,6 +23,9 @@
     .brand-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:radial-gradient(circle,#28177e,#09052c);color:#fff;border:1px solid rgba(127,72,255,.7)}
     .brand h1{font-size:13px}
     .brand p{font-size:8px;letter-spacing:2px;color:#9d98b8}
+    .track-order-link{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:9px 10px;border-radius:11px;border:1px solid rgba(246,189,39,.34);background:rgba(246,189,39,.1);color:#ffda70!important;font-size:10px;font-weight:850;white-space:nowrap}
+    .track-order-link i{font-size:11px}
+    @media(max-width:380px){.track-order-link{padding:8px;font-size:9px}.track-order-link i{display:none}.brand{gap:7px}.brand h1{font-size:12px}.brand p{display:none}}
     .net-header{padding:18px 16px;color:#111;position:relative;overflow:hidden}
     .net-header.mtn{background:#FFCC00}
     .net-header.telecel{background:#E60000;color:#fff}
@@ -209,6 +212,7 @@
       </div>
     </div>
 
+    <a class="track-order-link" href="track-order.html" aria-label="Track your Quick Purchase order"><i class="fa-solid fa-location-crosshairs"></i><span>Track Your Order</span></a>
     <a id="topLink" href="index.html" style="color:#2563ff;font-size:12px;font-weight:700;">Login</a>
   </header>
 

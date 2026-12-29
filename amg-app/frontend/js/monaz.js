@@ -104,6 +104,17 @@
   })();
   function open(){panel.classList.add('open');launcher.setAttribute('aria-expanded','true');input.focus();}
   function close(){panel.classList.remove('open');launcher.setAttribute('aria-expanded','false');}
+  window.AMGMonaz={
+    open,
+    ask:async message=>{
+      const prompt=String(message||'').trim();
+      if(!prompt)return;
+      await historyReady;
+      open();
+      input.value=prompt.slice(0,1200);
+      widget.querySelector('#monazForm').requestSubmit();
+    }
+  };
   launcher.setAttribute('aria-expanded','false');
   launcher.addEventListener('click',()=>{if(!launcher.dataset.dragged)panel.classList.toggle('open');launcher.setAttribute('aria-expanded',String(panel.classList.contains('open')));});
   widget.querySelector('#monazClose').addEventListener('click',close);
@@ -204,6 +215,22 @@
     const refMatch=String(message||'').match(/(?:^|[^A-Za-z0-9])(?:reference|ref|order)[^A-Za-z0-9]+([A-Za-z0-9][A-Za-z0-9_-]{7,})/i);
     const trimmed=String(message||'').trim();
     const explicitReference=refMatch?.[1]||( /^[A-Za-z0-9_-]{8,}$/.test(trimmed)?trimmed:'');
+    if(explicitReference){
+      try{
+        const trackResponse=await fetch(apiBase+'/paystack/track/account?reference='+encodeURIComponent(explicitReference),{
+          headers:{'Authorization':'Bearer '+token},cache:'no-store'
+        });
+        const trackData=await trackResponse.json().catch(()=>({}));
+        const quickOrder=Array.isArray(trackData.orders)?trackData.orders[0]:null;
+        if(trackResponse.ok&&quickOrder){
+          const when=quickOrder.purchaseDate?new Date(quickOrder.purchaseDate).toLocaleString('en-GB'):'time unavailable';
+          const state=String(quickOrder.deliveryStatus||'processing').replace(/_/g,' ');
+          return 'I checked your Quick Purchase order '+quickOrder.reference+' ('+quickOrder.product+'), placed '+when+'. The latest recorded delivery status is '+state+'.'+(quickOrder.statusRefreshNote?' '+quickOrder.statusRefreshNote:'')+' This status check does not provide a verified delivery ETA.';
+        }
+      }catch(error){
+        console.warn('MONAZ Quick Purchase tracking check:',error.message);
+      }
+    }
     const matchingOrder=explicitReference?transactions.find(item=>String(item.reference||'').toLowerCase()===explicitReference.toLowerCase()):null;
     if(explicitReference&&!matchingOrder)return 'I could not find that reference on this AMG account. Please double-check the reference in your transaction receipt.';
     const pendingOrders=transactions.filter(item=>['pending','processing','initiated'].includes(String(item.status||'').toLowerCase()));
