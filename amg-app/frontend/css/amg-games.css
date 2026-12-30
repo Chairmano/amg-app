@@ -118,3 +118,13 @@ button{font:inherit}
  box-shadow:inset 0 1px rgba(255,255,255,.16),0 12px 28px rgba(0,0,0,.24),0 0 20px rgba(75,148,224,.14);
 }
 @media(max-width:520px){.game-choice-icon svg{width:43px;height:43px}}
+
+/* Maze Muncher responsive arcade board */
+.maze-board-wrap{width:min(100%,380px);padding:7px;margin:16px auto 0;border-color:rgba(63,83,255,.42);background:#03030d;box-shadow:0 0 0 2px rgba(29,43,214,.32),0 16px 36px rgba(0,0,0,.35)}
+#mazeBoard{display:block;width:100%;height:auto;aspect-ratio:380/420;border-radius:9px;touch-action:none;user-select:none;-webkit-user-select:none}
+.maze-hud{flex-wrap:wrap;justify-content:center;gap:7px;margin-top:2px}
+.maze-hud .game-stat{padding:8px 9px;font-size:10px}
+.maze-actions{flex-wrap:wrap;justify-content:center}
+.maze-actions .game-btn{flex:1 1 85px}
+.maze-dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,50px)}
+@media(max-width:420px){.maze-hud{gap:5px}.maze-hud .game-stat{padding:7px 8px;font-size:9px}.maze-actions{gap:7px}.maze-actions .game-btn{font-size:11px;padding:9px 8px}}
