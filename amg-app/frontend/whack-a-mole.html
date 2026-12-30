@@ -1,19 +1,48 @@
-
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071426"><title>Whack-a-Mole · AMG Games</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/amg-games.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071426"><title>Whack-a-Mole · AMG Games</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/amg-games.css"><style>
+.mole-stage{width:min(100%,510px);margin:14px auto 0;padding:clamp(12px,3vw,22px);border:1px solid rgba(255,255,255,.28);border-radius:22px;background:linear-gradient(180deg,#5ec8ff 0%,#72d0ad 58%,#3fa66b 100%);box-shadow:0 16px 38px rgba(0,0,0,.24);overflow:hidden}
+.mole-scorebar{display:flex;justify-content:space-between;gap:7px;margin:0 auto 18px;font-weight:900}
+.mole-scorebar span{padding:8px 11px;border-radius:11px;background:rgba(0,0,0,.3);color:#fff;font-size:clamp(10px,2.8vw,13px);white-space:nowrap}
+.mole-scorebar b{font-variant-numeric:tabular-nums}
+.mole-field{width:min(100%,390px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.8vw,14px);margin:0 auto}
+.mole-hole{position:relative;min-width:0;aspect-ratio:1;border:0;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#3b2412 55%,#5a3a1c 56%);box-shadow:inset 0 7px 13px rgba(0,0,0,.22),0 5px 0 rgba(0,0,0,.13);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mole-hole span{position:absolute;left:0;right:0;bottom:-105%;text-align:center;font-size:clamp(32px,12vw,70px);line-height:1;transition:bottom .12s ease-out;pointer-events:none}
+.mole-hole.up span{bottom:10%}
+.mole-hole.hit span{filter:grayscale(1) brightness(1.35);transform:scale(.86)}
+.mole-hole:focus-visible{outline:3px solid #ffe28a;outline-offset:3px}
+.mole-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:17px}
+.mole-actions .game-btn{min-width:130px}
+.mole-note{margin:12px 0 0;text-align:center;color:#f2fff8;font-size:11px;font-weight:750;line-height:1.55;text-shadow:0 1px 2px rgba(0,0,0,.24)}
+.mole-modal{position:fixed;inset:0;z-index:6000;display:grid;place-items:center;padding:20px;background:rgba(10,6,36,.66);backdrop-filter:blur(8px)}
+.mole-modal[hidden]{display:none!important}
+.mole-modal-card{width:min(100%,370px);padding:28px 25px;border:1px solid rgba(255,255,255,.2);border-radius:22px;background:linear-gradient(145deg,#2a2170,#142a49);text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.mole-modal-card h2{margin:0 0 8px;color:#fff;font-size:clamp(23px,6vw,30px);font-weight:900}
+.mole-modal-card p{margin:0 0 18px;color:#d0d9eb;font-size:13px;line-height:1.6}
+.mole-modal-card .game-btn{min-width:145px}
+@media(max-width:390px){.mole-stage{padding:11px;border-radius:17px}.mole-scorebar{gap:5px}.mole-scorebar span{padding:7px 8px}.mole-field{gap:8px}}
+@media(min-width:760px){.mole-stage{padding:22px 28px}.mole-field{width:min(100%,390px)}}
+</style></head>
 <body><script>if(!localStorage.getItem('amg_token'))location.replace('login.html');</script>
-<main class="games-shell"><a class="games-back" href="games.html">← <span>All games</span></a><p class="games-eyebrow">ARCADE · GAME 05</p><h1 class="games-title">Whack-a-Mole</h1><p class="games-subtitle">Quick eyes, quick fingers. Tap the mole before it disappears and score as many points as you can.</p>
+<main class="games-shell"><a class="games-back" href="games.html">← <span>All games</span></a><p class="games-eyebrow">ARCADE · QUICK REACTION</p><h1 class="games-title">Whack-a-Mole</h1><p class="games-subtitle">Tap the moles before they hide. Watch carefully — bombs appear too, and they cost you points.</p>
 <section class="games-panel">
-<div class="game-toolbar"><span class="game-stat">SCORE <b id="moleScore">0</b></span><span class="game-stat">TIME <b id="moleTime">30</b>s</span><span class="game-stat">BEST <b id="moleBest">0</b></span></div>
-<div class="mole-board" id="moleBoard" aria-label="Nine mole holes">
-<button type="button" class="mole-hole" data-hole="0" aria-label="Hole 1" disabled><span aria-hidden="true">🐹</span></button><button type="button" class="mole-hole" data-hole="1" aria-label="Hole 2" disabled><span aria-hidden="true">🐹</span></button><button type="button" class="mole-hole" data-hole="2" aria-label="Hole 3" disabled><span aria-hidden="true">🐹</span></button>
-<button type="button" class="mole-hole" data-hole="3" aria-label="Hole 4" disabled><span aria-hidden="true">🐹</span></button><button type="button" class="mole-hole" data-hole="4" aria-label="Hole 5" disabled><span aria-hidden="true">🐹</span></button><button type="button" class="mole-hole" data-hole="5" aria-label="Hole 6" disabled><span aria-hidden="true">🐹</span></button>
-<button type="button" class="mole-hole" data-hole="6" aria-label="Hole 7" disabled><span aria-hidden="true">🐹</span></button><button type="button" class="mole-hole" data-hole="7" aria-label="Hole 8" disabled><span aria-hidden="true">🐹</span></button><button type="button" class="mole-hole" data-hole="8" aria-label="Hole 9" disabled><span aria-hidden="true">🐹</span></button>
+<div class="mole-stage">
+ <div class="mole-scorebar"><span>Score: <b id="moleScore">0</b></span><span>⏱ <b id="moleTime">30</b>s</span><span>Best: <b id="moleBest">0</b></span></div>
+ <div class="mole-field" id="moleField" aria-label="Nine mole holes">
+  <button class="mole-hole" type="button" data-hole="0" aria-label="Hole 1"><span></span></button>
+  <button class="mole-hole" type="button" data-hole="1" aria-label="Hole 2"><span></span></button>
+  <button class="mole-hole" type="button" data-hole="2" aria-label="Hole 3"><span></span></button>
+  <button class="mole-hole" type="button" data-hole="3" aria-label="Hole 4"><span></span></button>
+  <button class="mole-hole" type="button" data-hole="4" aria-label="Hole 5"><span></span></button>
+  <button class="mole-hole" type="button" data-hole="5" aria-label="Hole 6"><span></span></button>
+  <button class="mole-hole" type="button" data-hole="6" aria-label="Hole 7"><span></span></button>
+  <button class="mole-hole" type="button" data-hole="7" aria-label="Hole 8"><span></span></button>
+  <button class="mole-hole" type="button" data-hole="8" aria-label="Hole 9"><span></span></button>
+ </div>
+ <div class="mole-actions"><button class="game-btn primary" id="moleStart" type="button">Play</button><button class="game-btn" id="moleSoundToggle" type="button">Sound: On</button></div>
+ <p class="mole-note" id="moleMessage" aria-live="polite">Hit as many moles as you can. Bombs cost 2 points!</p>
 </div>
-<div class="game-toolbar"><button class="game-btn primary" id="moleStart">Start game</button><button class="game-btn" id="moleSoundToggle">Sound: On</button></div>
-<p class="game-message" id="moleMessage" aria-live="polite">Ready? You have 30 seconds to catch as many as you can.</p>
-<div class="game-instructions">Tap the mole when it pops up. Each successful tap earns one point. The round lasts 30 seconds.</div>
+<p class="game-message">You have 30 seconds. A mole earns one point; hitting a bomb removes two points.</p>
 </section></main>
-<script src="/js/amg-game-sounds.js" defer></script><script src="/js/whack-a-mole.js" defer></script>
-<script src="/js/amg-game-page.js" defer></script>
+<div class="mole-modal" id="moleModal"><div class="mole-modal-card"><h2 id="moleModalTitle">🔨 Whack-a-Mole</h2><p id="moleModalText">Hit as many moles as you can. Bombs cost 2 points!</p><button class="game-btn primary" id="molePlay" type="button">Play</button></div></div>
+<script src="/js/amg-game-sounds.js" defer></script><script src="/js/whack-a-mole.js" defer></script><script src="/js/amg-game-page.js" defer></script><script src="/js/whatsapp-support.js"></script>
 </body></html>
