@@ -140,3 +140,61 @@ button{font:inherit}
 .tetris-controls{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:12px auto}
 .tetris-controls .game-btn{min-width:48px;min-height:44px;font-size:18px;touch-action:manipulation}
 @media(max-width:390px){.tetris-layout{gap:8px}.tetris-sidebar{width:82px;flex-basis:82px}.tetris-board{max-width:calc(100% - 90px)}}
+
+
+/* Responsive game viewport and unified controls */
+.games-shell{width:min(100%,900px);min-height:100svh;min-height:100dvh;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.games-shell>.games-eyebrow{margin-top:12px}
+.games-title{font-size:clamp(25px,5.8vw,38px)}
+.games-subtitle{font-size:clamp(11px,2.5vw,13px);line-height:1.5}
+.games-panel{min-height:0;margin-top:12px;padding:clamp(10px,2vw,18px);gap:0}
+.game-toolbar{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.game-toolbar .game-btn{flex:0 1 auto;min-width:112px;min-height:40px}
+.game-stat{padding:8px 10px}
+.game-board-wrap{width:min(100%,440px);max-height:min(61svh,620px);max-height:min(61dvh,620px);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.game-board-wrap canvas{display:block;max-width:100%;max-height:min(58svh,590px);max-height:min(58dvh,590px);width:auto;height:auto;object-fit:contain}
+#snakeBoard{width:min(100%,420px);height:auto;max-height:min(58svh,590px);max-height:min(58dvh,590px);aspect-ratio:1}
+.maze-board-wrap{width:min(100%,380px);max-height:min(64svh,650px);max-height:min(64dvh,650px)}
+#mazeBoard{width:100%;height:auto;max-height:min(61svh,620px);max-height:min(61dvh,620px);object-fit:contain}
+#flappyBoard,#breakoutBoard,#racingBoard{width:auto;height:auto;max-width:100%;max-height:min(58svh,590px);max-height:min(58dvh,590px);object-fit:contain}
+.tetris-layout{width:min(100%,390px);max-height:min(64svh,650px);max-height:min(64dvh,650px);align-items:stretch}
+.tetris-board{width:auto;max-width:min(58vw,240px);max-height:min(62svh,630px);max-height:min(62dvh,630px);flex:1 1 0;display:flex;justify-content:center}
+.tetris-board canvas{width:auto;height:auto;max-width:100%;max-height:min(62svh,630px);max-height:min(62dvh,630px);object-fit:contain}
+.tetris-sidebar{width:clamp(70px,22vw,92px);flex:0 0 clamp(70px,22vw,92px)}
+.tetris-controls{gap:8px;margin-top:10px}
+.tetris-controls .game-btn{min-width:48px;min-height:42px}
+.game-instructions{margin-top:10px;padding:9px 11px}
+.dpad{display:none!important}
+.mole-hole span{opacity:0;transform:translateY(45%);bottom:-105%;transition:bottom .12s ease-out,opacity .12s ease-out,transform .12s ease-out}
+.mole-hole.up span{opacity:1;transform:translateY(0);bottom:10%}
+.mole-stage{width:min(100%,510px);padding:clamp(10px,2.5vw,20px)}
+.mole-field{width:min(100%,390px);gap:clamp(7px,2vw,13px)}
+.mole-actions{align-items:center}
+.mole-actions .game-btn{flex:1 1 120px;min-width:0}
+.shooter-wrap{width:min(100%,430px);max-height:min(62svh,650px);max-height:min(62dvh,650px);display:flex;justify-content:center;overflow:hidden}
+#game{width:auto;height:auto;max-width:100%;max-height:min(60svh,630px);max-height:min(60dvh,630px);object-fit:contain}
+.shooter-actions .game-btn{flex:1 1 120px}
+@media(max-width:520px){
+ .games-shell{padding-left:10px;padding-right:10px}
+ .games-panel{padding:10px}
+ .game-toolbar{gap:6px}
+ .game-toolbar .game-btn{min-width:0;flex:1 1 105px;padding:9px 10px}
+ .game-board-wrap{padding:6px;margin-top:10px}
+ .game-stat{font-size:10px;padding:7px 8px}
+ .game-instructions{font-size:10px}
+ .tetris-layout{gap:8px}
+ .tetris-sidebar .game-stat{padding:6px;font-size:9px}
+ .tetris-sidebar .game-stat b{font-size:17px}
+ .mole-scorebar{margin-bottom:12px}
+}
+@media(max-height:700px){
+ .games-shell>.games-eyebrow{margin-top:5px}
+ .games-title{margin:5px 0}
+ .games-subtitle{line-height:1.35}
+ .games-panel{margin-top:8px}
+ .game-board-wrap{max-height:55svh;max-height:55dvh}
+ #snakeBoard,#mazeBoard,#flappyBoard,#breakoutBoard,#racingBoard{max-height:53svh;max-height:53dvh}
+ .shooter-wrap{max-height:56svh;max-height:56dvh}
+ #game{max-height:54svh;max-height:54dvh}
+ .game-message{margin-top:7px}
+}
