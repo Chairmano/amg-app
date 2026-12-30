@@ -186,6 +186,13 @@
       .list{padding-inline:12px!important}
     }
   </style>
+    <style id="amg-supplier-stock-styles">
+    .stock-pill{display:inline-flex;align-items:center;justify-content:center;margin-top:7px;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:850;white-space:nowrap}
+    .stock-pill.available{background:rgba(35,190,133,.14);color:#8ff0c8;border:1px solid rgba(79,220,167,.3)}
+    .stock-pill.unavailable{background:rgba(239,68,68,.12);color:#ffaaa9;border:1px solid rgba(248,113,113,.28)}
+    .bcard.out-of-stock{opacity:.82}
+    .bcard .choose:disabled{opacity:.58;cursor:not-allowed;filter:saturate(.6)}
+  </style>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/icons/amg-app-icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
@@ -389,13 +396,15 @@
   }
 
   function updateHeaderPrice(state = 'loaded') {
-    const prices = currentNet === 'CHECKER'
-      ? checkerProducts.map(item => Number(item.price))
-      : dataPackages.map(item => Number(item.price));
-
-    const validPrices = prices.filter(price =>
-      Number.isFinite(price) && price > 0
-    );
+    const listedProducts = currentNet === 'CHECKER' ? checkerProducts : dataPackages;
+    const validPrices = listedProducts
+      .filter(item => item.inStock === true)
+      .map(item => Number(item.price))
+      .filter(price => Number.isFinite(price) && price > 0);
+    const pricedCount = listedProducts.filter(item =>
+      Number.isFinite(Number(item.price)) && Number(item.price) > 0
+    ).length;
+    const inStockCount = listedProducts.filter(item => item.inStock === true).length;
 
     document.getElementById('headerPrice').textContent =
       state === 'loading'
@@ -413,8 +422,8 @@
     } else if (state === 'unavailable') {
       stockLabel.textContent = '● Availability unavailable';
     } else {
-      stockLabel.textContent = validPrices.length
-        ? '● Packages available'
+      stockLabel.textContent = pricedCount
+        ? `● ${inStockCount} of ${pricedCount} packages in stock`
         : '● No priced packages';
     }
   }
@@ -465,12 +474,11 @@
     updateHeaderPrice('loading');
 
     try {
-      const [catalogue, amgPrices] = await Promise.all([
-        fetchJSON(
-          `${API_BASE}/paystack/data-packages?network=${encodeURIComponent(currentNet)}`
-        ),
-        loadAMGPrices('data', currentNet)
-      ]);
+      // Check the supplier first. The catalogue response also refreshes
+      // AMG's persisted provider-availability flags before prices are read.
+      const catalogue = await fetchJSON(
+        `${API_BASE}/paystack/data-packages?network=${encodeURIComponent(currentNet)}`
+      );
 
       // Ignore results from a previous network selection.
       if (requestId !== catalogueRequestId) return;
@@ -480,39 +488,28 @@
       }
 
       currentPricingTier = catalogue.pricingTier || '';
-
       const packages = extractDataPackages(catalogue);
+      const liveCapacities = new Set(packages
+        .map(item => normalizeCapacity(item.capacity ?? item.gb ?? item.label ?? item.name))
+        .filter(capacity => Number.isFinite(capacity) && capacity > 0));
 
-      // Match provider catalogue capacities with AMG quick prices.
-      // Never use the provider's price field for display or payment.
-      dataPackages = packages
-        .map(item => {
-          const capacity = normalizeCapacity(
-            item.capacity ??
-            item.gb ??
-            item.label ??
-            item.name
-          );
+      const amgPrices = await loadAMGPrices('data', currentNet);
+      if (requestId !== catalogueRequestId) return;
 
-          if (!capacity) return null;
-
-          const priceRow = amgPrices.find(price =>
-            normalizeCapacity(price.capacity) === capacity
-          );
-
-          if (!priceRow) return null;
-
+      // AMG quick prices remain the customer-facing price. The live supplier
+      // catalogue determines whether each configured package can be bought.
+      dataPackages = amgPrices
+        .map(priceRow => {
+          const capacity = normalizeCapacity(priceRow.capacity);
           const sellingPrice = Number(priceRow.price);
-
-          if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) {
-            return null;
-          }
+          if (!capacity || !Number.isFinite(sellingPrice) || sellingPrice <= 0) return null;
 
           return {
             capacity,
             price: sellingPrice,
-            bundleName: priceRow.bundleName || item.name || `${capacity} GB`,
-            productId: priceRow.id
+            bundleName: priceRow.bundleName || `${capacity} GB`,
+            productId: priceRow.id,
+            inStock: liveCapacities.has(capacity)
           };
         })
         .filter(Boolean)
@@ -544,10 +541,8 @@
     updateHeaderPrice('loading');
 
     try {
-      const [catalogue, amgPrices] = await Promise.all([
-        fetchJSON(`${API_BASE}/paystack/checkers/products`),
-        loadAMGPrices('checker')
-      ]);
+      // Refresh provider stock before reading the persisted AMG price rows.
+      const catalogue = await fetchJSON(`${API_BASE}/paystack/checkers/products`);
 
       // Ignore results from a previous network selection.
       if (requestId !== catalogueRequestId) return;
@@ -555,6 +550,9 @@
       if (catalogue.status !== 'success') {
         throw new Error(catalogue.message || 'Could not load checker products.');
       }
+
+      const amgPrices = await loadAMGPrices('checker');
+      if (requestId !== catalogueRequestId) return;
 
       const providerProducts = Array.isArray(catalogue.data)
         ? catalogue.data
@@ -568,13 +566,8 @@
         .map(type => {
           const providerProduct = providerProducts.find(item => {
             const name = String(
-              item.checkerType ||
-              item.type ||
-              item.name ||
-              item.product ||
-              ''
+              item.checkerType || item.type || item.name || item.product || ''
             ).toUpperCase();
-
             return name === type || name.includes(type);
           });
 
@@ -582,20 +575,16 @@
             String(item.checkerType || '').toUpperCase() === type
           );
 
-          // A product must have both provider stock and an AMG price.
-          if (!providerProduct || !priceRow) return null;
+          if (!priceRow) return null;
 
           const sellingPrice = Number(priceRow.price);
-
-          if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) {
-            return null;
-          }
+          if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) return null;
 
           return {
             name: type,
             price: sellingPrice,
-            inStock: providerProduct.inStock === true,
-            stockCount: Number(providerProduct.stockCount || 0),
+            inStock: providerProduct?.inStock === true,
+            stockCount: Number(providerProduct?.stockCount || 0),
             productId: priceRow.id
           };
         })
@@ -697,6 +686,7 @@
 
           <div class="bcard-price">
             <span class="new">${formatMoney(price)}</span>
+            <span class="stock-pill ${item.inStock ? 'available' : 'unavailable'}">${item.inStock ? 'Available now' : 'Out of stock'}</span>
           </div>
         </div>
 
@@ -717,25 +707,29 @@
           </div>
         </div>
 
-        <button type="button" class="choose">Choose Bundle</button>
+        <button type="button" class="choose" ${!item.inStock ? 'disabled' : ''}>${item.inStock ? 'Choose Bundle' : 'Currently unavailable'}</button>
 
-        ${expandHTML()}
+        ${item.inStock ? expandHTML() : ''}
       `;
 
-      card.querySelector('.choose').addEventListener('click', event => {
-        event.stopPropagation();
-        selectCard(card, String(capacity), price, item);
-      });
+      if (item.inStock) {
+        card.querySelector('.choose').addEventListener('click', event => {
+          event.stopPropagation();
+          selectCard(card, String(capacity), price, item);
+        });
 
-      card.addEventListener('click', event => {
-        if (event.target.closest('input, button, label')) return;
-        selectCard(card, String(capacity), price, item);
-      });
+        card.addEventListener('click', event => {
+          if (event.target.closest('input, button, label')) return;
+          selectCard(card, String(capacity), price, item);
+        });
 
-      card.querySelector('.pay').addEventListener('click', event => {
-        event.stopPropagation();
-        payNow(event.currentTarget);
-      });
+        card.querySelector('.pay').addEventListener('click', event => {
+          event.stopPropagation();
+          payNow(event.currentTarget);
+        });
+      } else {
+        card.classList.add('out-of-stock');
+      }
 
       bundleList.appendChild(card);
     });
