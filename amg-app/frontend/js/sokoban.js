@@ -95,7 +95,7 @@ function makeLevel(index){
         if(activeWalls.has(cratePreviousKey)||activeWalls.has(playerPreviousKey))continue;
         if(occupied.has(cratePreviousKey)||occupied.has(playerPreviousKey))continue;
         if(goalSet.has(cratePreviousKey))continue;
-        if(!canWalk(nextPlayer,box,activeWalls,occupied))continue;
+        if(!canWalk(nextPlayer,cratePrevious,activeWalls,occupied))continue;
         nextBoxes[boxIndex]=cratePrevious;
         nextPlayer=playerPrevious;
         boxMoves[boxIndex]++;
