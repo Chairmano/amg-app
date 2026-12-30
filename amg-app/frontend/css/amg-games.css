@@ -754,3 +754,7 @@ body.amg-game-viewport .games-shell:not(:has(.games-grid)){position:relative;ove
  .racing-direction-controls #racingStart{flex:1.25 1 0;min-width:92px;font-size:11px}
  .racing-arrow span{font-size:9px}
 }
+
+/* Re-enable the newly added steering buttons after legacy game-control hiding rules. */
+.racing-direction-controls #racingLeft,
+.racing-direction-controls #racingRight{display:inline-flex!important;align-items:center;justify-content:center}
