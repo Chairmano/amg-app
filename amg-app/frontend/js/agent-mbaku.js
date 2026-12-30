@@ -22,7 +22,7 @@ function shuffled(list,rng){const a=list.slice();for(let i=a.length-1;i>0;i--){c
 function wallAt(x,y){return !inside(x,y)||walls.has(k(x,y))}
 function reachable(from,to){const queue=[from],seen=new Set([k(from.x,from.y)]);for(let i=0;i<queue.length;i++){const p=queue[i];if(p.x===to.x&&p.y===to.y)return true;for(const d of dirs){const q=add(p,d),id=k(q.x,q.y);if(!wallAt(q.x,q.y)&&!seen.has(id)){seen.add(id);queue.push(q)}}}return false}
 function pathFrom(start,target,occupied){if(start.x===target.x&&start.y===target.y)return[];const queue=[start],previous=new Map([[k(start.x,start.y),null]]);for(let i=0;i<queue.length;i++){const p=queue[i];for(const d of dirs){const q=add(p,d),id=k(q.x,q.y);if(wallAt(q.x,q.y)||previous.has(id)||(occupied&&occupied.has(id)&&!(q.x===target.x&&q.y===target.y)))continue;previous.set(id,k(p.x,p.y));if(q.x===target.x&&q.y===target.y){const result=[];let at=id;while(at!==k(start.x,start.y)){const [x,y]=at.split(',').map(Number);result.unshift({x,y});at=previous.get(at)}return result}queue.push(q)}}return[]}
-function clearTimers(){clearInterval(gameClock);clearInterval(enemyClock);clearTimeout(routeTimer);gameClock=enemyClock=routeTimer=null}
+function stopClocks(){clearInterval(gameClock);clearInterval(enemyClock);gameClock=enemyClock=null}\nfunction clearTimers(){stopClocks();clearTimeout(routeTimer);routeTimer=null}
 function occupiedGuards(skip){const set=new Set();for(const g of guards)if(g.alive&&g!==skip)set.add(k(g.x,g.y));return set}
 function generateMission(n){
  level=n;zone=ZONES[Math.floor((n-1)/6)];palette=zone.palette;missionName=zone.missions[(n-1)%6];spawnSeed=n*982451653+104729;
@@ -52,7 +52,7 @@ function generateMission(n){
  health=3;kills=0;hasIntel=false;crouching=false;elapsed=0;awareness=0;alarmEvents=0;lastDamageAt=0;route=[];busy=false;updateHud();renderArchive();draw();$('mbakuCrouch').setAttribute('aria-pressed','false');$('mbakuCrouch').textContent='▾ Crouch: Off';objectiveText('Recover the classified intel, then reach the extraction point.');toast('Operation '+String(n).padStart(2,'0')+': secure the intel. Watch the guard sightlines.');
 }
 function updateHud(){
- $('mbakuMissionName').textContent=missionName;$('mbakuZone').textContent='ZONE '+String(Math.floor((level-1)/6+1).padStart(2,'0'))+' · '+zone.name;
+ $('mbakuMissionName').textContent=missionName;$('mbakuZone').textContent='ZONE '+String(Math.floor((level-1)/6)+1).padStart(2,'0')+' · '+zone.name;
  $('mbakuMission').textContent=String(level).padStart(2,'0')+' / 30';
  $('mbakuHealth').textContent=health?Array.from({length:3},(_,i)=>i<health?'♥':'♡').join(' '):'0 / 3';
  $('mbakuIntel').textContent=(hasIntel?'1':'0')+' / 1';$('mbakuKills').textContent=kills;
@@ -109,9 +109,9 @@ function attackNearest(){
 }
 function toggleCrouch(){if(!playing||paused)return;crouching=!crouching;$('mbakuCrouch').setAttribute('aria-pressed',String(crouching));$('mbakuCrouch').textContent=crouching?'▾ Crouch: On':'▾ Crouch: Off';toast(isHidden()?'Concealed in cover. Guards cannot see you here.':crouching?'Moving low. Detection builds more slowly.':'Standing. Move carefully.');draw()}
 function toggleSound(){if(!window.AMGGameSounds)return;const enabled=window.AMGGameSounds.toggle();$('mbakuSoundToggle').textContent=enabled?'Sound: On':'Sound: Off'}
-function startClocks(){clearTimers();gameClock=setInterval(()=>{if(playing&&!paused){elapsed++;updateHud()}},1000);enemyClock=setInterval(tickEnemies,currentDifficulty.interval)}
+function startClocks(){stopClocks();gameClock=setInterval(()=>{if(playing&&!paused){elapsed++;updateHud()}},1000);enemyClock=setInterval(tickEnemies,currentDifficulty.interval)}
 function startMission(){playing=true;paused=false;busy=false;route=[];startClocks();$('mbakuModal').hidden=true;toast('Mission live. Stay low, watch patrols and secure the intel.')}
-function pauseMission(){if(!playing||paused)return;paused=true;clearTimers();busy=false;toast('Mission paused. Your position is secure.')}
+function pauseMission(){if(!playing||paused)return;paused=true;clearTimers();route=[];busy=false;toast('Mission paused. Your position is secure.')}
 function resumeMission(){if(!playing||!paused)return;paused=false;startClocks();toast('Mission resumed. Check enemy sightlines.')}
 function selectDifficulty(value){currentDifficulty=DIFFICULTY[value]||DIFFICULTY.medium;if(playing&&!paused)startClocks();toast('Threat profile: '+currentDifficulty.label+'.')}
 function showModal(eyebrow,title,message,button,action){$('mbakuModalEyebrow').textContent=eyebrow;$('mbakuModalTitle').textContent=title;$('mbakuModalText').textContent=message;$('mbakuModalButton').textContent=button;$('mbakuModal').hidden=false;$('mbakuModalButton').onclick=action}
