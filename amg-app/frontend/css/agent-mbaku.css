@@ -58,7 +58,7 @@
 .mbaku-modal-card h2{margin:7px 0 9px;color:#fff;font-size:clamp(24px,7vw,34px);font-weight:950;letter-spacing:-.045em}
 .mbaku-modal-card>p:not(.games-eyebrow){margin:0 0 20px;color:#bdcce0;font-size:12px;line-height:1.65}
 .mbaku-modal-card .game-btn{min-width:170px;min-height:44px}
-@media(max-height:760px){.mbaku-field-guide{display:none}.mbaku-stage{min-height:0}.mbaku-controls{flex:0 0 auto}.mbaku-levels{gap:4px}.mbaku-level{flex-basis:32px;min-height:27px;font-size:8px}.mbaku-level .mbaku-stars{font-size:6px}}
+@media(max-height:760px){.mbaku-heading{min-height:34px;padding:0}.mbaku-heading .games-eyebrow,.mbaku-heading .games-subtitle{display:none}.mbaku-heading .games-title{margin:0;font-size:30px}.mbaku-field-guide,.mbaku-panel>.game-instructions{display:none}.mbaku-stage{min-height:0}.mbaku-controls{flex:0 0 auto}.mbaku-levels{gap:4px}.mbaku-level{flex-basis:32px;min-height:27px;font-size:8px}.mbaku-level .mbaku-stars{font-size:6px}}
 @media(max-width:420px){.mbaku-heading{gap:7px}.mbaku-emblem{width:56px;height:56px}.mbaku-controls{align-items:flex-end}.mbaku-dpad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(2,32px)}.mbaku-actions{max-width:190px}.mbaku-actions .game-btn{padding:6px 8px;min-height:35px;font-size:9px}.mbaku-field-guide{gap:7px}.mbaku-levels{gap:4px}.mbaku-level{flex-basis:32px;min-height:29px;font-size:8px}}
 @media(max-width:350px){.mbaku-stats small{font-size:6px}.mbaku-stats b{font-size:10px}.mbaku-actions{max-width:162px}.mbaku-dpad{grid-template-columns:repeat(3,31px);grid-template-rows:repeat(2,30px)}}
 @media(prefers-reduced-motion:reduce){.mbaku-meter i{transition:none}}
