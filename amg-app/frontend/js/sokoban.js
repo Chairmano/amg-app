@@ -20,7 +20,7 @@ const goalLayouts=[
 ];
 let level=0,player={x:4,y:4},boxes=[],goals=[],walls=new Set(),moves=0,history=[],complete=false,paused=false;
 const point=(x,y)=>({x,y}),key=o=>o.x+','+o.y;
-const inside=o=>o.x>=1&&o.x<=7&&o.y>=1&&o.y<=7;
+const inside=o=>o.x>=1&&o.x<=W-2&&o.y>=1&&o.y<=H-2;
 const rngFor=seed=>{
   let value=seed>>>0;
   return ()=>((value=(Math.imul(value,1664525)+1013904223)>>>0)/4294967296);
