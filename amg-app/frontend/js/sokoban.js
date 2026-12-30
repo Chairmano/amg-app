@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const W=13,H=13,TOTAL_LEVELS=30,LEVELS_PER_PACK=10;
+const W=15,H=15,TOTAL_LEVELS=30,LEVELS_PER_PACK=10;
 const DIFFICULTIES=['easy','medium','hard'];
 const difficultyStart={easy:0,medium:10,hard:20,challenging:20};
 const directions=[[0,-1],[0,1],[-1,0],[1,0]];
@@ -101,13 +101,14 @@ function makeLevel(index){
   // Crate count rises gradually: level 1 starts at three, level 30 reaches twenty.
   const crateCount=3+Math.round(index*17/(TOTAL_LEVELS-1));
   const goalLocations=[
-    point(2,2),point(4,2),point(6,2),point(8,2),point(10,2),
-    point(2,5),point(4,5),point(6,5),point(8,5),point(10,5),
-    point(2,8),point(4,8),point(6,8),point(8,8),point(10,8),
-    point(2,10),point(4,10),point(6,10),point(8,10),point(10,10)
+    point(2,2),point(5,2),point(8,2),point(11,2),
+    point(2,4),point(5,4),point(8,4),point(11,4),
+    point(2,7),point(5,7),point(8,7),point(11,7),
+    point(2,10),point(5,10),point(8,10),point(11,10),
+    point(2,12),point(5,12),point(8,12),point(11,12)
   ];
   const goals=goalLocations.slice(0,crateCount).map(g=>point(g.x,g.y));
-  const spawnOptions=[point(6,6),point(6,7),point(7,6),point(5,6),point(7,7),point(5,7),point(6,4),point(4,6),point(8,6)];
+  const spawnOptions=[point(7,7),point(7,8),point(8,8),point(6,7),point(7,6),point(8,6),point(6,8),point(8,9),point(6,9)];
   const spawn=spawnOptions.find(candidate=>!goals.some(goal=>key(goal)===key(candidate)))||point(6,6);
   const seedBase=0xA6D31+index*7919;
   const targetRounds=5+Math.floor(index/3);
