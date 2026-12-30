@@ -24,8 +24,8 @@
 .mbaku-meter i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7ce0c2,#f3c451,#ff5c66);transition:width .2s}
 .mbaku-objective{display:flex;align-items:center;gap:9px;padding:9px 11px;border-left:3px solid #f3c451;border-radius:7px;background:#f3c4510b;color:#d6e4ef;font-size:10px;font-weight:700;line-height:1.4}
 .mbaku-objective-icon{color:#f3c451;font-size:15px}
-.mbaku-stage{position:relative;width:min(100%,520px);margin:0 auto;overflow:hidden;border:3px solid #344e49;border-radius:15px;background:#152b2b;box-shadow:0 14px 38px #0006,0 0 0 1px #ffffff12;touch-action:none}
-.mbaku-stage canvas{display:block;width:100%;height:auto;aspect-ratio:13/17;touch-action:none;user-select:none;-webkit-user-select:none}
+.mbaku-stage{position:relative;width:min(100%,520px);min-height:0;flex:1 1 0;display:flex;align-items:center;justify-content:center;margin:0 auto;overflow:hidden;border:3px solid #344e49;border-radius:15px;background:#152b2b;box-shadow:0 14px 38px #0006,0 0 0 1px #ffffff12;touch-action:none}
+.mbaku-stage canvas{display:block;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:13/17;object-fit:contain;touch-action:none;user-select:none;-webkit-user-select:none}
 .mbaku-toast{position:absolute;left:8px;right:8px;bottom:8px;min-height:31px;display:flex;align-items:center;justify-content:center;padding:7px 10px;border:1px solid #ffffff2b;border-radius:8px;background:#061426e8;color:#f0f6f1;text-align:center;font-size:9px;font-weight:800;line-height:1.35;pointer-events:none;backdrop-filter:blur(6px)}
 .mbaku-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:2px}
 .mbaku-dpad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,35px);gap:4px;flex:none}
@@ -42,8 +42,8 @@
 .mbaku-levels-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;color:#eaf1ff;font-size:10px}
 .mbaku-levels-head strong{font-size:9px;letter-spacing:.12em}
 .mbaku-levels-head span{color:#9dafc9;font-size:9px}
-.mbaku-levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.mbaku-level{min-height:38px;display:flex;align-items:center;justify-content:center;gap:2px;border:1px solid #9db9dc30;border-radius:8px;background:#122a49;color:#dce8f8;font-weight:900;font-size:10px}
+.mbaku-levels{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.mbaku-level{min-height:30px;display:flex;align-items:center;justify-content:center;gap:2px;border:1px solid #9db9dc30;border-radius:8px;background:#122a49;color:#dce8f8;font-weight:900;font-size:10px}
 .mbaku-level.active{border-color:#f3c451;background:linear-gradient(145deg,#f7d879,#dba83d);color:#10213d;box-shadow:0 0 14px #f3c45120}
 .mbaku-level:disabled{opacity:.28}
 .mbaku-level .mbaku-stars{color:#f3c451;font-size:7px;letter-spacing:-1px}
@@ -58,6 +58,7 @@
 .mbaku-modal-card h2{margin:7px 0 9px;color:#fff;font-size:clamp(24px,7vw,34px);font-weight:950;letter-spacing:-.045em}
 .mbaku-modal-card>p:not(.games-eyebrow){margin:0 0 20px;color:#bdcce0;font-size:12px;line-height:1.65}
 .mbaku-modal-card .game-btn{min-width:170px;min-height:44px}
-@media(max-width:420px){.mbaku-heading{gap:7px}.mbaku-emblem{width:56px;height:56px}.mbaku-controls{align-items:flex-end}.mbaku-dpad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(2,32px)}.mbaku-actions{max-width:190px}.mbaku-actions .game-btn{padding:6px 8px;min-height:35px;font-size:9px}.mbaku-field-guide{gap:7px}.mbaku-levels{gap:5px}.mbaku-level{min-height:34px}}
+@media(max-height:760px){.mbaku-field-guide{display:none}.mbaku-stage{min-height:0}.mbaku-controls{flex:0 0 auto}.mbaku-levels{gap:4px}.mbaku-level{min-height:27px;font-size:8px}.mbaku-level .mbaku-stars{font-size:6px}}
+@media(max-width:420px){.mbaku-heading{gap:7px}.mbaku-emblem{width:56px;height:56px}.mbaku-controls{align-items:flex-end}.mbaku-dpad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(2,32px)}.mbaku-actions{max-width:190px}.mbaku-actions .game-btn{padding:6px 8px;min-height:35px;font-size:9px}.mbaku-field-guide{gap:7px}.mbaku-levels{gap:4px}.mbaku-level{min-height:29px;font-size:8px}}
 @media(max-width:350px){.mbaku-stats small{font-size:6px}.mbaku-stats b{font-size:10px}.mbaku-actions{max-width:162px}.mbaku-dpad{grid-template-columns:repeat(3,31px);grid-template-rows:repeat(2,30px)}}
 @media(prefers-reduced-motion:reduce){.mbaku-meter i{transition:none}}
