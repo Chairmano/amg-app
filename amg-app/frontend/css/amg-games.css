@@ -632,3 +632,104 @@ body.amg-game-viewport .mole-field{
   body.amg-game-viewport .mole-note{display:none}
   body.amg-game-viewport .mole-field{width:min(100%,52dvh,440px)}
 }
+
+
+/* Retro forest Sokoban board: pixel-art inspired tiles matching the classic keypad-game reference. */
+.sokoban-board{
+  width:min(100%,620px);
+  aspect-ratio:1/1;
+  grid-template-columns:repeat(9,minmax(0,1fr));
+  grid-template-rows:repeat(9,minmax(0,1fr));
+  gap:1px;
+  padding:4px;
+  border:3px solid #111d30;
+  border-radius:2px;
+  background:#111d30;
+  box-shadow:0 10px 28px rgba(0,0,0,.38);
+  image-rendering:pixelated;
+}
+.soko-tile{
+  position:relative;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  aspect-ratio:1;
+  min-width:0;
+  min-height:0;
+  border-radius:0;
+  font-size:clamp(8px,2vw,17px);
+}
+.soko-tile.forest{background:#081526}
+.soko-tile.forest::before{
+  content:"";
+  position:absolute;
+  inset:7% 12% 11%;
+  background:linear-gradient(180deg,#27a640 0 15%,#087b2a 15% 42%,#075b25 42% 75%,#06451f 75%);
+  clip-path:polygon(50% 0,69% 27%,61% 27%,82% 52%,70% 52%,96% 82%,4% 82%,30% 52%,18% 52%,39% 27%,31% 27%);
+  filter:drop-shadow(1px 2px 0 #031b12);
+}
+.soko-tile.forest::after{
+  content:"";
+  position:absolute;
+  left:44%;right:44%;bottom:4%;height:17%;
+  background:#79502b;
+  border-left:1px solid #3d2b1a;border-right:1px solid #3d2b1a;
+}
+.soko-tile.floor{
+  background-color:#72a900;
+  background-image:
+    radial-gradient(circle at 18% 22%,rgba(220,239,38,.45) 0 1px,transparent 1.5px),
+    radial-gradient(circle at 74% 68%,rgba(45,111,9,.35) 0 1px,transparent 1.7px),
+    repeating-linear-gradient(0deg,rgba(185,213,24,.12) 0 2px,transparent 2px 5px),
+    repeating-linear-gradient(90deg,rgba(39,106,0,.1) 0 1px,transparent 1px 6px);
+}
+.soko-tile.wall{
+  border:1px solid #681222;
+  background-color:#a91e32;
+  background-image:
+    linear-gradient(0deg,transparent 0 31%,#f08087 31% 35%,transparent 35% 65%,#f08087 65% 69%,transparent 69%),
+    linear-gradient(90deg,transparent 0 47%,#f08087 47% 51%,transparent 51%),
+    linear-gradient(90deg,#e36b78 0 2px,transparent 2px 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,205,200,.22);
+}
+.soko-tile.goal{background-color:#72a900}
+.soko-tile.goal::after{
+  content:"";
+  width:78%;height:78%;border-radius:50%;
+  background:radial-gradient(circle at 30% 23%,#dff8ff 0 5%,#8bdbff 9%,#168bff 29%,#075bc7 63%,#01347d 88%,#06244d 100%);
+  border:1px solid #064274;
+  box-shadow:inset -3px -4px 5px rgba(0,19,68,.55),0 1px 2px rgba(0,0,0,.4);
+}
+.soko-tile.box,.soko-tile.complete{
+  border:2px solid #8f5c16;
+  background-color:#c79637;
+  background-image:
+    linear-gradient(45deg,transparent 46%,#f8df91 47% 50%,#80531d 51% 53%,transparent 54%),
+    linear-gradient(-45deg,transparent 46%,#f8df91 47% 50%,#80531d 51% 53%,transparent 54%),
+    repeating-linear-gradient(90deg,#d9b35b 0 4px,#b98532 4px 8px);
+  box-shadow:inset 0 0 0 1px rgba(255,243,181,.58),0 1px 3px rgba(0,0,0,.35);
+}
+.soko-tile.complete{border-color:#f3de86;filter:brightness(1.12)}
+.soko-tile.player{background:transparent;box-shadow:none;z-index:2}
+.soko-tile.player svg{width:92%;height:92%;image-rendering:pixelated}
+body.amg-game-viewport .sokoban-board{
+  width:min(100%,min(68dvh,620px));
+  height:auto;
+  max-width:100%;
+  max-height:100%;
+  min-width:0;
+  min-height:0;
+  flex:0 1 auto;
+  aspect-ratio:1/1;
+  grid-template-columns:repeat(9,minmax(0,1fr));
+  grid-template-rows:repeat(9,minmax(0,1fr));
+  align-self:center;
+  margin:3px auto;
+  padding:4px;
+  gap:1px;
+  overflow:hidden;
+}
+@media(max-width:600px){
+  .sokoban-board{width:min(100%,68dvh);padding:3px}
+  body.amg-game-viewport .sokoban-board{width:min(100%,68dvh);padding:3px}
+}

@@ -41,6 +41,7 @@
         z-index: 1248;
         cursor: pointer;
         touch-action: none;
+        -webkit-user-drag: none;
         -webkit-tap-highlight-color: transparent;
         transition: box-shadow .16s ease, background-color .16s ease;
       }
@@ -105,7 +106,8 @@
     if (!document.body || document.getElementById(BUTTON_ID)) return;
     removePageSpecificControls();
     addStyles();
-    createButton();
+    const button = createButton();
+    button.draggable = false;
 
     const POSITION_KEY = "amg_floating_whatsapp_v1";
     let drag = null;
