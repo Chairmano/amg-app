@@ -1,6 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPublicPrivacyGuardReply } from '../routes/monaz.js';
+import { readFile } from 'node:fs/promises';
+import { Script } from 'node:vm';
+
+test('admin dashboard inline JavaScript parses successfully', async () => {
+  const dashboardUrl = new URL('../../frontend/admin/index.html', import.meta.url);
+  const html = await readFile(dashboardUrl, 'utf8');
+  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
+  assert.ok(scripts.length > 0, 'expected at least one inline dashboard script');
+  for (const [index, match] of scripts.entries()) {
+    assert.doesNotThrow(
+      () => new Script(match[1], { filename: 'admin/index.html inline script ' + (index + 1) }),
+      'inline dashboard script should be valid JavaScript'
+    );
+  }
+  assert.match(html, /id="monazAdminSection"/);
+  assert.match(html, /monaz\\/admin-chat/);
+});
+
 
 test('MONAZ refuses questions about owner and AMG profit', () => {
   assert.match(buildPublicPrivacyGuardReply('How does the owner get profit?') || '', /private/i);
