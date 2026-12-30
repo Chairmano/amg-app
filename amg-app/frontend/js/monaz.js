@@ -92,7 +92,7 @@
     if(!item)return;
     const snapshot={who:item.who,text:item.text,at:item.at};
     persistQueue=persistQueue.catch(()=>{}).then(async()=>{
-      const response=await fetch(API_ROOT+'/history',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:snapshot})});
+      const response=await fetch(API_ROOT+'/history',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:snapshot}),signal:AbortSignal.timeout(8000)});
       if(!response.ok)throw new Error('MONAZ history save failed');
     }).catch(error=>console.warn(error.message||'MONAZ history save failed'));
     return persistQueue;
@@ -104,7 +104,7 @@
   }
   const historyReady=(async()=>{
     try{
-      const response=await fetch(API_ROOT+'/history',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+      const response=await fetch(API_ROOT+'/history',{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
       if(!response.ok)throw new Error('Conversation history is unavailable.');
       const data=await response.json();
       conversation=Array.isArray(data.messages)?data.messages.filter(item=>item&&['user','bot'].includes(item.who)&&typeof item.text==='string'):[];
@@ -160,7 +160,7 @@
       if(payload.details.length<8){result.textContent='Please add a little more detail so the admin team can investigate.';return;}
       button.disabled=true;button.textContent='Sending complaint…';result.textContent='Submitting securely…';
       try{
-        const response=await fetch(apiBase+'/complaints',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload)});
+        const response=await fetch(apiBase+'/complaints',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});
         const data=await response.json().catch(()=>({}));
         if(!response.ok)throw new Error(data.message||'The complaint could not be submitted.');
         const complaint=data.complaint||{},success=document.createElement('p'),heading=document.createElement('strong');
@@ -188,7 +188,7 @@
     if(explicitReference){
       try{
         const trackResponse=await fetch(apiBase+'/paystack/track/account?reference='+encodeURIComponent(explicitReference),{
-          headers:{'Authorization':'Bearer '+token},cache:'no-store'
+          headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)
         });
         const trackData=await trackResponse.json().catch(()=>({}));
         const quickOrder=Array.isArray(trackData.orders)?trackData.orders[0]:null;
@@ -325,5 +325,5 @@
       send.textContent='➤';
       input.focus();
     }
-  });;
+  });
 })();
