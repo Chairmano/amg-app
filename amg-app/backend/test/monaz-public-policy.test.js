@@ -16,6 +16,10 @@ test('admin dashboard inline JavaScript parses successfully', async () => {
     );
   }
   assert.ok(html.includes('/admin/admin-shell.js'), 'dashboard should load the shared admin shell');
+  assert.ok(html.includes('class="dashboard-titlebar"'), 'dashboard should use the compact mockup title area');
+  assert.ok(html.includes('class="charts-grid"'), 'dashboard should include the two-panel sales chart layout');
+  assert.ok(html.includes('id="salesBars"') && html.includes('id="serviceDonut"'), 'sales charts should be data-driven');
+  assert.ok(!html.includes('class="greet"'), 'dashboard should not show the large welcome banner');
   assert.ok(!html.includes('id="monazAdminSection"'), 'dashboard should not embed a long assistant panel');
   assert.ok(!html.includes('quickBroadcastForm'), 'broadcast composer belongs on its own page');
   assert.ok(!html.includes('revenueHistory'), 'withdrawal revenue history belongs on its own page');
