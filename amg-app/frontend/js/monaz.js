@@ -92,6 +92,11 @@
   let monazDrag=null;
   const clampPosition=(value,min,max)=>Math.max(min,Math.min(max,value));
   function floatingBottomOffset(){
+    const navigation=document.querySelector('.mobile-nav,.mobile-bottom-nav,.admin-bottom-nav');
+    if(navigation&&getComputedStyle(navigation).display!=='none'){
+      const height=navigation.getBoundingClientRect().height;
+      if(height>0)return Math.ceil(height)+12;
+    }
     const value=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--amg-floating-controls-bottom'));
     return Number.isFinite(value)?value:24;
   }
