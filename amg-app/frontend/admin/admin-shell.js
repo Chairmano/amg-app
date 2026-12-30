@@ -54,6 +54,13 @@
   `;
   document.head.appendChild(style);
 
+  if (!document.querySelector('link[href*="font-awesome"]')) {
+    const icons = document.createElement('link');
+    icons.rel = 'stylesheet';
+    icons.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css';
+    document.head.appendChild(icons);
+  }
+
   function createMenu() {
     if (document.getElementById('sidemenu') || document.querySelector('.amg-shell-drawer')) return;
     const toggle = document.createElement('button');
@@ -105,8 +112,8 @@
   function inlineMarkdown(value) {
     return escapeHtml(value)
       .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/**([^*]+)**/g, '<strong>$1</strong>')
-      .replace(/(^|[^*])*([^*]+)*/g, '$1<em>$2</em>');
+      .replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\\*([^*]+)\\*/g, '$1<em>$2</em>');
   }
   function renderMarkdown(value) {
     const lines = String(value || '').replace(/\r/g,'').split('\n');
