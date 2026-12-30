@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const W=9,H=9,TOTAL_LEVELS=30,LEVELS_PER_PACK=10;
+const W=13,H=13,TOTAL_LEVELS=30,LEVELS_PER_PACK=10;
 const DIFFICULTIES=['easy','medium','hard'];
 const difficultyStart={easy:0,medium:10,hard:20,challenging:20};
 const directions=[[0,-1],[0,1],[-1,0],[1,0]];
@@ -198,7 +198,7 @@ function load(){
   const data=makeLevel(level);
   player=data.player;boxes=data.boxes;goals=data.goals;walls=data.walls;
   history=[];moves=0;complete=false;paused=false;
-  const pack=DIFFICULTIES[Math.floor(level/LEVELS_PER_PACK)];
+  const pack=DIFFICULTIES[Math.floor(level/LEVELS_PER_PACK)]||'ELITE';
   $('sokoMoves').textContent='0';
   $('sokoLevel').textContent=pack.toUpperCase()+' · LEVEL '+(level+1)+' / '+TOTAL_LEVELS+' · '+data.crateCount+' CRATES';
   $('sokoNext').disabled=true;
