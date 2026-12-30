@@ -54,7 +54,7 @@ function getProviders() {
   return providers;
 }
 
-const DATAMART_BASE = (process.env.DATAMART_BASE || 'https://api.datamartgh.shop').replace(/\\/+$/, '');
+const DATAMART_BASE = (process.env.DATAMART_BASE || 'https://api.datamartgh.shop').replace(/\/+$/, '');
 const MONAZ_NETWORKS = ['YELLO', 'TELECEL', 'AT_PREMIUM'];
 const NETWORK_LABELS = { YELLO: 'MTN', TELECEL: 'Telecel', AT_PREMIUM: 'AT' };
 
@@ -94,7 +94,7 @@ function getSupplierPackages(data, network) {
 
 function supplierCapacity(item) {
   const raw = item?.capacity ?? item?.gb ?? item?.label ?? item?.name ?? item?.bundleName ?? '';
-  const match = String(raw).match(/(\\d+(?:\\.\\d+)?)/);
+  const match = String(raw).match(/(\d+(?:\.\d+)?)/);
   if (!match) return null;
   const value = Number(match[1]);
   return Number.isFinite(value) && value > 0 ? value : null;
@@ -102,9 +102,9 @@ function supplierCapacity(item) {
 
 function getNetworkSelection(message) {
   const text = String(message || '').toLowerCase();
-  if (/\\b(mtn|yello)\\b/.test(text)) return ['YELLO'];
-  if (/\\btelecel\\b/.test(text)) return ['TELECEL'];
-  if (/\\b(atigo|airtel\\s*tigo|airteltigo)\\b/.test(text)) return ['AT_PREMIUM'];
+  if (/\b(mtn|yello)\b/.test(text)) return ['YELLO'];
+  if (/\btelecel\b/.test(text)) return ['TELECEL'];
+  if (/\b(atigo|airtel\s*tigo|airteltigo)\b/.test(text)) return ['AT_PREMIUM'];
   return MONAZ_NETWORKS;
 }
 
@@ -231,10 +231,10 @@ async function loadLiveMonazCatalogue(networks = MONAZ_NETWORKS) {
 
 function requestedCapacity(message) {
   const text = String(message || '').toLowerCase();
-  const numeric = text.match(/\\b(\\d+(?:\\.\\d+)?)\\s*(?:gb|gigabytes?|gigabyte|gigs?)\\b/);
+  const numeric = text.match(/\b(\d+(?:\.\d+)?)\s*(?:gb|gigabytes?|gigabyte|gigs?)\b/);
   if (numeric) return Number(numeric[1]);
   const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-  const wordMatch = text.match(/\\b(one|two|three|four|five|six|seven|eight|nine|ten)\\s*(?:gb|gigabytes?|gigabyte|gigs?)\\b/);
+  const wordMatch = text.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:gb|gigabytes?|gigabyte|gigs?)\b/);
   return wordMatch ? words[wordMatch[1]] : null;
 }
 
@@ -247,15 +247,15 @@ function formatCataloguePrice(value) {
 function buildLiveCatalogueReply(message, catalogue) {
   const text = String(message || '').toLowerCase();
   const networkNames = getNetworkSelection(message);
-  const wantsWallet = /\\b(wallet|wallet purchase)\\b/.test(text);
-  const wantsQuick = /\\b(quick purchase|quick buy|paystack)\\b/.test(text);
-  const checkerQuestion = /\\b(waec|bece|checker|checkers|exam checker)\\b/.test(text);
+  const wantsWallet = /\b(wallet|wallet purchase)\b/.test(text);
+  const wantsQuick = /\b(quick purchase|quick buy|paystack)\b/.test(text);
+  const checkerQuestion = /\b(waec|bece|checker|checkers|exam checker)\b/.test(text);
 
   if (checkerQuestion) {
     if (catalogue.checkerAvailability !== 'verified') {
       return 'I can see AMG’s configured checker prices, but the supplier did not confirm live checker stock just now. I cannot safely say whether WAEC or BECE is available. Please try again shortly.';
     }
-    const wanted = /\\bwaec\\b/.test(text) ? ['WAEC'] : /\\bbece\\b/.test(text) ? ['BECE'] : ['WAEC', 'BECE'];
+    const wanted = /\bwaec\b/.test(text) ? ['WAEC'] : /\bbece\b/.test(text) ? ['BECE'] : ['WAEC', 'BECE'];
     const products = catalogue.checkers.filter(item => wanted.includes(item.checkerType));
     if (!products.length) return 'AMG does not currently have a configured price for that checker product.';
     const lines = products.map(item => {
@@ -307,7 +307,7 @@ function buildLiveCatalogueReply(message, catalogue) {
   const footer = allVerified
     ? 'Availability was checked against the supplier catalogue just now. Prices shown are AMG customer prices, not supplier wholesale costs.'
     : 'Some supplier stock checks failed. Treat those products as unverified and do not assume they can be ordered.';
-  return intro + '\\n' + lines.join('\\n') + '\\n' + footer;
+  return intro + '\n' + lines.join('\n') + '\n' + footer;
 }
 
 router.get('/catalogue', authRequired, async (req, res) => {
