@@ -8,9 +8,9 @@
   <section class="games-panel">
     <div class="game-toolbar"><span class="game-stat">SCORE <b id="snakeScore">0</b></span><span class="game-stat">BEST <b id="snakeBest">0</b></span><span class="game-stat" id="snakeState">READY</span></div>
     <div class="game-board-wrap"><canvas id="snakeBoard" width="420" height="420" aria-label="Snake game board"></canvas></div>
-    <p class="game-instructions">Tap Start, then use the arrow pad below. You can also use your keyboard arrow keys. The play board does not use swipe gestures, so the page will not zoom when you move.</p>
+    <p class="game-instructions">Swipe anywhere on the board to steer, or use your keyboard arrow keys.</p>
     <div class="game-toolbar"><button class="game-btn primary" id="snakeStart">Start game</button><button class="game-btn" id="snakePause" disabled>Pause</button><button class="game-btn" id="snakeReset">Restart</button><button class="game-btn" id="snakeSoundToggle" type="button">Sound: On</button></div>
-    <div class="dpad" aria-label="Snake direction controls"><button class="up" data-dir="up" aria-label="Move up">↑</button><button class="left" data-dir="left" aria-label="Move left">←</button><button class="down" data-dir="down" aria-label="Move down">↓</button><button class="right" data-dir="right" aria-label="Move right">→</button></div>
+
     <p class="game-message" id="snakeMessage" aria-live="polite">Ready when you are.</p>
   </section>
 </main><script src="/js/amg-game-sounds.js" defer></script><script src="/js/snake.js" defer></script>
