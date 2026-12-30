@@ -201,6 +201,31 @@ h3{font-size:14px;margin:18px 0 10px}
   .secure-label{font-size:9px}
   .sales-grid{grid-template-columns:1fr}
 }
+
+.monaz-admin-assistant{margin:0 0 22px;padding:19px;border:1px solid rgba(234,179,8,.27);border-radius:19px;background:linear-gradient(125deg,rgba(234,179,8,.09),var(--panel) 42%);box-shadow:var(--shadow)}
+.monaz-admin-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.monaz-admin-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.monaz-admin-avatar{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#eab308,#f8d66b);color:#241a00;font-size:19px}
+.monaz-admin-title{font-size:14px;font-weight:900;color:var(--text)}
+.monaz-admin-subtitle{font-size:10px;line-height:1.5;color:var(--muted);margin-top:4px}
+.monaz-admin-badge{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid rgba(34,197,94,.25);border-radius:30px;background:rgba(34,197,94,.08);color:#22c55e;font-size:9px;font-weight:900;letter-spacing:.5px}
+.monaz-admin-log{display:grid;gap:10px;min-height:118px;max-height:340px;overflow-y:auto;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--bg2);overscroll-behavior:contain}
+.monaz-admin-message{max-width:min(88%,760px);padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);color:var(--text);font-size:11px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.monaz-admin-message.user{justify-self:end;border-color:rgba(234,179,8,.35);background:var(--gold-soft)}
+.monaz-admin-message.assistant{justify-self:start}
+.monaz-admin-message.pending{color:var(--muted);font-style:italic}
+.monaz-admin-message-label{display:block;margin-bottom:4px;color:var(--gold);font-size:8px;font-weight:900;letter-spacing:.7px;text-transform:uppercase}
+.monaz-admin-chips{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
+.monaz-admin-chips button{padding:8px 10px;border:1px solid var(--line);border-radius:20px;background:var(--panel2);color:var(--muted);font-size:9px;font-weight:700}
+.monaz-admin-chips button:hover{border-color:var(--gold);color:var(--gold)}
+.monaz-admin-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end}
+.monaz-admin-form textarea{width:100%;min-height:46px;max-height:120px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--input);color:var(--text);font:inherit;font-size:11px;line-height:1.5;outline:none}
+.monaz-admin-form textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.monaz-admin-send{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:linear-gradient(110deg,#eab308,#f8cf54);color:#211600;font-size:10px;font-weight:900}
+.monaz-admin-send:disabled{opacity:.55;cursor:not-allowed}
+.monaz-admin-footnote{margin-top:10px;color:var(--muted);font-size:9px;line-height:1.6}
+@media(max-width:560px){.monaz-admin-assistant{padding:14px}.monaz-admin-form{grid-template-columns:1fr}.monaz-admin-send{width:100%}.monaz-admin-message{max-width:96%}}
+
 </style>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
@@ -255,6 +280,7 @@ h3{font-size:14px;margin:18px 0 10px}
 
   <div class="menu-label">MAIN MENU</div>
   <button class="menu-item active" data-page="dashboard" onclick="goTab('dashboard')"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
+  <button class="menu-item" onclick="openMonazAdminAssistant()"><i class="fa-solid fa-wand-magic-sparkles"></i> MONAZ Assistant</button>
   <button class="menu-item" onclick="navigateMenu('users.html')"><i class="fa-solid fa-users"></i> User Management</button>
   <button class="menu-item" onclick="navigateMenu('agents.html')"><i class="fa-solid fa-medal"></i> Agent Management</button>
   <button class="menu-item" onclick="navigateMenu('prices.html')"><i class="fa-solid fa-tags"></i> Pricing Control</button>
@@ -293,6 +319,35 @@ h3{font-size:14px;margin:18px 0 10px}
       <div class="secure-label"><i class="fa-solid fa-shield-halved"></i> Secure Admin Access</div>
     </div>
   </div>
+</section>
+
+<section class="monaz-admin-assistant" id="monazAdminSection" aria-label="MONAZ administrative assistant">
+  <div class="monaz-admin-head">
+    <div class="monaz-admin-brand">
+      <div class="monaz-admin-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+      <div>
+        <div class="monaz-admin-title">MONAZ · Admin Assistant</div>
+        <div class="monaz-admin-subtitle">Recognises your administrator role and helps you think, plan, organise, and write.</div>
+      </div>
+    </div>
+    <span class="monaz-admin-badge"><i class="fa-solid fa-lock"></i> ADVISORY ONLY · READ-ONLY</span>
+  </div>
+  <div class="monaz-admin-log" id="monazAdminLog" role="log" aria-live="polite" aria-relevant="additions">
+    <div class="monaz-admin-message assistant">
+      <span class="monaz-admin-message-label">MONAZ</span>
+      Good day, Administrator! 👋 I’m here to help organise priorities, think through support cases, prepare customer messages, and explain admin workflows. I can advise and draft, but I cannot access records or carry out admin actions. And yes, I promise to keep the jokes better than a printer’s “paper jam” sense of humour. 😄
+    </div>
+  </div>
+  <div class="monaz-admin-chips" aria-label="Suggested requests">
+    <button type="button" data-monaz-prompt="Help me organise the most important admin tasks for today.">Plan today's priorities</button>
+    <button type="button" data-monaz-prompt="Draft a clear and friendly announcement for AMG customers. Ask me for the missing facts rather than inventing them.">Draft a customer notice</button>
+    <button type="button" data-monaz-prompt="Help me prepare a professional response to a customer complaint.">Prepare a complaint reply</button>
+  </div>
+  <form class="monaz-admin-form" id="monazAdminForm">
+    <textarea id="monazAdminInput" maxlength="1200" rows="2" aria-label="Message MONAZ" placeholder="Ask MONAZ for admin guidance or a draft..."></textarea>
+    <button class="monaz-admin-send" id="monazAdminSend" type="submit"><i class="fa-solid fa-paper-plane"></i> Send</button>
+  </form>
+  <p class="monaz-admin-footnote">MONAZ is a read-only adviser. It cannot approve payments, change prices, manage accounts, publish messages, or modify records. Do not paste passwords, OTPs, API keys, payment credentials, or sensitive customer data.</p>
 </section>
 
 <section class="broadcast-entry broadcast-entry-composer" aria-label="Customer broadcast messages">
@@ -1876,6 +1931,85 @@ function logout(){
   localStorage.removeItem('amg_user');
   location.href='../index.html';
 }
+
+/* MONAZ ADMIN ASSISTANT — ADVISORY ONLY */
+const monazAdminHistory = [];
+let monazAdminSending = false;
+
+function openMonazAdminAssistant(){
+  closeMenu();
+  const section=document.getElementById('monazAdminSection');
+  section?.scrollIntoView({behavior:'smooth',block:'center'});
+  window.setTimeout(()=>document.getElementById('monazAdminInput')?.focus(),250);
+}
+
+function appendMonazAdminMessage(role,text,extraClass=''){
+  const log=document.getElementById('monazAdminLog');
+  const bubble=document.createElement('div');
+  bubble.className='monaz-admin-message '+role+(extraClass?' '+extraClass:'');
+  const label=document.createElement('span');
+  label.className='monaz-admin-message-label';
+  label.textContent=role==='user'?'Administrator':'MONAZ';
+  const body=document.createElement('div');
+  body.textContent=String(text||'');
+  bubble.append(label,body);
+  log.appendChild(bubble);
+  log.scrollTop=log.scrollHeight;
+  return bubble;
+}
+
+async function sendMonazAdminMessage(rawMessage){
+  const message=String(rawMessage||'').trim();
+  const input=document.getElementById('monazAdminInput');
+  const send=document.getElementById('monazAdminSend');
+  if(!message||monazAdminSending)return;
+  if(!token()){
+    appendMonazAdminMessage('assistant','Your admin session has ended. Please sign in again.');
+    return;
+  }
+
+  monazAdminSending=true;
+  appendMonazAdminMessage('user',message);
+  const pending=appendMonazAdminMessage('assistant','Replying…','pending');
+  send.disabled=true;
+  send.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Replying';
+
+  try{
+    const response=await fetch(API_BASE+'/monaz/admin-chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+      body:JSON.stringify({message,history:monazAdminHistory.slice(-8)})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.success)throw new Error(data.message||'MONAZ could not reply just now.');
+    pending.remove();
+    const reply=String(data.reply||'I could not prepare a response. Please try again.');
+    appendMonazAdminMessage('assistant',reply);
+    monazAdminHistory.push({role:'user',content:message},{role:'assistant',content:reply});
+    if(monazAdminHistory.length>12)monazAdminHistory.splice(0,monazAdminHistory.length-12);
+  }catch(error){
+    pending.remove();
+    appendMonazAdminMessage('assistant',(error.message||'MONAZ could not connect.')+' No administrative action has been taken.');
+  }finally{
+    monazAdminSending=false;
+    send.disabled=false;
+    send.innerHTML='<i class="fa-solid fa-paper-plane"></i> Send';
+    input?.focus();
+  }
+}
+
+document.getElementById('monazAdminForm')?.addEventListener('submit',event=>{
+  event.preventDefault();
+  const input=document.getElementById('monazAdminInput');
+  const message=input?.value||'';
+  if(!message.trim())return;
+  input.value='';
+  sendMonazAdminMessage(message);
+});
+
+document.querySelectorAll('[data-monaz-prompt]').forEach(button=>{
+  button.addEventListener('click',()=>sendMonazAdminMessage(button.getAttribute('data-monaz-prompt')));
+});
 
 /* START DASHBOARD */
 
