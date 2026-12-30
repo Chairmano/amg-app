@@ -20,6 +20,7 @@ const bestNode = $('dinoBest');
 const speedNode = $('dinoSpeed');
 const messageNode = $('dinoMessage');
 const soundButton = $('dinoSound');
+const jumpButton = $('dinoJump');
 
 function loadBest() {
   try {
@@ -78,7 +79,7 @@ function reset() {
   frame = 0;
   state = 'ready';
   syncHud();
-  setMessage('Ready when you are. Tap the game or press Space to start.');
+  setMessage('Ready when you are. Press JUMP, tap the game or press Space to start.');
 }
 
 function jump() {
@@ -148,7 +149,7 @@ function update() {
         saveBest(best);
       }
       playSound('lose');
-      setMessage('Run over. Tap the game or press Space to try again.');
+      setMessage('Run over. Press JUMP, tap the game or press Space to try again.');
       syncHud();
       break;
     }
@@ -215,12 +216,12 @@ function draw() {
   ctx.textAlign = 'center';
   if (state === 'ready') {
     ctx.font = '700 18px system-ui, sans-serif';
-    ctx.fillText('Press Space or tap to start', W / 2, 80);
+    ctx.fillText('Press JUMP or Space to start', W / 2, 80);
   } else if (state === 'over') {
     ctx.font = '900 26px system-ui, sans-serif';
     ctx.fillText('G A M E   O V E R', W / 2, 76);
     ctx.font = '600 15px system-ui, sans-serif';
-    ctx.fillText('Tap or press Space to restart', W / 2, 104);
+    ctx.fillText('Press JUMP or Space to restart', W / 2, 104);
   }
 }
 
@@ -257,6 +258,8 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (!event.repeat) jump();
 });
+
+if (jumpButton) jumpButton.addEventListener('click', jump);
 
 $('dinoRestart').addEventListener('click', () => {
   if (paused) return;

@@ -22,8 +22,8 @@
   let persistQueue=Promise.resolve();
   const style=document.createElement('style');
   style.textContent=`
-    #monazWidget{position:fixed;right:16px;bottom:calc(var(--amg-floating-controls-bottom,24px) + 60px);z-index:1250;font-family:Inter,Arial,sans-serif;touch-action:manipulation}
-    #monazLauncher{position:relative;z-index:2;width:48px;height:48px;padding:3px;border:1px solid rgba(245,207,112,.9);border-radius:17px;background:linear-gradient(145deg,#17396c,#081b3c);color:#f5d98c;box-shadow:0 0 0 1px rgba(245,207,112,.12),0 0 15px rgba(245,207,112,.38),0 0 28px rgba(77,157,236,.22),inset 0 1px rgba(255,255,255,.16);animation:monazLauncherGlow 2.8s ease-in-out infinite;cursor:pointer;display:grid;place-items:center;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .18s,border-color .18s}
+    #monazWidget{position:fixed;left:16px;top:auto;right:auto;bottom:calc(var(--amg-floating-controls-bottom,24px) + 60px);z-index:1250;font-family:Inter,Arial,sans-serif;touch-action:manipulation}
+    #monazLauncher{position:relative;z-index:2;width:48px;height:48px;padding:3px;border:1px solid rgba(245,207,112,.9);border-radius:17px;background:linear-gradient(145deg,#17396c,#081b3c);color:#f5d98c;box-shadow:0 0 0 1px rgba(245,207,112,.12),0 0 15px rgba(245,207,112,.38),0 0 28px rgba(77,157,236,.22),inset 0 1px rgba(255,255,255,.16);animation:monazLauncherGlow 2.8s ease-in-out infinite;cursor:grab;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .18s,border-color .18s}
     #monazLauncher::before{content:'';position:absolute;inset:-5px;border:1.5px solid rgba(245,207,112,.7);border-radius:21px;pointer-events:none;animation:monazLauncherPulse 2.45s ease-out infinite}
     @keyframes monazLauncherPulse{0%{transform:scale(.9);opacity:.75}100%{transform:scale(1.52);opacity:0}}
     #monazLauncher:hover{transform:translateY(-2px);border-color:#ffe39a}
@@ -62,7 +62,7 @@
     #monazInput:focus{border-color:#e9bd4f;box-shadow:0 0 0 3px rgba(233,189,79,.1)}
     #monazSend{border:0;border-radius:14px;width:46px;background:linear-gradient(135deg,#f1c44c,#dca42b);color:#122341;font-size:19px;cursor:pointer}
     #monazSend:disabled{opacity:.55;cursor:wait}
-    @media(max-width:480px){#monazWidget{right:16px}#monazPanel{position:fixed;right:10px;bottom:calc(var(--amg-floating-controls-bottom,24px) + 124px);width:calc(100vw - 20px);height:min(66dvh,540px);min-height:min(330px,calc(100dvh - 190px))}}
+    @media(max-width:480px){#monazWidget{right:auto}#monazPanel{position:fixed;right:10px;bottom:calc(var(--amg-floating-controls-bottom,24px) + 124px);width:calc(100vw - 20px);height:min(66dvh,540px);min-height:min(330px,calc(100dvh - 190px))}}
     @media(prefers-reduced-motion:reduce){#monazLauncher{transition:none;animation:none}#monazLauncher::before,.monaz-thinking-dots i{animation:none}}
   `;
 
@@ -88,6 +88,64 @@
   const nudge=document.createElement('div');nudge.id='monazNudge';nudge.innerHTML='<strong>MONAZ · Your AI assistant</strong><span>Tap the owl to ask about orders, wallet or AMG services.</span>';document.body.appendChild(nudge);
 
   const panel=widget.querySelector('#monazPanel'),messages=widget.querySelector('#monazMessages'),input=widget.querySelector('#monazInput'),send=widget.querySelector('#monazSend'),launcher=widget.querySelector('#monazLauncher'),mode=widget.querySelector('#monazMode');
+  const MONAZ_POSITION_KEY='amg_floating_monaz_v1';
+  let monazDrag=null;
+  const clampPosition=(value,min,max)=>Math.max(min,Math.min(max,value));
+  function floatingBottomOffset(){
+    const navigation=document.querySelector('.mobile-nav,.mobile-bottom-nav,.admin-bottom-nav');
+    if(navigation&&getComputedStyle(navigation).display!=='none'){
+      const height=navigation.getBoundingClientRect().height;
+      if(height>0)return Math.ceil(height)+12;
+    }
+    const value=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--amg-floating-controls-bottom'));
+    return Number.isFinite(value)?value:24;
+  }
+  function readMonazPosition(){
+    try{
+      const value=JSON.parse(localStorage.getItem(MONAZ_POSITION_KEY)||'null');
+      if(value&&Number.isFinite(value.x)&&Number.isFinite(value.y))return value;
+    }catch(error){}
+    return null;
+  }
+  function saveMonazPosition(){
+    const maxX=Math.max(0,window.innerWidth-launcher.offsetWidth);
+    const maxY=Math.max(0,window.innerHeight-launcher.offsetHeight);
+    const rect=launcher.getBoundingClientRect();
+    try{
+      localStorage.setItem(MONAZ_POSITION_KEY,JSON.stringify({
+        x:maxX?clampPosition(rect.left/maxX,0,1):0,
+        y:maxY?clampPosition(rect.top/maxY,0,1):0
+      }));
+    }catch(error){}
+  }
+  function restoreMonazPosition(){
+    const maxX=Math.max(0,window.innerWidth-48);
+    const maxY=Math.max(0,window.innerHeight-48);
+    const saved=readMonazPosition();
+    const left=saved?saved.x*maxX:16;
+    const top=saved?saved.y*maxY:window.innerHeight-floatingBottomOffset()-48-62;
+    widget.style.left=clampPosition(left,8,maxX-8)+'px';
+    widget.style.top=clampPosition(top,8,maxY-8)+'px';
+    widget.style.right='auto';
+    widget.style.bottom='auto';
+  }
+  function positionMonazPanel(){
+    if(!panel.classList.contains('open'))return;
+    const rect=launcher.getBoundingClientRect();
+    const width=Math.max(250,Math.min(390,window.innerWidth-20));
+    const height=Math.max(260,Math.min(540,window.innerHeight-20,window.innerHeight*.68));
+    const left=clampPosition(rect.left,10,Math.max(10,window.innerWidth-width-10));
+    const top=clampPosition(rect.top-height-12,10,Math.max(10,window.innerHeight-height-10));
+    panel.style.position='fixed';
+    panel.style.left=left+'px';
+    panel.style.right='auto';
+    panel.style.top=top+'px';
+    panel.style.bottom='auto';
+    panel.style.width=width+'px';
+    panel.style.height=height+'px';
+    panel.style.minHeight=Math.min(330,height)+'px';
+  }
+  
   function persist(item){
     if(!item)return;
     const snapshot={who:item.who,text:String(item.text).slice(0,8000),at:item.at};
@@ -112,7 +170,7 @@
     if(conversation.length)conversation.forEach(item=>add(item.text,item.who,false));
     else add('Hello '+(user.fullName||user.full_name||'there')+'! I’m MONAZ. I can help with your wallet, recent orders and AMG services. What can I help you with?','bot',false);
   })();
-  function open(){panel.classList.add('open');launcher.setAttribute('aria-expanded','true');input.focus();}
+  function open(){panel.classList.add('open');positionMonazPanel();launcher.setAttribute('aria-expanded','true');input.focus();}
   function close(){panel.classList.remove('open');launcher.setAttribute('aria-expanded','false');}
   window.AMGMonaz={
     open,
@@ -138,9 +196,48 @@
     nudge.style.left=Math.max(8,left)+'px';
     nudge.style.top=Math.max(8,Math.min(window.innerHeight-58,r.top+2))+'px';
   };
+
+  restoreMonazPosition();
   updateNudge();
+  launcher.setAttribute('title','Drag to move · Tap to chat');
+  launcher.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='mouse'&&event.button!==0)return;
+    const rect=launcher.getBoundingClientRect();
+    monazDrag={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,moved:false};
+    try{launcher.setPointerCapture(event.pointerId)}catch(error){}
+  });
+  launcher.addEventListener('pointermove',event=>{
+    if(!monazDrag||event.pointerId!==monazDrag.id)return;
+    const dx=event.clientX-monazDrag.x,dy=event.clientY-monazDrag.y;
+    if(!monazDrag.moved&&Math.hypot(dx,dy)<7)return;
+    monazDrag.moved=true;
+    event.preventDefault();
+    const maxX=Math.max(0,window.innerWidth-launcher.offsetWidth);
+    const maxY=Math.max(0,window.innerHeight-launcher.offsetHeight);
+    widget.style.left=clampPosition(monazDrag.left+dx,8,maxX-8)+'px';
+    widget.style.top=clampPosition(monazDrag.top+dy,8,maxY-8)+'px';
+    widget.style.right='auto';widget.style.bottom='auto';
+    updateNudge();positionMonazPanel();
+  });
+  function finishMonazDrag(event){
+    if(!monazDrag||event.pointerId!==monazDrag.id)return;
+    const moved=monazDrag.moved;monazDrag=null;
+    launcher.classList.remove('dragging');
+    if(moved){
+      saveMonazPosition();
+      launcher.dataset.dragged='true';
+      window.setTimeout(()=>{delete launcher.dataset.dragged},450);
+      updateNudge();positionMonazPanel();
+    }
+  }
+  launcher.addEventListener('pointerup',finishMonazDrag);
+  launcher.addEventListener('pointercancel',finishMonazDrag);
+  launcher.addEventListener('pointermove',()=>{if(monazDrag?.moved)launcher.classList.add('dragging')});
+  window.addEventListener('resize',()=>{
+    restoreMonazPosition();updateNudge();positionMonazPanel();
+  },{passive:true});
   window.setTimeout(()=>nudge.classList.add('hide'),7000);
-  window.addEventListener('resize',updateNudge,{passive:true});
+  
 
   const apiBase=API_ROOT.endsWith('/monaz')?API_ROOT.slice(0,-6):API_ROOT;
   function showComplaintForm(originalMessage){

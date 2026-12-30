@@ -20,6 +20,8 @@
       #${BUTTON_ID} {
         box-sizing: border-box;
         position: fixed;
+        left: auto;
+        top: auto;
         right: 16px;
         bottom: var(--amg-floating-controls-bottom, 24px);
         display: grid;
@@ -38,7 +40,7 @@
         text-decoration: none;
         z-index: 1248;
         cursor: pointer;
-        touch-action: manipulation;
+        touch-action: none;
         -webkit-tap-highlight-color: transparent;
         transition: box-shadow .16s ease, background-color .16s ease;
       }
@@ -54,6 +56,7 @@
         0%,100% { box-shadow: 0 0 0 1px rgba(37,211,102,.14), 0 0 11px rgba(37,211,102,.3), 0 0 22px rgba(37,211,102,.15), 0 7px 20px rgba(0,0,0,.22); }
         50% { box-shadow: 0 0 0 2px rgba(37,211,102,.22), 0 0 22px rgba(37,211,102,.62), 0 0 38px rgba(37,211,102,.25), 0 7px 20px rgba(0,0,0,.22); }
       }
+      #${BUTTON_ID}.dragging { cursor: grabbing; transition: none; }
       #${BUTTON_ID}:hover {
         background: #11784c;
         box-shadow: 0 9px 24px rgba(0,0,0,.27);
@@ -87,7 +90,7 @@
     button.target = "_blank";
     button.rel = "noopener noreferrer";
     button.setAttribute("aria-label", "Contact AMG Support on WhatsApp");
-    button.setAttribute("title", "AMG WhatsApp Support");
+    button.setAttribute("title", "Drag to move · Tap to contact AMG Support");
     const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     icon.setAttribute("viewBox", "0 0 24 24");
     icon.setAttribute("aria-hidden", "true");
@@ -104,6 +107,34 @@
     addStyles();
     createButton();
 
+    const POSITION_KEY = "amg_floating_whatsapp_v1";
+    let drag = null;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const readSavedPosition = () => {
+      try {
+        const value = JSON.parse(localStorage.getItem(POSITION_KEY) || "null");
+        return value && Number.isFinite(value.x) && Number.isFinite(value.y) ? value : null;
+      } catch (_) { return null; }
+    };
+    const applyPosition = (left, top) => {
+      const maxX = Math.max(0, window.innerWidth - button.offsetWidth);
+      const maxY = Math.max(0, window.innerHeight - button.offsetHeight);
+      button.style.left = clamp(left, 8, Math.max(8, maxX - 8)) + "px";
+      button.style.top = clamp(top, 8, Math.max(8, maxY - 8)) + "px";
+      button.style.right = "auto";
+      button.style.bottom = "auto";
+    };
+    const savePosition = () => {
+      const maxX = Math.max(0, window.innerWidth - button.offsetWidth);
+      const maxY = Math.max(0, window.innerHeight - button.offsetHeight);
+      const rect = button.getBoundingClientRect();
+      try {
+        localStorage.setItem(POSITION_KEY, JSON.stringify({
+          x: maxX ? clamp(rect.left / maxX, 0, 1) : 1,
+          y: maxY ? clamp(rect.top / maxY, 0, 1) : 1
+        }));
+      } catch (_) {}
+    };
     const updateFloatingPosition = () => {
       const bottomNavigation = document.querySelector(
         ".mobile-nav, .mobile-bottom-nav, .admin-bottom-nav"
@@ -120,7 +151,53 @@
         "--amg-floating-controls-bottom",
         `${offset}px`
       );
+      const saved = readSavedPosition();
+      const maxX = Math.max(0, window.innerWidth - button.offsetWidth);
+      const maxY = Math.max(0, window.innerHeight - button.offsetHeight);
+      applyPosition(
+        saved ? saved.x * maxX : maxX - 16,
+        saved ? saved.y * maxY : window.innerHeight - offset - button.offsetHeight
+      );
     };
+
+    button.addEventListener("pointerdown", event => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      const rect = button.getBoundingClientRect();
+      drag = {
+        id: event.pointerId, x: event.clientX, y: event.clientY,
+        left: rect.left, top: rect.top, moved: false
+      };
+      try { button.setPointerCapture(event.pointerId); } catch (_) {}
+    });
+    button.addEventListener("pointermove", event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 7) return;
+      drag.moved = true;
+      event.preventDefault();
+      button.classList.add("dragging");
+      applyPosition(drag.left + dx, drag.top + dy);
+    });
+    const finishDrag = event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const moved = drag.moved;
+      drag = null;
+      button.classList.remove("dragging");
+      if (moved) {
+        savePosition();
+        button.dataset.dragged = "true";
+        window.setTimeout(() => { delete button.dataset.dragged; }, 450);
+      }
+    };
+    button.addEventListener("pointerup", finishDrag);
+    button.addEventListener("pointercancel", finishDrag);
+    button.addEventListener("click", event => {
+      if (button.dataset.dragged === "true") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    });
 
     updateFloatingPosition();
     window.addEventListener("resize", updateFloatingPosition, { passive: true });

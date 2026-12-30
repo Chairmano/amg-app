@@ -16,11 +16,12 @@
     .dino-hud{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
     .dino-hud .game-stat{font-variant-numeric:tabular-nums}
     .dino-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .dino-jump-button{min-width:150px;min-height:58px;font-size:1.05rem;font-weight:900;letter-spacing:.12em;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     .dino-hint{margin:14px 0 0;text-align:center;color:var(--muted,#9aaac0);font-size:.9rem;line-height:1.55}
     @media(max-width:520px){.dino-stage{border-radius:15px;padding:6px;margin:14px auto}.dino-hint{font-size:.82rem}}
   </style>
 </head>
-<body class="amg-game-viewport" class="amg-game-viewport">
+<body class="amg-game-viewport">
 <script>if(!localStorage.getItem('amg_token'))location.replace('login.html');</script>
 <main class="games-shell">
   <a class="games-back" href="games.html">← <span>All games</span></a>
@@ -37,11 +38,12 @@
       <canvas id="dinoCanvas" width="600" height="200" tabindex="0" role="img" aria-label="Dino Runner game. Tap or press Space or Arrow Up to jump over cacti."></canvas>
     </div>
     <div class="dino-controls">
-      <button class="game-btn primary" id="dinoRestart" type="button">Restart run</button>
+      <button class="game-btn primary dino-jump-button" id="dinoJump" type="button" aria-label="Jump">JUMP ↑</button>
+      <button class="game-btn" id="dinoRestart" type="button">Restart run</button>
       <button class="game-btn" id="dinoSound" type="button">Sound: On</button>
     </div>
-    <p class="game-message" id="dinoMessage" aria-live="polite">Ready when you are. Tap the game or press Space to start.</p>
-    <p class="dino-hint">CONTROLS · Tap the game, press Space or ↑ to jump. Avoid every cactus. Your best distance is saved on this device.</p>
+    <p class="game-message" id="dinoMessage" aria-live="polite">Ready when you are. Press JUMP, tap the game or press Space to start.</p>
+    <p class="dino-hint">CONTROLS · Press JUMP whenever you are ready, or tap the game / press Space or ↑. Jumps are unlimited. Avoid every cactus. Your best distance is saved on this device.</p>
   </section>
 </main>
 <script src="/js/amg-game-sounds.js" defer></script>
