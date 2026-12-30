@@ -48,7 +48,14 @@ jobs:
           node --check ../frontend/js/amg-game-sounds.js
           node --check ../frontend/js/sokoban.js
           node --check ../frontend/js/snake.js
-          node --check ../frontend/js/tic-tac-toe.js
+          node --check ../frontend/js/maze-muncher.js
+          node --check ../frontend/js/flappy-bird.js
+          node --check ../frontend/js/breakout.js
+          node --check ../frontend/js/car-racing.js
+          node --check ../frontend/js/ludo.js
+          node --check ../frontend/js/tetris.js
+          node --check ../frontend/js/memory-match.js
+          node --check ../frontend/js/space-shooter.js
           node --check ../frontend/js/whack-a-mole.js
 
       - name: Run backend tests
