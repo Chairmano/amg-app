@@ -201,7 +201,15 @@ router.post('/chat', authRequired, async (req, res) => {
     ];
 
     const failures = [];
+    // Bound total provider wait time so a chain of slow backups cannot leave
+    // the customer waiting through several full 18-second timeouts.
+    const providerDeadline = Date.now() + 24000;
     for (const provider of providers) {
+      const remainingMs = providerDeadline - Date.now();
+      if (remainingMs <= 0) {
+        failures.push(`${provider.name}:overall_timeout`);
+        break;
+      }
       try {
         const response = await fetch(provider.endpoint, {
           method: 'POST',
@@ -215,7 +223,7 @@ router.post('/chat', authRequired, async (req, res) => {
             max_tokens: 450,
             messages
           }),
-          signal: AbortSignal.timeout(18000)
+          signal: AbortSignal.timeout(Math.min(10000, remainingMs))
         });
 
         const body = await response.json().catch(() => ({}));
