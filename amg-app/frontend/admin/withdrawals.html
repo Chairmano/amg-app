@@ -37,4 +37,5 @@ async function approveW(id){if(!confirm('Approve?'))return; const r=await fetch(
 async function rejectW(id){if(!confirm('Reject + refund?'))return; const r=await fetch(`${API}/admin/withdraw/${id}/reject`,{method:'POST',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); load();}
 if(!token()) location.href='../index.html'; else load();
 </script>  <script src="/js/whatsapp-support.js"></script>
+<script src="/admin/admin-shell.js"></script>
 </body></html>
