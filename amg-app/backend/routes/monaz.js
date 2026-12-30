@@ -28,7 +28,7 @@ function getProviders() {
       name: 'gemini',
       endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       key: process.env.GEMINI_API_KEY,
-      model: process.env.MONAZ_GEMINI_MODEL || 'gemini-2.5-flash'
+      model: process.env.MONAZ_GEMINI_MODEL || 'gemini-3.8-flash'
     });
   }
 
@@ -37,7 +37,7 @@ function getProviders() {
       name: 'groq',
       endpoint: 'https://api.groq.com/openai/v1/chat/completions',
       key: process.env.GROQ_API_KEY,
-      model: process.env.MONAZ_GROQ_MODEL || 'llama-3.3-70b-versatile'
+      model: process.env.MONAZ_GROQ_MODEL || 'openai/gpt-oss-120b'
     });
   }
 
@@ -52,6 +52,19 @@ function getProviders() {
   }
 
   return providers;
+}
+
+
+function getGhanaClock() {
+  const now = new Date();
+  return {
+    date: new Intl.DateTimeFormat('en-GH', {
+      timeZone: 'Africa/Accra', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    }).format(now),
+    time: new Intl.DateTimeFormat('en-GH', {
+      timeZone: 'Africa/Accra', hour: 'numeric', minute: '2-digit', hour12: true
+    }).format(now)
+  };
 }
 
 const DATAMART_BASE = (process.env.DATAMART_BASE || 'https://api.datamartgh.shop').replace(/\/+$/, '');
@@ -414,6 +427,17 @@ router.post('/chat', authRequired, async (req, res) => {
     const message = String(req.body?.message || '').trim().slice(0, MAX_MESSAGE);
     if (!message) return res.status(400).json({ success:false, message:'Type a message first.' });
 
+    // Answer date/time requests from the server clock, independently of AI uptime.
+    const asksTime = /\b(what(?:'s| is) the time|what time is it|current time|time in ghana|ghana time)\b/i.test(message);
+    const asksDate = /\b(what(?:'s| is) (?:today'?s|the current) date|what date is it|today'?s date|current date|what day is it|which day is it|day of the week)\b/i.test(message);
+    if (asksTime || asksDate) {
+      const clock = getGhanaClock();
+      const reply = asksTime
+        ? 'The current time in Ghana is ' + clock.time + ' on ' + clock.date + '.'
+        : 'Today in Ghana is ' + clock.date + '.';
+      return res.json({ success: true, mode: 'system_clock', provider: 'system', reply });
+    }
+
     // Only the authenticated customer's own recent transactions enter assistant context.
     const result = await query(
       `SELECT title, subtitle, reference, amount, status, created_at
@@ -456,7 +480,10 @@ router.post('/chat', authRequired, async (req, res) => {
       return guided('MONAZ AI is not configured yet. Basic account help is still available.');
     }
 
+    const currentGhanaClock = getGhanaClock();
     const systemPrompt = `You are MONAZ, the official customer-facing AI assistant for AMG Multi-Digital Services in Ghana. You are the knowledgeable guide to the entire AMG customer app, not only wallet and orders.
+
+CURRENT GHANA DATE AND TIME: ${currentGhanaClock.date}, ${currentGhanaClock.time} (Africa/Accra). Use this when answering date or time questions.
 
 AMG APP KNOWLEDGE (use this as the source of truth; do not invent features):
 - Main customer dashboard: account welcome/profile summary, wallet balance and wallet actions, quick-purchase shortcuts, recent transactions/orders, account activity/statistics, announcements, navigation to the app sections, theme preference and sign-out.
@@ -515,7 +542,8 @@ CUSTOMER CONTEXT: name=${req.user.full_name}; AMG ID=${req.user.amg_id}; wallet 
     const failures = [];
     // Bound total provider wait time so a chain of slow backups cannot leave
     // the customer waiting through several full 18-second timeouts.
-    const providerDeadline = Date.now() + 24000;
+    const providerTimeouts = { cloudflare: 7500, gemini: 9000, groq: 9000, openai: 6000 };
+    const providerDeadline = Date.now() + 30000;
     for (const provider of providers) {
       const remainingMs = providerDeadline - Date.now();
       if (remainingMs <= 0) {
@@ -535,7 +563,7 @@ CUSTOMER CONTEXT: name=${req.user.full_name}; AMG ID=${req.user.amg_id}; wallet 
             max_tokens: 1400,
             messages
           }),
-          signal: AbortSignal.timeout(Math.min(10000, remainingMs))
+          signal: AbortSignal.timeout(Math.min(providerTimeouts[provider.name] || 8000, remainingMs))
         });
 
         const body = await response.json().catch(() => ({}));
@@ -550,8 +578,9 @@ CUSTOMER CONTEXT: name=${req.user.full_name}; AMG ID=${req.user.amg_id}; wallet 
         }
 
         const code = String(body?.error?.code || body?.error?.type || response.status);
-        failures.push(`${provider.name}:${code}`);
-        console.warn(`MONAZ provider unavailable (${provider.name}): ${code}`);
+        const detail = String(body?.error?.message || '').replace(/\s+/g, ' ').slice(0, 180);
+        failures.push(`${provider.name}:${code}${detail ? ' (' + detail + ')' : ''}`);
+        console.warn(`MONAZ provider unavailable (${provider.name}; model=${provider.model}): ${code}${detail ? ' - ' + detail : ''}`);
       } catch (error) {
         failures.push(`${provider.name}:${error?.name || 'network_error'}`);
         console.warn(`MONAZ provider request failed (${provider.name}): ${error?.name || 'Error'}`);
