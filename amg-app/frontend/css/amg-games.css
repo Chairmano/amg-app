@@ -128,3 +128,15 @@ button{font:inherit}
 .maze-actions .game-btn{flex:1 1 85px}
 .maze-dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,50px)}
 @media(max-width:420px){.maze-hud{gap:5px}.maze-hud .game-stat{padding:7px 8px;font-size:9px}.maze-actions{gap:7px}.maze-actions .game-btn{font-size:11px;padding:9px 8px}}
+
+/* Falling-blocks Tetris layout */
+.tetris-layout{display:flex;justify-content:center;align-items:flex-start;gap:12px;max-width:390px;margin:10px auto 16px}
+.tetris-board{width:240px;max-width:calc(100% - 100px);padding:0!important;margin:0!important;flex:0 1 240px;overflow:hidden}
+.tetris-board canvas{display:block;width:100%;height:auto;aspect-ratio:1/2;background:#120d35;border-radius:10px}
+.tetris-sidebar{display:flex;flex-direction:column;gap:8px;width:92px;flex:0 0 92px}
+.tetris-sidebar .game-stat{display:block;background:rgba(45,38,112,.72);border:1px solid rgba(145,190,255,.14);border-radius:10px;padding:7px 8px;font-size:11px;letter-spacing:.06em}
+.tetris-sidebar .game-stat b{display:block;font-size:20px;letter-spacing:0;margin-top:2px}
+.tetris-sidebar canvas{display:block;width:100%;height:auto;margin-top:4px;background:rgba(9,17,42,.5);border-radius:6px}
+.tetris-controls{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:12px auto}
+.tetris-controls .game-btn{min-width:48px;min-height:44px;font-size:18px;touch-action:manipulation}
+@media(max-width:390px){.tetris-layout{gap:8px}.tetris-sidebar{width:82px;flex-basis:82px}.tetris-board{max-width:calc(100% - 90px)}}
