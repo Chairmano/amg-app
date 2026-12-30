@@ -22,8 +22,10 @@
   let persistQueue=Promise.resolve();
   const style=document.createElement('style');
   style.textContent=`
-    #monazWidget{position:fixed;right:17px;bottom:148px;z-index:1250;font-family:Inter,Arial,sans-serif;touch-action:manipulation}
-    #monazLauncher{width:46px;height:46px;padding:3px;border:1px solid rgba(245,207,112,.9);border-radius:16px;background:linear-gradient(145deg,#17396c,#081b3c);color:#f5d98c;box-shadow:0 0 0 1px rgba(245,207,112,.12),0 0 15px rgba(245,207,112,.38),0 0 28px rgba(77,157,236,.22),inset 0 1px rgba(255,255,255,.16);animation:monazLauncherGlow 2.8s ease-in-out infinite;cursor:grab;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .18s,border-color .18s}
+    #monazWidget{position:fixed;right:16px;bottom:calc(var(--amg-floating-controls-bottom,24px) + 60px);z-index:1250;font-family:Inter,Arial,sans-serif;touch-action:manipulation}
+    #monazLauncher{position:relative;z-index:2;width:48px;height:48px;padding:3px;border:1px solid rgba(245,207,112,.9);border-radius:17px;background:linear-gradient(145deg,#17396c,#081b3c);color:#f5d98c;box-shadow:0 0 0 1px rgba(245,207,112,.12),0 0 15px rgba(245,207,112,.38),0 0 28px rgba(77,157,236,.22),inset 0 1px rgba(255,255,255,.16);animation:monazLauncherGlow 2.8s ease-in-out infinite;cursor:pointer;display:grid;place-items:center;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .18s,border-color .18s}
+    #monazLauncher::before{content:'';position:absolute;inset:-5px;border:1.5px solid rgba(245,207,112,.7);border-radius:21px;pointer-events:none;animation:monazLauncherPulse 2.45s ease-out infinite}
+    @keyframes monazLauncherPulse{0%{transform:scale(.9);opacity:.75}100%{transform:scale(1.52);opacity:0}}
     #monazLauncher:hover{transform:translateY(-2px);border-color:#ffe39a}
     @keyframes monazLauncherGlow{0%,100%{box-shadow:0 0 0 1px rgba(245,207,112,.12),0 0 12px rgba(245,207,112,.28),0 0 23px rgba(77,157,236,.16),inset 0 1px rgba(255,255,255,.16)}50%{box-shadow:0 0 0 2px rgba(245,207,112,.2),0 0 21px rgba(245,207,112,.52),0 0 36px rgba(77,157,236,.28),inset 0 1px rgba(255,255,255,.2)}}
     #monazNudge{position:fixed;z-index:1249;max-width:min(190px,calc(100vw - 90px));padding:9px 11px;border:1px solid rgba(238,198,103,.38);border-radius:13px;background:linear-gradient(145deg,#18365f,#0b1d38);color:#f7f9ff;box-shadow:0 8px 25px rgba(0,0,0,.28),0 0 18px rgba(230,187,86,.15);font:11px/1.4 Inter,Arial,sans-serif;pointer-events:none;opacity:1;transition:opacity .3s ease}
@@ -45,6 +47,12 @@
     #monazMessages{padding:14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
     .monaz-msg{padding:11px 13px;border-radius:15px;max-width:89%;white-space:pre-wrap;line-height:1.5;font-size:13px;overflow-wrap:anywhere}
     .monaz-msg.bot{background:#192f51;align-self:flex-start;border:1px solid rgba(172,199,235,.1);color:#f4f7ff}
+    .monaz-thinking{display:flex;align-items:center;gap:9px;min-width:185px;color:#dbe8f8!important}
+    .monaz-thinking-label{font-size:12px}
+    .monaz-thinking-dots{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}
+    .monaz-thinking-dots i{width:5px;height:5px;border-radius:50%;background:#91e0c8;animation:monazThinkingDot 1s ease-in-out infinite}
+    .monaz-thinking-dots i:nth-child(2){animation-delay:.14s}.monaz-thinking-dots i:nth-child(3){animation-delay:.28s}
+    @keyframes monazThinkingDot{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
     .monaz-msg.user{background:linear-gradient(120deg,#f0c24e,#dca72c);color:#122342;align-self:flex-end;font-weight:600}
     .monaz-notice{margin:0 12px 9px;padding:9px 11px;border-radius:11px;background:rgba(234,179,8,.09);border:1px solid rgba(234,179,8,.18);color:#e9d69b;font-size:10px;line-height:1.45}
     .monaz-suggestions{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
@@ -54,8 +62,8 @@
     #monazInput:focus{border-color:#e9bd4f;box-shadow:0 0 0 3px rgba(233,189,79,.1)}
     #monazSend{border:0;border-radius:14px;width:46px;background:linear-gradient(135deg,#f1c44c,#dca42b);color:#122341;font-size:19px;cursor:pointer}
     #monazSend:disabled{opacity:.55;cursor:wait}
-    @media(max-width:480px){#monazWidget{right:13px;bottom:145px}#monazPanel{position:fixed;right:10px;bottom:205px;width:calc(100vw - 20px);height:min(66dvh,540px);min-height:330px}}
-    @media(prefers-reduced-motion:reduce){#monazLauncher{transition:none;animation:none}}
+    @media(max-width:480px){#monazWidget{right:16px}#monazPanel{position:fixed;right:10px;bottom:calc(var(--amg-floating-controls-bottom,24px) + 124px);width:calc(100vw - 20px);height:min(66dvh,540px);min-height:min(330px,calc(100dvh - 190px))}}
+    @media(prefers-reduced-motion:reduce){#monazLauncher{transition:none;animation:none}#monazLauncher::before,.monaz-thinking-dots i{animation:none}}
   `;
 
   style.textContent+=`
@@ -75,7 +83,7 @@
     <div id="monazMessages" aria-live="polite"></div>
     <div class="monaz-suggestions"><button data-prompt="Check my recent orders">My orders</button><button data-prompt="What is my wallet balance?">Wallet balance</button><button data-prompt="How can I contact support?">Contact support</button></div>
     <form class="monaz-compose" id="monazForm"><input id="monazInput" maxlength="1200" placeholder="Ask MONAZ anything…" autocomplete="off" required><button id="monazSend" aria-label="Send message">➤</button></form>
-  </section><button id="monazLauncher" aria-label="Open MONAZ assistant" title="Drag to move · Tap to chat">${owl}</button>`;
+  </section><button id="monazLauncher" aria-label="Open MONAZ assistant" title="Tap to chat">${owl}</button>`;
   document.body.appendChild(widget);
   const nudge=document.createElement('div');nudge.id='monazNudge';nudge.innerHTML='<strong>MONAZ · Your AI assistant</strong><span>Tap the owl to ask about orders, wallet or AMG services.</span>';document.body.appendChild(nudge);
 
@@ -122,8 +130,6 @@
   widget.querySelector('#monazClose').addEventListener('click',close);
   widget.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.prompt;widget.querySelector('#monazForm').requestSubmit();}));
 
-  // Drag the whole launcher widget so the chat and helper card remain anchored.
-  let drag=null,dragged=false;
   const updateNudge=()=>{
     const r=launcher.getBoundingClientRect(),width=Math.min(190,window.innerWidth-90);
     const leftOfLauncher=r.left>width+18;
@@ -132,44 +138,9 @@
     nudge.style.left=Math.max(8,left)+'px';
     nudge.style.top=Math.max(8,Math.min(window.innerHeight-58,r.top+2))+'px';
   };
-  try{
-    const saved=JSON.parse(localStorage.getItem('amg_monaz_position')||'null');
-    if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top)){
-      widget.style.right='auto';widget.style.bottom='auto';widget.style.left=saved.left+'px';widget.style.top=saved.top+'px';
-    }
-  }catch{}
-  updateNudge();window.setTimeout(()=>nudge.classList.add('hide'),7000);
-  launcher.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='mouse'&&e.button!==0)return;
-    const r=widget.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};
-    launcher.setPointerCapture?.(e.pointerId);
-  });
-  launcher.addEventListener('pointermove',e=>{
-    if(!drag||e.pointerId!==drag.id)return;
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(Math.abs(dx)>5||Math.abs(dy)>5)drag.moved=true;
-    if(!drag.moved)return;
-    const left=Math.max(6,Math.min(window.innerWidth-widget.offsetWidth-6,drag.left+dx));
-    const top=Math.max(6,Math.min(window.innerHeight-launcher.offsetHeight-6,drag.top+dy));
-    widget.style.right='auto';widget.style.bottom='auto';widget.style.left=left+'px';widget.style.top=top+'px';
-    updateNudge();e.preventDefault();
-  });
-  function endDrag(e){
-    if(!drag||e.pointerId!==drag.id)return;
-    dragged=drag.moved;launcher.dataset.dragged=dragged?'true':'';
-    if(dragged){const r=widget.getBoundingClientRect();try{localStorage.setItem('amg_monaz_position',JSON.stringify({left:r.left,top:r.top}));}catch{}}
-    drag=null;if(dragged)setTimeout(()=>{dragged=false;launcher.dataset.dragged='';},350);
-  }
-  launcher.addEventListener('pointerup',endDrag);launcher.addEventListener('pointercancel',endDrag);
-  window.addEventListener('resize',()=>{
-    if(!widget.style.left)return;
-    const r=widget.getBoundingClientRect();
-    const left=Math.max(6,Math.min(window.innerWidth-launcher.offsetWidth-6,r.left));
-    const top=Math.max(6,Math.min(window.innerHeight-launcher.offsetHeight-6,r.top));
-    widget.style.left=left+'px';widget.style.top=top+'px';updateNudge();
-    try{localStorage.setItem('amg_monaz_position',JSON.stringify({left,top}));}catch{}
-  });
-
+  updateNudge();
+  window.setTimeout(()=>nudge.classList.add('hide'),7000);
+  window.addEventListener('resize',updateNudge,{passive:true});
 
   const apiBase=API_ROOT.endsWith('/monaz')?API_ROOT.slice(0,-6):API_ROOT;
   function showComplaintForm(originalMessage){
@@ -261,37 +232,95 @@
   }
 
   widget.querySelector('#monazForm').addEventListener('submit',async e=>{
-    e.preventDefault();await historyReady;const message=input.value.trim();if(!message)return;
-    const saveUserMessage=add(message,'user');input.value='';send.disabled=true;send.textContent='…';
-    const pending=document.createElement('div');pending.className='monaz-msg bot';pending.textContent='MONAZ is thinking…';messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
+    e.preventDefault();
+    if(send.disabled)return;
+    const message=input.value.trim();
+    if(!message)return;
+    input.value='';
+    send.disabled=true;
+    send.textContent='…';
+
+    const pending=document.createElement('div');
+    pending.className='monaz-msg bot monaz-thinking';
+    pending.setAttribute('role','status');
+    pending.setAttribute('aria-live','polite');
+    pending.innerHTML='<span class="monaz-thinking-label">MONAZ is reading your message…</span><span class="monaz-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+    messages.appendChild(pending);
+    messages.scrollTop=messages.scrollHeight;
+
+    let progressSteps=['Opening your conversation…','Preparing your request…'];
+    let progressIndex=0;
+    const setProgress=label=>{
+      const node=pending.querySelector('.monaz-thinking-label');
+      if(node)node.textContent=label;
+      messages.scrollTop=messages.scrollHeight;
+    };
+    const setProgressSteps=steps=>{
+      progressSteps=steps;
+      progressIndex=0;
+      setProgress(progressSteps[0]);
+    };
+    const progressTimer=window.setInterval(()=>{
+      if(progressSteps.length<2)return;
+      progressIndex=(progressIndex+1)%progressSteps.length;
+      setProgress(progressSteps[progressIndex]);
+    },2100);
+
     try{
-      await saveUserMessage;
-      pending.remove();
+      await historyReady;
+      await add(message,'user');
+      setProgressSteps(['Checking your AMG account context…','Preparing the relevant information…']);
+
       if(/my complaints?|complaint status|status of my complaint|did you receive my complaint|update on my complaint/i.test(message)){
         mode.textContent='Complaint status';
+        setProgressSteps(['Checking your complaint history…','Retrieving the latest administrator update…']);
         await add(await checkMyComplaints(),'bot');
         return;
       }
       if(/complaint|complain|file a complaint|raise an issue|report an issue|report a problem/i.test(message)){
+        mode.textContent='Complaint form';
+        setProgressSteps(['Preparing the complaint form…','Making sure your report is ready for review…']);
         await add('I can send this to the AMG admin team. Please review the details below and tap Send complaint when you are ready.','bot');
         showComplaintForm(message);
         return;
       }
       if(/how long|how much time|delivery time|eta|when will|track|order status|where is my order|has my order|still processing/i.test(message)){
         mode.textContent='Order status check';
-        try{await add(await checkLatestOrderStatus(message),'bot');}
-        catch(error){await add((error.message||'I could not refresh the order status.')+' Please do not place the same order again while you are waiting. For help, contact AMG Support on WhatsApp at +233241895999.','bot');}
+        setProgressSteps(['Checking your recent transactions…','Verifying the latest available order status…']);
+        try{
+          await add(await checkLatestOrderStatus(message),'bot');
+        }catch(error){
+          await add((error.message||'I could not refresh the order status.')+' Please do not place the same order again while you are waiting. For help, contact AMG Support on WhatsApp at +233241895999.','bot');
+        }
         return;
       }
-      const response=await fetch(API_ROOT+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message})});
+
+      mode.textContent='Thinking…';
+      setProgressSteps(['Connecting to MONAZ AI…','Reviewing the account details available to MONAZ…','Preparing a clear answer…','Still working on your request…']);
+      const response=await fetch(API_ROOT+'/chat',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body:JSON.stringify({message})
+      });
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.message||'Please try again.');
       mode.textContent=data.mode==='guided'?'Guided help':'AI assistant';
-      if(data.notice&&!widget.querySelector('.monaz-notice')){const notice=document.createElement('div');notice.className='monaz-notice';notice.textContent=data.notice;panel.insertBefore(notice,widget.querySelector('.monaz-suggestions'));}
+      if(data.notice&&!widget.querySelector('.monaz-notice')){
+        const notice=document.createElement('div');
+        notice.className='monaz-notice';
+        notice.textContent=data.notice;
+        panel.insertBefore(notice,widget.querySelector('.monaz-suggestions'));
+      }
       await add(data.reply||'I could not prepare a reply. Please try again.','bot');
     }catch(error){
-      pending.remove();
+      mode.textContent='Assistant unavailable';
       await add(error.message||'MONAZ is temporarily unavailable. Please contact AMG support.','bot');
-    }finally{send.disabled=false;send.textContent='➤';input.focus();}
-  });
+    }finally{
+      window.clearInterval(progressTimer);
+      pending.remove();
+      send.disabled=false;
+      send.textContent='➤';
+      input.focus();
+    }
+  });;
 })();
