@@ -36,7 +36,7 @@ function generateMission(n){
  const reserved=[start,goal];
  const candidates=[];for(let y=2;y<ROWS-2;y++)for(let x=2;x<COLS-2;x++){const p={x,y};if(reserved.some(r=>manhattan(r,p)<3))continue;candidates.push(p)}
  for(const p of shuffled(candidates,random)){
-   if(walls.size-(COLS*2+ROWS*2-4)>=8+Math.floor(n*.46))break;
+   if(walls.size-(COLS*2+ROWS*2-4)>=12+Math.floor(n*.8))break;
    walls.add(k(p.x,p.y));
    if(!reachable(start,goal)){walls.delete(k(p.x,p.y));continue}
    const type=((p.x*7+p.y*11+n)%5===0)?'crate':'wall';wallKinds.set(k(p.x,p.y),type);
@@ -49,7 +49,7 @@ function generateMission(n){
  const guardSpawns=shuffled(open.filter(p=>manhattan(p,intel)>3),random);
  guards=[];for(const p of guardSpawns){if(guards.length>=guardCount)break;if(guards.some(g=>manhattan(g,p)<4))continue;const direction=dirs[Math.floor(random()*4)];guards.push({x:p.x,y:p.y,face:{...direction},alert:0,lastSeen:null,alive:true,patrolIndex:Math.floor(random()*4),steps:0,elite:n>=19,hp:1,commander:false});}
  if(n%6===0&&guards.length){const boss=guards[guards.length-1];boss.commander=true;boss.hp=2;}
- const cameraCount=n<7?0:Math.min(3,1+Math.floor((n-7)/8));cameras=[];const cameraWalls=shuffled([...wallKinds.keys()].map(id=>{const [x,y]=id.split(',').map(Number);return{x,y}}),random);for(const p of cameraWalls){if(cameras.length>=cameraCount)break;if(!dirs.some(d=>!wallAt(p.x+d.x,p.y+d.y)))continue;const index=Math.floor(random()*4);cameras.push({x:p.x,y:p.y,face:{...dirs[index]},directionIndex:index,turns:0})}
+ const cameraCount=n<7?0:Math.min(3,1+Math.floor((n-7)/8));cameras=[];const cameraWalls=shuffled([...wallKinds.keys()].map(id=>{const [x,y]=id.split(',').map(Number);return{x,y}}),random);for(const p of cameraWalls){if(cameras.length>=cameraCount)break;const openDirections=dirs.map((d,i)=>({d,i})).filter(({d})=>!wallAt(p.x+d.x,p.y+d.y));if(!openDirections.length)continue;const chosen=openDirections[Math.floor(random()*openDirections.length)].i;cameras.push({x:p.x,y:p.y,face:{...dirs[chosen]},directionIndex:chosen,turns:0})}
  const coverCandidates=shuffled(open.filter(p=>!guards.some(g=>g.x===p.x&&g.y===p.y)&&!(p.x===intel.x&&p.y===intel.y)),random);
  const coverCount=Math.min(12,4+Math.floor(n/5));for(let i=0;i<Math.min(coverCount,coverCandidates.length);i++)covers.add(k(coverCandidates[i].x,coverCandidates[i].y));
  health=3;kills=0;hasIntel=false;crouching=false;elapsed=0;awareness=0;alarmEvents=0;lastDamageAt=0;route=[];busy=false;updateHud();renderArchive();draw();$('mbakuCrouch').setAttribute('aria-pressed','false');$('mbakuCrouch').textContent='▾ Crouch: Off';objectiveText('Recover the classified intel, then reach the extraction point.');toast('Operation '+String(n).padStart(2,'0')+': secure the intel. Watch the guard sightlines.');
