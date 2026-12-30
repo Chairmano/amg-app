@@ -7,7 +7,7 @@ import { Script } from 'node:vm';
 test('admin dashboard inline JavaScript parses successfully', async () => {
   const dashboardUrl = new URL('../../frontend/admin/index.html', import.meta.url);
   const html = await readFile(dashboardUrl, 'utf8');
-  const scripts = html.split(/<script>/i).slice(1).map(part => part.split(/<\/script>/i, 1)[0]);
+  const scripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
   assert.ok(scripts.length > 0, 'expected at least one inline dashboard script');
   for (const [index, script] of scripts.entries()) {
     assert.doesNotThrow(
