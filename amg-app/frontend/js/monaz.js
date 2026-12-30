@@ -36,7 +36,8 @@
     #monazNudge[data-side="left"]:after{right:-8px;clip-path:polygon(0 0,100% 50%,0 100%);border-right:1px solid rgba(238,198,103,.38)}
     #monazNudge[data-side="right"]:after{left:-8px;clip-path:polygon(100% 0,0 50%,100% 100%);border-left:1px solid rgba(238,198,103,.38)}
     #monazLauncher.dragging{cursor:grabbing;transition:none}
-    .monaz-owl-mark{width:100%;height:100%;display:block}
+    #monaz-owl-mark{width:100%;height:100%;display:block}
+    #monazLauncher[hidden]{display:none!important}
     #monazPanel{display:none;position:absolute;right:0;bottom:62px;width:min(390px,calc(100vw - 22px));height:min(540px,68dvh);min-height:360px;background:linear-gradient(165deg,#11284d,#09172f 66%);color:#f7f9ff;border:1px solid rgba(157,190,229,.25);border-radius:23px;box-shadow:0 22px 65px rgba(0,0,0,.48);overflow:hidden;flex-direction:column}
     #monazPanel.open{display:flex}
     .monaz-head{min-height:75px;padding:13px 15px;background:linear-gradient(120deg,#173b72,#0b1e3e);border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:11px}
@@ -170,8 +171,8 @@
     if(conversation.length)conversation.forEach(item=>add(item.text,item.who,false));
     else add('Hello '+(user.fullName||user.full_name||'there')+'! I’m MONAZ. I can help with your wallet, recent orders and AMG services. What can I help you with?','bot',false);
   })();
-  function open(){panel.classList.add('open');positionMonazPanel();launcher.setAttribute('aria-expanded','true');input.focus();}
-  function close(){panel.classList.remove('open');launcher.setAttribute('aria-expanded','false');}
+  function open(){panel.classList.add('open');launcher.hidden=true;nudge.classList.add('hide');positionMonazPanel();launcher.setAttribute('aria-expanded','true');input.focus();}
+  function close(){panel.classList.remove('open');launcher.hidden=false;launcher.setAttribute('aria-expanded','false');restoreMonazPosition();updateNudge();}
   window.AMGMonaz={
     open,
     ask:async message=>{
@@ -184,7 +185,7 @@
     }
   };
   launcher.setAttribute('aria-expanded','false');
-  launcher.addEventListener('click',()=>{if(!launcher.dataset.dragged)panel.classList.toggle('open');launcher.setAttribute('aria-expanded',String(panel.classList.contains('open')));});
+  launcher.addEventListener('click',()=>{if(!launcher.dataset.dragged)open();});
   widget.querySelector('#monazClose').addEventListener('click',close);
   widget.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.prompt;widget.querySelector('#monazForm').requestSubmit();}));
 
@@ -341,38 +342,16 @@
     pending.className='monaz-msg bot monaz-thinking';
     pending.setAttribute('role','status');
     pending.setAttribute('aria-live','polite');
-    pending.innerHTML='<span class="monaz-thinking-label">MONAZ is reading your message…</span><span class="monaz-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
-    messages.appendChild(pending);
-    messages.scrollTop=messages.scrollHeight;
-
-    let progressSteps=['Opening your conversation…','Preparing your request…'];
-    let progressIndex=0;
-    const setProgress=label=>{
-      const node=pending.querySelector('.monaz-thinking-label');
-      if(node)node.textContent=label;
-      messages.scrollTop=messages.scrollHeight;
-    };
-    const setProgressSteps=steps=>{
-      progressSteps=steps;
-      progressIndex=0;
-      setProgress(progressSteps[0]);
-    };
-    const progressTimer=window.setInterval(()=>{
-      if(progressSteps.length<2)return;
-      progressIndex=(progressIndex+1)%progressSteps.length;
-      setProgress(progressSteps[progressIndex]);
-    },2100);
-
+    pending.innerHTML='<span class="monaz-thinking-label">Replying</span><span class="monaz-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
     try{
       await historyReady;
+      await add(message,'user');
       messages.appendChild(pending);
       messages.scrollTop=messages.scrollHeight;
-      await add(message,'user');
-      setProgressSteps(['Checking your AMG account context…','Preparing the relevant information…']);
 
       if(/my complaints?|complaint status|status of my complaint|did you receive my complaint|update on my complaint/i.test(message)){
         mode.textContent='Complaint status';
-        setProgressSteps(['Checking your complaint history…','Retrieving the latest administrator update…']);
+  
         await add(await checkMyComplaints(),'bot');
         return;
       }
@@ -383,14 +362,14 @@
       }
       if(/complaint|complain|file a complaint|raise an issue|report an issue|report a problem/i.test(message)){
         mode.textContent='Complaint form';
-        setProgressSteps(['Preparing the complaint form…','Making sure your report is ready for review…']);
+  
         await add('I can send this to the AMG admin team. Please review the details below and tap Send complaint when you are ready.','bot');
         showComplaintForm(message);
         return;
       }
       if(/how long|how much time|delivery time|eta|when will|track|order status|where is my order|has my order|still processing/i.test(message)){
         mode.textContent='Order status check';
-        setProgressSteps(['Checking your recent transactions…','Verifying the latest available order status…']);
+  
         try{
           await add(await checkLatestOrderStatus(message),'bot');
         }catch(error){
@@ -400,7 +379,7 @@
       }
 
       mode.textContent='Thinking…';
-      setProgressSteps(['Connecting to MONAZ AI…','Reviewing the account details available to MONAZ…','Preparing a clear answer…','Still working on your request…']);
+
       const response=await fetch(API_ROOT+'/chat',{
         method:'POST',
         headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
@@ -421,7 +400,6 @@
       mode.textContent='Assistant unavailable';
       await add(error.message||'MONAZ is temporarily unavailable. Please contact AMG support.','bot');
     }finally{
-      window.clearInterval(progressTimer);
       pending.remove();
       send.disabled=false;
       send.textContent='➤';
