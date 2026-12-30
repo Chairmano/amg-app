@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071426"><title>Whack-a-Mole · AMG Games</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/amg-games.css"><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#071426"><title>Whack-a-Mole · AMG Games</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/amg-games.css"><style>
 .mole-stage{width:min(100%,510px);margin:14px auto 0;padding:clamp(12px,3vw,22px);border:1px solid rgba(255,255,255,.28);border-radius:22px;background:linear-gradient(180deg,#5ec8ff 0%,#72d0ad 58%,#3fa66b 100%);box-shadow:0 16px 38px rgba(0,0,0,.24);overflow:hidden}
 .mole-scorebar{display:flex;justify-content:space-between;gap:7px;margin:0 auto 18px;font-weight:900}
 .mole-scorebar span{padding:8px 11px;border-radius:11px;background:rgba(0,0,0,.3);color:#fff;font-size:clamp(10px,2.8vw,13px);white-space:nowrap}
@@ -22,7 +22,7 @@
 @media(max-width:390px){.mole-stage{padding:11px;border-radius:17px}.mole-scorebar{gap:5px}.mole-scorebar span{padding:7px 8px}.mole-field{gap:8px}}
 @media(min-width:760px){.mole-stage{padding:22px 28px}.mole-field{width:min(100%,390px)}}
 </style></head>
-<body><script>if(!localStorage.getItem('amg_token'))location.replace('login.html');</script>
+<body class="amg-game-viewport"><script>if(!localStorage.getItem('amg_token'))location.replace('login.html');</script>
 <main class="games-shell"><a class="games-back" href="games.html">← <span>All games</span></a><p class="games-eyebrow">ARCADE · QUICK REACTION</p><h1 class="games-title">Whack-a-Mole</h1><p class="games-subtitle">Tap the moles before they hide. Watch carefully — bombs appear too, and they cost you points.</p>
 <section class="games-panel">
 <div class="mole-stage">

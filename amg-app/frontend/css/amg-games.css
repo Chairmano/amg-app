@@ -262,3 +262,373 @@ button{font:inherit}
 .mole-field .mole-hole{display:block;position:relative;overflow:hidden}
 .mole-field .mole-hole>span{display:block;position:absolute;left:0;right:0;bottom:-105%;opacity:0;visibility:hidden;transform:translateY(45%);z-index:1;line-height:1;pointer-events:none}
 .mole-field .mole-hole.up>span{bottom:10%!important;opacity:1!important;visibility:visible!important;transform:translateY(0)!important}
+
+
+/* Full-screen game mode: larger playfields, no page scrolling or gesture zoom. */
+html:has(body.amg-game-viewport),
+body.amg-game-viewport{
+  width:100%;
+  height:100%;
+  min-height:0;
+  max-height:100%;
+  margin:0;
+  overflow:hidden;
+  overscroll-behavior:none;
+  touch-action:none;
+}
+body.amg-game-viewport{
+  height:100svh;
+  height:100dvh;
+  -webkit-overflow-scrolling:auto;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+body.amg-game-viewport .games-shell:not(:has(.games-grid)){
+  width:min(100%,1100px);
+  height:100svh;
+  height:100dvh;
+  min-height:0;
+  max-height:100dvh;
+  margin:0 auto;
+  padding:calc(4px + env(safe-area-inset-top)) 10px calc(4px + env(safe-area-inset-bottom));
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+}
+body.amg-game-viewport .games-back{
+  min-height:28px;
+  flex:0 0 auto;
+  margin:0;
+  font-size:12px;
+}
+body.amg-game-viewport .amg-game-topbar{
+  min-height:32px;
+  flex:0 0 auto;
+  margin:0 0 3px;
+}
+body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-eyebrow{
+  flex:0 0 auto;
+  margin:2px 0;
+  font-size:8px;
+  line-height:1.2;
+}
+body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-title{
+  flex:0 0 auto;
+  margin:1px 0 3px;
+  font-size:clamp(20px,4vw,29px);
+  line-height:1.05;
+}
+body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-subtitle{
+  flex:0 0 auto;
+  max-height:2.5em;
+  margin:0;
+  overflow:hidden;
+  font-size:clamp(9px,1.45vh,11px);
+  line-height:1.25;
+}
+body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-panel{
+  width:100%;
+  min-height:0;
+  max-height:100%;
+  flex:1 1 0;
+  margin:4px 0 0;
+  padding:clamp(6px,1.4vw,12px);
+  gap:4px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+}
+body.amg-game-viewport .games-panel>.game-toolbar,
+body.amg-game-viewport .games-panel>.amg-game-topbar,
+body.amg-game-viewport .games-panel>.game-instructions,
+body.amg-game-viewport .games-panel>.game-message,
+body.amg-game-viewport .mole-stage>.mole-scorebar,
+body.amg-game-viewport .mole-stage>.mole-actions,
+body.amg-game-viewport .mole-stage>.mole-note,
+body.amg-game-viewport .shooter-actions,
+body.amg-game-viewport .dino-controls{
+  flex:0 0 auto;
+}
+body.amg-game-viewport .games-panel>.game-toolbar{
+  margin:2px 0;
+  gap:6px;
+}
+body.amg-game-viewport .games-panel>.game-instructions{
+  max-height:2.6em;
+  margin:3px 0;
+  padding:5px 8px;
+  overflow:hidden;
+  font-size:9px;
+  line-height:1.3;
+}
+body.amg-game-viewport .games-panel>.game-message{
+  min-height:14px;
+  margin:2px 0 0;
+  font-size:10px;
+  line-height:1.2;
+}
+body.amg-game-viewport .game-board-wrap{
+  width:min(100%,560px);
+  max-width:100%;
+  height:100%;
+  max-height:none;
+  min-height:0;
+  flex:1 1 0;
+  margin:3px auto;
+  padding:5px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+body.amg-game-viewport .game-board-wrap canvas{
+  display:block;
+  width:auto;
+  height:auto;
+  max-width:100%;
+  max-height:100%;
+  flex:0 1 auto;
+  object-fit:contain;
+}
+body.amg-game-viewport #snakeBoard{
+  width:auto;
+  height:auto;
+  max-width:min(100%,560px);
+  max-height:100%;
+  aspect-ratio:1;
+}
+body.amg-game-viewport .maze-board-wrap{
+  width:min(100%,560px);
+  max-width:100%;
+  max-height:none;
+}
+body.amg-game-viewport #mazeBoard,
+body.amg-game-viewport #flappyBoard,
+body.amg-game-viewport #breakoutBoard,
+body.amg-game-viewport #racingBoard{
+  width:auto;
+  height:auto;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+}
+body.amg-game-viewport .sokoban-board{
+  width:auto;
+  height:100%;
+  max-width:100%;
+  max-height:100%;
+  min-width:0;
+  min-height:0;
+  flex:1 1 0;
+  aspect-ratio:18/11;
+  grid-template-columns:repeat(18,minmax(0,1fr));
+  grid-template-rows:repeat(11,minmax(0,1fr));
+  align-self:center;
+  margin:3px auto;
+  padding:5px;
+  gap:1px;
+  overflow:hidden;
+}
+body.amg-game-viewport .memory-board{
+  width:min(100%,500px,calc((100dvh - 320px)/1.5));
+  max-width:100%;
+  min-height:0;
+  max-height:100%;
+  flex:1 1 0;
+  align-self:center;
+  margin:4px auto;
+  gap:clamp(5px,1.4vw,10px);
+  grid-auto-rows:minmax(0,1fr);
+  align-content:center;
+}
+body.amg-game-viewport .memory-card{
+  width:100%;
+  height:auto;
+  min-height:0;
+  font-size:clamp(24px,7vw,46px);
+  touch-action:none;
+}
+body.amg-game-viewport .mole-stage{
+  width:min(100%,600px);
+  max-width:100%;
+  min-height:0;
+  max-height:none;
+  flex:1 1 0;
+  margin:3px auto 0;
+  padding:clamp(8px,2vw,18px);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+}
+body.amg-game-viewport .mole-scorebar{
+  margin:0 auto clamp(6px,1.2vh,12px);
+}
+body.amg-game-viewport .mole-field{
+  width:min(100%,480px,60dvh);
+  max-width:100%;
+  min-height:0;
+  flex:0 1 auto;
+  align-self:center;
+  aspect-ratio:1;
+  align-content:center;
+  gap:clamp(6px,1.8vw,12px);
+  margin:auto;
+}
+body.amg-game-viewport .mole-hole{
+  width:100%;
+  height:auto;
+  min-height:0;
+  touch-action:none;
+}
+body.amg-game-viewport .mole-actions{
+  margin-top:clamp(5px,1vh,10px);
+  gap:7px;
+}
+body.amg-game-viewport .mole-note{
+  max-height:2.5em;
+  overflow:hidden;
+  margin:5px 0 0;
+  font-size:10px;
+  line-height:1.25;
+}
+body.amg-game-viewport .dino-stage{
+  width:min(100%,760px);
+  max-width:100%;
+  max-height:none;
+  min-height:0;
+  flex:1 1 0;
+  margin:4px auto;
+  padding:clamp(5px,1.2vw,12px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+body.amg-game-viewport #dinoCanvas{
+  width:100%;
+  height:auto;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+}
+body.amg-game-viewport .tetris-layout{
+  width:min(100%,520px);
+  max-width:100%;
+  min-height:0;
+  max-height:none;
+  flex:1 1 0;
+  align-items:stretch;
+  gap:clamp(7px,2vw,14px);
+  margin:3px auto;
+}
+body.amg-game-viewport .tetris-board{
+  width:auto;
+  min-width:0;
+  min-height:0;
+  max-width:calc(100% - 92px);
+  max-height:100%;
+  flex:1 1 0;
+  align-items:center;
+}
+body.amg-game-viewport .tetris-board canvas{
+  display:block;
+  width:auto;
+  height:100%;
+  max-width:100%;
+  max-height:100%;
+  aspect-ratio:1/2;
+  object-fit:contain;
+}
+body.amg-game-viewport .tetris-sidebar{
+  width:clamp(76px,22vw,104px);
+  min-height:0;
+  max-height:100%;
+  flex:0 0 clamp(76px,22vw,104px);
+  justify-content:space-between;
+  gap:5px;
+}
+body.amg-game-viewport .tetris-sidebar .game-stat{
+  padding:5px 7px;
+  font-size:9px;
+}
+body.amg-game-viewport .tetris-sidebar .game-stat b{
+  font-size:clamp(15px,2.5vh,20px);
+}
+body.amg-game-viewport .tetris-sidebar canvas{
+  max-height:64px;
+}
+body.amg-game-viewport .tetris-controls{
+  flex:0 0 auto;
+  margin:3px auto;
+  gap:6px;
+}
+body.amg-game-viewport .tetris-controls .game-btn{
+  min-width:44px;
+  min-height:38px;
+  padding:6px 10px;
+}
+body.amg-game-viewport .shooter-wrap{
+  width:min(100%,560px);
+  max-width:100%;
+  min-height:0;
+  max-height:none;
+  flex:1 1 0;
+  margin:3px auto;
+  padding:5px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+body.amg-game-viewport #game{
+  width:auto;
+  height:auto;
+  max-width:100%;
+  max-height:100%;
+  aspect-ratio:2/3;
+  object-fit:contain;
+}
+body.amg-game-viewport .shooter-help{
+  max-height:2.5em;
+  overflow:hidden;
+  margin:3px 0;
+  font-size:9px;
+  line-height:1.25;
+}
+body.amg-game-viewport .game-toolbar .game-btn,
+body.amg-game-viewport .mole-actions .game-btn,
+body.amg-game-viewport .shooter-actions .game-btn,
+body.amg-game-viewport .dino-controls .game-btn{
+  min-height:36px;
+  padding:7px 11px;
+}
+body.amg-game-viewport button,
+body.amg-game-viewport canvas,
+body.amg-game-viewport .sokoban-board,
+body.amg-game-viewport .memory-board,
+body.amg-game-viewport .mole-field{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:none;
+}
+@media(max-height:700px){
+  body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-eyebrow{display:none}
+  body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-title{font-size:20px;margin:1px 0 2px}
+  body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-subtitle{font-size:9px;max-height:1.25em}
+  body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-panel{margin-top:3px;padding:5px}
+  body.amg-game-viewport .games-panel>.game-instructions,
+  body.amg-game-viewport .shooter-help{display:none}
+  body.amg-game-viewport .game-toolbar .game-btn,
+  body.amg-game-viewport .mole-actions .game-btn,
+  body.amg-game-viewport .shooter-actions .game-btn,
+  body.amg-game-viewport .dino-controls .game-btn{min-height:32px;padding:5px 9px}
+}
+@media(max-height:560px){
+  body.amg-game-viewport .games-back{min-height:24px}
+  body.amg-game-viewport .amg-game-topbar{min-height:28px}
+  body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-title{font-size:18px}
+  body.amg-game-viewport .games-shell:not(:has(.games-grid))>.games-subtitle{display:none}
+  body.amg-game-viewport .games-panel>.game-message,
+  body.amg-game-viewport .mole-note{display:none}
+  body.amg-game-viewport .mole-field{width:min(100%,52dvh,440px)}
+}
