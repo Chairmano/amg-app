@@ -9,7 +9,7 @@
  * - Cache only same-origin static app shells and assets. Account data remains
  *   fetched from the authenticated API and is never stored by this worker.
  */
-const CACHE_NAME = "amg-pwa-shell-v10";
+const CACHE_NAME = "amg-pwa-shell-v11";
 const APP_SHELL = [
   "/offline.html",
   "/index.html",
@@ -17,6 +17,8 @@ const APP_SHELL = [
   "/games.html",
   "/snake.html",
   "/maze-muncher.html",
+  "/flappy-bird.html",
+  "/breakout.html",
   "/sokoban.html",
   "/ludo.html",
   "/tetris.html",
@@ -45,6 +47,8 @@ const APP_SHELL = [
   "/js/amg-game-sounds.js",
   "/js/snake.js",
   "/js/maze-muncher.js",
+  "/js/flappy-bird.js",
+  "/js/breakout.js",
   "/js/sokoban.js",
   "/js/ludo.js",
   "/js/tetris.js",
@@ -60,7 +64,7 @@ const APP_SHELL = [
 ];
 const STATIC_ASSET_PATTERN = /\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$/i;
 const APP_DOCUMENTS = new Set([
-  "/offline.html", "/index.html", "/login.html", "/games.html", "/snake.html", "/maze-muncher.html", "/sokoban.html",
+  "/offline.html", "/index.html", "/login.html", "/games.html", "/snake.html", "/maze-muncher.html", "/flappy-bird.html", "/breakout.html", "/sokoban.html",
   "/ludo.html", "/tetris.html", "/zuma.html", "/tic-tac-toe.html",
   "/memory-match.html", "/whack-a-mole.html", "/dashboard.html",
   "/services.html", "/profile.html", "/transactions.html", "/wallet.html",
