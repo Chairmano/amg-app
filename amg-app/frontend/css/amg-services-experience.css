@@ -19,7 +19,7 @@ body.amg-services-page .topbar{
 }
 
 /* Use the same unframed official AMG mark as the other customer pages. */
-body.amg-services-page .topbar .header-logo.amg-brand-mark-host{
+body.amg-services-page .topbar .header-logo{
   width:88px!important;height:50px!important;min-width:88px!important;
   flex:0 0 88px!important;padding:0!important;
   border:0!important;border-radius:0!important;
