@@ -932,7 +932,11 @@ router.get('/data-packages', async (req, res) => {
       const match = Object.entries(rawData).find(([name, value]) =>
         Array.isArray(value) && aliases.includes(String(name).toUpperCase())
       );
-      if (network) selectedPackages = match?.[1] || null;
+      if (network) {
+        selectedPackages = match?.[1] ||
+          (Array.isArray(rawData.packages) ? rawData.packages :
+            Array.isArray(rawData.data) ? rawData.data : null);
+      }
     } else {
       safeData = {};
     }
