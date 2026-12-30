@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Service Sales & Orders | AMG Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--panel2:#172238;--text:#f4f7ff;--muted:#93a2ba;--line:#26344d;--gold:#eab308}
+*{box-sizing:border-box}body{margin:0;padding:28px 18px 80px;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}main{max-width:1120px;margin:auto}
+.eyebrow{color:#eab308;font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(25px,4vw,34px);margin:8px 0 7px}.intro{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:16px 0}.stat{padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}.stat small{display:block;color:var(--muted);font-size:9px;font-weight:800}.stat strong{display:block;margin-top:7px;font-size:17px;overflow-wrap:anywhere}
+.toolbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:22px 0 12px;align-items:center}.toolbar h2{font-size:16px;margin:0}.toolbar p{font-size:10px;color:var(--muted);margin:5px 0 0}
+input{width:min(350px,100%);padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#0b1424;color:#fff;font:inherit;font-size:11px}
+.cards{display:grid;gap:11px}.card{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}.card h3{font-size:13px;margin:0}.amount{color:#eab308;font-size:16px;font-weight:900}.meta{font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px}.badge{display:inline-block;padding:4px 8px;border-radius:14px;background:rgba(34,197,94,.12);color:#22c989;font-size:8px;font-weight:900;margin-top:6px}
+.status,.empty{padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:11px;line-height:1.7}.status{padding:11px 13px;border-style:solid;background:var(--panel2)}
+button{padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:10px;font-weight:800;cursor:pointer}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){body{padding:24px 12px 80px}.grid{gap:8px}.stat{padding:12px}}
+</style></head>
+<body><main>
+<div class="eyebrow">Service operations</div><h1>Service Sales & Orders</h1>
+<p class="intro">Review successful Data Bundle and Result Checker purchases, payment channels, order references and top-selling packages. This page shows the latest records returned by the admin dashboard service.</p>
+<div class="grid">
+<div class="stat"><small>QUICK PURCHASE SALES</small><strong id="quickSales">GH₵ 0.00</strong></div>
+<div class="stat"><small>WALLET PURCHASE SALES</small><strong id="walletSales">GH₵ 0.00</strong></div>
+<div class="stat"><small>DATA BUNDLE SALES</small><strong id="dataSales">GH₵ 0.00</strong></div>
+<div class="stat"><small>RESULT CHECKER SALES</small><strong id="checkerSales">GH₵ 0.00</strong></div>
+</div>
+<div class="toolbar"><div><h2>Successful purchases</h2><p id="recordCount">Loading order records…</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="search" type="search" placeholder="Search customer, service or reference…"><button id="refresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div></div>
+<div id="status" class="status">Loading…</div><div id="purchases" class="cards"></div>
+<div class="toolbar"><div><h2>Top-selling packages</h2><p>Ranked by successful, delivery-confirmed purchases.</p></div></div><div id="topProducts" class="cards"></div>
+</main>
+<script>
+const API='https://amg-app-1.onrender.com/api',token=()=>localStorage.getItem('amg_token')||'', $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'GH₵ '+(Number.isFinite(Number(n))?Number(n||0).toFixed(2):'0.00');let sales=[];
+function render(){const q=$('search').value.trim().toLowerCase();const rows=sales.filter(x=>[x.full_name,x.email,x.purchase_service,x.package_name,x.reference,x.recipient_phone].join(' ').toLowerCase().includes(q));$('recordCount').textContent='Showing '+rows.length+' of '+sales.length+' successful records returned (maximum 100).';
+ if(!rows.length){$('purchases').innerHTML='<div class="empty">No matching service purchases were found.</div>'}else{$('purchases').innerHTML=rows.map(x=>'<article class="card"><div class="card-head"><div><h3>'+esc(x.purchase_service||'Service')+' · '+esc(x.package_name||'Package not recorded')+'</h3><div class="meta">'+esc(x.full_name||'Guest customer')+' · '+esc(x.email||'Email not recorded')+'</div></div><div style="text-align:right"><div class="amount">'+money(Math.abs(Number(x.amount||0)))+'</div><span class="badge">SUCCESSFUL</span></div></div><div class="meta">Recipient: '+esc(x.recipient_phone||'Not recorded')+'<br>Payment source: '+esc(x.purchase_source||'Not recorded')+'<br>Reference: '+esc(x.reference||'Not available')+'<br>Purchase date: '+(x.created_at?new Date(x.created_at).toLocaleString('en-GB'):'Not available')+'</div></article>').join('')}}
+async function load(){ $('status').textContent='Loading successful service purchases…';try{const r=await fetch(API+'/admin/dashboard',{headers:{'Authorization':'Bearer '+token()}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.message||d.error||'Request failed ('+r.status+')');const s=d.salesSummary||{};$('quickSales').textContent=money(s.quickPurchaseSales);$('walletSales').textContent=money(s.walletPurchaseSales);$('dataSales').textContent=money(s.dataBundleSales);$('checkerSales').textContent=money(s.resultCheckerSales);sales=Array.isArray(d.recentSales)?d.recentSales:[];$('status').textContent='Service purchase data loaded. Only successful and delivery-confirmed orders are included.';render();const products=Array.isArray(d.topProducts)?d.topProducts:[];$('topProducts').innerHTML=products.length?products.map((p,i)=>'<article class="card"><div class="card-head"><h3>#'+(i+1)+' '+esc(p.name||'Package')+'</h3><strong>'+money(p.total)+'</strong></div><div class="meta">'+Number(p.count||0)+' successful orders</div></article>').join(''):'<div class="empty">No sales have been recorded yet.</div>'}catch(e){$('status').textContent='Could not load service sales: '+e.message;$('purchases').innerHTML='<div class="empty">Check your admin session and refresh this page.</div>'}}
+$('search').addEventListener('input',render);$('refresh').addEventListener('click',load);if(!token())location.href='../index.html';else load();
+</script>
+<script src="/admin/admin-shell.js"></script>
+</body></html>
