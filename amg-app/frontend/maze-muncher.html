@@ -8,11 +8,11 @@
   <section class="games-panel">
     <div class="game-toolbar maze-hud"><span class="game-stat">SCORE <b id="mazeScore">0</b></span><span class="game-stat">LEVEL <b id="mazeLevel">1</b></span><span class="game-stat">LIVES <b id="mazeLives">♥♥♥</b></span><span class="game-stat">BEST <b id="mazeBest">0</b></span></div>
     <div class="game-board-wrap maze-board-wrap"><canvas id="mazeBoard" width="380" height="420" aria-label="Maze Muncher maze game board"></canvas></div>
-    <p class="game-instructions">Eat every dot and avoid the ghosts. Power pellets let you catch ghosts for bonus points. Use the arrow keys, WASD, swipe or the direction pad.</p>
+    <p class="game-instructions">Eat every dot and avoid the ghosts. Power pellets let you catch ghosts for bonus points. Swipe the board to steer, or use the arrow keys / WASD.</p>
     <div class="game-toolbar maze-actions"><button class="game-btn primary" id="mazeStart">Start game</button><button class="game-btn" id="mazeReset">Restart</button><button class="game-btn" id="mazeSound" type="button">Sound: On</button><span class="game-stat" id="mazeState">READY</span></div>
-    <div class="dpad maze-dpad" aria-label="Maze direction controls"><button class="up" data-maze-dir="up" aria-label="Move up">↑</button><button class="left" data-maze-dir="left" aria-label="Move left">←</button><button class="down" data-maze-dir="down" aria-label="Move down">↓</button><button class="right" data-maze-dir="right" aria-label="Move right">→</button></div>
+
     <p class="game-message" id="mazeMessage" aria-live="polite">Ready when you are.</p>
   </section>
 </main>
-<script src="/js/amg-game-sounds.js" defer></script><script src="/js/maze-muncher.js" defer></script><script src="/js/whatsapp-support.js"></script><script src="/js/amg-game-page.js" defer></script>
+<script src="/js/amg-game-sounds.js" defer></script><script src="/js/maze-muncher.js" defer></script><script src="/js/amg-game-page.js" defer></script>
 </body></html>

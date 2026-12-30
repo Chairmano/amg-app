@@ -1,7 +1,7 @@
 /*
  * AMG shared WhatsApp support control.
- * One compact floating control, with a device-persisted position across pages.
- * It replaces the older page-specific controls so they cannot drift apart.
+ * One compact floating control, anchored consistently above the mobile navigation.
+ * It replaces older page-specific controls so they cannot drift apart.
  */
 (() => {
   "use strict";
@@ -9,30 +9,8 @@
   const PHONE = "233241895999";
   const SUPPORT_MESSAGE = "Hello AMG Support, I need assistance with my AMG account. Please help me."; 
   const WHATSAPP_URL = `https://wa.me/${PHONE}?text=${encodeURIComponent(SUPPORT_MESSAGE)}`;
-  const STORAGE_KEY = "amg_whatsapp_floating_position_v1";
   const BUTTON_ID = "amgWhatsAppFloating";
   const BUTTON_SIZE = 46;
-  const EDGE_GAP = 12;
-
-  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-  const viewport = () => ({
-    width: Math.max(document.documentElement.clientWidth, window.innerWidth || 0),
-    height: Math.max(document.documentElement.clientHeight, window.innerHeight || 0)
-  });
-
-  const readPosition = () => {
-    try {
-      const value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null");
-      if (value && Number.isFinite(value.x) && Number.isFinite(value.y)) return value;
-    } catch (_) {}
-    return null;
-  };
-
-  const savePosition = (x, y) => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ x, y }));
-    } catch (_) {}
-  };
 
   const addStyles = () => {
     if (document.getElementById("amgWhatsAppFloatingStyles")) return;
@@ -42,6 +20,8 @@
       #${BUTTON_ID} {
         box-sizing: border-box;
         position: fixed;
+        right: 16px;
+        bottom: var(--amg-floating-controls-bottom, 24px);
         display: grid;
         place-items: center;
         width: ${BUTTON_SIZE}px;
@@ -56,13 +36,19 @@
         font-size: 20px;
         line-height: 1;
         text-decoration: none;
-        z-index: 850;
-        cursor: grab;
-        touch-action: none;
-        user-select: none;
-        -webkit-user-select: none;
+        z-index: 1248;
+        cursor: pointer;
+        touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
         transition: box-shadow .16s ease, background-color .16s ease;
+      }
+      #${BUTTON_ID}::before {
+        content:"";position:absolute;inset:-5px;border:1.5px solid rgba(37,211,102,.62);
+        border-radius:inherit;pointer-events:none;animation:amgWhatsAppPulse 2.35s ease-out infinite;
+      }
+      @keyframes amgWhatsAppPulse {
+        0% { transform:scale(.92);opacity:.72; }
+        100% { transform:scale(1.5);opacity:0; }
       }
       @keyframes amgWhatsAppGlow {
         0%,100% { box-shadow: 0 0 0 1px rgba(37,211,102,.14), 0 0 11px rgba(37,211,102,.3), 0 0 22px rgba(37,211,102,.15), 0 7px 20px rgba(0,0,0,.22); }
@@ -72,7 +58,6 @@
         background: #11784c;
         box-shadow: 0 9px 24px rgba(0,0,0,.27);
       }
-      #${BUTTON_ID}:active { cursor: grabbing; }
       #${BUTTON_ID}:focus-visible {
         outline: 2px solid #c7fa87;
         outline-offset: 3px;
@@ -83,6 +68,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #${BUTTON_ID} { transition: none; animation: none; }
+        #${BUTTON_ID}::before { animation: none; }
       }
     `;
     document.head.appendChild(style);
@@ -116,93 +102,28 @@
     if (!document.body || document.getElementById(BUTTON_ID)) return;
     removePageSpecificControls();
     addStyles();
-    const button = createButton();
-    const screen = viewport();
-    const bottomNavigation = document.querySelector(
-      ".mobile-nav, .mobile-bottom-nav, .admin-bottom-nav"
-    );
-    const hasVisibleBottomNavigation = Boolean(
-      bottomNavigation &&
-      window.getComputedStyle(bottomNavigation).display !== "none" &&
-      bottomNavigation.getBoundingClientRect().height > 0
-    );
-    const bottomOffset = hasVisibleBottomNavigation ? 88 : 24;
-    const saved = readPosition();
+    createButton();
 
-    let x = saved ? saved.x : screen.width - BUTTON_SIZE - 16;
-    let y = saved ? saved.y : screen.height - BUTTON_SIZE - bottomOffset;
-
-    const constrainAndApply = () => {
-      const bounds = viewport();
-      const rect = button.getBoundingClientRect();
-      const width = rect.width || BUTTON_SIZE;
-      const height = rect.height || BUTTON_SIZE;
-      x = clamp(x, EDGE_GAP, Math.max(EDGE_GAP, bounds.width - width - EDGE_GAP));
-      y = clamp(y, EDGE_GAP, Math.max(EDGE_GAP, bounds.height - height - EDGE_GAP));
-      button.style.left = `${x}px`;
-      button.style.top = `${y}px`;
-      button.style.right = "auto";
-      button.style.bottom = "auto";
+    const updateFloatingPosition = () => {
+      const bottomNavigation = document.querySelector(
+        ".mobile-nav, .mobile-bottom-nav, .admin-bottom-nav"
+      );
+      const visible = Boolean(
+        bottomNavigation &&
+        window.getComputedStyle(bottomNavigation).display !== "none" &&
+        bottomNavigation.getBoundingClientRect().height > 0
+      );
+      const offset = visible
+        ? Math.ceil(bottomNavigation.getBoundingClientRect().height) + 12
+        : 24;
+      document.documentElement.style.setProperty(
+        "--amg-floating-controls-bottom",
+        `${offset}px`
+      );
     };
 
-    constrainAndApply();
-
-    let pointer = null;
-    let suppressNextClick = false;
-
-    button.addEventListener("pointerdown", (event) => {
-      if (event.button !== undefined && event.button !== 0) return;
-      if (event.isPrimary === false) return;
-      pointer = {
-        id: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        originX: x,
-        originY: y,
-        moved: false
-      };
-      try { button.setPointerCapture(event.pointerId); } catch (_) {}
-    });
-
-    button.addEventListener("pointermove", (event) => {
-      if (!pointer || event.pointerId !== pointer.id) return;
-      const dx = event.clientX - pointer.startX;
-      const dy = event.clientY - pointer.startY;
-      if (!pointer.moved && Math.hypot(dx, dy) > 6) pointer.moved = true;
-      if (!pointer.moved) return;
-      event.preventDefault();
-      x = pointer.originX + dx;
-      y = pointer.originY + dy;
-      constrainAndApply();
-    });
-
-    const finishPointer = (event) => {
-      if (!pointer || event.pointerId !== pointer.id) return;
-      if (pointer.moved) {
-        savePosition(x, y);
-        if (event.type === "pointerup") {
-          suppressNextClick = true;
-          window.setTimeout(() => { suppressNextClick = false; }, 0);
-        }
-      }
-      try { button.releasePointerCapture(event.pointerId); } catch (_) {}
-      pointer = null;
-    };
-
-    button.addEventListener("pointerup", finishPointer);
-    button.addEventListener("pointercancel", finishPointer);
-    button.addEventListener("click", (event) => {
-      if (!suppressNextClick) return;
-      event.preventDefault();
-      event.stopPropagation();
-      suppressNextClick = false;
-    });
-    button.addEventListener("contextmenu", (event) => event.preventDefault());
-
-    window.addEventListener("resize", () => {
-      constrainAndApply();
-      savePosition(x, y);
-    }, { passive: true });
+    updateFloatingPosition();
+    window.addEventListener("resize", updateFloatingPosition, { passive: true });
   };
 
   if (document.readyState === "loading") {

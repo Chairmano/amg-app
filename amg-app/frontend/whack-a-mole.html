@@ -7,7 +7,7 @@
 .mole-field{width:min(100%,390px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.8vw,14px);margin:0 auto}
 .mole-hole{position:relative;min-width:0;aspect-ratio:1;border:0;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#3b2412 55%,#5a3a1c 56%);box-shadow:inset 0 7px 13px rgba(0,0,0,.22),0 5px 0 rgba(0,0,0,.13);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mole-hole span{position:absolute;left:0;right:0;bottom:-105%;text-align:center;font-size:clamp(32px,12vw,70px);line-height:1;transition:bottom .12s ease-out;pointer-events:none}
-.mole-hole.up span{bottom:10%}
+.mole-hole.up span{bottom:10%;opacity:1;transform:translateY(0)}
 .mole-hole.hit span{filter:grayscale(1) brightness(1.35);transform:scale(.86)}
 .mole-hole:focus-visible{outline:3px solid #ffe28a;outline-offset:3px}
 .mole-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:17px}
@@ -44,5 +44,5 @@
 <p class="game-message">You have 30 seconds. A mole earns one point; hitting a bomb removes two points.</p>
 </section></main>
 <div class="mole-modal" id="moleModal"><div class="mole-modal-card"><h2 id="moleModalTitle">🔨 Whack-a-Mole</h2><p id="moleModalText">Hit as many moles as you can. Bombs cost 2 points!</p><button class="game-btn primary" id="molePlay" type="button">Play</button></div></div>
-<script src="/js/amg-game-sounds.js" defer></script><script src="/js/whack-a-mole.js" defer></script><script src="/js/amg-game-page.js" defer></script><script src="/js/whatsapp-support.js"></script>
+<script src="/js/amg-game-sounds.js" defer></script><script src="/js/whack-a-mole.js" defer></script><script src="/js/amg-game-page.js" defer></script>
 </body></html>

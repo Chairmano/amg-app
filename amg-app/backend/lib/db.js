@@ -1068,6 +1068,11 @@ export async function initDB() {
         ADD COLUMN IF NOT EXISTS provider_available BOOLEAN NOT NULL DEFAULT true;
       `);
 
+      await client.query(`
+        ALTER TABLE service_prices
+        ADD COLUMN IF NOT EXISTS provider_checked_at TIMESTAMPTZ;
+      `);
+
       // ==============================================
       // ADMIN PROMOTION
       // ==============================================

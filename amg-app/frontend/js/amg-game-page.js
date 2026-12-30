@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const shell=document.querySelector('.games-shell');if(!shell||document.getElementById('amgGameTopbar'))return;
+const shell=document.querySelector('.games-shell');if(!shell||document.getElementById('amgGameTopbar')||shell.querySelector('.amg-game-topbar'))return;
 const back=shell.querySelector('.games-back');if(back){back.textContent='← Exit game';back.setAttribute('aria-label','Exit game and return to all games')}
 let saved='medium';try{saved=localStorage.getItem('amg_game_difficulty')||'medium'}catch{}
 const top=document.createElement('div');top.id='amgGameTopbar';top.className='amg-game-topbar';
