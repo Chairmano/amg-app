@@ -495,6 +495,10 @@ label.field{
 @keyframes amgLoginLogoPulse{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-3px);opacity:1}}
 @media(prefers-reduced-motion:reduce){.amg-login-spinner{animation-duration:2.5s}}
 </style>
+<style id="amg-login-autofill-style">
+@keyframes amgAutofillDetected{from{opacity:1}to{opacity:1}}
+#email:-webkit-autofill,#password:-webkit-autofill{animation-name:amgAutofillDetected;animation-duration:.01s}
+</style>
 </head>
 <body class="amg-customer-page">
 <div class="amg-login-loading-overlay" id="loginLoadingOverlay" role="status" aria-live="polite" aria-label="Signing in" hidden aria-hidden="true">
@@ -546,13 +550,14 @@ label.field{
         <p class="sub">Sign in to your AMG account</p>
       </div>
     </div>
-    <form id="loginForm" onsubmit="doLogin(event)">
+    <form id="loginForm" autocomplete="on">
       <label class="field">
         <span class="field-title">EMAIL OR PHONE NUMBER</span>
         <div class="input">
           <i class="fa-regular fa-user"></i>
           <input
             id="email"
+            name="username"
             type="text"
             placeholder="Enter email or phone number"
             autocomplete="username"
@@ -565,6 +570,7 @@ label.field{
           <i class="fa-solid fa-lock"></i>
           <input
             id="password"
+            name="password"
             type="password"
             placeholder="Enter your password"
             autocomplete="current-password"
@@ -686,8 +692,10 @@ function toggleTheme(){
   }
 })();
 /* Login */
+let loginInProgress = false;
 async function doLogin(event){
   if(event) event.preventDefault();
+  if(loginInProgress) return;
   clearError();
   const emailInput = document.getElementById('email');
   const passwordInput = document.getElementById('password');
@@ -700,7 +708,8 @@ async function doLogin(event){
   }
   // Always show the same branded blocking state for every valid customer or
   // admin sign-in attempt. Prevent duplicate taps on slower mobile devices.
-  if (document.getElementById('loginBtn').disabled) return;
+  if (loginInProgress || document.getElementById('loginBtn').disabled) return;
+  loginInProgress = true;
   const loadingStartedAt = Date.now();
   setLoginLoading(true);
   try{
@@ -737,6 +746,14 @@ async function doLogin(event){
     /* Replace the previous account session */
     localStorage.setItem('amg_token', data.token);
     localStorage.setItem('amg_user', JSON.stringify(data.user));
+    // Let supported mobile browsers offer to save this account for next time.
+    // Only store a browser credential when the customer has Remember me enabled.
+    if(remember && typeof window.PasswordCredential === 'function' && navigator.credentials?.store){
+      try{
+        const browserCredential = new PasswordCredential({id:email,password,name:String(data.user.name || '')});
+        await navigator.credentials.store(browserCredential);
+      }catch(_){ /* Browser credential storage is optional and must not block login. */ }
+    }
     // Make fast successful logins show the branded loading state for at least half a second.
     const remainingLoaderMs = Math.max(0, 500 - (Date.now() - loadingStartedAt));
     if (remainingLoaderMs) await new Promise(resolve => setTimeout(resolve, remainingLoaderMs));
@@ -748,9 +765,45 @@ async function doLogin(event){
         ? 'Cannot reach AMG server. Check your internet connection and try again.'
         : error.message || 'Something went wrong. Please try again.'
     );
+    loginInProgress = false;
     setLoginLoading(false);
   }
 }
+// Autofill may populate both fields without a tap on the Sign In button.
+// Detect the browser autofill state (including WebKit) and submit through the
+// same form handler so the branded loading overlay appears before authentication.
+(function setupAutofillSignIn(){
+  const form=document.getElementById('loginForm');
+  const email=document.getElementById('email');
+  const password=document.getElementById('password');
+  if(!form||!email||!password)return;
+  let submitQueued=false;
+  function isAutofilled(input){
+    try{return input.matches(':autofill')||input.matches(':-webkit-autofill')}catch(_){return false}
+  }
+  function requestAutofillSignIn(){
+    if(submitQueued||loginInProgress||!email.value.trim()||!password.value)return;
+    if(!isAutofilled(email)&&!isAutofilled(password))return;
+    submitQueued=true;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      submitQueued=false;
+      if(!loginInProgress&&email.value.trim()&&password.value&&form.requestSubmit)form.requestSubmit();
+    }));
+  }
+  function checkAfterAutofill(){[0,120,420,900].forEach(delay=>setTimeout(requestAutofillSignIn,delay))}
+  [email,password].forEach(input=>{
+    input.addEventListener('input',checkAfterAutofill);
+    input.addEventListener('change',checkAfterAutofill);
+  });
+  document.addEventListener('animationstart',event=>{
+    if((event.target===email||event.target===password)&&event.animationName==='amgAutofillDetected')checkAfterAutofill();
+  },true);
+  window.addEventListener('pageshow',checkAfterAutofill);
+  window.addEventListener('focus',checkAfterAutofill);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAfterAutofill()});
+  form.addEventListener('submit',doLogin);
+  checkAfterAutofill();
+})();
 </script>
   <script src="js/whatsapp-support.js"></script>
 </body>
