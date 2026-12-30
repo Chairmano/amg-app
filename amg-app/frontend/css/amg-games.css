@@ -636,10 +636,10 @@ body.amg-game-viewport .mole-field{
 
 /* Retro forest Sokoban board: pixel-art inspired tiles matching the classic keypad-game reference. */
 .sokoban-board{
-  width:min(100%,620px);
+  width:min(100%,min(72dvh,700px));
   aspect-ratio:1/1;
-  grid-template-columns:repeat(9,minmax(0,1fr));
-  grid-template-rows:repeat(9,minmax(0,1fr));
+  grid-template-columns:repeat(15,minmax(0,1fr));
+  grid-template-rows:repeat(15,minmax(0,1fr));
   gap:1px;
   padding:4px;
   border:3px solid #111d30;
@@ -713,7 +713,7 @@ body.amg-game-viewport .mole-field{
 .soko-tile.player{background:transparent;box-shadow:none;z-index:2}
 .soko-tile.player svg{width:92%;height:92%;image-rendering:pixelated}
 body.amg-game-viewport .sokoban-board{
-  width:min(100%,min(68dvh,620px));
+  width:min(100%,min(72dvh,700px));
   height:auto;
   max-width:100%;
   max-height:100%;
@@ -721,8 +721,8 @@ body.amg-game-viewport .sokoban-board{
   min-height:0;
   flex:0 1 auto;
   aspect-ratio:1/1;
-  grid-template-columns:repeat(9,minmax(0,1fr));
-  grid-template-rows:repeat(9,minmax(0,1fr));
+  grid-template-columns:repeat(15,minmax(0,1fr));
+  grid-template-rows:repeat(15,minmax(0,1fr));
   align-self:center;
   margin:3px auto;
   padding:4px;
@@ -730,6 +730,6 @@ body.amg-game-viewport .sokoban-board{
   overflow:hidden;
 }
 @media(max-width:600px){
-  .sokoban-board{width:min(100%,68dvh);padding:3px}
+  .sokoban-board{width:min(100%,72dvh);padding:3px}
   body.amg-game-viewport .sokoban-board{width:min(100%,68dvh);padding:3px}
 }

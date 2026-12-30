@@ -9,7 +9,7 @@
  * - Cache only same-origin static app shells and assets. Account data remains
  *   fetched from the authenticated API and is never stored by this worker.
  */
-const CACHE_NAME = "amg-pwa-shell-v18";
+const CACHE_NAME = "amg-pwa-shell-v20";
 const APP_SHELL = [
   "/offline.html",
   "/index.html",
@@ -26,6 +26,9 @@ const APP_SHELL = [
   "/tetris.html",
   "/memory-match.html",
   "/whack-a-mole.html",
+  "/agent-mbaku.html",
+  "/css/agent-mbaku.css",
+  "/js/agent-mbaku.js",
   "/dashboard.html",
   "/services.html",
   "/profile.html",
@@ -68,7 +71,7 @@ const STATIC_ASSET_PATTERN = /\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$/i;
 const APP_DOCUMENTS = new Set([
   "/offline.html", "/index.html", "/login.html", "/games.html", "/snake.html", "/maze-muncher.html", "/flappy-bird.html", "/breakout.html", "/car-racing.html", "/space-shooter.html", "/sokoban.html",
   "/ludo.html", "/tetris.html",
-  "/memory-match.html", "/whack-a-mole.html", "/dashboard.html",
+  "/memory-match.html", "/whack-a-mole.html", "/agent-mbaku.html", "/dashboard.html",
   "/services.html", "/profile.html", "/transactions.html", "/wallet.html",
   "/quick-purchase.html", "/track-order.html"
 ]);

@@ -1,0 +1,64 @@
+body.amg-game-viewport.mbaku-game-body{touch-action:pan-x}.mbaku-shell{max-width:820px}
+.mbaku-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 8px}
+.mbaku-heading .games-eyebrow{margin:13px 0 8px}
+.mbaku-heading .games-title{font-size:clamp(32px,9vw,49px);font-weight:950;letter-spacing:-.065em}
+.mbaku-heading .games-title span{color:#f3c451;text-shadow:0 5px 22px #f3c45125}
+.mbaku-emblem{width:68px;height:68px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.5px solid #f3c451;border-radius:18px;color:#f3c451;transform:rotate(4deg);box-shadow:0 0 28px #f3c45118,inset 0 0 15px #f3c4510c}
+.mbaku-emblem span{font-weight:950;font-size:21px;letter-spacing:-.08em}.mbaku-emblem i{font-style:normal;font-size:6px;font-weight:900;letter-spacing:.17em}
+.mbaku-panel{gap:11px}
+.mbaku-missionbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid #83b9ac27;border-radius:13px;background:linear-gradient(105deg,#123a3b,#102640 66%,#142746)}
+.mbaku-missionbar>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mbaku-kicker{color:#7ce0c2;font-size:8px;font-weight:900;letter-spacing:.18em}
+.mbaku-missionbar strong{color:#f4f7fb;font-size:14px;letter-spacing:.02em}
+.mbaku-zone{color:#9dafc9;font-size:9px;font-weight:800;letter-spacing:.08em}
+.mbaku-missionbar .game-stat{font-size:9px}
+.mbaku-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mbaku-stats span{min-width:0;padding:8px 6px;border:1px solid #8aa8ce25;border-radius:10px;background:#07172c;text-align:center}
+.mbaku-stats small{display:block;color:#8fa8c8;font-size:7px;font-weight:900;letter-spacing:.13em}
+.mbaku-stats b{display:block;margin-top:4px;color:#eff5ff;font-size:12px;white-space:nowrap}
+.mbaku-stats span:first-child b{color:#f3c451;letter-spacing:1px}
+.mbaku-awareness{padding:9px 11px;border:1px solid #8aa8ce22;border-radius:10px;background:#07172c}
+.mbaku-awareness>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9dafc9;font-size:8px;font-weight:900;letter-spacing:.12em}
+.mbaku-awareness b{color:#7ce0c2;font-size:8px}
+.mbaku-meter{height:5px;margin-top:7px;border-radius:9px;background:#243c54;overflow:hidden}
+.mbaku-meter i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7ce0c2,#f3c451,#ff5c66);transition:width .2s}
+.mbaku-objective{display:flex;align-items:center;gap:9px;padding:9px 11px;border-left:3px solid #f3c451;border-radius:7px;background:#f3c4510b;color:#d6e4ef;font-size:10px;font-weight:700;line-height:1.4}
+.mbaku-objective-icon{color:#f3c451;font-size:15px}
+.mbaku-stage{position:relative;width:min(100%,520px);min-height:0;flex:1 1 0;display:flex;align-items:center;justify-content:center;margin:0 auto;overflow:hidden;border:3px solid #344e49;border-radius:15px;background:#152b2b;box-shadow:0 14px 38px #0006,0 0 0 1px #ffffff12;touch-action:none}
+.mbaku-stage canvas{display:block;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:13/17;object-fit:contain;touch-action:none;user-select:none;-webkit-user-select:none}
+.mbaku-toast{position:absolute;left:8px;right:8px;bottom:8px;min-height:31px;display:flex;align-items:center;justify-content:center;padding:7px 10px;border:1px solid #ffffff2b;border-radius:8px;background:#061426e8;color:#f0f6f1;text-align:center;font-size:9px;font-weight:800;line-height:1.35;pointer-events:none;backdrop-filter:blur(6px)}
+.mbaku-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:2px}
+.mbaku-dpad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,35px);gap:4px;flex:none}
+.mbaku-dpad button{border:1px solid #9db9dc35;border-radius:9px;background:linear-gradient(145deg,#203d62,#142a49);color:#fff;font-size:15px;font-weight:900;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mbaku-dpad button:first-child{grid-column:2}.mbaku-dpad button:nth-child(2){grid-column:1;grid-row:2}.mbaku-dpad button:nth-child(3){grid-column:2;grid-row:2}.mbaku-dpad button:nth-child(4){grid-column:3;grid-row:2}
+.mbaku-actions{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.mbaku-actions .game-btn{min-height:38px;padding:7px 10px;font-size:10px}
+#mbakuCrouch[aria-pressed=true]{border-color:#7ce0c2;color:#9bf0d9;background:#1b554b}
+.mbaku-field-guide{display:flex;align-items:center;gap:11px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid #9db9dc20;border-bottom:1px solid #9db9dc20;color:#aebed2;font-size:8px;font-weight:750}
+.mbaku-field-guide strong{color:#7ce0c2;font-size:8px;letter-spacing:.13em;margin-right:2px}
+.mbaku-field-guide span{display:inline-flex;align-items:center;gap:5px}
+.mbaku-field-guide i{width:9px;height:9px;display:inline-block;border-radius:3px}
+.guide-agent{background:#2d9b6b}.guide-guard{background:#e5e9e5}.guide-intel{background:#2bd6d0}.guide-exit{background:#f0c451}.guide-cover{background:#347a42}.guide-camera{background:#f36b64;border-radius:50%!important;box-shadow:0 0 7px #f36b6488}.guide-commander{background:#f3c451;clip-path:polygon(50% 0,62% 34%,100% 38%,72% 60%,82% 100%,50% 77%,18% 100%,28% 60%,0 38%,38% 34%);border-radius:0!important}
+.mbaku-levels-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;color:#eaf1ff;font-size:10px}
+.mbaku-levels-head strong{font-size:9px;letter-spacing:.12em}
+.mbaku-levels-head span{color:#9dafc9;font-size:9px}
+.mbaku-levels{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 1px 5px;scrollbar-width:thin;overscroll-behavior-x:contain;scroll-snap-type:x proximity;touch-action:pan-x}
+.mbaku-level{flex:0 0 37px;min-height:32px;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;gap:2px;border:1px solid #9db9dc30;border-radius:8px;background:#122a49;color:#dce8f8;font-weight:900;font-size:10px}
+.mbaku-level.active{border-color:#f3c451;background:linear-gradient(145deg,#f7d879,#dba83d);color:#10213d;box-shadow:0 0 14px #f3c45120}
+.mbaku-level:disabled{opacity:.28}
+.mbaku-level .mbaku-stars{color:#f3c451;font-size:7px;letter-spacing:-1px}
+.mbaku-level.active .mbaku-stars{color:#6e4d13}
+.mbaku-level:focus-visible,.mbaku-dpad button:focus-visible,.mbaku-actions button:focus-visible{outline:2px solid #7ce0c2;outline-offset:2px}
+.mbaku-save-note{margin:0;color:#758da9;text-align:center;font-size:8px}
+.mbaku-modal{position:fixed;inset:0;z-index:7000;display:grid;place-items:center;padding:20px;background:#020817d9;backdrop-filter:blur(11px)}
+.mbaku-modal[hidden]{display:none}
+.mbaku-modal-card{width:min(100%,390px);padding:28px 24px;border:1px solid #e2bd5b55;border-radius:23px;background:radial-gradient(circle at 50% 0,#2a4c68,#0b1b32 70%);text-align:center;box-shadow:0 25px 80px #000a}
+.mbaku-modal-mark{width:62px;height:62px;margin:0 auto 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:2px solid #f3c451;border-radius:17px;color:#f3c451}
+.mbaku-modal-mark b{font-size:20px;font-weight:950;letter-spacing:-.08em}.mbaku-modal-mark small{font-size:6px;font-weight:900;letter-spacing:.15em}
+.mbaku-modal-card h2{margin:7px 0 9px;color:#fff;font-size:clamp(24px,7vw,34px);font-weight:950;letter-spacing:-.045em}
+.mbaku-modal-card>p:not(.games-eyebrow){margin:0 0 20px;color:#bdcce0;font-size:12px;line-height:1.65}
+.mbaku-modal-card .game-btn{min-width:170px;min-height:44px}
+@media(max-height:760px){.mbaku-heading{min-height:34px;padding:0}.mbaku-heading .games-eyebrow,.mbaku-heading .games-subtitle{display:none}.mbaku-heading .games-title{margin:0;font-size:30px}.mbaku-field-guide,.mbaku-panel>.game-instructions{display:none}.mbaku-stage{min-height:0}.mbaku-controls{flex:0 0 auto}.mbaku-levels{gap:4px}.mbaku-level{flex-basis:32px;min-height:27px;font-size:8px}.mbaku-level .mbaku-stars{font-size:6px}}
+@media(max-width:420px){.mbaku-heading{gap:7px}.mbaku-emblem{width:56px;height:56px}.mbaku-controls{align-items:flex-end}.mbaku-dpad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(2,32px)}.mbaku-actions{max-width:190px}.mbaku-actions .game-btn{padding:6px 8px;min-height:35px;font-size:9px}.mbaku-field-guide{gap:7px}.mbaku-levels{gap:4px}.mbaku-level{flex-basis:32px;min-height:29px;font-size:8px}}
+@media(max-width:350px){.mbaku-stats small{font-size:6px}.mbaku-stats b{font-size:10px}.mbaku-actions{max-width:162px}.mbaku-dpad{grid-template-columns:repeat(3,31px);grid-template-rows:repeat(2,30px)}}
+@media(prefers-reduced-motion:reduce){.mbaku-meter i{transition:none}}

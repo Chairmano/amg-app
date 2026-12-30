@@ -4,7 +4,7 @@
 <main class="games-shell">
   <a class="games-back" href="games.html">← <span>All games</span></a>
   <p class="games-eyebrow">PUZZLE · GAME 02</p><h1 class="games-title">Sokoban</h1>
-  <p class="games-subtitle">A retro forest maze. Push every wooden crate onto a glowing blue target, without pulling any crate.</p>
+  <p class="games-subtitle">A retro forest crate challenge. Thirty levels build from three crates to twenty. Plan your pushes carefully; crates cannot be pulled.</p>
   <section class="games-panel">
     <div class="game-toolbar"><span class="game-stat" id="sokoLevel">EASY · LEVEL 1 / 30 · 3 CRATES</span><span class="game-stat">MOVES <b id="sokoMoves">0</b></span></div>
     <div class="game-instructions"><b style="color:#f2d27c">How to play</b><br>Swipe in the direction you want to move, or use the keyboard arrow keys. Push wooden crates onto blue targets. Crates can only be pushed, never pulled. Use Undo to recover.</div>
@@ -12,7 +12,7 @@
     <div id="sokoBoard" class="sokoban-board" role="img" aria-label="Sokoban puzzle board"></div>
     
     <div class="game-toolbar"><button class="game-btn" id="sokoUndo">Undo move</button><button class="game-btn" id="sokoReset">Restart level</button><button class="game-btn" id="sokoSoundToggle" type="button">Sound: On</button><button class="game-btn primary" id="sokoNext" disabled>Next level</button></div>
-    <p class="game-message" id="sokoMessage" aria-live="polite">Move the player to the crate, then push it onto the target.</p>
+    <p class="game-message" id="sokoMessage" aria-live="polite">Move the player around the board and push every crate onto a blue target.</p>
   </section>
 </main><script src="/js/amg-game-sounds.js" defer></script><script src="/js/sokoban.js" defer></script>
 
