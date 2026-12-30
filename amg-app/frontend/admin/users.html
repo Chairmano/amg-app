@@ -44,4 +44,5 @@ async function adjustBalance(id,email){const amt=prompt(`Adjust balance for ${em
 async function deleteUser(id,email){if(!confirm(`DELETE ${email} forever?`))return; if(!confirm('REALLY sure?'))return; const r=await fetch(`${API}/admin/users/${id}`,{method:'DELETE',headers:{'Authorization':'Bearer '+token()}}); const d=await r.json(); alert(d.message||d.error); loadUsers();}
 if(!token()) location.href='../index.html'; else loadUsers();
 </script>  <script src="/js/whatsapp-support.js"></script>
+<script src="/admin/admin-shell.js"></script>
 </body></html>

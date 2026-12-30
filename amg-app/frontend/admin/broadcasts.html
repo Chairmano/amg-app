@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Broadcast Messages | AMG Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--panel2:#172238;--text:#f4f7ff;--muted:#93a2ba;--line:#26344d;--gold:#eab308}
+*{box-sizing:border-box}body{margin:0;padding:28px 18px 80px;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+main{max-width:1050px;margin:0 auto}.eyebrow{color:#eab308;font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:clamp(25px,4vw,34px);margin:8px 0 7px}.intro{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:19px;margin-bottom:18px}
+.panel h2{font-size:15px;margin:0 0 6px}.panel p{font-size:11px;color:var(--muted);line-height:1.6}
+.status{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:11px;line-height:1.5;margin:13px 0}
+.status.success{border-color:rgba(34,197,94,.3);color:#22c55e}.status.warning{border-color:rgba(234,179,8,.35);color:#e8be4e}
+.drafts{display:grid;gap:12px}.draft{padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--panel2)}
+.draft-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.draft-head strong{font-size:10px;color:var(--gold)}
+label{display:block;font-size:10px;font-weight:800;margin:0 0 7px}
+input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0b1424;color:var(--text);font:inherit;font-size:12px;margin-bottom:12px;outline:none}
+textarea{min-height:112px;resize:vertical;line-height:1.6}
+input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(234,179,8,.1)}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.btn{padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:10px;font-weight:800;cursor:pointer}
+.btn.primary{border:0;background:linear-gradient(110deg,#eab308,#f8d66b);color:#211600}.btn.danger{color:#ff8b9d;border-color:rgba(255,100,120,.3)}
+.btn:disabled{opacity:.55;cursor:wait}.broadcasts{display:grid;gap:12px}.broadcast{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.broadcast h3{font-size:13px;margin:0 0 8px}.broadcast .body{font-size:11px;line-height:1.7;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:9px;margin-top:12px}
+@media(max-width:600px){body{padding:24px 12px 80px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Customer communication</div>
+  <h1>Broadcast Messages</h1>
+  <p class="intro">Create and manage announcements sent to all AMG customers. Review the message carefully before publishing; edits and deletions affect what customers see.</p>
+  <section class="panel">
+    <h2 id="composerTitle">Compose customer messages</h2>
+    <p>Publish up to 20 messages together. Each message appears separately in customers’ notification area.</p>
+    <div id="status" class="status" role="status" aria-live="polite">Connecting to the broadcast service…</div>
+    <form id="form">
+      <div id="drafts" class="drafts"></div>
+      <div class="actions" style="margin-top:14px">
+        <button type="button" class="btn" id="add"><i class="fa-solid fa-plus"></i> Add message</button>
+        <button type="submit" class="btn primary" id="publish"><i class="fa-solid fa-paper-plane"></i> Publish messages</button>
+        <button type="button" class="btn" id="cancel" hidden>Cancel edit</button>
+      </div>
+    </form>
+  </section>
+  <section>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px">
+      <div><h2 style="font-size:16px;margin:0">Published messages</h2><p id="count" style="font-size:10px;color:var(--muted);margin:5px 0 0">Loading…</p></div>
+      <button class="btn" id="refresh" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button>
+    </div>
+    <div class="broadcasts" id="broadcasts"><div class="panel">Loading published messages…</div></div>
+  </section>
+</main>
+<script>
+const API='https://amg-app-1.onrender.com/api', token=()=>localStorage.getItem('amg_token')||'';
+const $=id=>document.getElementById(id); let items=[],editingId=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function request(url,options={}){const r=await fetch(API+url,{...options,headers:{...(options.headers||{}),'Authorization':'Bearer '+token()}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.message||d.error||'Request failed ('+r.status+')');return d}
+function setStatus(message,kind=''){ $('status').className='status '+kind; $('status').textContent=message; }
+function addDraft(title='',message=''){
+ const n=$('drafts').children.length;if(n>=20)return;
+ const box=document.createElement('div');box.className='draft';box.innerHTML='<div class="draft-head"><strong>MESSAGE '+(n+1)+'</strong><button type="button" class="btn danger remove">Remove</button></div><label>Message title</label><input class="title" maxlength="120" required placeholder="e.g. Important AMG update"><label>Message body</label><textarea class="message" maxlength="4000" required placeholder="Write the message customers should read…"></textarea>';
+ box.querySelector('.title').value=title;box.querySelector('.message').value=message;
+ box.querySelector('.remove').addEventListener('click',()=>{if($('drafts').children.length>1)box.remove();renumber()});
+ $('drafts').appendChild(box);renumber();
+}
+function renumber(){[...$('drafts').children].forEach((el,i)=>{el.querySelector('strong').textContent='MESSAGE '+(i+1);el.querySelector('.remove').hidden=$('drafts').children.length===1||!!editingId});$('add').hidden=!!editingId||$('drafts').children.length>=20}
+function resetForm(){editingId=null;$('drafts').innerHTML='';addDraft();$('cancel').hidden=true;$('publish').innerHTML='<i class="fa-solid fa-paper-plane"></i> Publish messages';$('composerTitle').textContent='Compose customer messages';renumber()}
+function render(){ $('count').textContent=items.length+' published message'+(items.length===1?'':'s');
+ if(!items.length){$('broadcasts').innerHTML='<div class="panel">No broadcasts have been published yet.</div>';return}
+ $('broadcasts').innerHTML=items.map(x=>'<article class="broadcast"><h3>'+esc(x.title)+'</h3><div class="body">'+esc(x.message)+'</div><div class="meta"><span>Published: '+(x.createdAt?new Date(x.createdAt).toLocaleString('en-GB'):'Not available')+'</span><span>Updated: '+(x.updatedAt?new Date(x.updatedAt).toLocaleString('en-GB'):'Not edited')+'</span></div><div class="actions" style="margin-top:13px"><button class="btn" data-edit="'+esc(x.id)+'"><i class="fa-solid fa-pen"></i> Edit</button><button class="btn danger" data-delete="'+esc(x.id)+'"><i class="fa-solid fa-trash"></i> Delete for everyone</button></div></article>').join('');
+ $('broadcasts').querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>edit(b.dataset.edit)));
+ $('broadcasts').querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>remove(b.dataset.delete)));
+}
+async function load(){try{const d=await request('/admin/notifications');items=Array.isArray(d.notifications)?d.notifications:[];render();setStatus('Broadcast service connected. Published messages below are visible to customers.','success')}catch(e){items=[];render();setStatus('Could not connect: '+e.message,'warning')}}
+function edit(id){const x=items.find(i=>String(i.id)===String(id));if(!x)return;editingId=x.id;$('drafts').innerHTML='';addDraft(x.title,x.message);$('cancel').hidden=false;$('publish').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save changes';$('composerTitle').textContent='Edit published message';}
+async function remove(id){if(!confirm('Delete this broadcast for every customer?'))return;try{const d=await request('/admin/notifications/'+encodeURIComponent(id),{method:'DELETE'});setStatus(d.message||'Broadcast deleted.','success');await load()}catch(e){setStatus('Could not delete the message: '+e.message,'warning')}}
+$('form').addEventListener('submit',async e=>{e.preventDefault();const messages=[...$('drafts').children].map(x=>({title:x.querySelector('.title').value.trim(),message:x.querySelector('.message').value.trim()}));if(!messages.length||messages.some(x=>!x.title||!x.message)){setStatus('Complete both the title and message body for every draft.','warning');return}const btn=$('publish');btn.disabled=true;setStatus(editingId?'Saving changes…':'Publishing messages…');try{const d=await request(editingId?'/admin/notifications/'+encodeURIComponent(editingId):'/admin/notifications',{method:editingId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(editingId?messages[0]:{messages})});setStatus(d.message||'Messages saved successfully.','success');resetForm();await load()}catch(err){setStatus('Nothing was published or changed: '+err.message,'warning')}finally{btn.disabled=false}});
+$('add').addEventListener('click',()=>addDraft());$('cancel').addEventListener('click',resetForm);$('refresh').addEventListener('click',load);
+if(!token()){location.href='../index.html'}else{resetForm();load()}
+</script>
+<script src="/admin/admin-shell.js"></script>
+</body></html>

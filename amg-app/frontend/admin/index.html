@@ -202,30 +202,64 @@ h3{font-size:14px;margin:18px 0 10px}
   .sales-grid{grid-template-columns:1fr}
 }
 
-.monaz-admin-assistant{margin:0 0 22px;padding:19px;border:1px solid rgba(234,179,8,.27);border-radius:19px;background:linear-gradient(125deg,rgba(234,179,8,.09),var(--panel) 42%);box-shadow:var(--shadow)}
-.monaz-admin-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-.monaz-admin-brand{display:flex;align-items:center;gap:12px;min-width:0}
-.monaz-admin-avatar{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#eab308,#f8d66b);color:#241a00;font-size:19px}
-.monaz-admin-title{font-size:14px;font-weight:900;color:var(--text)}
-.monaz-admin-subtitle{font-size:10px;line-height:1.5;color:var(--muted);margin-top:4px}
-.monaz-admin-badge{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid rgba(34,197,94,.25);border-radius:30px;background:rgba(34,197,94,.08);color:#22c55e;font-size:9px;font-weight:900;letter-spacing:.5px}
-.monaz-admin-log{display:grid;gap:10px;min-height:118px;max-height:340px;overflow-y:auto;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--bg2);overscroll-behavior:contain}
-.monaz-admin-message{max-width:min(88%,760px);padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);color:var(--text);font-size:11px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
-.monaz-admin-message.user{justify-self:end;border-color:rgba(234,179,8,.35);background:var(--gold-soft)}
-.monaz-admin-message.assistant{justify-self:start}
-.monaz-admin-message.pending{color:var(--muted);font-style:italic}
-.monaz-admin-message-label{display:block;margin-bottom:4px;color:var(--gold);font-size:8px;font-weight:900;letter-spacing:.7px;text-transform:uppercase}
-.monaz-admin-chips{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
-.monaz-admin-chips button{padding:8px 10px;border:1px solid var(--line);border-radius:20px;background:var(--panel2);color:var(--muted);font-size:9px;font-weight:700}
-.monaz-admin-chips button:hover{border-color:var(--gold);color:var(--gold)}
-.monaz-admin-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end}
-.monaz-admin-form textarea{width:100%;min-height:46px;max-height:120px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--input);color:var(--text);font:inherit;font-size:11px;line-height:1.5;outline:none}
-.monaz-admin-form textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
-.monaz-admin-send{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:linear-gradient(110deg,#eab308,#f8cf54);color:#211600;font-size:10px;font-weight:900}
-.monaz-admin-send:disabled{opacity:.55;cursor:not-allowed}
-.monaz-admin-footnote{margin-top:10px;color:var(--muted);font-size:9px;line-height:1.6}
-@media(max-width:560px){.monaz-admin-assistant{padding:14px}.monaz-admin-form{grid-template-columns:1fr}.monaz-admin-send{width:100%}.monaz-admin-message{max-width:96%}}
-
+.brand-icon{font-size:13px;font-weight:900;letter-spacing:.08em;border:1px solid rgba(234,179,8,.38);background:linear-gradient(145deg,#1b2d4b,#0c1729);color:#f8d66b}
+.brand-name span{color:var(--gold)}
+.dashboard-titlebar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:9px 0 26px;padding:4px 0}
+.dashboard-eyebrow{color:var(--gold);font-size:9px;font-weight:900;letter-spacing:.19em}
+.dashboard-titlebar h1{font-size:clamp(25px,3.5vw,34px);font-weight:850;letter-spacing:-.035em;margin:7px 0 5px}
+.dashboard-titlebar p{color:var(--muted);font-size:11px;line-height:1.6}
+.refresh-button{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;padding:11px 15px;border:1px solid rgba(234,179,8,.3);border-radius:11px;background:var(--gold-soft);color:var(--gold);font-size:10px;font-weight:800}
+.refresh-button:hover{background:rgba(234,179,8,.18)}
+.section-heading{margin:0 0 13px}
+.stats{gap:13px;margin-bottom:18px}
+.stat{position:relative;overflow:hidden;background:linear-gradient(145deg,var(--panel),var(--bg2));border-color:var(--line);border-radius:15px;transition:transform .18s,border-color .18s}
+.stat:hover{transform:translateY(-2px);border-color:rgba(234,179,8,.4)}
+.stat small{font-size:9px;letter-spacing:.075em;font-weight:800}
+.stat b{font-size:clamp(17px,1.7vw,21px);letter-spacing:-.025em}
+.stat-foot{font-size:9px}
+.chart-section-heading{margin-top:24px}
+.charts-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr);gap:14px;margin:0 0 18px}
+.chart-panel{min-width:0;padding:19px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,var(--panel),var(--bg2));box-shadow:var(--shadow)}
+.chart-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:19px}
+.chart-panel-head h3{font-size:13px;font-weight:850;margin:0}
+.chart-panel-head p{font-size:9px;color:var(--muted);margin-top:5px}
+.chart-tag{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 8px;border:1px solid rgba(234,179,8,.2);border-radius:20px;background:var(--gold-soft);color:var(--gold);font-size:8px;font-weight:900;letter-spacing:.08em}
+.sales-bars{display:grid;gap:19px;padding:9px 1px 4px}
+.sales-bar-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}
+.sales-bar-head span:first-child{font-size:10px;font-weight:700}
+.sales-bar-head strong{font-size:10px;color:var(--text);white-space:nowrap}
+.sales-bar-track{height:10px;border-radius:20px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
+.sales-bar-fill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#c48b08,#f8d66b);transition:width .45s ease}
+.sales-bar-fill.wallet{background:linear-gradient(90deg,#3678c9,#75b5ff)}
+.chart-empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:10px;line-height:1.6}
+.chart-footnote{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:8px;line-height:1.6}
+.donut-layout{display:flex;align-items:center;justify-content:center;gap:23px;min-height:168px}
+.service-donut{width:154px;height:154px;flex:0 0 154px;display:grid;place-items:center;border-radius:50%;background:conic-gradient(#eab308 0deg,#60a5fa 0deg);position:relative}
+.service-donut:before{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--panel)}
+.donut-center{position:relative;z-index:1;display:grid;gap:5px;text-align:center;max-width:110px}
+.donut-center strong{font-size:12px;font-weight:900;overflow-wrap:anywhere}
+.donut-center span{font-size:8px;color:var(--muted)}
+.service-legend{display:grid;gap:14px;min-width:0}
+.legend-row{display:grid;grid-template-columns:10px minmax(0,1fr);gap:8px;align-items:start}
+.legend-dot{width:9px;height:9px;margin-top:2px;border-radius:3px;background:#eab308}
+.legend-dot.checker{background:#60a5fa}
+.legend-row span{display:block;color:var(--muted);font-size:9px;line-height:1.45}
+.legend-row strong{display:block;color:var(--text);font-size:11px;margin-top:3px;overflow-wrap:anywhere}
+.dashboard-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:14px;margin:18px 0}
+.dashboard-panel{min-width:0;padding:18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,var(--panel),var(--bg2));box-shadow:var(--shadow)}
+.dashboard-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.dashboard-panel-head h3{font-size:13px;font-weight:850;margin:0}
+.dashboard-panel-head p{font-size:9px;color:var(--muted);margin-top:4px}
+.activity-list{display:grid;gap:8px}
+.activity-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.activity-row:last-child,.product-row:last-child{border-bottom:0}
+.activity-row strong,.product-row strong{font-size:10px;display:block}
+.activity-row small,.product-row small{display:block;font-size:8px;color:var(--muted);margin-top:4px}
+.activity-row .amount,.product-row b{font-size:10px;font-weight:800;color:var(--gold);white-space:nowrap}
+.product-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+@media(max-width:900px){.charts-grid{grid-template-columns:1fr}.donut-layout{justify-content:flex-start}}
+@media(max-width:760px){.dashboard-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-titlebar{align-items:flex-start;flex-direction:column}.refresh-button{align-self:flex-start}.charts-grid{gap:10px}.chart-panel{padding:15px}.donut-layout{gap:16px}}
+@media(max-width:430px){.donut-layout{flex-direction:column}.service-legend{grid-template-columns:1fr 1fr;width:100%}.dashboard-titlebar{margin-bottom:20px}}
 </style>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
@@ -246,10 +280,10 @@ h3{font-size:14px;margin:18px 0 10px}
 
 <header class="top">
   <div class="top-left">
-    <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
+    <div class="brand-icon" aria-label="AMG">AMG</div>
     <div>
-      <div class="brand-name">ADMIN</div>
-      <div class="top-subtitle">COMMAND CENTRE · <span id="adminEmail">Loading...</span></div>
+      <div class="brand-name">AMG <span>ADMIN</span></div>
+      <div class="top-subtitle">OWNER WORKSPACE · <span id="adminEmail">Loading...</span></div>
     </div>
   </div>
   <div class="top-right">
@@ -278,18 +312,22 @@ h3{font-size:14px;margin:18px 0 10px}
     </div>
   </div>
 
-  <div class="menu-label">MAIN MENU</div>
-  <button class="menu-item active" data-page="dashboard" onclick="goTab('dashboard')"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
-  <button class="menu-item" onclick="openMonazAdminAssistant()"><i class="fa-solid fa-wand-magic-sparkles"></i> MONAZ Assistant</button>
+  <div class="menu-label">OVERVIEW</div>
+  <button class="menu-item active" data-page="dashboard" onclick="navigateMenu('index.html')"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
+  <div class="menu-label">SERVICES</div>
+  <button class="menu-item" onclick="navigateMenu('services.html')"><i class="fa-solid fa-sim-card"></i> Service Sales & Orders</button>
+  <button class="menu-item" onclick="navigateMenu('prices.html')"><i class="fa-solid fa-tags"></i> Pricing Control</button>
+  <div class="menu-label">CUSTOMERS & COMMUNICATION</div>
   <button class="menu-item" onclick="navigateMenu('users.html')"><i class="fa-solid fa-users"></i> User Management</button>
   <button class="menu-item" onclick="navigateMenu('agents.html')"><i class="fa-solid fa-medal"></i> Agent Management</button>
-  <button class="menu-item" onclick="navigateMenu('prices.html')"><i class="fa-solid fa-tags"></i> Pricing Control</button>
-  <button class="menu-item" data-page="notifications" onclick="openBroadcastManager()"><i class="fa-solid fa-bullhorn"></i> Broadcast Messages</button>
   <button class="menu-item" onclick="navigateMenu('complaints.html')"><i class="fa-solid fa-inbox"></i> Customer Complaints</button>
-  <button class="menu-item" onclick="goTab('withdraw')"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
+  <button class="menu-item" onclick="navigateMenu('broadcasts.html')"><i class="fa-solid fa-bullhorn"></i> Broadcast Messages</button>
+  <div class="menu-label">TRANSACTIONS & FINANCE</div>
+  <button class="menu-item" onclick="navigateMenu('withdrawals.html')"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
+  <button class="menu-item" onclick="navigateMenu('withdrawal-revenue.html')"><i class="fa-solid fa-chart-line"></i> Withdrawal Revenue</button>
+  <button class="menu-item" onclick="navigateMenu('withdrawal-revenue-history.html')"><i class="fa-solid fa-clock-rotate-left"></i> Revenue History</button>
   <button class="menu-item" onclick="navigateMenu('transactions.html')"><i class="fa-solid fa-receipt"></i> All Transactions</button>
   <button class="menu-item" onclick="navigateMenu('finance.html')"><i class="fa-solid fa-scale-balanced"></i> Finance & Ledger</button>
-
   <div class="menu-label">ACCOUNT & SECURITY</div>
   <button class="menu-item" onclick="navigateMenu('profile.html')"><i class="fa-solid fa-user-circle"></i> My Profile</button>
   <button class="menu-item" onclick="navigateMenu('security.html')"><i class="fa-solid fa-lock"></i> Security & Password</button>
@@ -307,219 +345,55 @@ h3{font-size:14px;margin:18px 0 10px}
   <button class="menu-item danger" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
 </aside>
 
-<section class="greet">
-  <div class="greet-content">
-    <h2 id="greetText">Welcome, Administrator</h2>
-    <p>Here's what's happening across AMG today.</p>
-    <div class="greet-bottom">
-      <div>
-        <p class="balance-label">YOUR ADMIN BALANCE</p>
-        <b id="adminBalance">GH₵ 0.00</b>
-      </div>
-      <div class="secure-label"><i class="fa-solid fa-shield-halved"></i> Secure Admin Access</div>
-    </div>
-  </div>
-</section>
-
-<section class="monaz-admin-assistant" id="monazAdminSection" aria-label="MONAZ administrative assistant">
-  <div class="monaz-admin-head">
-    <div class="monaz-admin-brand">
-      <div class="monaz-admin-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
-      <div>
-        <div class="monaz-admin-title">MONAZ · Admin Assistant</div>
-        <div class="monaz-admin-subtitle">Recognises your administrator role and helps you think, plan, organise, and write.</div>
-      </div>
-    </div>
-    <span class="monaz-admin-badge"><i class="fa-solid fa-lock"></i> ADVISORY ONLY · READ-ONLY</span>
-  </div>
-  <div class="monaz-admin-log" id="monazAdminLog" role="log" aria-live="polite" aria-relevant="additions">
-    <div class="monaz-admin-message assistant">
-      <span class="monaz-admin-message-label">MONAZ</span>
-      Good day, Administrator! 👋 I’m here to help organise priorities, think through support cases, prepare customer messages, and explain admin workflows. I can advise and draft, but I cannot access records or carry out admin actions. And yes, I promise to keep the jokes better than a printer’s “paper jam” sense of humour. 😄
-    </div>
-  </div>
-  <div class="monaz-admin-chips" aria-label="Suggested requests">
-    <button type="button" data-monaz-prompt="Help me organise the most important admin tasks for today.">Plan today's priorities</button>
-    <button type="button" data-monaz-prompt="Draft a clear and friendly announcement for AMG customers. Ask me for the missing facts rather than inventing them.">Draft a customer notice</button>
-    <button type="button" data-monaz-prompt="Help me prepare a professional response to a customer complaint.">Prepare a complaint reply</button>
-  </div>
-  <form class="monaz-admin-form" id="monazAdminForm">
-    <textarea id="monazAdminInput" maxlength="1200" rows="2" aria-label="Message MONAZ" placeholder="Ask MONAZ for admin guidance or a draft..."></textarea>
-    <button class="monaz-admin-send" id="monazAdminSend" type="submit"><i class="fa-solid fa-paper-plane"></i> Send</button>
-  </form>
-  <p class="monaz-admin-footnote">MONAZ is a read-only adviser. It cannot approve payments, change prices, manage accounts, publish messages, or modify records. Do not paste passwords, OTPs, API keys, payment credentials, or sensitive customer data.</p>
-</section>
-
-<section class="broadcast-entry broadcast-entry-composer" aria-label="Customer broadcast messages">
-  <div class="broadcast-entry-copy">
-    <div class="broadcast-entry-icon"><i class="fa-solid fa-bullhorn"></i></div>
-    <div>
-      <h3>Broadcast messages to all customers</h3>
-      <p>Type or paste one or several updates here. Every published message stays available until you delete it.</p>
-    </div>
-  </div>
-  <div id="quickBroadcastStatus" class="broadcast-status" role="status" aria-live="polite">Prepare your customer messages below.</div>
-  <form id="quickBroadcastForm" class="quick-broadcast-form">
-    <div class="broadcast-drafts" id="quickBroadcastDrafts"></div>
-    <div class="broadcast-toolbar">
-      <button type="button" id="quickBroadcastAdd"><i class="fa-solid fa-plus"></i> Add another message</button>
-      <button type="submit" class="primary" id="quickBroadcastPublish"><i class="fa-solid fa-paper-plane"></i> Publish all messages</button>
-    </div>
-  </form>
-  <div class="quick-broadcast-footer">
-    <span>Up to 20 messages can be published together.</span>
-    <button type="button" onclick="openBroadcastManager()">Manage, edit or delete published messages <i class="fa-solid fa-arrow-right"></i></button>
-  </div>
-</section>
-
-<div class="section-heading">
+<section class="dashboard-titlebar">
   <div>
-    <h3><i class="fa-solid fa-chart-line"></i> Platform Overview</h3>
-    <p>Key figures from your AMG platform</p>
+    <div class="dashboard-eyebrow">AMG ADMIN WORKSPACE</div>
+    <h1>Dashboard Overview</h1>
+    <p>Platform performance, transactions and service activity at a glance.</p>
   </div>
-</div>
-
+  <button class="refresh-button" type="button" onclick="refreshDashboard()"><i class="fa-solid fa-rotate"></i> Refresh data</button>
+</section>
+<div class="section-heading"><div><h3><i class="fa-solid fa-chart-line"></i> Platform Statistics</h3><p>Live figures from across AMG</p></div></div>
 <section class="stats">
-  <div class="stat"><div class="stat-top"><div><small>TOTAL USERS</small><b id="sUsers">-</b></div><div class="stat-icon"><i class="fa-solid fa-users"></i></div></div><div class="stat-foot">Registered accounts</div></div>
-  <div class="stat"><div class="stat-top"><div><small>TOTAL WALLET BALANCE</small><b id="sBalance">-</b></div><div class="stat-icon"><i class="fa-solid fa-wallet"></i></div></div><div class="stat-foot">Combined user balances</div></div>
-  <div class="stat"><div class="stat-top"><div><small>TOTAL DEPOSITS</small><b id="sDeposits">-</b></div><div class="stat-icon"><i class="fa-solid fa-arrow-down-to-wallet"></i></div></div><div class="stat-foot">Platform deposits</div></div>
-  <div class="stat"><div class="stat-top"><div><small>TOTAL SALES</small><b id="sSales">-</b></div><div class="stat-icon"><i class="fa-solid fa-chart-column"></i></div></div><div class="stat-foot">Successful service purchases only</div></div>
-  <div class="stat"><div class="stat-top"><div><small>PENDING WITHDRAWALS</small><b id="sPending">-</b></div><div class="stat-icon"><i class="fa-solid fa-clock"></i></div></div><div class="stat-foot">Awaiting admin review</div></div>
-  <div class="stat"><div class="stat-top"><div><small>SUSPENDED USERS</small><b id="sBlocked">-</b></div><div class="stat-icon"><i class="fa-solid fa-user-slash"></i></div></div><div class="stat-foot">Restricted accounts</div></div>
+<div class="stat"><div class="stat-top"><div><small>TOTAL USERS</small><b id="sUsers">-</b></div><div class="stat-icon"><i class="fa-solid fa-users"></i></div></div><div class="stat-foot">Registered accounts</div></div>
+<div class="stat"><div class="stat-top"><div><small>TOTAL WALLET BALANCE</small><b id="sBalance">-</b></div><div class="stat-icon"><i class="fa-solid fa-wallet"></i></div></div><div class="stat-foot">Combined user balances</div></div>
+<div class="stat"><div class="stat-top"><div><small>TOTAL DEPOSITS</small><b id="sDeposits">-</b></div><div class="stat-icon"><i class="fa-solid fa-arrow-down-to-wallet"></i></div></div><div class="stat-foot">Successful platform deposits</div></div>
+<div class="stat"><div class="stat-top"><div><small>SERVICE SALES</small><b id="sSales">-</b></div><div class="stat-icon"><i class="fa-solid fa-chart-column"></i></div></div><div class="stat-foot">Successful service purchases</div></div>
+<div class="stat"><div class="stat-top"><div><small>PENDING WITHDRAWALS</small><b id="sPending">-</b></div><div class="stat-icon"><i class="fa-solid fa-clock"></i></div></div><div class="stat-foot">Awaiting admin review</div></div>
+<div class="stat"><div class="stat-top"><div><small>SUSPENDED USERS</small><b id="sBlocked">-</b></div><div class="stat-icon"><i class="fa-solid fa-user-slash"></i></div></div><div class="stat-foot">Restricted accounts</div></div>
 </section>
-
-<!-- SERVICE SALES BREAKDOWN -->
-<div class="section-heading">
-  <div>
-    <h3><i class="fa-solid fa-chart-pie"></i> Service Sales Breakdown</h3>
-    <p>Successful Data Bundle and Result Checker purchases only</p>
-  </div>
-</div>
-
-<section class="stats sales-stats">
-  <div class="stat">
-    <div class="stat-top">
-      <div><small>QUICK PURCHASE SALES</small><b id="sQuickSales">GH₵ 0.00</b></div>
-      <div class="stat-icon"><i class="fa-solid fa-bolt"></i></div>
+<div class="section-heading chart-section-heading"><div><h3><i class="fa-solid fa-chart-column"></i> Service Performance</h3><p>Successful purchases, grouped by payment channel and service type</p></div></div>
+<section class="charts-grid" aria-label="Service sales charts">
+  <article class="chart-panel">
+    <div class="chart-panel-head">
+      <div><h3>Service Sales Overview</h3><p>Sales by payment channel</p></div>
+      <span class="chart-tag"><i class="fa-solid fa-arrow-trend-up"></i> SALES</span>
     </div>
-    <div class="stat-foot">Purchases paid through Paystack</div>
-  </div>
-
-  <div class="stat">
-    <div class="stat-top">
-      <div><small>WALLET PURCHASE SALES</small><b id="sWalletSales">GH₵ 0.00</b></div>
-      <div class="stat-icon"><i class="fa-solid fa-wallet"></i></div>
+    <div id="salesBars" class="sales-bars" aria-live="polite">
+      <div class="chart-empty">Sales figures will appear here when loaded.</div>
     </div>
-    <div class="stat-foot">Purchases paid from AMG wallet</div>
-  </div>
-
-  <div class="stat">
-    <div class="stat-top">
-      <div><small>DATA BUNDLE SALES</small><b id="sDataSales">GH₵ 0.00</b></div>
-      <div class="stat-icon"><i class="fa-solid fa-sim-card"></i></div>
+    <div class="chart-footnote">Quick purchase uses Paystack; wallet purchase uses the AMG wallet.</div>
+  </article>
+  <article class="chart-panel">
+    <div class="chart-panel-head">
+      <div><h3>Sales by Service</h3><p>Share of completed service sales</p></div>
+      <span class="chart-tag"><i class="fa-solid fa-chart-pie"></i> MIX</span>
     </div>
-    <div class="stat-foot">Data bundles from both payment sources</div>
-  </div>
-
-  <div class="stat">
-    <div class="stat-top">
-      <div><small>RESULT CHECKER SALES</small><b id="sCheckerSales">GH₵ 0.00</b></div>
-      <div class="stat-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+    <div class="donut-layout">
+      <div id="serviceDonut" class="service-donut" role="img" aria-label="Sales by service chart">
+        <div class="donut-center"><strong id="serviceTotal">GH₵ 0.00</strong><span>Total sales</span></div>
+      </div>
+      <div id="serviceLegend" class="service-legend">
+        <div class="chart-empty">Waiting for sales data…</div>
+      </div>
     </div>
-    <div class="stat-foot">Result checkers from both payment sources</div>
-  </div>
+    <div class="chart-footnote">Based on recorded Data Bundle and Result Checker purchases.</div>
+  </article>
 </section>
-
-<!-- WITHDRAWAL REVENUE -->
-<div class="section-heading">
-  <div>
-    <h3><i class="fa-solid fa-coins"></i> Withdrawal Revenue</h3>
-    <p>AMG service fees, estimated payout costs and withdrawal profit</p>
-  </div>
+<div class="dashboard-grid">
+<section class="dashboard-panel"><div class="dashboard-panel-head"><div><h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Platform Activity</h3><p>Latest transaction activity only</p></div><button class="btn blue" type="button" onclick="navigateMenu('transactions.html')">View all</button></div><div id="list" class="activity-list"><div class="empty-state">Loading recent activity…</div></div></section>
+<section class="dashboard-panel"><div class="dashboard-panel-head"><div><h3><i class="fa-solid fa-ranking-star"></i> Top-Selling Packages</h3><p>Ranked by successful service orders</p></div><button class="btn blue" type="button" onclick="navigateMenu('services.html')">View services</button></div><div id="topProductsList"><div class="empty-state">Loading sales summary…</div></div></section>
 </div>
-
-<p class="revenue-note">
-  Revenue is recorded for successful payouts only. Paystack fees and net profit are estimates until actual Paystack charges are confirmed.
-</p>
-
-<section class="stats" id="withdrawalRevenueStats">
-  <div class="stat">
-    <div class="stat-top">
-      <div><small>WITHDRAWAL SERVICE FEES</small><b id="rServiceFees">GH₵ 0.00</b></div>
-      <div class="stat-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
-    </div>
-    <div class="stat-foot">Total AMG fees collected</div>
-  </div>
-
-  <div class="stat">
-    <div class="stat-top">
-      <div><small>ESTIMATED PAYSTACK FEES</small><b id="rPaystackFees">GH₵ 0.00</b></div>
-      <div class="stat-icon"><i class="fa-solid fa-building-columns"></i></div>
-    </div>
-    <div class="stat-foot">Estimated payout processing costs</div>
-  </div>
-
-  <div class="stat">
-    <div class="stat-top">
-      <div><small>ESTIMATED WITHDRAWAL PROFIT</small><b id="rNetProfit">GH₵ 0.00</b></div>
-      <div class="stat-icon"><i class="fa-solid fa-chart-line"></i></div>
-    </div>
-    <div class="stat-foot">Service fees less estimated Paystack costs</div>
-  </div>
-
-  <div class="stat">
-    <div class="stat-top">
-      <div><small>SUCCESSFUL PAYOUTS</small><b id="rSuccessfulPayouts">0</b></div>
-      <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
-    </div>
-    <div class="stat-foot">Completed customer withdrawals</div>
-  </div>
-</section>
-
-<div class="section-heading">
-  <div>
-    <h3><i class="fa-solid fa-clock-rotate-left"></i> Withdrawal Revenue History</h3>
-    <p>Details of completed payouts and their revenue breakdown</p>
-  </div>
-</div>
-
-<div class="revenue-actions">
-  <span class="revenue-note" style="margin:0">Only successfully completed payouts appear here.</span>
-  <button class="btn blue" type="button" onclick="loadWithdrawalRevenue()">
-    <i class="fa-solid fa-rotate"></i> Refresh Revenue
-  </button>
-</div>
-
-<div id="revenueHistory">
-  <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawal revenue...</div>
-</div>
-
-<div class="section-heading" id="managementCentre">
-  <div>
-    <h3><i class="fa-solid fa-screwdriver-wrench"></i> Management Centre</h3>
-    <p>Manage users, agents, pricing and transactions</p>
-  </div>
-</div>
-
-<div class="tabs">
-  <button class="tab active" id="tab-dashboard" onclick="showTab('dashboard',this)"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
-  <button class="tab" id="tab-users" onclick="showTab('users',this)"><i class="fa-solid fa-users"></i> Users</button>
-  <button class="tab" id="tab-agents" onclick="showTab('agents',this)"><i class="fa-solid fa-medal"></i> Agents</button>
-  <button class="tab" id="tab-prices" onclick="showTab('prices',this)"><i class="fa-solid fa-tags"></i> Prices</button>
-  <button class="tab" id="tab-withdraw" onclick="showTab('withdraw',this)"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
-  <button class="tab" id="tab-txns" onclick="showTab('txns',this)"><i class="fa-solid fa-receipt"></i> All Transactions</button>
-  <button class="tab" id="tab-notifications" onclick="showTab('notifications',this)"><i class="fa-solid fa-bullhorn"></i> Broadcasts</button>
-</div>
-
-<div class="search-wrap">
-  <i class="fa-solid fa-magnifying-glass"></i>
-  <input class="search" id="search" placeholder="Search by name, email, phone, AMG ID..." oninput="onSearch()">
-</div>
-
-<div id="list">
-  <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading your administration dashboard...</div>
-</div>
-
 </div>
 
 <script>
@@ -534,19 +408,7 @@ function fmt(n){
   return `GH₵ ${Number.isFinite(value)?value.toFixed(2):'0.00'}`;
 }
 
-function greeting(){
-  const h=new Date().getHours();
-  if(h<12)return 'Good morning';
-  if(h<17)return 'Good afternoon';
-  return 'Good evening';
-}
-
-let currentTab='dashboard';
-let dashData=null;
 let myUser=null;
-let withdrawalActionRunning=false;
-let adminNotifications=[];
-let editingNotificationId=null;
 
 function escapeHtml(s){
   return String(s??'').replace(/[&<>"']/g,c=>({
@@ -556,104 +418,6 @@ function escapeHtml(s){
     '"':'&quot;',
     "'":'&#39;'
   }[c]));
-}
-
-function quickBroadcastDraftMarkup(title='',message=''){
-  return `
-    <div class="broadcast-draft" data-quick-broadcast-draft>
-      <div class="broadcast-draft-head">
-        <strong data-quick-number>MESSAGE</strong>
-        <button type="button" class="broadcast-draft-remove" data-quick-remove><i class="fa-solid fa-trash"></i> Remove</button>
-      </div>
-      <label>Message title</label>
-      <input type="text" data-quick-title maxlength="120" required placeholder="e.g. Important AMG update" value="${escapeHtml(title)}">
-      <label>Message body</label>
-      <textarea data-quick-message maxlength="4000" required placeholder="Type or paste the message for customers…">${escapeHtml(message)}</textarea>
-    </div>`;
-}
-
-function renumberQuickBroadcastDrafts(){
-  const drafts=[...document.querySelectorAll('#quickBroadcastDrafts [data-quick-broadcast-draft]')];
-  drafts.forEach((draft,index)=>{
-    draft.querySelector('[data-quick-number]').textContent='MESSAGE '+(index+1);
-    const remove=draft.querySelector('[data-quick-remove]');
-    remove.hidden=drafts.length===1;
-    remove.disabled=drafts.length===1;
-  });
-  const add=document.getElementById('quickBroadcastAdd');
-  if(add)add.hidden=drafts.length>=20;
-}
-
-function addQuickBroadcastDraft(title='',message=''){
-  const container=document.getElementById('quickBroadcastDrafts');
-  if(!container)return;
-  if(container.children.length>=20)return;
-  container.insertAdjacentHTML('beforeend',quickBroadcastDraftMarkup(title,message));
-  renumberQuickBroadcastDrafts();
-  container.lastElementChild?.querySelector('[data-quick-title]')?.focus();
-}
-
-function initDashboardBroadcastComposer(){
-  const form=document.getElementById('quickBroadcastForm');
-  if(!form||form.dataset.ready==='true')return;
-  form.dataset.ready='true';
-  addQuickBroadcastDraft();
-
-  document.getElementById('quickBroadcastAdd').addEventListener('click',()=>addQuickBroadcastDraft());
-  document.getElementById('quickBroadcastDrafts').addEventListener('click',event=>{
-    const remove=event.target.closest('[data-quick-remove]');
-    if(remove){
-      const drafts=document.querySelectorAll('#quickBroadcastDrafts [data-quick-broadcast-draft]');
-      if(drafts.length>1)remove.closest('[data-quick-broadcast-draft]')?.remove();
-      renumberQuickBroadcastDrafts();
-    }
-  });
-  form.addEventListener('submit',publishQuickBroadcasts);
-}
-
-async function publishQuickBroadcasts(event){
-  event.preventDefault();
-  const drafts=[...document.querySelectorAll('#quickBroadcastDrafts [data-quick-broadcast-draft]')];
-  const messages=drafts.map(draft=>({
-    title:draft.querySelector('[data-quick-title]').value.trim(),
-    message:draft.querySelector('[data-quick-message]').value.trim()
-  }));
-  const status=document.getElementById('quickBroadcastStatus');
-  const submit=document.getElementById('quickBroadcastPublish');
-
-  if(!messages.length||messages.some(item=>!item.title||!item.message)){
-    status.className='broadcast-status warning';
-    status.textContent='Complete the title and message body for every message before publishing.';
-    return;
-  }
-  if(messages.length>20){
-    status.className='broadcast-status warning';
-    status.textContent='You can publish up to 20 messages in one batch.';
-    return;
-  }
-
-  submit.disabled=true;
-  status.className='broadcast-status';
-  status.textContent='Publishing your messages…';
-  try{
-    const response=await fetch(`${API_BASE}/admin/notifications`,{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
-      body:JSON.stringify({messages})
-    });
-    const data=await readResponse(response);
-    status.className='broadcast-status success';
-    status.textContent=data.message||'Messages published to all customers.';
-    document.getElementById('quickBroadcastDrafts').innerHTML='';
-    addQuickBroadcastDraft();
-  }catch(error){
-    status.className='broadcast-status warning';
-    status.textContent=String(error.message||'').includes('(404)')
-      ? 'The broadcast API is not yet deployed on the live backend. Your messages have not been sent; your drafts are still here.'
-      : 'Your messages were not sent: '+error.message+'. Your drafts have been kept.';
-  }finally{
-    submit.disabled=false;
-  }
 }
 
 async function readResponse(res){
@@ -680,14 +444,6 @@ function closeMenu(){
 function navigateMenu(page){
   closeMenu();
   location.href=page;
-}
-
-function goTab(tab){
-  closeMenu();
-  showTab(tab,document.getElementById('tab-'+tab));
-  if(tab==='notifications'){
-    document.getElementById('managementCentre')?.scrollIntoView({behavior:'smooth',block:'start'});
-  }
 }
 
 function applyTheme(){
@@ -780,1149 +536,70 @@ async function checkAdmin(){
 
 async function loadStats(){
   try{
-    const res=await fetch(`${API_BASE}/admin/stats`,{
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    const d=await readResponse(res);
-    const s=d.stats||{};
-
+    const res=await fetch(API_BASE+'/admin/stats',{headers:{'Authorization':'Bearer '+token()}});
+    const d=await readResponse(res),s=d.stats||{};
     document.getElementById('sUsers').textContent=s.totalUsers??'-';
     document.getElementById('sBalance').textContent=fmt(s.totalWalletBalance);
     document.getElementById('sDeposits').textContent=fmt(s.totalDeposits);
-    document.getElementById('sSales').textContent=fmt(s.totalSpent);
+    document.getElementById('sSales').textContent=fmt(s.totalSales??s.totalSpent);
     document.getElementById('sPending').textContent=s.pendingWithdrawals??'-';
     document.getElementById('sBlocked').textContent=s.blockedUsers??'-';
-
-    document.getElementById('sQuickSales').textContent=fmt(s.quickPurchaseSales);
-    document.getElementById('sWalletSales').textContent=fmt(s.walletPurchaseSales);
-    document.getElementById('sDataSales').textContent=fmt(s.dataBundleSales);
-    document.getElementById('sCheckerSales').textContent=fmt(s.resultCheckerSales);
-
-    document.getElementById('rServiceFees').textContent=fmt(s.withdrawalServiceFees);
-    document.getElementById('rPaystackFees').textContent=fmt(s.estimatedPaystackFees);
-    document.getElementById('rNetProfit').textContent=fmt(s.estimatedWithdrawalProfit);
-    document.getElementById('rSuccessfulPayouts').textContent=s.successfulPayouts??0;
-
-  }catch(e){
-    console.error('Stats loading error:',e);
-  }
-}
-
-/* WITHDRAWAL REVENUE */
-
-async function loadWithdrawalRevenue(){
-  const history=document.getElementById('revenueHistory');
-
-  history.innerHTML=
-    '<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawal revenue...</div>';
-
-  try{
-    const res=await fetch(`${API_BASE}/admin/withdrawal-revenue`,{
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    const d=await readResponse(res);
-    const summary=d.summary||{};
-    const entries=Array.isArray(d.entries)?d.entries:[];
-
-    document.getElementById('rServiceFees').textContent=fmt(summary.service_fees);
-    document.getElementById('rPaystackFees').textContent=fmt(summary.paystack_fees);
-    document.getElementById('rNetProfit').textContent=fmt(summary.net_profit);
-    document.getElementById('rSuccessfulPayouts').textContent=summary.successful_payouts??0;
-
-    if(!entries.length){
-      history.innerHTML=`
-        <div class="empty-state">
-          <i class="fa-solid fa-chart-line"></i>
-          No completed withdrawal revenue has been recorded yet.<br>
-          Revenue will appear here after a payout is successfully completed.
-        </div>
-      `;
-      return;
-    }
-
-    history.innerHTML=entries.map(entry=>{
-      const feeStatus=String(entry.paystack_fee_status||'estimated').toLowerCase();
-      const status=String(entry.status||'completed').toLowerCase();
-
-      const date=entry.created_at
-        ?new Date(entry.created_at).toLocaleString('en-GB')
-        :'Not available';
-
-      return `
-        <div class="card revenue-card">
-          <div class="stat-top">
-            <div>
-              <b>${escapeHtml(entry.full_name||'Customer')} • ${fmt(entry.withdrawal_amount)}</b>
-              <p>${escapeHtml(entry.email||'Email not available')}</p>
-            </div>
-            <span class="badge ${escapeHtml(status)}">${escapeHtml(status.toUpperCase())}</span>
-          </div>
-
-          <div class="revenue-grid">
-            <div class="revenue-metric">
-              <small>WITHDRAWAL PRINCIPAL</small>
-              <strong>${fmt(entry.withdrawal_amount)}</strong>
-            </div>
-
-            <div class="revenue-metric">
-              <small>AMG SERVICE FEE</small>
-              <strong>${fmt(entry.service_fee)}</strong>
-            </div>
-
-            <div class="revenue-metric">
-              <small>PAYSTACK FEE</small>
-              <strong>${fmt(entry.paystack_fee)}</strong>
-              <span class="badge ${feeStatus==='actual'?'success':'estimated'}">${escapeHtml(feeStatus.toUpperCase())}</span>
-            </div>
-
-            <div class="revenue-metric">
-              <small>NET PROFIT</small>
-              <strong>${fmt(entry.net_profit)}</strong>
-            </div>
-          </div>
-
-          <p>
-            Withdrawal reference: ${escapeHtml(entry.withdrawal_reference||'Not available')}<br>
-            Payout reference: ${escapeHtml(entry.payout_reference||'Not available')}<br>
-            Completed / recorded: ${escapeHtml(date)}
-          </p>
-        </div>
-      `;
-    }).join('');
-
-  }catch(e){
-    console.error('Withdrawal revenue loading error:',e);
-
-    history.innerHTML=`
-      <div class="empty-state">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        Unable to load withdrawal revenue.<br>
-        ${escapeHtml(e.message)}
-      </div>
-    `;
-  }
+  }catch(e){console.error('Stats loading error:',e);}
 }
 
 /* SERVICE SALES DISPLAY */
 
-function renderRecentSales(sales){
-  if(!Array.isArray(sales)||!sales.length){
-    return `
-      <div class="empty-state">
-        <i class="fa-solid fa-cart-shopping"></i>
-        No successful service purchases have been recorded yet.
-      </div>
-    `;
-  }
 
-  return sales.map(s=>{
-    const customer=s.full_name||'Guest Customer';
-    const phone=s.recipient_phone||'Not recorded';
-    const service=s.purchase_service||'Service not recorded';
-    const packageName=s.package_name||'Package not recorded';
-    const source=s.purchase_source||'Not recorded';
-    const status=String(s.status||'success').toLowerCase();
-    const date=s.created_at
-      ?new Date(s.created_at).toLocaleString('en-GB')
-      :'Not available';
 
-    return `
-      <div class="card sales-card">
-        <div class="stat-top">
-          <div>
-            <b>${escapeHtml(customer)}</b>
-            <p>${escapeHtml(service)} • ${escapeHtml(packageName)}</p>
-          </div>
-          <div style="text-align:right">
-            <strong class="sales-amount">${fmt(Math.abs(Number(s.amount||0)))}</strong>
-            <br>
-            <span class="badge ${escapeHtml(status)}">${escapeHtml(status.toUpperCase())}</span>
-          </div>
-        </div>
-
-        <div class="sales-grid">
-          <div class="sales-field">
-            <small>RECIPIENT PHONE</small>
-            <strong>${escapeHtml(phone)}</strong>
-          </div>
-          <div class="sales-field">
-            <small>SERVICE</small>
-            <strong>${escapeHtml(service)}</strong>
-          </div>
-          <div class="sales-field">
-            <small>PACKAGE</small>
-            <strong>${escapeHtml(packageName)}</strong>
-          </div>
-          <div class="sales-field">
-            <small>PAYMENT SOURCE</small>
-            <strong>${escapeHtml(source)}</strong>
-          </div>
-        </div>
-
-        <p>
-          Transaction reference: ${escapeHtml(s.reference||'Not available')}<br>
-          Purchase date: ${escapeHtml(date)}
-        </p>
-      </div>
-    `;
+function renderSalesCharts(summary){
+  const quick=Math.max(0,Number(summary.quickPurchaseSales)||0);
+  const wallet=Math.max(0,Number(summary.walletPurchaseSales)||0);
+  const data=Math.max(0,Number(summary.dataBundleSales)||0);
+  const checker=Math.max(0,Number(summary.resultCheckerSales)||0);
+  const channelTotal=quick+wallet;
+  const serviceTotal=data+checker;
+  const channels=[
+    {label:'Quick purchase · Paystack',value:quick,kind:'quick'},
+    {label:'Wallet purchase · AMG wallet',value:wallet,kind:'wallet'}
+  ];
+  document.getElementById('salesBars').innerHTML=channels.map(item=>{
+    const percent=channelTotal>0?Math.max(0,Math.min(100,item.value/channelTotal*100)):0;
+    return '<div class="sales-bar"><div class="sales-bar-head"><span>'+item.label+'</span><strong>'+fmt(item.value)+'</strong></div><div class="sales-bar-track"><div class="sales-bar-fill '+item.kind+'" style="width:'+percent.toFixed(2)+'%"></div></div></div>';
   }).join('');
+  document.getElementById('serviceTotal').textContent=fmt(serviceTotal);
+  const dataShare=serviceTotal>0?data/serviceTotal*100:0;
+  const checkerShare=serviceTotal>0?checker/serviceTotal*100:0;
+  const donut=document.getElementById('serviceDonut');
+  donut.style.background=serviceTotal>0
+    ?'conic-gradient(#eab308 0% '+dataShare.toFixed(2)+'%, #60a5fa '+dataShare.toFixed(2)+'% 100%)'
+    :'conic-gradient(var(--line) 0% 100%)';
+  donut.setAttribute('aria-label','Data Bundle sales '+fmt(data)+', Result Checker sales '+fmt(checker));
+  document.getElementById('serviceLegend').innerHTML=[
+    {label:'Data Bundle',value:data,share:dataShare,kind:'data'},
+    {label:'Result Checker',value:checker,share:checkerShare,kind:'checker'}
+  ].map(item=>'<div class="legend-row"><i class="legend-dot '+(item.kind==='checker'?'checker':'')+'"></i><div><span>'+item.label+' · '+item.share.toFixed(1)+'%</span><strong>'+fmt(item.value)+'</strong></div></div>').join('');
 }
 
 /* DASHBOARD */
 
 async function loadDashboard(){
+  const list=document.getElementById('list'),productsBox=document.getElementById('topProductsList');
   try{
-    const res=await fetch(`${API_BASE}/admin/dashboard`,{
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    if(!res.ok){
-      document.getElementById('list').innerHTML=
-        '<div class="empty-state">Dashboard summary unavailable.</div>';
-
-      await loadTxns();
-      return;
-    }
-
-    const d=await readResponse(res);
-    dashData=d;
-
-    document.getElementById('greetText').textContent=
-      `${greeting()}, ${d.greeting||'Admin'} 👋`;
-
-    document.getElementById('adminBalance').textContent=fmt(d.adminBalance);
+    const res=await fetch(API_BASE+'/admin/dashboard',{headers:{'Authorization':'Bearer '+token()}});
+    const d=await readResponse(res);dashData=d;
     document.getElementById('sUsers').textContent=d.totalUsers??'-';
     document.getElementById('sSales').textContent=fmt(d.totalSales);
-
-    /* Keep the sales breakdown in sync with the dashboard response. */
     const summary=d.salesSummary||{};
-
-    document.getElementById('sQuickSales').textContent=fmt(summary.quickPurchaseSales);
-    document.getElementById('sWalletSales').textContent=fmt(summary.walletPurchaseSales);
-    document.getElementById('sDataSales').textContent=fmt(summary.dataBundleSales);
-    document.getElementById('sCheckerSales').textContent=fmt(summary.resultCheckerSales);
-
-    const orders=d.recentOrders||[];
-    const products=d.topProducts||[];
-    const sales=d.recentSales||[];
-
-    let html=`
-      <div class="section-heading">
-        <div>
-          <h3><i class="fa-solid fa-cart-shopping"></i> Services Sales</h3>
-          <p>Successful Data Bundle and Result Checker purchases, from both payment sources</p>
-        </div>
-        <button class="btn blue" type="button" onclick="refreshDashboard()">
-          <i class="fa-solid fa-rotate"></i> Refresh
-        </button>
-      </div>
-    `;
-
-    html+=renderRecentSales(sales);
-
-    html+=`
-      <div class="section-heading">
-        <div>
-          <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Orders</h3>
-          <p>Latest transaction activity on your platform</p>
-        </div>
-      </div>
-    `;
-
-    html+=orders.length?orders.map(t=>`
-      <div class="card">
-        <b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b>
-        <span class="badge ${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
-        <p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p>
-        <p>${t.created_at?new Date(t.created_at).toLocaleString('en-GB'):''}</p>
-      </div>
-    `).join(''):'<div class="empty-state">No recent orders.</div>';
-
-    html+=`
-      <div class="section-heading">
-        <div>
-          <h3><i class="fa-solid fa-ranking-star"></i> Most Purchased Products</h3>
-          <p>Your best-selling products</p>
-        </div>
-      </div>
-    `;
-
-    html+=products.length?products.map((p,i)=>`
-      <div class="card">
-        <b>#${i+1} ${escapeHtml(p.name)}</b>
-        <p>${Number(p.count||0)} orders • ${fmt(p.total)} total</p>
-      </div>
-    `).join(''):'<div class="empty-state">No sales yet.</div>';
-
-    document.getElementById('list').innerHTML=html;
-
-  }catch(e){
-    document.getElementById('list').innerHTML=
-      `<div class="empty-state">${escapeHtml(e.message)}</div>`;
-  }
-}
-
-async function refreshDashboard(){
-  await Promise.all([
-    loadStats(),
-    loadDashboard(),
-    loadWithdrawalRevenue()
-  ]);
-}
-
-function showTab(tab,btn){
-  currentTab=tab;
-
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  if(btn)btn.classList.add('active');
-
-  document.querySelectorAll('.menu-item').forEach(x=>x.classList.remove('active'));
-
-  if(tab==='dashboard')setSidebarActive('dashboard');
-  if(tab==='notifications')setSidebarActive('notifications');
-
-  if(tab==='dashboard')loadDashboard();
-  if(tab==='users')loadUsers();
-  if(tab==='agents')loadAgents();
-  if(tab==='prices')loadPrices();
-  if(tab==='withdraw')loadWithdrawals();
-  const searchWrap=document.querySelector('.search-wrap');
-  if(searchWrap)searchWrap.style.display=tab==='notifications'?'none':'';
-
-  if(tab==='txns')loadTxns();
-  if(tab==='notifications')loadNotifications();
-}
-
-function onSearch(){
-  if(currentTab==='users')loadUsers();
-  if(currentTab==='agents')loadAgents();
-}
-
-function openBroadcastManager(){
-  closeMenu();
-  showTab('notifications',document.getElementById('tab-notifications'));
-  const target=document.getElementById('managementCentre');
-  if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
-}
-
-async function loadNotifications(){
-  const container=document.getElementById('list');
-  // Render the workspace first. A missing backend endpoint must never hide
-  // the composer or make the admin believe the feature is not in the dashboard.
-  container.innerHTML=`
-    <section class="broadcast-form" aria-label="Broadcast message composer">
-      <div class="section-heading" style="margin-top:0">
-        <div><h3><i class="fa-solid fa-bullhorn"></i> Compose customer broadcasts</h3>
-        <p>Add one or several messages, then publish them together.</p></div>
-      </div>
-      <div id="broadcastStatus" class="broadcast-status" role="status" aria-live="polite">Checking the broadcast service…</div>
-      <form id="broadcastForm">
-        <div class="broadcast-drafts" id="broadcastDrafts"></div>
-        <div class="broadcast-toolbar">
-          <button type="button" id="broadcastAddDraft"><i class="fa-solid fa-plus"></i> Add another message</button>
-          <button type="submit" class="primary" id="broadcastSubmit"><i class="fa-solid fa-paper-plane"></i> Publish all messages</button>
-          <button type="button" id="broadcastCancel" hidden>Cancel edit</button>
-        </div>
-        <p class="broadcast-hint" style="margin-top:12px">Each message is stored separately. Customers can move through them one at a time. Messages stay available until an administrator deletes them.</p>
-      </form>
-    </section>
-    <div class="section-heading">
-      <div><h3>Published messages</h3><p id="broadcastPublishedCount">Loading active messages…</p></div>
-      <button type="button" class="broadcast-secondary" onclick="loadNotifications()"><i class="fa-solid fa-rotate"></i> Refresh</button>
-    </div>
-    <div class="broadcast-list" id="broadcastList"><div class="empty-state">Loading active broadcasts…</div></div>
-  `;
-
-  resetNotificationDrafts();
-  document.getElementById('broadcastForm').addEventListener('submit',saveNotification);
-  document.getElementById('broadcastAddDraft').addEventListener('click',()=>addNotificationDraft());
-  document.getElementById('broadcastCancel').addEventListener('click',resetNotificationDrafts);
-  document.getElementById('broadcastDrafts').addEventListener('click',event=>{
-    const remove=event.target.closest('[data-remove-draft]');
-    if(remove)remove.closest('[data-broadcast-draft]')?.remove();
-    renumberNotificationDrafts();
-  });
-  document.getElementById('broadcastList').addEventListener('click',event=>{
-    const edit=event.target.closest('[data-broadcast-edit]');
-    const remove=event.target.closest('[data-broadcast-delete]');
-    if(edit)editNotification(edit.dataset.broadcastEdit);
-    if(remove)deleteNotification(remove.dataset.broadcastDelete);
-  });
-
-  const status=document.getElementById('broadcastStatus');
-  try{
-    const response=await fetch(`${API_BASE}/admin/notifications`,{
-      headers:{'Authorization':'Bearer '+token(),'Cache-Control':'no-cache'},
-      cache:'no-store'
-    });
-    const data=await readResponse(response);
-    adminNotifications=Array.isArray(data.notifications)?data.notifications:[];
-    status.className='broadcast-status success';
-    status.textContent='Broadcast service connected. Published messages below are visible to all customers.';
-    renderPublishedNotifications();
-  }catch(error){
-    status.className='broadcast-status warning';
-    status.textContent=String(error.message||'').toLowerCase().includes('404')
-      ? 'Broadcast composer is ready, but the live AMG backend has not received the notification API release yet. Messages cannot be published until that backend release is deployed.'
-      : 'Could not connect to the broadcast service: '+error.message;
-    adminNotifications=[];
-    renderPublishedNotifications();
-  }
-}
-
-function notificationDraftMarkup(title='',message=''){
-  return `
-    <div class="broadcast-draft" data-broadcast-draft>
-      <div class="broadcast-draft-head">
-        <strong data-draft-number>MESSAGE</strong>
-        <button type="button" class="broadcast-draft-remove" data-remove-draft><i class="fa-solid fa-trash"></i> Remove</button>
-      </div>
-      <label>Message title</label>
-      <input type="text" data-draft-title maxlength="120" required placeholder="e.g. Important AMG update" value="${escapeHtml(title)}">
-      <label>Message body</label>
-      <textarea data-draft-message maxlength="4000" required placeholder="Type or paste the message customers should read…">${escapeHtml(message)}</textarea>
-    </div>`;
-}
-
-function addNotificationDraft(title='',message=''){
-  const drafts=document.getElementById('broadcastDrafts');
-  if(!drafts)return;
-  if(drafts.children.length>=20){
-    alert('You can publish up to 20 messages in one batch.');
-    return;
-  }
-  drafts.insertAdjacentHTML('beforeend',notificationDraftMarkup(title,message));
-  renumberNotificationDrafts();
-  const newDraft=drafts.lastElementChild;
-  newDraft?.querySelector('[data-draft-title]')?.focus();
-}
-
-function renumberNotificationDrafts(){
-  const drafts=[...document.querySelectorAll('#broadcastDrafts [data-broadcast-draft]')];
-  drafts.forEach((draft,index)=>{
-    draft.querySelector('[data-draft-number]').textContent='MESSAGE '+(index+1);
-    const remove=draft.querySelector('[data-remove-draft]');
-    remove.hidden=drafts.length===1||Boolean(editingNotificationId);
-    remove.disabled=drafts.length===1||Boolean(editingNotificationId);
-  });
-  const add=document.getElementById('broadcastAddDraft');
-  if(add)add.hidden=Boolean(editingNotificationId);
-}
-
-function resetNotificationDrafts(){
-  editingNotificationId=null;
-  const drafts=document.getElementById('broadcastDrafts');
-  if(drafts)drafts.innerHTML=notificationDraftMarkup();
-  renumberNotificationDrafts();
-  const cancel=document.getElementById('broadcastCancel');
-  if(cancel)cancel.hidden=true;
-  const submit=document.getElementById('broadcastSubmit');
-  if(submit)submit.innerHTML='<i class="fa-solid fa-paper-plane"></i> Publish all messages';
-  const add=document.getElementById('broadcastAddDraft');
-  if(add)add.hidden=false;
-}
-
-function renderPublishedNotifications(){
-  const list=document.getElementById('broadcastList');
-  const count=document.getElementById('broadcastPublishedCount');
-  if(!list||!count)return;
-  count.textContent=adminNotifications.length+' published message'+(adminNotifications.length===1?'':'s');
-  if(!adminNotifications.length){
-    list.innerHTML='<div class="empty-state">No messages have been published yet. Use the composer above to send your first update.</div>';
-    return;
-  }
-  list.innerHTML=adminNotifications.map(item=>`
-    <article class="broadcast-card">
-      <h4>${escapeHtml(item.title)}</h4>
-      <p>${escapeHtml(item.message)}</p>
-      <div class="broadcast-meta">
-        <span>Published: ${item.createdAt?new Date(item.createdAt).toLocaleString('en-GB'):'Date unavailable'}</span>
-        <span>Updated: ${item.updatedAt?new Date(item.updatedAt).toLocaleString('en-GB'):'Not edited'}</span>
-      </div>
-      <div class="broadcast-card-actions">
-        <button type="button" data-broadcast-edit="${escapeHtml(item.id)}"><i class="fa-solid fa-pen"></i> Edit</button>
-        <button type="button" class="danger" data-broadcast-delete="${escapeHtml(item.id)}"><i class="fa-solid fa-trash"></i> Delete for everyone</button>
-      </div>
-    </article>
-  `).join('');
-}
-
-function editNotification(id){
-  const item=adminNotifications.find(entry=>String(entry.id)===String(id));
-  if(!item)return;
-  editingNotificationId=item.id;
-  const drafts=document.getElementById('broadcastDrafts');
-  drafts.innerHTML=notificationDraftMarkup(item.title||'',item.message||'');
-  renumberNotificationDrafts();
-  document.getElementById('broadcastCancel').hidden=false;
-  document.getElementById('broadcastSubmit').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save changes';
-  document.getElementById('broadcastForm').scrollIntoView({behavior:'smooth',block:'center'});
-  document.getElementById('broadcastDrafts').querySelector('[data-draft-title]')?.focus();
-}
-
-async function saveNotification(event){
-  event.preventDefault();
-  const submit=document.getElementById('broadcastSubmit');
-  const drafts=[...document.querySelectorAll('#broadcastDrafts [data-broadcast-draft]')];
-  const messages=drafts.map(draft=>({
-    title:draft.querySelector('[data-draft-title]').value.trim(),
-    message:draft.querySelector('[data-draft-message]').value.trim()
-  }));
-  if(!messages.length||messages.some(item=>!item.title||!item.message)){
-    alert('Complete the title and message body for every message before publishing.');
-    return;
-  }
-  if(messages.length>20){
-    alert('Publish no more than 20 messages in one batch.');
-    return;
-  }
-
-  const editingId=editingNotificationId;
-  submit.disabled=true;
-  const status=document.getElementById('broadcastStatus');
-  try{
-    const response=await fetch(
-      editingId
-        ? `${API_BASE}/admin/notifications/${encodeURIComponent(editingId)}`
-        : `${API_BASE}/admin/notifications`,
-      {
-        method:editingId?'PUT':'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
-        body:JSON.stringify(editingId?messages[0]:{messages})
-      }
-    );
-    const data=await readResponse(response);
-    status.className='broadcast-status success';
-    status.textContent=data.message||'Broadcast messages saved.';
-    resetNotificationDrafts();
-    await loadNotifications();
-  }catch(error){
-    status.className='broadcast-status warning';
-    status.textContent=String(error.message||'').toLowerCase().includes('404')
-      ? 'The live backend has not received the broadcast API release yet. Your message text remains in the form; nothing was published or lost.'
-      : 'Broadcast could not be saved: '+error.message;
-    submit.disabled=false;
-  }
-}
-
-async function deleteNotification(id){
-  if(!confirm('Delete this broadcast for every customer? It will disappear from all customer notification lists.'))return;
-  try{
-    const response=await fetch(`${API_BASE}/admin/notifications/${encodeURIComponent(id)}`,{
-      method:'DELETE',headers:{'Authorization':'Bearer '+token()}
-    });
-    const data=await readResponse(response);
-    alert(data.message||'Broadcast deleted.');
-    await loadNotifications();
-  }catch(error){
-    const status=document.getElementById('broadcastStatus');
-    if(status){
-      status.className='broadcast-status warning';
-      status.textContent=String(error.message||'').toLowerCase().includes('404')
-        ? 'The broadcast API is not active on the live backend yet, so this message has not been deleted.'
-        : error.message;
-    }
-  }
-}
-
-async function loadUsers(){
-  const q=document.getElementById('search').value;
-
-  try{
-    const res=await fetch(`${API_BASE}/admin/users?search=${encodeURIComponent(q)}`,{
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    const d=await readResponse(res);
-    const users=d.users||[];
-
-    if(!users.length){
-      document.getElementById('list').innerHTML=
-        '<div class="empty-state">No users found.</div>';
-      return;
-    }
-
-    document.getElementById('list').innerHTML=users.map(u=>`
-      <div class="card">
-        <b>
-          ${escapeHtml(u.fullName||'No name')}
-          ${u.role==='admin'?'<span class="badge admin">ADMIN</span>':''}
-          ${u.blocked?'<span class="badge blocked">SUSPENDED</span>':''}
-        </b>
-
-        <p>
-          ${escapeHtml(u.email)} • ${escapeHtml(u.phone||'')} •
-          AMG: ${escapeHtml(u.amgId||'')}
-        </p>
-
-        <p>
-          Balance: ${fmt(u.balance)} •
-          Joined: ${u.createdAt?new Date(u.createdAt).toLocaleDateString('en-GB'):''}
-        </p>
-
-        <div class="btn-row">
-          <button class="btn yellow" onclick="resetPass('${escapeHtml(u.id)}','${escapeHtml(u.email)}')">Reset Password</button>
-          <button class="btn blue" onclick="adjustBalance('${escapeHtml(u.id)}','${escapeHtml(u.email)}')">Adjust Balance</button>
-          ${u.blocked
-            ?`<button class="btn green" onclick="unblockUser('${escapeHtml(u.id)}')">Unblock</button>`
-            :`<button class="btn red" onclick="blockUser('${escapeHtml(u.id)}')">Suspend</button>`
-          }
-          <button class="btn red" onclick="deleteUser('${escapeHtml(u.id)}','${escapeHtml(u.email)}')">Delete</button>
-        </div>
-      </div>
-    `).join('');
-
-  }catch(e){
-    document.getElementById('list').innerHTML=
-      `<div class="empty-state">${escapeHtml(e.message)}</div>`;
-  }
-}
-
-async function loadAgents(){
-  if(!dashData)await loadDashboard();
-
-  let list=dashData?.agents||[];
-  const q=document.getElementById('search').value.toLowerCase();
-
-  if(q){
-    list=list.filter(a=>
-      (a.email||'').toLowerCase().includes(q)||
-      (a.fullName||'').toLowerCase().includes(q)
-    );
-  }
-
-  if(!list.length){
-    document.getElementById('list').innerHTML=
-      '<div class="empty-state">No agents found.</div>';
-    return;
-  }
-
-  document.getElementById('list').innerHTML=list.map(a=>`
-    <div class="card">
-      <b>
-        ${escapeHtml(a.fullName||'No name')}
-        <span class="badge ${escapeHtml(a.tier)}">${escapeHtml(a.tier||'').toUpperCase()}</span>
-      </b>
-
-      <p>
-        ${escapeHtml(a.email)} • Sales: ${fmt(a.totalSales)} •
-        Balance: ${fmt(a.balance)}
-      </p>
-
-      <p>Auto: Bronze below GH₵1,000 • Gold GH₵1,000–10,000 • Diamond above GH₵10,000</p>
-
-      <div class="btn-row">
-        <button class="btn" onclick="promote('${escapeHtml(a.id)}','bronze')">Bronze</button>
-        <button class="btn yellow" onclick="promote('${escapeHtml(a.id)}','gold')">Gold</button>
-        <button class="btn blue" onclick="promote('${escapeHtml(a.id)}','diamond')">Diamond</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-async function loadPrices(){
-  try{
-    const res=await fetch(`${API_BASE}/admin/prices`,{
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    const d=await readResponse(res);
-    const prices=d.prices||[];
-
-    document.getElementById('list').innerHTML=
-      '<h3>Set Prices - Agent vs Quick Purchase</h3>'+
-      prices.map(p=>`
-        <div class="card">
-          <b>${escapeHtml(p.bundle_name)} (${escapeHtml(p.service)})</b>
-
-          <div class="price-row" style="margin-top:12px">
-            <span>Agent Price</span>
-            <input id="agent-${escapeHtml(p.id)}" type="number" step="0.01" value="${Number(p.agent_price||0)}">
-          </div>
-
-          <div class="price-row" style="margin-top:10px">
-            <span>Quick Price</span>
-            <input id="quick-${escapeHtml(p.id)}" type="number" step="0.01" value="${Number(p.quick_price||0)}">
-          </div>
-
-          <div class="btn-row">
-            <button class="btn green" onclick="savePrice('${escapeHtml(p.id)}')">Save Price</button>
-          </div>
-        </div>
-      `).join('');
-
-  }catch(e){
-    document.getElementById('list').innerHTML=
-      `<div class="empty-state">${escapeHtml(e.message)}</div>`;
-  }
-}
-
-async function savePrice(id){
-  const agentPrice=document.getElementById('agent-'+id).value;
-  const quickPrice=document.getElementById('quick-'+id).value;
-
-  try{
-    const res=await fetch(`${API_BASE}/admin/prices`,{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'Authorization':'Bearer '+token()
-      },
-      body:JSON.stringify({id,agentPrice,quickPrice})
-    });
-
-    const d=await readResponse(res);
-    alert(d.message||'Price saved successfully.');
-
-  }catch(e){
-    alert(e.message);
-  }
-}
-
-/* WITHDRAWALS */
-
-function cleanPhone(value){
-  return String(value||'').replace(/^To\s*/i,'').trim();
-}
-
-async function loadWithdrawals(){
-  const container=document.getElementById('list');
-
-  container.innerHTML=
-    '<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i>Loading withdrawals...</div>';
-
-  try{
-    const res=await fetch(`${API_BASE}/admin/withdrawals`,{
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    const d=await readResponse(res);
-    const list=d.withdrawals||d.transactions||[];
-
-    if(!list.length){
-      container.innerHTML=
-        '<div class="empty-state"><i class="fa-solid fa-circle-check"></i>No withdrawal records found.</div>';
-      return;
-    }
-
-    container.innerHTML=list.map(t=>{
-      const status=String(t.status||'pending').toLowerCase();
-      const amount=Math.abs(Number(t.amount||0));
-      const phone=cleanPhone(t.phone||t.subtitle||'Number not recorded');
-      const network=t.withdrawal_network||t.network||'Network not recorded';
-
-      const hasNetwork=!!String(t.withdrawal_network||'').trim();
-      const isPending=status==='pending';
-      const isProcessing=status==='processing';
-      const isFailed=status==='payout_failed';
-      const hasTransferCode=!!t.payout_transfer_code;
-
-      const canApprove=isPending&&hasNetwork;
-      const canReject=isPending;
-      const canVerify=(isProcessing||isFailed)&&!!t.payout_reference;
-      const canFinalize=isProcessing&&hasTransferCode;
-
-      return `
-        <div class="card">
-          <b>Withdrawal • ${fmt(amount)}</b>
-          <span class="badge ${escapeHtml(status)}">${escapeHtml(status.replace(/_/g,' ').toUpperCase())}</span>
-
-          <p>
-            Customer: ${escapeHtml(t.full_name||'Unknown')}<br>
-            Email: ${escapeHtml(t.email||'Not available')}
-          </p>
-
-          <p>
-            Mobile Money: ${escapeHtml(phone)}<br>
-            Network: ${escapeHtml(network)}
-          </p>
-
-          <p>
-            Reference: ${escapeHtml(t.reference||'Not available')}<br>
-            Payout reference: ${escapeHtml(t.payout_reference||'Not created')}<br>
-            Date: ${t.created_at?new Date(t.created_at).toLocaleString('en-GB'):'Not available'}
-          </p>
-
-          ${isPending&&!hasNetwork?`
-            <p style="color:#ef4444">
-              <strong>Network information is missing.</strong>
-              Do not approve this withdrawal until the customer's Mobile Money network is confirmed.
-            </p>
-          `:''}
-
-          ${canFinalize?`
-            <p style="color:#eab308">
-              Paystack OTP confirmation is required. Use the OTP sent through Paystack.
-            </p>
-          `:''}
-
-          ${isProcessing&&!hasTransferCode?`
-            <p style="color:#60a5fa">
-              Payout is processing. Verify the transfer status before taking another action.
-            </p>
-          `:''}
-
-          ${isFailed?`
-            <p style="color:#ef4444">
-              Paystack has reported a payout issue. Verify its current status before doing anything else.
-            </p>
-          `:''}
-
-          <div class="btn-row">
-            ${canApprove?`
-              <button class="btn green" onclick="approveW('${escapeHtml(t.id)}')">
-                <i class="fa-solid fa-check"></i> Approve & Pay
-              </button>
-            `:''}
-
-            ${canReject?`
-              <button class="btn red" onclick="rejectW('${escapeHtml(t.id)}')">
-                <i class="fa-solid fa-xmark"></i> Reject + Refund
-              </button>
-            `:''}
-
-            ${canFinalize?`
-              <button class="btn yellow" onclick="finalizeW('${escapeHtml(t.id)}')">
-                <i class="fa-solid fa-shield-halved"></i> Enter Paystack OTP
-              </button>
-            `:''}
-
-            ${canVerify?`
-              <button class="btn blue" onclick="verifyW('${escapeHtml(t.id)}')">
-                <i class="fa-solid fa-rotate"></i> Verify Payout
-              </button>
-            `:''}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-  }catch(e){
-    container.innerHTML=
-      `<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i>${escapeHtml(e.message)}</div>`;
-  }
-}
-
-/* SHARED WITHDRAWAL REQUEST */
-
-async function withdrawalRequest(id,action,body){
-  const res=await fetch(`${API_BASE}/admin/withdraw/${encodeURIComponent(id)}/${action}`,{
-    method:'POST',
-    headers:{
-      'Authorization':'Bearer '+token(),
-      ...(body?{'Content-Type':'application/json'}:{})
-    },
-    ...(body?{body:JSON.stringify(body)}:{})
-  });
-
-  return readResponse(res);
-}
-
-async function approveW(id){
-  if(withdrawalActionRunning)return;
-
-  if(!confirm('Approve this withdrawal and initiate the Mobile Money payout?'))return;
-
-  withdrawalActionRunning=true;
-
-  try{
-    const d=await withdrawalRequest(id,'approve');
-
-    alert(d.message||'Payout request submitted.');
-
-    if(d.status==='otp_required'||d.otp_required===true){
-      const otp=prompt('Paystack requires OTP confirmation. Enter the OTP sent for this transfer:');
-
-      if(otp){
-        await submitWithdrawalOtp(id,otp);
-      }else{
-        alert('OTP was not entered. The withdrawal remains processing. You can enter the OTP from the Withdrawals page.');
-      }
-    }
-
-  }catch(e){
-    alert(e.message);
-
-  }finally{
-    withdrawalActionRunning=false;
-    await loadStats();
-    await loadWithdrawalRevenue();
-    await loadWithdrawals();
-  }
-}
-
-async function rejectW(id){
-  if(withdrawalActionRunning)return;
-
-  if(!confirm('Reject this withdrawal and refund the full amount to the customer wallet?'))return;
-
-  withdrawalActionRunning=true;
-
-  try{
-    const d=await withdrawalRequest(id,'reject');
-    alert(d.message||'Withdrawal rejected and refund processed.');
-
-  }catch(e){
-    alert(e.message);
-
-  }finally{
-    withdrawalActionRunning=false;
-    await loadStats();
-    await loadWithdrawalRevenue();
-    await loadWithdrawals();
-  }
-}
-
-async function verifyW(id){
-  if(withdrawalActionRunning)return;
-
-  if(!confirm('Check the actual Paystack transfer status for this withdrawal?'))return;
-
-  withdrawalActionRunning=true;
-
-  try{
-    const d=await withdrawalRequest(id,'verify');
-    alert(d.message||'Paystack transfer verification completed.');
-
-  }catch(e){
-    alert(e.message);
-
-  }finally{
-    withdrawalActionRunning=false;
-    await loadStats();
-    await loadWithdrawalRevenue();
-    await loadWithdrawals();
-  }
-}
-
-/* OTP FINALIZATION */
-
-async function submitWithdrawalOtp(id,otp){
-  const cleanOtp=String(otp||'').trim();
-
-  if(!/^\d{4,8}$/.test(cleanOtp)){
-    alert('Enter a valid 4 to 8 digit Paystack OTP.');
-    return;
-  }
-
-  const d=await withdrawalRequest(id,'finalize',{otp:cleanOtp});
-  alert(d.message||'OTP submitted. Check the payout status.');
-}
-
-async function finalizeW(id){
-  if(withdrawalActionRunning)return;
-
-  const otp=prompt('Enter the Paystack OTP for this withdrawal:');
-  if(otp===null)return;
-
-  if(!/^\d{4,8}$/.test(String(otp).trim())){
-    alert('Enter a valid 4 to 8 digit OTP.');
-    return;
-  }
-
-  if(!confirm('Submit this OTP to Paystack to authorize the transfer?'))return;
-
-  withdrawalActionRunning=true;
-
-  try{
-    await submitWithdrawalOtp(id,otp);
-
-  }catch(e){
-    alert(e.message);
-
-  }finally{
-    withdrawalActionRunning=false;
-    await loadStats();
-    await loadWithdrawalRevenue();
-    await loadWithdrawals();
-  }
-}
-
-/* TRANSACTIONS */
-
-async function loadTxns(){
-  try{
-    const res=await fetch(`${API_BASE}/admin/transactions?limit=100`,{
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    const d=await readResponse(res);
-    const list=d.transactions||[];
-
-    if(!list.length){
-      document.getElementById('list').innerHTML=
-        '<div class="empty-state">No transactions found.</div>';
-      return;
-    }
-
-    document.getElementById('list').innerHTML=list.map(t=>`
-      <div class="card">
-        <b>${escapeHtml(t.type)} • ${fmt(t.amount)}</b>
-        <span class="badge ${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
-        <p>${escapeHtml(t.full_name||'')} • ${escapeHtml(t.email||'')}</p>
-        <p>${t.created_at?new Date(t.created_at).toLocaleString('en-GB'):''}</p>
-      </div>
-    `).join('');
-
-  }catch(e){
-    document.getElementById('list').innerHTML=
-      `<div class="empty-state">${escapeHtml(e.message)}</div>`;
-  }
-}
-
-/* USER ACTIONS */
-
-async function blockUser(id){
-  if(!confirm('Suspend this user?'))return;
-
-  try{
-    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/block`,{
-      method:'POST',
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    const d=await readResponse(r);
-    alert(d.message||'User suspended.');
-
-    await loadUsers();
-    await loadStats();
-
-  }catch(e){
-    alert(e.message);
-  }
-}
-
-async function unblockUser(id){
-  try{
-    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/unblock`,{
-      method:'POST',
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    const d=await readResponse(r);
-    alert(d.message||'User unblocked.');
-
-    await loadUsers();
-    await loadStats();
-
-  }catch(e){
-    alert(e.message);
-  }
-}
-
-async function resetPass(id,email){
-  const np=prompt(`Reset password for ${email}\nEnter NEW temporary password (min 6):`);
-
-  if(!np)return;
-
-  if(np.length<6){
-    alert('Password must contain at least 6 characters.');
-    return;
-  }
-
-  if(!confirm(`Confirm password reset for ${email}?`))return;
-
-  try{
-    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/reset-password`,{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'Authorization':'Bearer '+token()
-      },
-      body:JSON.stringify({newPassword:np})
-    });
-
-    const d=await readResponse(r);
-    alert(d.message||'Password reset successfully.');
-
-  }catch(e){
-    alert(e.message);
-  }
-}
-
-async function adjustBalance(id,email){
-  const amt=prompt(`Adjust balance for ${email}\nEnter amount:`);
-
-  if(!amt)return;
-
-  const amount=Number(amt);
-
-  if(!Number.isFinite(amount)||amount<=0){
-    alert('Enter a valid amount greater than zero.');
-    return;
-  }
-
-  const type=confirm('OK = ADD money\nCancel = SUBTRACT money')?'add':'subtract';
-  const reason=prompt('Reason:')||'Admin adjustment';
-
-  try{
-    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/adjust-balance`,{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'Authorization':'Bearer '+token()
-      },
-      body:JSON.stringify({amount,type,reason})
-    });
-
-    const d=await readResponse(r);
-    alert(d.message||'Balance adjusted.');
-
-    await loadUsers();
-    await loadStats();
-
-  }catch(e){
-    alert(e.message);
-  }
-}
-
-async function promote(id,tier){
-  if(!confirm(`Set agent tier to ${tier}?`))return;
-
-  try{
-    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}/promote`,{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'Authorization':'Bearer '+token()
-      },
-      body:JSON.stringify({tier})
-    });
-
-    const d=await readResponse(r);
-    alert(d.message||'Agent tier updated.');
-
-    dashData=null;
-    await loadDashboard();
-    await loadAgents();
-
-  }catch(e){
-    alert(e.message);
-  }
-}
-
-async function deleteUser(id,email){
-  if(!confirm(`DELETE ${email} permanently?`))return;
-  if(!confirm('Are you REALLY sure? This action may not be reversible?'))return;
-
-  try{
-    const r=await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}`,{
-      method:'DELETE',
-      headers:{'Authorization':'Bearer '+token()}
-    });
-
-    const d=await readResponse(r);
-    alert(d.message||'User deleted.');
-
-    await loadUsers();
-    await loadStats();
-
-  }catch(e){
-    alert(e.message);
-  }
-}
+    renderSalesCharts(summary);
+    const orders=Array.isArray(d.recentOrders)?d.recentOrders.slice(0,6):[];
+    list.innerHTML=orders.length?orders.map(t=>{
+      const date=t.created_at?new Date(t.created_at).toLocaleString('en-GB'):'Date unavailable',status=String(t.status||'').toLowerCase();
+      return '<div class="activity-row"><div><strong>'+escapeHtml(t.type||'Transaction')+'</strong><small>'+escapeHtml(t.full_name||'Customer')+' · '+escapeHtml(date)+'</small><span class="badge '+escapeHtml(status)+'">'+escapeHtml(status.replace(/_/g,' ').toUpperCase())+'</span></div><span class="amount">'+fmt(t.amount)+'</span></div>';
+    }).join(''):'<div class="empty-state">No recent activity has been recorded.</div>';
+    const products=Array.isArray(d.topProducts)?d.topProducts:[];
+    productsBox.innerHTML=products.length?products.map((p,i)=>'<div class="product-row"><div><strong>#'+(i+1)+' '+escapeHtml(p.name||'Package')+'</strong><small>'+Number(p.count||0)+' successful orders</small></div><b>'+fmt(p.total)+'</b></div>').join(''):'<div class="empty-state">No successful service orders yet.</div>';
+  }catch(e){list.innerHTML='<div class="empty-state">'+escapeHtml(e.message)+'</div>';productsBox.innerHTML='<div class="empty-state">Sales summary is unavailable.</div>';}
+}async function refreshDashboard(){await Promise.all([loadStats(),loadDashboard()]);}
 
 function logout(){
   if(!confirm('Are you sure you want to sign out of AMG Admin?'))return;
@@ -1932,84 +609,7 @@ function logout(){
   location.href='../index.html';
 }
 
-/* MONAZ ADMIN ASSISTANT — ADVISORY ONLY */
-const monazAdminHistory = [];
-let monazAdminSending = false;
-
-function openMonazAdminAssistant(){
-  closeMenu();
-  const section=document.getElementById('monazAdminSection');
-  section?.scrollIntoView({behavior:'smooth',block:'center'});
-  window.setTimeout(()=>document.getElementById('monazAdminInput')?.focus(),250);
-}
-
-function appendMonazAdminMessage(role,text,extraClass=''){
-  const log=document.getElementById('monazAdminLog');
-  const bubble=document.createElement('div');
-  bubble.className='monaz-admin-message '+role+(extraClass?' '+extraClass:'');
-  const label=document.createElement('span');
-  label.className='monaz-admin-message-label';
-  label.textContent=role==='user'?'Administrator':'MONAZ';
-  const body=document.createElement('div');
-  body.textContent=String(text||'');
-  bubble.append(label,body);
-  log.appendChild(bubble);
-  log.scrollTop=log.scrollHeight;
-  return bubble;
-}
-
-async function sendMonazAdminMessage(rawMessage){
-  const message=String(rawMessage||'').trim();
-  const input=document.getElementById('monazAdminInput');
-  const send=document.getElementById('monazAdminSend');
-  if(!message||monazAdminSending)return;
-  if(!token()){
-    appendMonazAdminMessage('assistant','Your admin session has ended. Please sign in again.');
-    return;
-  }
-
-  monazAdminSending=true;
-  appendMonazAdminMessage('user',message);
-  const pending=appendMonazAdminMessage('assistant','Replying…','pending');
-  send.disabled=true;
-  send.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Replying';
-
-  try{
-    const response=await fetch(API_BASE+'/monaz/admin-chat',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
-      body:JSON.stringify({message,history:monazAdminHistory.slice(-8)})
-    });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok||!data.success)throw new Error(data.message||'MONAZ could not reply just now.');
-    pending.remove();
-    const reply=String(data.reply||'I could not prepare a response. Please try again.');
-    appendMonazAdminMessage('assistant',reply);
-    monazAdminHistory.push({role:'user',content:message},{role:'assistant',content:reply});
-    if(monazAdminHistory.length>12)monazAdminHistory.splice(0,monazAdminHistory.length-12);
-  }catch(error){
-    pending.remove();
-    appendMonazAdminMessage('assistant',(error.message||'MONAZ could not connect.')+' No administrative action has been taken.');
-  }finally{
-    monazAdminSending=false;
-    send.disabled=false;
-    send.innerHTML='<i class="fa-solid fa-paper-plane"></i> Send';
-    input?.focus();
-  }
-}
-
-document.getElementById('monazAdminForm')?.addEventListener('submit',event=>{
-  event.preventDefault();
-  const input=document.getElementById('monazAdminInput');
-  const message=input?.value||'';
-  if(!message.trim())return;
-  input.value='';
-  sendMonazAdminMessage(message);
-});
-
-document.querySelectorAll('[data-monaz-prompt]').forEach(button=>{
-  button.addEventListener('click',()=>sendMonazAdminMessage(button.getAttribute('data-monaz-prompt')));
-});
+/* Owner assistant is shared through admin-shell.js. */
 
 /* START DASHBOARD */
 
@@ -2017,16 +617,10 @@ document.querySelectorAll('[data-monaz-prompt]').forEach(button=>{
   const ok=await checkAdmin();
   if(!ok)return;
 
-  initDashboardBroadcastComposer();
-
-  await Promise.all([
-    loadStats(),
-    loadWithdrawalRevenue()
-  ]);
-
-  await loadDashboard();
+  await Promise.all([loadStats(),loadDashboard()]);
 })();
 </script>
+  <script src="/admin/admin-shell.js"></script>
   <script src="/js/whatsapp-support.js"></script>
 </body>
 </html>
