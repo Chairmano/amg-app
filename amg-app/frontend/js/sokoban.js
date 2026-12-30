@@ -49,6 +49,10 @@ if(window.AMGGameSounds)$('sokoSoundToggle').textContent=AMGGameSounds.isEnabled
 $('sokoSoundToggle').addEventListener('click',()=>{$('sokoSoundToggle').textContent=window.AMGGameSounds&&AMGGameSounds.toggle()?'Sound: On':'Sound: Off'});
 $('sokoNext').addEventListener('click',()=>{if(!complete)return;if(level<3){level++;load()}else{$('sokoMessage').textContent='You cleared all four '+difficulty+' levels. Choose a higher difficulty to continue.';$('sokoNext').disabled=true}});
 document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>move(b.dataset.move)));
+const board=$('sokoBoard');let swipeStart=null;
+board.addEventListener('pointerdown',e=>{swipeStart={x:e.clientX,y:e.clientY}});
+board.addEventListener('pointerup',e=>{if(!swipeStart)return;const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;swipeStart=null;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))});
+board.addEventListener('pointercancel',()=>{swipeStart=null});
 window.addEventListener('keydown',e=>{const d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(d&&!e.target.closest('input,textarea,select')){e.preventDefault();move(d)}});
 document.addEventListener('amg:game-pause',()=>{paused=true});document.addEventListener('amg:game-resume',()=>{paused=false});
 document.addEventListener('amg:game-difficulty',e=>{const d=e.detail?.difficulty;if(config[d]){difficulty=d;level=0;load()}});
