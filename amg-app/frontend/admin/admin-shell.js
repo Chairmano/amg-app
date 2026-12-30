@@ -116,7 +116,16 @@
       .replace(/(^|[^*])\\*([^*]+)\\*/g, '$1<em>$2</em>');
   }
   function renderMarkdown(value) {
-    const lines = String(value || '').replace(/\r/g,'').split('\n');
+    const source = String(value || '').replace(/\r/g,'').trim();
+    const lines = source.split('\n').flatMap(raw => {
+      const trimmed = raw.trim();
+      if (raw.length <= 220 || /^(#{1,3}\s|[-*•]\s|\d+[.)]\s|>\s)/.test(trimmed)) return [raw];
+      const sentences = raw.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [raw];
+      const groups = []; let current = [];
+      for (const sentence of sentences) { current.push(sentence.trim()); if (current.length === 2) { groups.push(current.join(' ')); current = []; } }
+      if (current.length) groups.push(current.join(' '));
+      return groups;
+    });
     const out = []; let list = '';
     const closeList = () => { if (list) { out.push('</' + list + '>'); list = ''; } };
     for (const raw of lines) {
