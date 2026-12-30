@@ -1,64 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Withdrawal Revenue History | AMG Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Withdrawal Revenue | AMG Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
-:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--panel2:#172238;--text:#f4f7ff;--muted:#93a2ba;--line:#26344d;--gold:#eab308}
-*{box-sizing:border-box}body{margin:0;padding:28px 18px 80px;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
-main{max-width:1180px;margin:auto}.eyebrow{color:#eab308;font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
-h1{font-size:clamp(25px,4vw,34px);margin:8px 0 7px}.intro{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 19px}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:16px 0}
-.stat{padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--panel);min-width:0}.stat small{display:block;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.06em}.stat strong{display:block;margin-top:8px;font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}
-.note,.status{padding:12px 14px;border:1px solid rgba(234,179,8,.25);border-radius:11px;background:rgba(234,179,8,.07);color:#d9c47f;font-size:10px;line-height:1.6;margin:13px 0}
-.status{border-color:var(--line);background:var(--panel2);color:var(--muted)}
-.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 0 12px;flex-wrap:wrap}
-button{padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:10px;font-weight:800;cursor:pointer}
-.cards{display:grid;gap:11px}.card{padding:17px;border:1px solid var(--line);border-radius:15px;background:var(--panel);border-left:3px solid var(--gold)}
-.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.card b{font-size:13px}.muted{color:var(--muted);font-size:10px;line-height:1.65;margin-top:5px}
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:13px}
-.metric{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0}.metric small{display:block;color:var(--muted);font-size:8px;font-weight:800}.metric strong{display:block;margin-top:6px;font-size:12px;overflow-wrap:anywhere}
-.badge{display:inline-block;margin-top:7px;padding:4px 8px;border-radius:15px;background:rgba(234,179,8,.13);color:#eab308;font-size:8px;font-weight:900}
-.badge.actual{background:rgba(34,197,94,.12);color:#22c55e}
-.empty{padding:35px 20px;text-align:center;border:1px dashed var(--line);border-radius:15px;color:var(--muted);font-size:12px;line-height:1.7}
-@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){body{padding:24px 12px 80px}.stat{padding:13px}}
-</style>
-</head>
-<body><main>
-<div class="eyebrow">Transactions & finance</div><h1>Withdrawal Revenue History</h1>
-<p class="intro">A dedicated ledger view of completed payouts, AMG service fees, Paystack processing costs and recorded net profit.</p>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--panel2:#172238;--text:#f4f7ff;--muted:#93a2ba;--line:#26344d;--gold:#eab308}*{box-sizing:border-box}body{margin:0;padding:28px 18px 80px;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}main{max-width:1120px;margin:auto}.eyebrow{color:#eab308;font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(25px,4vw,34px);margin:8px 0 7px}.intro{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 22px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.stat{padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#142139,#101a2c);min-width:0}.stat small{display:block;color:var(--muted);font-size:9px;font-weight:900;letter-spacing:.07em}.stat strong{display:block;margin-top:10px;font-size:clamp(18px,2.6vw,27px);overflow-wrap:anywhere}.stat p{margin:7px 0 0;color:var(--muted);font-size:9px;line-height:1.6}.note{padding:15px 17px;border:1px solid rgba(234,179,8,.25);border-radius:13px;background:rgba(234,179,8,.07);color:#d9c47f;font-size:11px;line-height:1.7;margin:20px 0}.panel{padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--panel);margin-top:22px}.panel h2{font-size:15px;margin:0 0 7px}.panel p{font-size:11px;color:var(--muted);line-height:1.7;margin:0}.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}button,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:10px;font-weight:900;text-decoration:none;cursor:pointer}a.btn.primary{border:0;background:linear-gradient(110deg,#eab308,#f8d66b);color:#211600}.status{margin-top:13px;font-size:10px;color:var(--muted);line-height:1.6}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){body{padding:24px 12px 80px}.grid{gap:8px}.stat{padding:14px}.panel{padding:15px}}
+</style></head><body><main>
+<div class="eyebrow">Transactions & finance</div><h1>Withdrawal Revenue</h1>
+<p class="intro">A focused overview of revenue recorded from successfully completed customer withdrawals, with confirmed and estimated provider costs kept separate.</p>
 <div class="grid">
- <div class="stat"><small>AMG WITHDRAWAL SERVICE FEES</small><strong id="serviceFees">GH₵ 0.00</strong></div>
- <div class="stat"><small>ESTIMATED PAYSTACK FEES</small><strong id="estimatedFees">GH₵ 0.00</strong></div>
- <div class="stat"><small>CONFIRMED PAYSTACK FEES</small><strong id="actualFees">GH₵ 0.00</strong></div>
- <div class="stat"><small>RECORDED NET PROFIT</small><strong id="netProfit">GH₵ 0.00</strong></div>
+<div class="stat"><small>AMG WITHDRAWAL SERVICE FEES</small><strong id="serviceFees">GH₵ 0.00</strong><p>Total service fees recorded from completed payouts.</p></div>
+<div class="stat"><small>CONFIRMED PAYSTACK FEES</small><strong id="actualFees">GH₵ 0.00</strong><p>Provider fees marked as confirmed.</p></div>
+<div class="stat"><small>ESTIMATED PAYSTACK FEES</small><strong id="estimatedFees">GH₵ 0.00</strong><p>Provisional processing costs, not yet confirmed.</p></div>
+<div class="stat"><small>CONFIRMED NET PROFIT</small><strong id="confirmedProfit">GH₵ 0.00</strong><p>Service fees less confirmed Paystack charges.</p></div>
+<div class="stat"><small>ESTIMATED NET PROFIT</small><strong id="estimatedProfit">GH₵ 0.00</strong><p>Provisional amount while provider fees remain estimated.</p></div>
+<div class="stat"><small>SUCCESSFUL PAYOUTS</small><strong id="payoutCount">0</strong><p>Completed withdrawals with revenue records.</p></div>
 </div>
-<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
- <div class="stat"><small>SUCCESSFUL PAYOUTS</small><strong id="payoutCount">0</strong></div>
- <div class="stat"><small>PAYSTACK FEES STILL ESTIMATED</small><strong id="estimatedCount">0</strong></div>
-</div>
-<div class="note"><strong>Important:</strong> Estimated Paystack fees are not confirmed charges. Treat the estimated portion as provisional until the actual provider fee is recorded.</div>
-<div class="actions"><div><h2 style="font-size:16px;margin:0">Completed payout entries</h2><p style="font-size:10px;color:var(--muted);margin:5px 0 0">Newest entries appear first.</p></div><button id="refresh"><i class="fa-solid fa-rotate"></i> Refresh history</button></div>
-<div id="status" class="status">Loading withdrawal revenue…</div><div id="entries" class="cards"></div>
+<div class="note"><strong>Reading these figures:</strong> Confirmed figures use provider fees marked as confirmed. Estimated figures are provisional and should not be treated as final until the actual Paystack charge is recorded.</div>
+<section class="panel"><h2>Detailed payout records</h2><p>Open the revenue history to review each completed withdrawal, its principal, AMG service fee, Paystack fee status, net profit and references.</p>
+<div class="actions"><a class="btn primary" href="withdrawal-revenue-history.html"><i class="fa-solid fa-clock-rotate-left"></i> View Withdrawal Revenue History</a><button id="refresh" type="button"><i class="fa-solid fa-rotate"></i> Refresh figures</button></div><div id="status" class="status">Loading revenue overview…</div></section>
 </main>
 <script>
-const API='https://amg-app-1.onrender.com/api',token=()=>localStorage.getItem('amg_token')||'',$=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API='https://amg-app-1.onrender.com/api',token=()=>localStorage.getItem('amg_token')||'', $=id=>document.getElementById(id);
 const money=n=>'GH₵ '+(Number.isFinite(Number(n))?Number(n||0).toFixed(2):'0.00');
-async function load(){ $('status').textContent='Loading withdrawal revenue…';$('entries').innerHTML='';
- try{const r=await fetch(API+'/admin/withdrawal-revenue',{headers:{'Authorization':'Bearer '+token(),'Cache-Control':'no-cache'},cache:'no-store'});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.message||d.error||'Request failed ('+r.status+')');
- const s=d.summary||{},entries=Array.isArray(d.entries)?d.entries:[];
- $('serviceFees').textContent=money(s.service_fees);$('estimatedFees').textContent=money(s.estimated_paystack_fees);$('actualFees').textContent=money(s.actual_paystack_fees);$('netProfit').textContent=money(s.net_profit);$('payoutCount').textContent=s.successful_payouts??0;$('estimatedCount').textContent=s.estimated_fee_count??0;
- $('status').textContent=entries.length+' completed payout entr'+(entries.length===1?'y':'ies')+' loaded.';
- if(!entries.length){$('entries').innerHTML='<div class="empty">No completed withdrawal revenue has been recorded yet.</div>';return}
- $('entries').innerHTML=entries.map(x=>{const fee=String(x.paystack_fee_status||'estimated').toLowerCase(),confirmed=fee==='confirmed'||fee==='actual',date=x.created_at?new Date(x.created_at).toLocaleString('en-GB'):'Not available';
- return '<article class="card"><div class="card-head"><div><b>'+esc(x.full_name||'Customer')+' · '+money(x.withdrawal_amount)+'</b><div class="muted">'+esc(x.email||'Email not available')+'</div></div><span class="badge">'+esc(String(x.status||'completed').toUpperCase())+'</span></div><div class="metrics"><div class="metric"><small>WITHDRAWAL PRINCIPAL</small><strong>'+money(x.withdrawal_amount)+'</strong></div><div class="metric"><small>AMG SERVICE FEE</small><strong>'+money(x.service_fee)+'</strong></div><div class="metric"><small>PAYSTACK FEE</small><strong>'+money(x.paystack_fee)+'</strong><span class="badge '+(confirmed?'actual':'')+'">'+(confirmed?'CONFIRMED':'ESTIMATED')+'</span></div><div class="metric"><small>NET PROFIT</small><strong>'+money(x.net_profit)+'</strong></div></div><div class="muted">Withdrawal reference: '+esc(x.withdrawal_reference||'Not available')+'<br>Payout reference: '+esc(x.payout_reference||'Not available')+'<br>Completed / recorded: '+esc(date)+'</div></article>'}).join('');
- }catch(e){$('status').textContent='Unable to load withdrawal revenue: '+e.message;$('entries').innerHTML='<div class="empty">The history could not be loaded. Check your admin session and try again.</div>'}}
-$('refresh').addEventListener('click',load);
-if(!token())location.href='../index.html';else load();
-</script>
-<script src="/admin/admin-shell.js"></script>
-</body></html>
+async function load(){ $('status').textContent='Loading revenue overview…';try{const r=await fetch(API+'/admin/withdrawal-revenue',{headers:{'Authorization':'Bearer '+token(),'Cache-Control':'no-cache'},cache:'no-store'});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.message||d.error||'Request failed ('+r.status+')');const s=d.summary||{};$('serviceFees').textContent=money(s.service_fees);$('actualFees').textContent=money(s.actual_paystack_fees);$('estimatedFees').textContent=money(s.estimated_paystack_fees);$('confirmedProfit').textContent=money(s.confirmed_net_profit);$('estimatedProfit').textContent=money(s.estimated_net_profit);$('payoutCount').textContent=s.successful_payouts??0;$('status').textContent='Revenue figures loaded. '+(s.estimated_fee_count??0)+' payout fee record(s) still use estimates.'}catch(e){$('status').textContent='Unable to load revenue overview: '+e.message}}
+$('refresh').addEventListener('click',load);if(!token())location.href='../index.html';else load();
+</script><script src="/admin/admin-shell.js"></script></body></html>
