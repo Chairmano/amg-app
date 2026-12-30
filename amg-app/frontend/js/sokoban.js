@@ -7,16 +7,16 @@ const difficultyStart={easy:0,medium:10,hard:20,challenging:20};
 const directions=[[0,-1],[0,1],[-1,0],[1,0]];
 const directionNames={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
 const goalLayouts=[
-  [{x:2,y:2},{x:6,y:2},{x:3,y:6},{x:6,y:6},{x:4,y:4}],
-  [{x:1,y:2},{x:7,y:2},{x:2,y:6},{x:6,y:6},{x:4,y:3}],
-  [{x:2,y:1},{x:6,y:1},{x:2,y:7},{x:6,y:7},{x:4,y:5}],
-  [{x:1,y:3},{x:7,y:3},{x:3,y:6},{x:5,y:6},{x:4,y:1}],
-  [{x:2,y:2},{x:6,y:2},{x:1,y:5},{x:7,y:5},{x:4,y:6}],
-  [{x:1,y:2},{x:7,y:2},{x:3,y:4},{x:5,y:4},{x:4,y:7}],
-  [{x:2,y:1},{x:6,y:1},{x:1,y:6},{x:7,y:6},{x:4,y:4}],
-  [{x:1,y:4},{x:7,y:4},{x:3,y:1},{x:5,y:1},{x:4,y:7}],
-  [{x:2,y:3},{x:6,y:3},{x:2,y:6},{x:6,y:6},{x:4,y:1}],
-  [{x:1,y:1},{x:7,y:1},{x:1,y:7},{x:7,y:7},{x:4,y:4}]
+  [{x:2,y:2},{x:6,y:2},{x:2,y:6},{x:6,y:6},{x:4,y:3}],
+  [{x:2,y:3},{x:6,y:3},{x:2,y:5},{x:6,y:5},{x:4,y:2}],
+  [{x:3,y:2},{x:5,y:2},{x:3,y:6},{x:5,y:6},{x:4,y:5}],
+  [{x:2,y:4},{x:6,y:4},{x:3,y:2},{x:5,y:6},{x:4,y:3}],
+  [{x:2,y:2},{x:6,y:6},{x:2,y:6},{x:6,y:2},{x:4,y:5}],
+  [{x:3,y:3},{x:5,y:3},{x:3,y:5},{x:5,y:5},{x:4,y:2}],
+  [{x:2,y:3},{x:6,y:3},{x:3,y:6},{x:5,y:6},{x:4,y:4}],
+  [{x:2,y:2},{x:6,y:2},{x:4,y:6},{x:2,y:5},{x:6,y:5}],
+  [{x:2,y:4},{x:6,y:4},{x:3,y:2},{x:5,y:2},{x:4,y:6}],
+  [{x:2,y:3},{x:6,y:3},{x:2,y:6},{x:6,y:6},{x:4,y:2}]
 ];
 let level=0,player={x:4,y:4},boxes=[],goals=[],walls=new Set(),moves=0,history=[],complete=false,paused=false;
 const point=(x,y)=>({x,y}),key=o=>o.x+','+o.y;
@@ -65,39 +65,53 @@ function makeLevel(index){
     if(!protectedCells.has(key(cell)))candidates.push(cell);
   }
   const walls=new Set();
-  const wallTarget=Math.min(10,1+pack*2+Math.floor((index%10)/2));
+  const canApproachGoals=blockedWalls=>goals.every(goal=>{
+    return directions.some(([dx,dy])=>{
+      const stand=point(goal.x+dx,goal.y+dy),destination=point(goal.x-dx,goal.y-dy);
+      return inside(stand)&&inside(destination)&&!blockedWalls.has(key(destination))&&canWalk(spawn,stand,blockedWalls,new Set());
+    });
+  });
+  const wallTarget=Math.min(8,Math.floor((index%10)/2)+pack);
   for(const cell of shuffle(candidates,rng)){
     if(walls.size>=wallTarget)break;
     const cellKey=key(cell);walls.add(cellKey);
-    if(!goals.every(goal=>canWalk(spawn,goal,walls,new Set())))walls.delete(cellKey);
+    if(!canApproachGoals(walls))walls.delete(cellKey);
   }
-  let boxes=goals.map(g=>point(g.x,g.y));
-  let player=point(spawn.x,spawn.y);
-  const boxMoves=Array(boxes.length).fill(0);
-  const targetMoves=4+pack*2+Math.floor((index%10)/3);
-  function reversePush(boxIndex){
-    const box=boxes[boxIndex];
-    const occupied=new Set(boxes.map(key));
-    for(const [dx,dy] of shuffle(directions,rng)){
-      const destination=point(box.x-dx,box.y-dy);
-      const stand=point(box.x+dx,box.y+dy);
-      if(!inside(destination)||!inside(stand))continue;
-      const destinationKey=key(destination),standKey=key(stand);
-      if(walls.has(destinationKey)||walls.has(standKey)||occupied.has(destinationKey)||occupied.has(standKey))continue;
-      if(!canWalk(player,stand,walls,occupied))continue;
-      boxes[boxIndex]=destination;
-      player=point(box.x,box.y);
-      boxMoves[boxIndex]++;
-      return true;
+  function scramble(activeWalls){
+    let nextBoxes=goals.map(g=>point(g.x,g.y));
+    let nextPlayer=point(spawn.x,spawn.y);
+    const boxMoves=Array(nextBoxes.length).fill(0);
+    const goalSet=new Set(goals.map(key));
+    const targetMoves=4+pack*2+Math.floor((index%10)/3);
+    function reversePush(boxIndex){
+      const box=nextBoxes[boxIndex],occupied=new Set(nextBoxes.map(key));
+      for(const [dx,dy] of shuffle(directions,rng)){
+        const destination=point(box.x-dx,box.y-dy);
+        const stand=point(box.x+dx,box.y+dy);
+        if(!inside(destination)||!inside(stand))continue;
+        const destinationKey=key(destination),standKey=key(stand);
+        if(activeWalls.has(destinationKey)||activeWalls.has(standKey)||occupied.has(destinationKey)||occupied.has(standKey)||goalSet.has(destinationKey))continue;
+        if(!canWalk(nextPlayer,stand,activeWalls,occupied))continue;
+        nextBoxes[boxIndex]=destination;
+        nextPlayer=point(box.x,box.y);
+        boxMoves[boxIndex]++;
+        return true;
+      }
+      return false;
     }
-    return false;
-  }
-  for(let round=0;round<targetMoves;round++){
-    for(let boxIndex=0;boxIndex<boxes.length;boxIndex++){
-      for(let attempt=0;attempt<24;attempt++)if(reversePush(boxIndex))break;
+    for(let round=0;round<targetMoves;round++){
+      for(let boxIndex=0;boxIndex<nextBoxes.length;boxIndex++){
+        for(let attempt=0;attempt<24;attempt++)if(reversePush(boxIndex))break;
+      }
     }
+    return {boxes:nextBoxes,player:nextPlayer,boxMoves};
   }
-  return {player,boxes,goals,walls,boxMoves,crateCount};
+  let generated=scramble(walls);
+  if(generated.boxMoves.some(count=>count<2)){
+    walls.clear();
+    generated=scramble(walls);
+  }
+  return {player:generated.player,boxes:generated.boxes,goals,walls,boxMoves:generated.boxMoves,crateCount};
 }
 function load(){
   const data=makeLevel(level);
