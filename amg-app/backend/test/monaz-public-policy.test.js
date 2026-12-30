@@ -29,8 +29,9 @@ test('admin dashboard inline JavaScript parses successfully', async () => {
   assert.ok(shell.includes('/monaz/admin-chat'), 'floating assistant should use the admin-chat endpoint');
   assert.ok(shell.includes('amg-shell-owl'), 'owner assistant should have a floating owl launcher');
   assert.ok(shell.includes('function renderMarkdown'), 'assistant replies should support readable formatting');
+  assert.ok(shell.includes('withdrawal-revenue-history.html'), 'revenue history should have its own menu page');
 
-  for (const page of ['broadcasts.html', 'services.html', 'withdrawal-revenue.html']) {
+  for (const page of ['broadcasts.html', 'services.html', 'withdrawal-revenue.html', 'withdrawal-revenue-history.html']) {
     const pageUrl = new URL('../../frontend/admin/' + page, import.meta.url);
     const pageHtml = await readFile(pageUrl, 'utf8');
     assert.ok(pageHtml.includes('/admin/admin-shell.js'), page + ' should include shared navigation and owner assistant');
