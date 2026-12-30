@@ -34,6 +34,13 @@ test('admin dashboard inline JavaScript parses successfully', async () => {
     const pageUrl = new URL('../../frontend/admin/' + page, import.meta.url);
     const pageHtml = await readFile(pageUrl, 'utf8');
     assert.ok(pageHtml.includes('/admin/admin-shell.js'), page + ' should include shared navigation and owner assistant');
+    const pageScripts = pageHtml.split('<script>').slice(1).map(part => part.split('</script>')[0]);
+    for (const [index, script] of pageScripts.entries()) {
+      assert.doesNotThrow(
+        () => new Script(script, { filename: 'admin/' + page + ' inline script ' + (index + 1) }),
+        page + ' inline JavaScript should be valid'
+      );
+    }
   }
 });
 
