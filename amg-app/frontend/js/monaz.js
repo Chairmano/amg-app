@@ -279,6 +279,11 @@
         await add(await checkMyComplaints(),'bot');
         return;
       }
+      if(/how.*(?:complaint|complaints).*(?:admin|administrator|sent|handled|work|process)|how does the (?:agent|assistant|monaz).*complaint/i.test(message)){
+        mode.textContent='Complaint process';
+        await add('MONAZ does not forward chat text straight to an administrator. When you describe a problem, it opens a secure complaint form. Review the category, subject, details and optional order reference, then tap Send complaint. AMG saves the report against your signed-in account and it appears in the Customer Complaints inbox in the admin panel. An administrator can review it, change its status and add an update note. You can later ask MONAZ for your complaint status. This currently creates an admin inbox record; it does not send a separate email or push alert, so an administrator must open or refresh that inbox.','bot');
+        return;
+      }
       if(/complaint|complain|file a complaint|raise an issue|report an issue|report a problem/i.test(message)){
         mode.textContent='Complaint form';
         setProgressSteps(['Preparing the complaint form…','Making sure your report is ready for review…']);
