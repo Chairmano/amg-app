@@ -12,7 +12,7 @@ const PRIVATE_AMG_INFORMATION_REPLY =
 const PRIVATE_AMG_BLUEPRINT_REPLY =
   'AMG’s internal product and technical details are private. I can still help explain how to use the app or answer general software-development questions that are not about reproducing AMG.';
 
-function buildPublicPrivacyGuardReply(message) {
+export function buildPublicPrivacyGuardReply(message) {
   const text = String(message || '');
   const mentionsPrivateSubject =
     /\b(?:amg|the foundation|foundation|owner|founder|shareholder|director|board|management|admin team|internal team|company)\b/i.test(text);
@@ -23,7 +23,7 @@ function buildPublicPrivacyGuardReply(message) {
     /\b(?:how (?:is|are) (?:the )?(?:amg|foundation|company|business|it|they) (?:managed|run|governed|funded|financed)|who (?:owns|runs|manages|controls) (?:the )?(?:amg|foundation|company|business|it|they)|who manages (?:the )?(?:foundation|amg|company)|how (?:are|is) (?:the )?(?:foundation|amg|company|business)(?:'s)? (?:funds|money|profits|finances|operations|management) (?:managed|used|allocated|distributed)|where (?:does|do) (?:amg|the foundation|the owner|the business) (?:put|send|allocate|use) (?:its )?(?:money|funds|profits)|how (?:does|do) (?:the )?(?:owner|founder|amg|foundation) (?:make|earn|generate) (?:money|profit|revenue)|what happens to (?:amg|foundation|the owner)'?s? (?:profits|revenue|funds)|how (?:is|are) it managed)\b/i.test(text);
   const asksForPrivateStructure =
     mentionsPrivateSubject &&
-    /\b(?:ownership|management structure|leadership structure|governance|private affairs|internal affairs|board members|directors|who is in charge|who is behind)\b/i.test(text);
+    /\b(?:ownership|management structure|leadership structure|governance|private affairs|internal affairs|board members|directors|who is in charge|who is behind|who is (?:the )?(?:owner|founder|director|trustee) of)\b/i.test(text);
 
   if (asksForPrivateFinance || asksForPrivateManagement || asksForPrivateStructure) {
     return PRIVATE_AMG_INFORMATION_REPLY;
