@@ -85,7 +85,7 @@ function validateGeneratedSolution(generated,reverseSteps,walls,spawn,goals){
     if(testBoxes.some((box,index)=>index!==boxIndex&&key(box)===key(destination)))return false;
     testBoxes[boxIndex]=destination;
     testPlayer=point(step.cratePrevious.x,step.cratePrevious.y);
-    const returnPath=step.walkPath.slice(0,-1).reverse();
+    const returnPath=step.walkPath.slice(0,-1).reverse().concat([step.playerAtStart]);
     for(const cell of returnPath){
       if(Math.abs(cell.x-testPlayer.x)+Math.abs(cell.y-testPlayer.y)!==1)return false;
       if(walls.has(key(cell))||testBoxes.some(box=>key(box)===key(cell)))return false;
