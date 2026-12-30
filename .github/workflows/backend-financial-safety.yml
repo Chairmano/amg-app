@@ -32,6 +32,10 @@ jobs:
         run: |
           find . -type f -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
 
+      - name: Install backend dependencies
+        working-directory: amg-app/backend
+        run: npm ci
+
       - name: Run financial safety tests
         working-directory: amg-app/backend
         run: npm test
