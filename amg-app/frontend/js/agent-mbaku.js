@@ -74,7 +74,7 @@ function renderArchive(){
 function isHidden(){return crouching&&covers.has(k(player.x,player.y))}
 function clearRay(from,to){let x0=from.x,y0=from.y,x1=to.x,y1=to.y,dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;while(true){if(!(x0===from.x&&y0===from.y)&&!(x0===x1&&y0===y1)&&wallAt(x0,y0))return false;if(x0===x1&&y0===y1)break;const e2=2*err;if(e2>=dy){err+=dy;x0+=sx}if(e2<=dx){err+=dx;y0+=sy}}return true}
 function inVisionCone(guard,target,range){const dx=target.x-guard.x,dy=target.y-guard.y,forward=dx*guard.face.x+dy*guard.face.y,lateral=Math.abs(dx*guard.face.y-dy*guard.face.x);if(forward<1||forward>range||lateral>Math.max(1,Math.floor(forward*.62)))return false;return clearRay(guard,target)}
-function guardSeesPlayer(g){return inVisionCone(g,player,currentDifficulty.vision+(g.commander?1:0))&&!isHidden()}
+function guardSeesPlayer(g){return inVisionCone(g,player,currentDifficulty.vision+(g.commander?1:0)+(g.elite?1:0))&&!isHidden()}
 function cameraSeesPlayer(camera){return inVisionCone(camera,player,currentDifficulty.vision+1)&&!isHidden()}
 function lineToAnyGuard(){return guards.some(g=>g.alive&&guardSeesPlayer(g))}
 function moveToward(g,target){const path=pathFrom(g,target,occupiedGuards(g));if(path.length){const next=path[0];g.face={x:Math.sign(next.x-g.x),y:Math.sign(next.y-g.y)};g.x=next.x;g.y=next.y;return true}return false}
@@ -89,7 +89,7 @@ function tickEnemies(){
  if(seeing.length||cameraSeeing.length){const factor=cameraSeeing.length?1.2:1;awareness=Math.min(100,awareness+currentDifficulty.awareness*factor*(crouching?0.55:1));for(const g of seeing)g.lastSeen={x:player.x,y:player.y};}
  else awareness=Math.max(0,awareness-(isHidden()?22:14));
  if(awareness>=100&&(seeing.length||cameraSeeing.length)){alarmEvents++;for(const g of guards)if(g.alive){g.alert=Math.max(g.alert,7);g.lastSeen={x:player.x,y:player.y}}awareness=72;toast(cameraSeeing.length?'CAMERA ALARM! Security has your location. Move to cover!':'ALARM! Guards are closing in. Escape their search pattern.');}
- for(const g of guards){if(!g.alive)continue;const distance=manhattan(g,player);if(g.alert>0){const target=g.lastSeen||player;if(distance>1)moveToward(g,target);g.alert=Math.max(0,g.alert-1);if(manhattan(g,player)<=1){if(damageAgent())return}}
+ for(const g of guards){if(!g.alive)continue;const distance=manhattan(g,player);if(g.alert>0){const target=g.lastSeen||player;if(distance>1)moveToward(g,target);if(g.elite&&manhattan(g,player)>2)moveToward(g,target);g.alert=Math.max(0,g.alert-1);if(manhattan(g,player)<=1){if(damageAgent())return}}
  else patrol(g)}
  updateHud();draw();
 }
@@ -138,7 +138,7 @@ function drawCover(x,y){
  const c=ctx,px=x*SIZE,py=y*SIZE;c.fillStyle='#0003';c.beginPath();c.ellipse(px+20,py+30,15,5,0,0,Math.PI*2);c.fill();for(const [dx,dy,r] of [[10,22,8],[19,16,10],[28,22,8],[20,25,9]]){c.fillStyle=palette.cover;c.beginPath();c.arc(px+dx,py+dy,r,0,Math.PI*2);c.fill();c.fillStyle='#ffffff20';c.beginPath();c.arc(px+dx-2,py+dy-3,r*.35,0,Math.PI*2);c.fill()}c.fillStyle='#d5e5a533';c.fillRect(px+8,py+29,24,2)
 }
 function drawVision(g,kind='guard'){
- const c=ctx,range=currentDifficulty.vision+(g.commander?1:0)+(kind==='camera'?1:0);for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){const p={x,y};if(inVisionCone(g,p,range)){c.fillStyle=kind==='camera'?'rgba(255,82,91,.13)':g.alert?'rgba(255,65,75,.17)':'rgba(255,225,120,.16)';c.fillRect(x*SIZE+2,y*SIZE+2,SIZE-4,SIZE-4)}}}
+ const c=ctx,range=currentDifficulty.vision+(g.commander?1:0)+(g.elite?1:0)+(kind==='camera'?1:0);for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){const p={x,y};if(inVisionCone(g,p,range)){c.fillStyle=kind==='camera'?'rgba(255,82,91,.13)':g.alert?'rgba(255,65,75,.17)':'rgba(255,225,120,.16)';c.fillRect(x*SIZE+2,y*SIZE+2,SIZE-4,SIZE-4)}}}
 function drawGuard(g){
  const c=ctx,px=g.x*SIZE+20,py=g.y*SIZE+20;
  c.fillStyle='#0004';c.beginPath();c.ellipse(px,py+13,13,5,0,0,Math.PI*2);c.fill();
