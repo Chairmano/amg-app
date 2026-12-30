@@ -38,7 +38,7 @@
 .mbaku-field-guide strong{color:#7ce0c2;font-size:8px;letter-spacing:.13em;margin-right:2px}
 .mbaku-field-guide span{display:inline-flex;align-items:center;gap:5px}
 .mbaku-field-guide i{width:9px;height:9px;display:inline-block;border-radius:3px}
-.guide-agent{background:#2d9b6b}.guide-guard{background:#e5e9e5}.guide-intel{background:#2bd6d0}.guide-exit{background:#f0c451}.guide-cover{background:#347a42}
+.guide-agent{background:#2d9b6b}.guide-guard{background:#e5e9e5}.guide-intel{background:#2bd6d0}.guide-exit{background:#f0c451}.guide-cover{background:#347a42}.guide-camera{background:#f36b64;border-radius:50%!important;box-shadow:0 0 7px #f36b6488}.guide-commander{background:#f3c451;clip-path:polygon(50% 0,62% 34%,100% 38%,72% 60%,82% 100%,50% 77%,18% 100%,28% 60%,0 38%,38% 34%);border-radius:0!important}
 .mbaku-levels-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;color:#eaf1ff;font-size:10px}
 .mbaku-levels-head strong{font-size:9px;letter-spacing:.12em}
 .mbaku-levels-head span{color:#9dafc9;font-size:9px}
