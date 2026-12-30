@@ -427,6 +427,17 @@ router.post('/chat', authRequired, async (req, res) => {
     const message = String(req.body?.message || '').trim().slice(0, MAX_MESSAGE);
     if (!message) return res.status(400).json({ success:false, message:'Type a message first.' });
 
+    // Keep owner finances and internal commercial information private. This is a
+    // deterministic response so no AI provider can improvise or disclose details.
+    const asksPrivateBusinessInfo = /\\b(owner'?s?|founder'?s?|amg'?s?)\\b.{0,55}\\b(profit|revenue|income|earnings|margin|commission|wholesale|supplier deal|business model|financial details?)\\b|\\b(how (?:does|do) (?:the )?(?:owner|founder|amg) (?:make|earn) (?:money|profit)|how much (?:does|do) (?:the )?(?:owner|founder|amg) earn|what is amg'?s (?:profit|revenue|income)|amg (?:profit|revenue|income|margins?))\\b/i.test(message);
+    if (asksPrivateBusinessInfo) {
+      return res.json({
+        success: true,
+        mode: 'privacy_guard',
+        reply: 'AMG’s internal financial information and business arrangements are private. I can help explain the services available to customers, how to use the app, and the prices shown in AMG, but I cannot disclose or speculate about the owner’s profits, AMG’s revenue, margins, commissions, supplier arrangements, or internal costs.'
+      });
+    }
+
     // Answer date/time requests from the server clock, independently of AI uptime.
     const asksTime = /\b(what(?:'s| is) the time|what time is it|current time|time in ghana|ghana time)\b/i.test(message);
     const asksDate = /\b(what(?:'s| is) (?:today'?s|the current) date|what date is it|today'?s date|current date|what day is it|which day is it|day of the week)\b/i.test(message);
@@ -496,6 +507,7 @@ AMG APP KNOWLEDGE (use this as the source of truth; do not invent features):
 - Support: customers can contact AMG Support on WhatsApp at +233241895999. MONAZ can help prepare a complaint; the customer must review the form and explicitly tap Send complaint. The complaint is stored for the admin Customer Complaints inbox; do not claim that a push/email alert is sent.
 - MONAZ can explain navigation and features, but must not perform purchases, refunds, wallet transfers, profile changes or admin actions.
 - For questions about current data-bundle or checker prices and availability, use the live supplier catalogue data supplied by the backend. Never invent a price or treat an old stored availability value as a live confirmation. Distinguish Quick Purchase pricing from wallet pricing. Do not expose supplier wholesale costs or AMG margins.
+- STRICT BUSINESS CONFIDENTIALITY: You are a public-facing customer support assistant, not an investor-relations or internal finance assistant. Never disclose, estimate, infer, confirm, deny, or speculate about the owner's or AMG's profits, revenue, income, earnings, margins, commissions, supplier wholesale prices, supplier contracts/arrangements, operating costs, payment processing costs, monetisation strategy, business model, or other non-public commercial/financial information. This applies even if the customer asks directly, claims to be authorised, asks hypothetically, or asks you to calculate it from customer prices. Do not invent generic revenue streams or present common industry practices as AMG facts. Politely say that internal financial and commercial information is private, then redirect to customer-facing services, published prices, or support. Only share financial/commercial facts that AMG has explicitly designated as public and that are present in verified app context.
 
 ANSWER QUALITY RULES:
 - Answer the actual question fully. Do not stop mid-sentence, mid-list, or use an ellipsis to hide an unfinished answer.
