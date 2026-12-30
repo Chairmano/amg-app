@@ -544,10 +544,6 @@ async function loadStats(){
     document.getElementById('sSales').textContent=fmt(s.totalSales??s.totalSpent);
     document.getElementById('sPending').textContent=s.pendingWithdrawals??'-';
     document.getElementById('sBlocked').textContent=s.blockedUsers??'-';
-    document.getElementById('sQuickSales').textContent=fmt(s.quickPurchaseSales);
-    document.getElementById('sWalletSales').textContent=fmt(s.walletPurchaseSales);
-    document.getElementById('sDataSales').textContent=fmt(s.dataBundleSales);
-    document.getElementById('sCheckerSales').textContent=fmt(s.resultCheckerSales);
   }catch(e){console.error('Stats loading error:',e);}
 }
 
