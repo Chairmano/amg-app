@@ -429,7 +429,7 @@ router.post('/chat', authRequired, async (req, res) => {
 
     // Keep owner finances and internal commercial information private. This is a
     // deterministic response so no AI provider can improvise or disclose details.
-    const asksPrivateBusinessInfo = /\\b(owner'?s?|founder'?s?|amg'?s?)\\b.{0,55}\\b(profit|revenue|income|earnings|margin|commission|wholesale|supplier deal|business model|financial details?)\\b|\\b(how (?:does|do) (?:the )?(?:owner|founder|amg) (?:make|earn) (?:money|profit)|how much (?:does|do) (?:the )?(?:owner|founder|amg) earn|what is amg'?s (?:profit|revenue|income)|amg (?:profit|revenue|income|margins?))\\b/i.test(message);
+    const asksPrivateBusinessInfo = /\b(owner'?s?|founder'?s?|amg'?s?)\b.{0,55}\b(profit|revenue|income|earnings|margin|commission|wholesale|supplier deal|business model|financial details?)\b|\b(how (?:does|do) (?:the )?(?:owner|founder|amg) (?:make|earn) (?:money|profit)|how much (?:does|do) (?:the )?(?:owner|founder|amg) earn|what is amg'?s (?:profit|revenue|income)|amg (?:profit|revenue|income|margins?))\b/i.test(message);
     if (asksPrivateBusinessInfo) {
       return res.json({
         success: true,
