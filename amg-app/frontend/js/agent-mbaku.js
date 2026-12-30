@@ -22,7 +22,8 @@ function shuffled(list,rng){const a=list.slice();for(let i=a.length-1;i>0;i--){c
 function wallAt(x,y){return !inside(x,y)||walls.has(k(x,y))}
 function reachable(from,to){const queue=[from],seen=new Set([k(from.x,from.y)]);for(let i=0;i<queue.length;i++){const p=queue[i];if(p.x===to.x&&p.y===to.y)return true;for(const d of dirs){const q=add(p,d),id=k(q.x,q.y);if(!wallAt(q.x,q.y)&&!seen.has(id)){seen.add(id);queue.push(q)}}}return false}
 function pathFrom(start,target,occupied){if(start.x===target.x&&start.y===target.y)return[];const queue=[start],previous=new Map([[k(start.x,start.y),null]]);for(let i=0;i<queue.length;i++){const p=queue[i];for(const d of dirs){const q=add(p,d),id=k(q.x,q.y);if(wallAt(q.x,q.y)||previous.has(id)||(occupied&&occupied.has(id)&&!(q.x===target.x&&q.y===target.y)))continue;previous.set(id,k(p.x,p.y));if(q.x===target.x&&q.y===target.y){const result=[];let at=id;while(at!==k(start.x,start.y)){const [x,y]=at.split(',').map(Number);result.unshift({x,y});at=previous.get(at)}return result}queue.push(q)}}return[]}
-function stopClocks(){clearInterval(gameClock);clearInterval(enemyClock);gameClock=enemyClock=null}\nfunction clearTimers(){stopClocks();clearTimeout(routeTimer);routeTimer=null}
+function stopClocks(){clearInterval(gameClock);clearInterval(enemyClock);gameClock=enemyClock=null}
+function clearTimers(){stopClocks();clearTimeout(routeTimer);routeTimer=null}
 function occupiedGuards(skip){const set=new Set();for(const g of guards)if(g.alive&&g!==skip)set.add(k(g.x,g.y));return set}
 function generateMission(n){
  level=n;zone=ZONES[Math.floor((n-1)/6)];palette=zone.palette;missionName=zone.missions[(n-1)%6];spawnSeed=n*982451653+104729;
