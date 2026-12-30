@@ -39,6 +39,31 @@ function canWalk(start,target,blockedWalls,blockedBoxes){
   }
   return false;
 }
+function findWalkPath(start,target,blockedWalls,blockedBoxes){
+  const startKey=key(start),targetKey=key(target);
+  if(startKey===targetKey)return [];
+  if(blockedWalls.has(targetKey)||blockedBoxes.has(targetKey))return null;
+  const queue=[start],previous=new Map([[startKey,null]]);
+  for(let i=0;i<queue.length;i++){
+    const current=queue[i];
+    for(const [dx,dy] of directions){
+      const next=point(current.x+dx,current.y+dy),nextKey=key(next);
+      if(!inside(next)||blockedWalls.has(nextKey)||blockedBoxes.has(nextKey)||previous.has(nextKey))continue;
+      previous.set(nextKey,key(current));
+      if(nextKey===targetKey){
+        const path=[];let at=targetKey;
+        while(at!==startKey){
+          const [x,y]=at.split(',').map(Number);
+          path.unshift(point(x,y));
+          at=previous.get(at);
+        }
+        return path;
+      }
+      queue.push(next);
+    }
+  }
+  return null;
+}
 function shuffle(items,rng){
   const out=items.slice();
   for(let i=out.length-1;i>0;i--){
@@ -46,76 +71,128 @@ function shuffle(items,rng){
   }
   return out;
 }
+function validateGeneratedSolution(generated,reverseSteps,walls,spawn,goals){
+  const testBoxes=generated.boxes.map(box=>point(box.x,box.y));
+  let testPlayer=point(generated.player.x,generated.player.y);
+  for(let stepIndex=reverseSteps.length-1;stepIndex>=0;stepIndex--){
+    const step=reverseSteps[stepIndex];
+    if(key(testPlayer)!==key(step.playerPrevious))return false;
+    const boxIndex=testBoxes.findIndex(box=>key(box)===key(step.cratePrevious));
+    if(boxIndex<0)return false;
+    const destination=point(step.cratePrevious.x+step.dx,step.cratePrevious.y+step.dy);
+    if(key(destination)!==key(step.boxAt))return false;
+    if(walls.has(key(destination)))return false;
+    if(testBoxes.some((box,index)=>index!==boxIndex&&key(box)===key(destination)))return false;
+    testBoxes[boxIndex]=destination;
+    testPlayer=point(step.cratePrevious.x,step.cratePrevious.y);
+    const returnPath=step.walkPath.slice(0,-1).reverse();
+    for(const cell of returnPath){
+      if(Math.abs(cell.x-testPlayer.x)+Math.abs(cell.y-testPlayer.y)!==1)return false;
+      if(walls.has(key(cell))||testBoxes.some(box=>key(box)===key(cell)))return false;
+      testPlayer=point(cell.x,cell.y);
+    }
+    if(key(testPlayer)!==key(step.playerAtStart))return false;
+  }
+  const goalSet=new Set(goals.map(key));
+  return key(testPlayer)===key(spawn)&&testBoxes.every(box=>goalSet.has(key(box)))&&goalSet.size===testBoxes.length;
+}
 function makeLevel(index){
-  const pack=Math.floor(index/LEVELS_PER_PACK);
-  const variant=index%goalLayouts.length;
-  const crateCount=3+pack;
-  const goals=goalLayouts[variant].slice(0,crateCount).map(g=>point(g.x,g.y));
-  const rng=rngFor(0xA6D31+index*7919);
-  const spawnOptions=[point(4,4),point(4,5),point(5,4),point(3,4),point(4,3),point(3,3),point(5,5)];
-  const spawn=spawnOptions.find(s=>!goals.some(g=>key(g)===key(s)))||point(4,4);
-  const protectedCells=new Set([key(spawn),...goals.map(key)]);
-  for(const target of goals){
-    for(const [dx,dy] of directions)protectedCells.add(key(point(target.x+dx,target.y+dy)));
-  }
-  for(const [dx,dy] of directions)protectedCells.add(key(point(spawn.x+dx,spawn.y+dy)));
-  const candidates=[];
-  for(let y=1;y<=7;y++)for(let x=1;x<=7;x++){
-    const cell=point(x,y);
-    if(!protectedCells.has(key(cell)))candidates.push(cell);
-  }
-  const walls=new Set();
-  const canApproachGoals=blockedWalls=>goals.every(goal=>{
-    return directions.some(([dx,dy])=>{
-      const stand=point(goal.x+dx,goal.y+dy),destination=point(goal.x-dx,goal.y-dy);
-      return inside(stand)&&inside(destination)&&!blockedWalls.has(key(destination))&&canWalk(spawn,stand,blockedWalls,new Set());
-    });
-  });
-  const wallTarget=Math.min(8,Math.floor((index%10)/2)+pack);
-  for(const cell of shuffle(candidates,rng)){
-    if(walls.size>=wallTarget)break;
-    const cellKey=key(cell);walls.add(cellKey);
-    if(!canApproachGoals(walls))walls.delete(cellKey);
-  }
-  function scramble(activeWalls){
-    let nextBoxes=goals.map(g=>point(g.x,g.y));
-    let nextPlayer=point(spawn.x,spawn.y);
-    const boxMoves=Array(nextBoxes.length).fill(0);
+  const stage=Math.floor(index/10);
+  // Crate count rises gradually: level 1 starts at three, level 30 reaches twenty.
+  const crateCount=3+Math.round(index*17/(TOTAL_LEVELS-1));
+  const goalLocations=[
+    point(2,2),point(4,2),point(6,2),point(8,2),point(10,2),
+    point(2,5),point(4,5),point(6,5),point(8,5),point(10,5),
+    point(2,8),point(4,8),point(6,8),point(8,8),point(10,8),
+    point(2,10),point(4,10),point(6,10),point(8,10),point(10,10)
+  ];
+  const goals=goalLocations.slice(0,crateCount).map(g=>point(g.x,g.y));
+  const spawnOptions=[point(6,6),point(6,7),point(7,6),point(5,6),point(7,7),point(5,7),point(6,4),point(4,6),point(8,6)];
+  const spawn=spawnOptions.find(candidate=>!goals.some(goal=>key(goal)===key(candidate)))||point(6,6);
+  const seedBase=0xA6D31+index*7919;
+  const targetRounds=5+Math.floor(index/3);
+  let accepted=null;
+  for(let attempt=0;attempt<24&&!accepted;attempt++){
+    const rng=randomFor(seedBase+attempt*104729);
+    const walls=new Set();
+    const protectedCells=new Set([key(spawn),...goals.map(key)]);
+    for(const goal of goals){
+      for(const [dx,dy] of directions){
+        protectedCells.add(key(point(goal.x+dx,goal.y+dy)));
+        protectedCells.add(key(point(goal.x-dx,goal.y-dy)));
+      }
+    }
+    for(const [dx,dy] of directions)protectedCells.add(key(point(spawn.x+dx,spawn.y+dy)));
+    const candidates=[];
+    for(let y=1;y<=H-2;y++)for(let x=1;x<=W-2;x++){
+      const cell=point(x,y);
+      if(!protectedCells.has(key(cell)))candidates.push(cell);
+    }
+    const wallTarget=attempt>=8?0:Math.min(10,1+Math.floor(index/3));
+    for(const cell of shuffle(candidates,rng)){
+      if(walls.size>=wallTarget)break;
+      const cellKey=key(cell);walls.add(cellKey);
+      const allGoalsReachable=goals.every(goal=>directions.some(([dx,dy])=>{
+        const cratePrevious=point(goal.x-dx,goal.y-dy);
+        const playerPrevious=point(goal.x-2*dx,goal.y-2*dy);
+        return inside(cratePrevious)&&inside(playerPrevious)&&
+          !walls.has(key(cratePrevious))&&!walls.has(key(playerPrevious))&&
+          canWalk(spawn,cratePrevious,walls,new Set());
+      }));
+      if(!allGoalsReachable)walls.delete(cellKey);
+    }
+
+    let boxes=goals.map(goal=>point(goal.x,goal.y));
+    let player=point(spawn.x,spawn.y);
+    const boxMoves=Array(boxes.length).fill(0);
+    const reverseSteps=[];
     const goalSet=new Set(goals.map(key));
-    const targetMoves=5+pack*2+Math.floor((index%10)/3);
     function reversePush(boxIndex){
-      const box=nextBoxes[boxIndex],occupied=new Set(nextBoxes.map(key));
+      const box=boxes[boxIndex],occupied=new Set(boxes.map(key));
       for(const [dx,dy] of shuffle(directions,rng)){
-        // Reverse a forward push: player reaches the crate's current cell,
-        // crate steps back, and player steps behind its previous position.
         const cratePrevious=point(box.x-dx,box.y-dy);
         const playerPrevious=point(box.x-2*dx,box.y-2*dy);
         const cratePreviousKey=key(cratePrevious),playerPreviousKey=key(playerPrevious);
         if(!inside(cratePrevious)||!inside(playerPrevious))continue;
-        if(activeWalls.has(cratePreviousKey)||activeWalls.has(playerPreviousKey))continue;
+        if(walls.has(cratePreviousKey)||walls.has(playerPreviousKey))continue;
         if(occupied.has(cratePreviousKey)||occupied.has(playerPreviousKey))continue;
         if(goalSet.has(cratePreviousKey))continue;
-        if(!canWalk(nextPlayer,cratePrevious,activeWalls,occupied))continue;
-        nextBoxes[boxIndex]=cratePrevious;
-        nextPlayer=playerPrevious;
+        const walkPath=findWalkPath(player,cratePrevious,walls,occupied);
+        if(!walkPath)continue;
+        reverseSteps.push({
+          boxAt:point(box.x,box.y),
+          cratePrevious:point(cratePrevious.x,cratePrevious.y),
+          playerPrevious:point(playerPrevious.x,playerPrevious.y),
+          playerAtStart:point(player.x,player.y),
+          walkPath:walkPath.map(cell=>point(cell.x,cell.y)),
+          dx,dy
+        });
+        boxes[boxIndex]=cratePrevious;
+        player=playerPrevious;
         boxMoves[boxIndex]++;
         return true;
       }
       return false;
     }
-    for(let round=0;round<targetMoves;round++){
-      for(let boxIndex=0;boxIndex<nextBoxes.length;boxIndex++){
-        for(let attempt=0;attempt<24;attempt++)if(reversePush(boxIndex))break;
+    for(let round=0;round<targetRounds;round++){
+      for(let boxIndex=0;boxIndex<boxes.length;boxIndex++){
+        for(let tries=0;tries<32;tries++)if(reversePush(boxIndex))break;
       }
     }
-    return {boxes:nextBoxes,player:nextPlayer,boxMoves};
+    const generated={player,boxes,goals,walls,boxMoves,crateCount};
+    const allBoxesMoved=boxMoves.every(count=>count>=2);
+    const noBoxesOnGoals=boxes.every(box=>!goalSet.has(key(box)));
+    const solvedByReversePath=allBoxesMoved&&noBoxesOnGoals&&
+      validateGeneratedSolution(generated,reverseSteps,walls,spawn,goals);
+    if(solvedByReversePath){
+      accepted={...generated,stage,solutionPushes:reverseSteps.length};
+    }
   }
-  let generated=scramble(walls);
-  if(generated.boxMoves.some(count=>count<2)){
-    walls.clear();
-    generated=scramble(walls);
+  if(!accepted){
+    // Last-resort open-board generation: preserve the crate challenge, never publish a broken board.
+    throw new Error('Could not generate a verified solvable Sokoban level '+(index+1));
   }
-  return {player:generated.player,boxes:generated.boxes,goals,walls,boxMoves:generated.boxMoves,crateCount};
+  return accepted;
 }
 function load(){
   const data=makeLevel(level);
