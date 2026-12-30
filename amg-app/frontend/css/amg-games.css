@@ -198,3 +198,62 @@ button{font:inherit}
  #game{max-height:54svh;max-height:54dvh}
  .game-message{margin-top:7px}
 }
+
+
+/* Final responsive fit and control alignment */
+.games-shell:not(:has(.games-grid)){width:min(100%,900px);min-height:100svh;min-height:100dvh;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.games-shell:not(:has(.games-grid))>.games-eyebrow{margin-top:8px}
+.games-shell:not(:has(.games-grid)) .games-title{margin:5px 0 6px;font-size:clamp(24px,5.4vw,36px)}
+.games-shell:not(:has(.games-grid)) .games-subtitle{font-size:clamp(11px,2.2vw,12px);line-height:1.4}
+.games-shell:not(:has(.games-grid)) .games-panel{margin-top:9px;padding:clamp(9px,1.8vh,16px)}
+.game-toolbar,.mole-actions,.dino-controls,.shooter-actions{align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.game-toolbar .game-btn{min-height:40px}
+.game-btn[id*="Sound"]{min-width:116px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border-color:rgba(124,224,194,.28);background:linear-gradient(145deg,rgba(38,75,101,.96),rgba(18,43,69,.98));color:#c8f5e9;letter-spacing:.01em}
+.game-board-wrap{width:fit-content;max-width:100%;max-height:min(58dvh,540px);padding:7px}
+.game-board-wrap canvas{display:block;width:auto;height:auto;max-width:100%;max-height:min(56dvh,520px);object-fit:contain}
+#snakeBoard{width:min(100%,420px,56dvh);height:auto;max-height:none;aspect-ratio:1}
+.maze-board-wrap{width:fit-content;max-width:100%;max-height:min(56dvh,500px)}
+#mazeBoard{width:auto;max-width:100%;height:auto;max-height:min(54dvh,480px);object-fit:contain}
+#flappyBoard,#breakoutBoard,#racingBoard{width:auto;height:auto;max-width:100%;max-height:min(53dvh,480px);object-fit:contain}
+.shooter-wrap{width:fit-content;max-width:100%;max-height:min(56dvh,500px);padding:6px}
+#game{width:auto;height:auto;max-width:100%;max-height:min(54dvh,480px);aspect-ratio:2/3;object-fit:contain}
+.tetris-layout{width:min(100%,390px);max-height:min(56dvh,520px);gap:10px}
+.tetris-board{width:fit-content;max-width:calc(100% - 90px);flex:1 1 0;display:flex;justify-content:center}
+.tetris-board canvas{width:auto;height:auto;max-width:100%;max-height:min(52dvh,480px);aspect-ratio:1/2;object-fit:contain}
+.tetris-sidebar{width:clamp(70px,22vw,92px);flex:0 0 clamp(70px,22vw,92px)}
+.tetris-sidebar canvas{max-height:76px;object-fit:contain}
+.sokoban-board{width:min(100%,850px);max-width:100%;touch-action:none}
+.memory-board{width:min(100%,440px,max(210px,calc((100dvh - 300px)/1.5)));gap:clamp(5px,1.5vw,9px)}
+.memory-card{min-width:0;font-size:clamp(20px,6vw,36px)}
+.mole-stage{max-width:510px;padding:clamp(9px,2.2vw,18px)}
+.mole-field{width:min(100%,390px,40dvh);gap:clamp(6px,1.8vw,12px)}
+.mole-scorebar{margin-bottom:clamp(8px,1.6vh,16px)}
+.mole-actions .game-btn{flex:0 1 150px;min-width:116px}
+#racingLeft,#racingRight,.shooter-actions #left,.shooter-actions #right{display:none!important}
+#racingStart{min-width:150px;flex:0 1 190px}
+@media(max-width:520px){
+ .games-shell:not(:has(.games-grid)){padding-left:10px;padding-right:10px}
+ .game-board-wrap{padding:6px;margin-top:9px}
+ .game-toolbar{gap:6px}
+ .game-toolbar .game-btn{min-width:0;flex:1 1 105px;padding:9px 10px}
+ .game-btn[id*="Sound"]{min-width:116px}
+ .tetris-layout{gap:7px}
+ .tetris-sidebar .game-stat{padding:6px;font-size:9px}
+ .tetris-sidebar .game-stat b{font-size:16px}
+ .mole-scorebar{gap:5px}
+ .mole-scorebar span{padding:7px 8px}
+}
+@media(max-height:700px){
+ .games-shell:not(:has(.games-grid))>.games-eyebrow{margin-top:4px}
+ .games-shell:not(:has(.games-grid)) .games-title{font-size:24px;margin:3px 0 4px}
+ .games-shell:not(:has(.games-grid)) .games-subtitle{font-size:10px;line-height:1.3}
+ .games-shell:not(:has(.games-grid)) .games-panel{margin-top:6px}
+ .game-board-wrap{max-height:50dvh}
+ #snakeBoard{width:min(100%,420px,50dvh)}
+ #mazeBoard,#flappyBoard,#breakoutBoard,#racingBoard{max-height:48dvh}
+ .shooter-wrap{max-height:50dvh}
+ #game{max-height:48dvh}
+ .tetris-board canvas{max-height:46dvh}
+ .mole-field{width:min(100%,390px,35dvh)}
+ .game-message{margin-top:6px}
+}
