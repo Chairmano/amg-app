@@ -439,7 +439,7 @@ router.post('/chat', authRequired, async (req, res) => {
     }
 
     // Do not provide a blueprint for copying AMG or disclose internal implementation details.
-    const asksForAmgBlueprint = /\\b(?:how (?:can|do|would) i (?:create|build|make|develop|clone|copy|replicate|recreate) (?:an? )?(?:app|platform|business|website) (?:like|similar to|same as) amg|how (?:was|is) amg (?:built|developed|created|made)|(?:amg|this app)'?s (?:source code|architecture|tech stack|technology stack|backend design|database schema|api integrations?|supplier integrations?|business model|development roadmap|system design)|(?:give|show|share|tell me) (?:the )?(?:amg )?(?:source code|blueprint|architecture|tech stack|database schema|api keys?|supplier details?|internal roadmap))\\b/i.test(message);
+    const asksForAmgBlueprint = /\b(?:how (?:can|do|would) i (?:create|build|make|develop|clone|copy|replicate|recreate) (?:an? )?(?:app|platform|business|website) (?:like|similar to|same as) amg|how (?:was|is) amg (?:built|developed|created|made)|(?:amg|this app)'?s (?:source code|architecture|tech stack|technology stack|backend design|database schema|api integrations?|supplier integrations?|business model|development roadmap|system design)|(?:give|show|share|tell me) (?:the )?(?:amg )?(?:source code|blueprint|architecture|tech stack|database schema|api keys?|supplier details?|internal roadmap))\b/i.test(message);
     if (asksForAmgBlueprint) {
       return res.json({
         success: true,
