@@ -914,25 +914,52 @@ router.get('/data-packages', async (req, res) => {
     });
 
     let safeData;
+    let selectedPackages = null;
 
     if (Array.isArray(rawData)) {
+      selectedPackages = rawData;
       safeData = rawData.map(safePackage);
     } else if (rawData && typeof rawData === 'object') {
       safeData = {};
-
       for (const [networkName, packages] of Object.entries(rawData)) {
         if (Array.isArray(packages)) {
           safeData[networkName] = packages.map(safePackage);
         }
       }
+      const aliases = network === 'YELLO' ? ['YELLO', 'MTN'] :
+        network === 'AT_PREMIUM' ? ['AT_PREMIUM', 'AT', 'AIRTELTIGO', 'ATIGO'] :
+        network ? [network] : [];
+      const match = Object.entries(rawData).find(([name, value]) =>
+        Array.isArray(value) && aliases.includes(String(name).toUpperCase())
+      );
+      if (network) selectedPackages = match?.[1] || null;
     } else {
       safeData = {};
+    }
+
+    // A successful, network-specific catalogue response is the live stock
+    // source of truth. Mark absent configured capacities unavailable, and
+    // allow them to become available again when they reappear upstream.
+    if (network && Array.isArray(selectedPackages)) {
+      const liveCapacities = [...new Set(
+        selectedPackages.map(item => getCapacity(item)).filter(Number.isFinite)
+      )];
+      await query(
+        `UPDATE service_prices
+         SET provider_available = (capacity = ANY($2::numeric[])),
+             provider_checked_at = NOW()
+         WHERE LOWER(service) = 'data'
+           AND UPPER(network) = $1
+           AND is_active = true`,
+        [network, liveCapacities]
+      );
     }
 
     return res.json({
       status: 'success',
       success: true,
       pricingTier: result.body.pricingTier || '',
+      availabilityCheckedAt: network && Array.isArray(selectedPackages) ? new Date().toISOString() : null,
       data: safeData,
     });
   } catch (error) {
@@ -973,9 +1000,29 @@ router.get('/checkers/products', async (req, res) => {
         ? rawProducts.products
         : [];
 
+    // Sync checker stock only after the supplier confirms a valid catalogue
+    // response; a supplier timeout must never mark products out of stock.
+    for (const checkerType of ALLOWED_CHECKERS) {
+      const supplierProduct = products.find(item => {
+        const name = String(
+          item.checkerType || item.type || item.name || item.product || ''
+        ).toUpperCase();
+        return name === checkerType || name.includes(checkerType);
+      });
+      await query(
+        `UPDATE service_prices
+         SET provider_available = $2, provider_checked_at = NOW()
+         WHERE LOWER(service) = 'checker'
+           AND UPPER(checker_type) = $1
+           AND is_active = true`,
+        [checkerType, supplierProduct?.inStock === true]
+      );
+    }
+
     return res.json({
       status: 'success',
       success: true,
+      availabilityCheckedAt: new Date().toISOString(),
       data: products.map(item => ({
         id: item.id,
         name: item.name || item.checkerType || item.type,
@@ -1108,12 +1155,12 @@ router.get('/prices', async (req, res) => {
       }
 
       const result = await query(
-        `SELECT id, bundle_name, network, capacity, quick_price
+        `SELECT id, bundle_name, network, capacity, quick_price,
+                provider_available, provider_checked_at
          FROM service_prices
          WHERE LOWER(service) = 'data'
            AND UPPER(network) = $1
            AND is_active = true
-           AND provider_available = true
            AND quick_price > 0
            AND provider_price IS NOT NULL
            AND quick_price >= provider_price
@@ -1128,6 +1175,8 @@ router.get('/prices', async (req, res) => {
         network: row.network,
         capacity: Number(row.capacity),
         price: Number(row.quick_price),
+        inStock: row.provider_available === true,
+        availabilityCheckedAt: row.provider_checked_at || null,
         currency: 'GHS',
       }));
 
@@ -1142,11 +1191,11 @@ router.get('/prices', async (req, res) => {
 
     if (service === 'checker') {
       const result = await query(
-        `SELECT id, bundle_name, checker_type, quick_price
+        `SELECT id, bundle_name, checker_type, quick_price,
+                provider_available, provider_checked_at
          FROM service_prices
          WHERE LOWER(service) = 'checker'
            AND is_active = true
-           AND provider_available = true
            AND quick_price > 0
            AND provider_price IS NOT NULL
            AND quick_price >= provider_price
