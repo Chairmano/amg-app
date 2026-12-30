@@ -560,7 +560,7 @@ CUSTOMER CONTEXT: name=${req.user.full_name}; AMG ID=${req.user.amg_id}; wallet 
           body: JSON.stringify({
             model: provider.model,
             temperature: 0.35,
-            max_tokens: 1400,
+            max_completion_tokens: 1400,
             messages
           }),
           signal: AbortSignal.timeout(Math.min(providerTimeouts[provider.name] || 8000, remainingMs))
