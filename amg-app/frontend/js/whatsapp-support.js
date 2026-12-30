@@ -20,6 +20,8 @@
       #${BUTTON_ID} {
         box-sizing: border-box;
         position: fixed;
+        right: 16px;
+        bottom: var(--amg-floating-controls-bottom, 24px);
         display: grid;
         place-items: center;
         width: ${BUTTON_SIZE}px;
