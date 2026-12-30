@@ -54,6 +54,280 @@ function getProviders() {
   return providers;
 }
 
+const DATAMART_BASE = (process.env.DATAMART_BASE || 'https://api.datamartgh.shop').replace(/\\/+$/, '');
+const MONAZ_NETWORKS = ['YELLO', 'TELECEL', 'AT_PREMIUM'];
+const NETWORK_LABELS = { YELLO: 'MTN', TELECEL: 'Telecel', AT_PREMIUM: 'AT' };
+
+async function requestSupplierCatalogue(path) {
+  const apiKey = process.env.DATAMART_API_KEY;
+  if (!apiKey) throw new Error('Supplier API credentials are not configured.');
+  const headers = { 'Content-Type': 'application/json', 'X-API-Key': apiKey };
+  if (process.env.DATAMART_API_SECRET) headers['X-API-Secret'] = process.env.DATAMART_API_SECRET;
+  const response = await fetch(DATAMART_BASE + path, {
+    method: 'GET',
+    headers,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(12000)
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !(body?.status === 'success' || body?.success === true)) {
+    const error = new Error(body?.message || body?.error || 'Supplier catalogue request failed.');
+    error.statusCode = response.status || 502;
+    throw error;
+  }
+  return body;
+}
+
+function getSupplierPackages(data, network) {
+  if (Array.isArray(data)) return data;
+  if (!data || typeof data !== 'object') return null;
+  const aliases = network === 'YELLO' ? ['YELLO', 'MTN'] :
+    network === 'AT_PREMIUM' ? ['AT_PREMIUM', 'AT', 'AIRTELTIGO', 'ATIGO'] : [network];
+  for (const [key, value] of Object.entries(data)) {
+    if (aliases.includes(String(key).toUpperCase()) && Array.isArray(value)) return value;
+  }
+  if (Array.isArray(data.packages)) return data.packages;
+  if (Array.isArray(data.data)) return data.data;
+  const arrays = Object.values(data).filter(Array.isArray);
+  return arrays.length === 1 ? arrays[0] : null;
+}
+
+function supplierCapacity(item) {
+  const raw = item?.capacity ?? item?.gb ?? item?.label ?? item?.name ?? item?.bundleName ?? '';
+  const match = String(raw).match(/(\\d+(?:\\.\\d+)?)/);
+  if (!match) return null;
+  const value = Number(match[1]);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function getNetworkSelection(message) {
+  const text = String(message || '').toLowerCase();
+  if (/\\b(mtn|yello)\\b/.test(text)) return ['YELLO'];
+  if (/\\btelecel\\b/.test(text)) return ['TELECEL'];
+  if (/\\b(atigo|airtel\\s*tigo|airteltigo)\\b/.test(text)) return ['AT_PREMIUM'];
+  return MONAZ_NETWORKS;
+}
+
+async function loadLiveMonazCatalogue(networks = MONAZ_NETWORKS) {
+  const checkedAt = new Date().toISOString();
+  const snapshots = await Promise.all(networks.map(async network => {
+    try {
+      const body = await requestSupplierCatalogue('/api/developer/data-packages?network=' + encodeURIComponent(network));
+      const packages = getSupplierPackages(body.data, network);
+      if (!packages) throw new Error('Supplier returned an unrecognised package catalogue.');
+      const capacities = [...new Set(packages.map(supplierCapacity).filter(Number.isFinite))];
+      await query(
+        `UPDATE service_prices
+         SET provider_available = (capacity = ANY($2::numeric[])),
+             provider_checked_at = NOW()
+         WHERE LOWER(service) = 'data'
+           AND UPPER(network) = $1
+           AND is_active = true`,
+        [network, capacities]
+      );
+      return { network, ok: true, capacities, checkedAt, pricingTier: body.pricingTier || '' };
+    } catch (error) {
+      console.warn('MONAZ live supplier catalogue unavailable (' + network + '):', error?.name || error?.message || 'Error');
+      return { network, ok: false, error: error.message || 'Supplier availability could not be checked.', checkedAt: null };
+    }
+  }));
+
+  const dataRows = await query(
+    `SELECT id, bundle_name, network, capacity, quick_price, agent_price
+     FROM service_prices
+     WHERE LOWER(service) = 'data'
+       AND UPPER(network) = ANY($1::text[])
+       AND is_active = true
+     ORDER BY network ASC, capacity ASC`,
+    [networks]
+  );
+
+  const dataProducts = dataRows.rows.map(row => {
+    const network = String(row.network || '').toUpperCase();
+    const snapshot = snapshots.find(item => item.network === network);
+    const capacity = Number(row.capacity);
+    const available = snapshot?.ok
+      ? snapshot.capacities.some(item => Math.abs(item - capacity) < 0.0001)
+      : null;
+    const quickPrice = Number(row.quick_price);
+    const walletPrice = Number(row.agent_price);
+    return {
+      id: row.id,
+      name: row.bundle_name,
+      network,
+      networkLabel: NETWORK_LABELS[network] || network,
+      capacity,
+      quickPurchasePrice: Number.isFinite(quickPrice) && quickPrice > 0 ? quickPrice : null,
+      walletPrice: Number.isFinite(walletPrice) && walletPrice > 0 ? walletPrice : null,
+      providerAvailable: available,
+      availabilityCheckedAt: snapshot?.checkedAt || null,
+      pricingTier: snapshot?.pricingTier || null
+    };
+  });
+
+  const result = {
+    checkedAt,
+    source: 'DataMart live catalogue',
+    networks: snapshots,
+    dataProducts,
+    checkers: [],
+    checkerAvailability: 'not_checked'
+  };
+
+  try {
+    const body = await requestSupplierCatalogue('/api/checkers/products');
+    const raw = body.data;
+    const supplierProducts = Array.isArray(raw) ? raw : Array.isArray(raw?.products) ? raw.products : null;
+    if (!supplierProducts) throw new Error('Supplier returned an unrecognised checker catalogue.');
+
+    const checkerTypes = ['WAEC', 'BECE'];
+    for (const type of checkerTypes) {
+      const supplierProduct = supplierProducts.find(item => {
+        const name = String(item.checkerType || item.type || item.name || item.product || '').toUpperCase();
+        return name === type || name.includes(type);
+      });
+      await query(
+        `UPDATE service_prices
+         SET provider_available = $2, provider_checked_at = NOW()
+         WHERE LOWER(service) = 'checker'
+           AND UPPER(checker_type) = $1
+           AND is_active = true`,
+        [type, supplierProduct?.inStock === true]
+      );
+    }
+
+    const checkerRows = await query(
+      `SELECT id, bundle_name, checker_type, quick_price, agent_price
+       FROM service_prices
+       WHERE LOWER(service) = 'checker' AND is_active = true
+       ORDER BY checker_type ASC`
+    );
+    result.checkers = checkerRows.rows.map(row => {
+      const type = String(row.checker_type || '').toUpperCase();
+      const product = supplierProducts.find(item => {
+        const name = String(item.checkerType || item.type || item.name || item.product || '').toUpperCase();
+        return name === type || name.includes(type);
+      });
+      const quickPrice = Number(row.quick_price);
+      const walletPrice = Number(row.agent_price);
+      return {
+        id: row.id,
+        name: row.bundle_name,
+        checkerType: type,
+        quickPurchasePrice: Number.isFinite(quickPrice) && quickPrice > 0 ? quickPrice : null,
+        walletPrice: Number.isFinite(walletPrice) && walletPrice > 0 ? walletPrice : null,
+        providerAvailable: product ? product.inStock === true : false,
+        stockCount: Number(product?.stockCount || 0)
+      };
+    });
+    result.checkerAvailability = 'verified';
+  } catch (error) {
+    console.warn('MONAZ live checker catalogue unavailable:', error?.name || error?.message || 'Error');
+    result.checkerAvailability = 'unknown';
+  }
+
+  return result;
+}
+
+function requestedCapacity(message) {
+  const text = String(message || '').toLowerCase();
+  const numeric = text.match(/\\b(\\d+(?:\\.\\d+)?)\\s*(?:gb|gigabytes?|gigabyte|gigs?)\\b/);
+  if (numeric) return Number(numeric[1]);
+  const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const wordMatch = text.match(/\\b(one|two|three|four|five|six|seven|eight|nine|ten)\\s*(?:gb|gigabytes?|gigabyte|gigs?)\\b/);
+  return wordMatch ? words[wordMatch[1]] : null;
+}
+
+function formatCataloguePrice(value) {
+  return Number.isFinite(Number(value)) && Number(value) > 0
+    ? 'GH₵ ' + Number(value).toFixed(2)
+    : 'not configured';
+}
+
+function buildLiveCatalogueReply(message, catalogue) {
+  const text = String(message || '').toLowerCase();
+  const networkNames = getNetworkSelection(message);
+  const wantsWallet = /\\b(wallet|wallet purchase)\\b/.test(text);
+  const wantsQuick = /\\b(quick purchase|quick buy|paystack)\\b/.test(text);
+  const checkerQuestion = /\\b(waec|bece|checker|checkers|exam checker)\\b/.test(text);
+
+  if (checkerQuestion) {
+    if (catalogue.checkerAvailability !== 'verified') {
+      return 'I can see AMG’s configured checker prices, but the supplier did not confirm live checker stock just now. I cannot safely say whether WAEC or BECE is available. Please try again shortly.';
+    }
+    const wanted = /\\bwaec\\b/.test(text) ? ['WAEC'] : /\\bbece\\b/.test(text) ? ['BECE'] : ['WAEC', 'BECE'];
+    const products = catalogue.checkers.filter(item => wanted.includes(item.checkerType));
+    if (!products.length) return 'AMG does not currently have a configured price for that checker product.';
+    const lines = products.map(item => {
+      const prices = wantsWallet
+        ? 'Wallet: ' + formatCataloguePrice(item.walletPrice)
+        : wantsQuick
+          ? 'Quick Purchase: ' + formatCataloguePrice(item.quickPurchasePrice)
+          : 'Quick Purchase: ' + formatCataloguePrice(item.quickPurchasePrice) + '; Wallet: ' + formatCataloguePrice(item.walletPrice);
+      const status = item.providerAvailable ? 'Available from supplier now' : 'Currently out of stock from supplier';
+      return '• ' + item.checkerType + ' Result Checker — ' + prices + ' — ' + status + '.';
+    });
+    return 'AMG’s current result-checker catalogue:\n' + lines.join('\n');
+  }
+
+  const capacity = requestedCapacity(message);
+  const products = catalogue.dataProducts.filter(item =>
+    networkNames.includes(item.network) &&
+    (capacity === null || Math.abs(item.capacity - capacity) < 0.0001)
+  );
+
+  if (!products.length) {
+    const unavailableNetworks = catalogue.networks.filter(item => networkNames.includes(item.network) && !item.ok);
+    if (unavailableNetworks.length) {
+      return 'I could not reach the supplier to verify current bundles for ' + unavailableNetworks.map(item => NETWORK_LABELS[item.network] || item.network).join(', ') + '. I do not want to quote an old price or claim a bundle is in stock without a live check. Please try again shortly.';
+    }
+    return capacity !== null
+      ? 'I could not find a configured ' + capacity + ' GB bundle for the selected network(s) in AMG’s current catalogue. I will not guess a price.'
+      : 'I could not find configured data bundles for those networks in AMG’s current catalogue.';
+  }
+
+  const lines = products.map(item => {
+    const price = wantsWallet
+      ? 'Wallet: ' + formatCataloguePrice(item.walletPrice)
+      : wantsQuick
+        ? 'Quick Purchase: ' + formatCataloguePrice(item.quickPurchasePrice)
+        : 'Quick Purchase: ' + formatCataloguePrice(item.quickPurchasePrice) + '; Wallet: ' + formatCataloguePrice(item.walletPrice);
+    const status = item.providerAvailable === true
+      ? 'Available from supplier now'
+      : item.providerAvailable === false
+        ? 'Out of stock from supplier'
+        : 'Supplier stock could not be verified';
+    return '• ' + item.networkLabel + ' ' + item.capacity + ' GB — ' + price + ' — ' + status + '.';
+  });
+
+  const allVerified = products.every(item => item.providerAvailable !== null);
+  const intro = capacity !== null
+    ? 'AMG’s current ' + capacity + ' GB bundle prices:'
+    : 'AMG’s current configured data bundles and prices:';
+  const footer = allVerified
+    ? 'Availability was checked against the supplier catalogue just now. Prices shown are AMG customer prices, not supplier wholesale costs.'
+    : 'Some supplier stock checks failed. Treat those products as unverified and do not assume they can be ordered.';
+  return intro + '\\n' + lines.join('\\n') + '\\n' + footer;
+}
+
+router.get('/catalogue', authRequired, async (req, res) => {
+  try {
+    const requested = String(req.query.network || '').trim().toUpperCase();
+    const networks = requested ? [requested] : MONAZ_NETWORKS;
+    if (networks.some(network => !MONAZ_NETWORKS.includes(network))) {
+      return res.status(400).json({ success: false, message: 'Select MTN, Telecel, or AT.' });
+    }
+    const catalogue = await loadLiveMonazCatalogue(networks);
+    return res.json({ success: true, ...catalogue });
+  } catch (error) {
+    console.error('MONAZ product catalogue failed:', error?.name || 'Error');
+    return res.status(502).json({
+      success: false,
+      message: 'Live AMG product prices and availability could not be checked right now.'
+    });
+  }
+});
+
 // Read the signed-in customer's conversation. Expired history is deleted
 // on access, and the database row is scoped by authenticated user ID.
 router.get('/history', authRequired, async (req, res) => {
@@ -162,6 +436,21 @@ router.post('/chat', authRequired, async (req, res) => {
       reply: buildGuidedReply(message, orders, req.user)
     });
 
+    const catalogueQuestion = /\\b(price|prices|cost|how much|available|availability|in stock|out of stock|stock|bundle|bundles|data package|gigabyte|gb|waec|bece|checker|checkers)\\b/i.test(message);
+    if (catalogueQuestion) {
+      const liveCatalogue = await loadLiveMonazCatalogue(getNetworkSelection(message));
+      const reply = buildLiveCatalogueReply(message, liveCatalogue);
+      if (reply) {
+        return res.json({
+          success: true,
+          mode: 'live_catalogue',
+          source: liveCatalogue.source,
+          checkedAt: liveCatalogue.checkedAt,
+          reply
+        });
+      }
+    }
+
     const providers = getProviders();
     if (!providers.length) {
       return guided('MONAZ AI is not configured yet. Basic account help is still available.');
@@ -179,6 +468,7 @@ AMG APP KNOWLEDGE (use this as the source of truth; do not invent features):
 - Profile/account: account identity and personal details are managed in the profile/account area. Never expose another customer's information.
 - Support: customers can contact AMG Support on WhatsApp at +233241895999. MONAZ can help prepare a complaint; the customer must review the form and explicitly tap Send complaint. The complaint is stored for the admin Customer Complaints inbox; do not claim that a push/email alert is sent.
 - MONAZ can explain navigation and features, but must not perform purchases, refunds, wallet transfers, profile changes or admin actions.
+- For questions about current data-bundle or checker prices and availability, use the live supplier catalogue data supplied by the backend. Never invent a price or treat an old stored availability value as a live confirmation. Distinguish Quick Purchase pricing from wallet pricing. Do not expose supplier wholesale costs or AMG margins.
 
 ANSWER QUALITY RULES:
 - Answer the actual question fully. Do not stop mid-sentence, mid-list, or use an ellipsis to hide an unfinished answer.
