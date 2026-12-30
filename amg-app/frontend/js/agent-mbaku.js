@@ -41,7 +41,7 @@ function generateMission(n){
    if(!reachable(start,goal)){walls.delete(k(p.x,p.y));continue}
    const type=((p.x*7+p.y*11+n)%5===0)?'crate':'wall';wallKinds.set(k(p.x,p.y),type);
  }
- const open=[];for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){const p={x,y};if(!wallAt(x,y)&&manhattan(p,start)>4&&manhattan(p,goal)>4)open.push(p)}
+ const open=[];for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){const p={x,y};if(!wallAt(x,y)&&manhattan(p,start)>4&&manhattan(p,goal)>4&&reachable(start,p)&&reachable(p,goal))open.push(p)}
  const intelChoices=open.filter(p=>manhattan(p,start)>7&&manhattan(p,goal)>7);
  const intelPick=intelChoices.length?intelChoices[Math.floor(random()*intelChoices.length)]:open[Math.floor(open.length/2)];
  intel={...intelPick};
