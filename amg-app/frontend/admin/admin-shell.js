@@ -82,7 +82,8 @@
       <a href="broadcasts.html"><i class="fa-solid fa-bullhorn"></i> Broadcast Messages</a>
       <div class="amg-menu-group">TRANSACTIONS & FINANCE</div>
       <a href="withdrawals.html"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</a>
-      <a href="withdrawal-revenue.html"><i class="fa-solid fa-chart-line"></i> Withdrawal Revenue History</a>
+      <a href="withdrawal-revenue.html"><i class="fa-solid fa-chart-line"></i> Withdrawal Revenue</a>
+      <a href="withdrawal-revenue-history.html"><i class="fa-solid fa-clock-rotate-left"></i> Revenue History</a>
       <a href="transactions.html"><i class="fa-solid fa-receipt"></i> All Transactions</a>
       <a href="finance.html"><i class="fa-solid fa-scale-balanced"></i> Finance & Ledger</a>
       <div class="amg-menu-group">ACCOUNT & SECURITY</div>
