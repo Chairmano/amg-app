@@ -397,13 +397,14 @@
 
   function updateHeaderPrice(state = 'loaded') {
     const listedProducts = currentNet === 'CHECKER' ? checkerProducts : dataPackages;
-    const validPrices = listedProducts
+    const configuredPrices = listedProducts
+      .map(item => Number(item.price))
+      .filter(price => Number.isFinite(price) && price > 0);
+    const availablePrices = listedProducts
       .filter(item => item.inStock === true)
       .map(item => Number(item.price))
       .filter(price => Number.isFinite(price) && price > 0);
-    const pricedCount = listedProducts.filter(item =>
-      Number.isFinite(Number(item.price)) && Number(item.price) > 0
-    ).length;
+    const pricedCount = configuredPrices.length;
     const inStockCount = listedProducts.filter(item => item.inStock === true).length;
 
     document.getElementById('headerPrice').textContent =
@@ -411,9 +412,11 @@
         ? 'Loading AMG prices...'
         : state === 'unavailable'
           ? 'Prices unavailable'
-          : validPrices.length
-            ? 'From ' + formatMoney(Math.min(...validPrices))
-            : 'Prices unavailable';
+          : availablePrices.length
+            ? 'From ' + formatMoney(Math.min(...availablePrices))
+            : configuredPrices.length
+              ? 'Prices configured · no stock'
+              : 'Prices unavailable';
 
     const stockLabel = document.getElementById('stockLabel');
 
@@ -768,6 +771,7 @@
 
           <div class="bcard-price">
             <span class="new">${formatMoney(price)}</span>
+            <span class="stock-pill ${inStock ? 'available' : 'unavailable'}">${inStock ? 'Available now' : 'Out of stock'}</span>
           </div>
         </div>
 
