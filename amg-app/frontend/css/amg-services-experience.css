@@ -17,6 +17,18 @@ body.amg-services-page .topbar{
   border-bottom:1px solid rgba(155,234,220,.11) !important;
   -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
 }
+
+/* Use the same unframed official AMG mark as the other customer pages. */
+body.amg-services-page .topbar .header-logo.amg-brand-mark-host{
+  width:88px!important;height:50px!important;min-width:88px!important;
+  flex:0 0 88px!important;padding:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;
+}
+body.amg-services-page .topbar .header-logo.amg-brand-mark-host .amg-brand-mark-image{
+  display:block;width:100%!important;height:100%!important;
+  max-width:none;object-fit:contain!important;border-radius:0!important;
+}
 body.amg-services-page .header-logo{
   width:39px;height:39px;border-radius:13px;
   background:rgba(92,224,196,.09);border:1px solid rgba(92,224,196,.22);
