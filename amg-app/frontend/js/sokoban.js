@@ -82,18 +82,22 @@ function makeLevel(index){
     let nextPlayer=point(spawn.x,spawn.y);
     const boxMoves=Array(nextBoxes.length).fill(0);
     const goalSet=new Set(goals.map(key));
-    const targetMoves=4+pack*2+Math.floor((index%10)/3);
+    const targetMoves=5+pack*2+Math.floor((index%10)/3);
     function reversePush(boxIndex){
       const box=nextBoxes[boxIndex],occupied=new Set(nextBoxes.map(key));
       for(const [dx,dy] of shuffle(directions,rng)){
-        const destination=point(box.x-dx,box.y-dy);
-        const stand=point(box.x+dx,box.y+dy);
-        if(!inside(destination)||!inside(stand))continue;
-        const destinationKey=key(destination),standKey=key(stand);
-        if(activeWalls.has(destinationKey)||activeWalls.has(standKey)||occupied.has(destinationKey)||occupied.has(standKey)||goalSet.has(destinationKey))continue;
-        if(!canWalk(nextPlayer,stand,activeWalls,occupied))continue;
-        nextBoxes[boxIndex]=destination;
-        nextPlayer=point(box.x,box.y);
+        // Reverse a forward push: player reaches the crate's current cell,
+        // crate steps back, and player steps behind its previous position.
+        const cratePrevious=point(box.x-dx,box.y-dy);
+        const playerPrevious=point(box.x-2*dx,box.y-2*dy);
+        const cratePreviousKey=key(cratePrevious),playerPreviousKey=key(playerPrevious);
+        if(!inside(cratePrevious)||!inside(playerPrevious))continue;
+        if(activeWalls.has(cratePreviousKey)||activeWalls.has(playerPreviousKey))continue;
+        if(occupied.has(cratePreviousKey)||occupied.has(playerPreviousKey))continue;
+        if(goalSet.has(cratePreviousKey))continue;
+        if(!canWalk(nextPlayer,box,activeWalls,occupied))continue;
+        nextBoxes[boxIndex]=cratePrevious;
+        nextPlayer=playerPrevious;
         boxMoves[boxIndex]++;
         return true;
       }
