@@ -15,8 +15,26 @@ test('admin dashboard inline JavaScript parses successfully', async () => {
       'inline dashboard script should be valid JavaScript'
     );
   }
-  assert.match(html, /id="monazAdminSection"/);
-  assert.ok(html.includes('/monaz/admin-chat'), 'admin assistant endpoint should be present');
+  assert.ok(html.includes('/admin/admin-shell.js'), 'dashboard should load the shared admin shell');
+  assert.ok(!html.includes('id="monazAdminSection"'), 'dashboard should not embed a long assistant panel');
+  assert.ok(!html.includes('quickBroadcastForm'), 'broadcast composer belongs on its own page');
+  assert.ok(!html.includes('revenueHistory'), 'withdrawal revenue history belongs on its own page');
+
+  const shellUrl = new URL('../../frontend/admin/admin-shell.js', import.meta.url);
+  const shell = await readFile(shellUrl, 'utf8');
+  assert.doesNotThrow(
+    () => new Script(shell, { filename: 'admin/admin-shell.js' }),
+    'shared admin shell JavaScript should be valid'
+  );
+  assert.ok(shell.includes('/monaz/admin-chat'), 'floating assistant should use the admin-chat endpoint');
+  assert.ok(shell.includes('amg-shell-owl'), 'owner assistant should have a floating owl launcher');
+  assert.ok(shell.includes('function renderMarkdown'), 'assistant replies should support readable formatting');
+
+  for (const page of ['broadcasts.html', 'services.html', 'withdrawal-revenue.html']) {
+    const pageUrl = new URL('../../frontend/admin/' + page, import.meta.url);
+    const pageHtml = await readFile(pageUrl, 'utf8');
+    assert.ok(pageHtml.includes('/admin/admin-shell.js'), page + ' should include shared navigation and owner assistant');
+  }
 });
 
 
