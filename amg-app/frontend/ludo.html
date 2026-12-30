@@ -1,12 +1,52 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071426"><meta name="description" content="Ludo game in AMG Play Space."><title>Ludo · AMG Games</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/amg-games.css"></head>
-<body><script>if(!localStorage.getItem('amg_token'))location.replace('login.html');</script>
-<main class="games-shell"><a class="games-back" href="games.html">← <span>All games</span></a><p class="games-eyebrow">BOARD GAME · GAME 06</p><h1 class="games-title">Ludo</h1><p class="games-subtitle">Race your four pieces around the board. Roll a six to leave home, capture rival pieces and bring all four safely home.</p>
-<section class="games-panel">
-<div class="game-toolbar"><span class="game-stat" id="ludoTurn">YOUR TURN · BLUE</span><span class="game-stat">DICE <b id="ludoDice">—</b></span><span class="game-stat">HOME <b id="ludoHome">0 / 4</b></span></div>
-<div class="game-board-wrap" style="width:min(100%,620px);padding:8px;margin:16px auto"><canvas id="ludoBoard" width="640" height="640" style="display:block;width:100%;height:auto;touch-action:manipulation" aria-label="Four-player Ludo board"></canvas></div>
-<div class="game-toolbar" style="justify-content:center;flex-wrap:wrap"><button class="game-btn primary" id="ludoRoll">Roll dice</button><button class="game-btn" id="ludoReset">New game</button><button class="game-btn" id="ludoSound">Sound: On</button></div>
-<div class="game-toolbar" id="ludoPieces" style="justify-content:center;flex-wrap:wrap"><button class="game-btn" data-piece="0" disabled>Move Piece 1</button><button class="game-btn" data-piece="1" disabled>Move Piece 2</button><button class="game-btn" data-piece="2" disabled>Move Piece 3</button><button class="game-btn" data-piece="3" disabled>Move Piece 4</button></div>
-<p class="game-message" id="ludoMessage" aria-live="polite">Roll a six to move a piece out of the yard.</p><div class="game-instructions">You play Blue against three computer opponents. Roll a six to leave your yard. Land on an unprotected rival piece to send it home. First to bring all four pieces home wins.</div>
-</section></main>
-<script src="/js/amg-game-sounds.js" defer></script><script src="/js/ludo.js" defer></script><script src="/js/amg-game-page.js" defer></script><script src="/js/whatsapp-support.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="Dino Runner arcade game in AMG Play Space.">
+  <title>Dino Runner · AMG Games</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/amg-games.css">
+  <style>
+    .dino-stage{width:min(100%,720px);margin:18px auto;padding:clamp(8px,2vw,16px);overflow:hidden;border:1px solid rgba(255,255,255,.14);border-radius:22px;background:#f4f1ea;box-shadow:0 18px 48px rgba(0,0,0,.24)}
+    #dinoCanvas{display:block;width:100%;height:auto;aspect-ratio:3/1;border-radius:12px;touch-action:none;cursor:pointer;outline:none}
+    #dinoCanvas:focus-visible{box-shadow:0 0 0 3px #75b5ff}
+    .dino-hud{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .dino-hud .game-stat{font-variant-numeric:tabular-nums}
+    .dino-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .dino-hint{margin:14px 0 0;text-align:center;color:var(--muted,#9aaac0);font-size:.9rem;line-height:1.55}
+    @media(max-width:520px){.dino-stage{border-radius:15px;padding:6px;margin:14px auto}.dino-hint{font-size:.82rem}}
+  </style>
+</head>
+<body>
+<script>if(!localStorage.getItem('amg_token'))location.replace('login.html');</script>
+<main class="games-shell">
+  <a class="games-back" href="games.html">← <span>All games</span></a>
+  <p class="games-eyebrow">ARCADE RUNNER · GAME 06</p>
+  <h1 class="games-title">Dino Runner</h1>
+  <p class="games-subtitle">Jump over the cacti, keep running and see how far you can go. The pace gets faster the longer you survive.</p>
+  <section class="games-panel">
+    <div class="game-toolbar dino-hud">
+      <span class="game-stat">SCORE <b id="dinoScore">00000</b></span>
+      <span class="game-stat">BEST <b id="dinoBest">00000</b></span>
+      <span class="game-stat" id="dinoSpeed">SPEED 1.0×</span>
+    </div>
+    <div class="dino-stage">
+      <canvas id="dinoCanvas" width="600" height="200" tabindex="0" role="img" aria-label="Dino Runner game. Tap or press Space or Arrow Up to jump over cacti."></canvas>
+    </div>
+    <div class="dino-controls">
+      <button class="game-btn primary" id="dinoRestart" type="button">Restart run</button>
+      <button class="game-btn" id="dinoSound" type="button">Sound: On</button>
+    </div>
+    <p class="game-message" id="dinoMessage" aria-live="polite">Ready when you are. Tap the game or press Space to start.</p>
+    <p class="dino-hint">CONTROLS · Tap the game, press Space or ↑ to jump. Avoid every cactus. Your best distance is saved on this device.</p>
+  </section>
+</main>
+<script src="/js/amg-game-sounds.js" defer></script>
+<script src="/js/ludo.js" defer></script>
+<script src="/js/amg-game-page.js" defer></script>
+<script src="/js/whatsapp-support.js"></script>
+</body>
+</html>
