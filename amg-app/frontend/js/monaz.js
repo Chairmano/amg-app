@@ -90,7 +90,7 @@
   const panel=widget.querySelector('#monazPanel'),messages=widget.querySelector('#monazMessages'),input=widget.querySelector('#monazInput'),send=widget.querySelector('#monazSend'),launcher=widget.querySelector('#monazLauncher'),mode=widget.querySelector('#monazMode');
   function persist(item){
     if(!item)return;
-    const snapshot={who:item.who,text:item.text,at:item.at};
+    const snapshot={who:item.who,text:String(item.text).slice(0,8000),at:item.at};
     persistQueue=persistQueue.catch(()=>{}).then(async()=>{
       const response=await fetch(API_ROOT+'/history',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:snapshot}),signal:AbortSignal.timeout(8000)});
       if(!response.ok)throw new Error('MONAZ history save failed');
