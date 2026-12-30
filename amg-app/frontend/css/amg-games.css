@@ -257,3 +257,8 @@ button{font:inherit}
  .mole-field{width:min(100%,390px,35dvh)}
  .game-message{margin-top:6px}
 }
+
+/* Keep Whack-a-Mole sprites visible above shared game defaults */
+.mole-field .mole-hole{display:block;position:relative;overflow:hidden}
+.mole-field .mole-hole>span{display:block;position:absolute;left:0;right:0;bottom:-105%;opacity:0;visibility:hidden;transform:translateY(45%);z-index:1;line-height:1;pointer-events:none}
+.mole-field .mole-hole.up>span{bottom:10%!important;opacity:1!important;visibility:visible!important;transform:translateY(0)!important}
