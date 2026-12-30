@@ -436,7 +436,7 @@ router.post('/chat', authRequired, async (req, res) => {
       reply: buildGuidedReply(message, orders, req.user)
     });
 
-    const catalogueQuestion = /\\b(price|prices|cost|how much|available|availability|in stock|out of stock|stock|bundle|bundles|data package|gigabyte|gb|waec|bece|checker|checkers)\\b/i.test(message);
+    const catalogueQuestion = /\b(price|prices|cost|how much|available|availability|in stock|out of stock|stock|bundle|bundles|data package|gigabyte|gb|waec|bece|checker|checkers)\b/i.test(message);
     if (catalogueQuestion) {
       const liveCatalogue = await loadLiveMonazCatalogue(getNetworkSelection(message));
       const reply = buildLiveCatalogueReply(message, liveCatalogue);
