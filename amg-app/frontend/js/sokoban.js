@@ -113,7 +113,7 @@ function makeLevel(index){
   const targetRounds=5+Math.floor(index/3);
   let accepted=null;
   for(let attempt=0;attempt<24&&!accepted;attempt++){
-    const rng=randomFor(seedBase+attempt*104729);
+    const rng=rngFor(seedBase+attempt*104729);
     const walls=new Set();
     const protectedCells=new Set([key(spawn),...goals.map(key)]);
     for(const goal of goals){
