@@ -9,7 +9,7 @@
  * - Cache only same-origin static app shells and assets. Account data remains
  *   fetched from the authenticated API and is never stored by this worker.
  */
-const CACHE_NAME = "amg-pwa-shell-v8";
+const CACHE_NAME = "amg-pwa-shell-v9";
 const APP_SHELL = [
   "/offline.html",
   "/index.html",
@@ -68,7 +68,6 @@ const APP_DOCUMENTS = new Set([
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // One unavailable optional icon/font must not prevent the worker installing.
     await Promise.all(APP_SHELL.map(async (url) => {
       try {
         const response = await fetch(url, { cache: "reload" });
@@ -95,14 +94,11 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Financial/account APIs are online-only and never enter Cache Storage.
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
   if (url.pathname.startsWith("/auth/") || url.pathname.startsWith("/payment/")) return;
 
   if (request.mode === "navigate") {
     const path = url.pathname === "/" ? "/index.html" : url.pathname;
-    // Only known static game/login/offline documents may be served from cache.
-    // Other pages get a safe offline screen rather than stale account content.
     event.respondWith((async () => {
       try {
         const response = await fetch(request, { cache: "no-store" });
@@ -128,7 +124,6 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
-    // Cached-first makes the app shell and game controls responsive offline.
     if (cached) {
       fetch(request, { cache: "no-cache" }).then((response) => {
         if (response.ok && response.type === "basic") cache.put(request, response);
