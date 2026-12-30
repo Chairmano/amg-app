@@ -173,7 +173,7 @@
     messages.appendChild(wrap);messages.scrollTop=messages.scrollHeight;
   }
   async function checkMyComplaints(){
-    const response=await fetch(apiBase+'/complaints/mine',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+    const response=await fetch(apiBase+'/complaints/mine',{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
     const body=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(body.message||'Your complaint history could not be checked.');
     const items=Array.isArray(body.complaints)?body.complaints:[];
@@ -201,7 +201,7 @@
         console.warn('MONAZ Quick Purchase tracking check:',error.message);
       }
     }
-    const response=await fetch(apiBase+'/transactions/me?limit=20',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+    const response=await fetch(apiBase+'/transactions/me?limit=20',{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
     const body=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(body.message||'Your transactions could not be checked.');
     const transactions=Array.isArray(body.transactions)?body.transactions:[];
@@ -213,12 +213,12 @@
     if(newOrderQuestion&&!pendingOrders.length&&!explicitReference)return 'AMG does not currently publish a verified standard delivery ETA. Delivery time depends on the service and network conditions. Once an order is submitted, I can check its live status using the AMG reference, but I will not invent a guaranteed time.';
     let selected=matchingOrder||pendingOrders[0]||transactions[0];
     if(!selected.reference)return 'I can see recent AMG activity, but it does not have a customer order reference I can refresh. Please open Transactions and share the AMG reference for the order you mean.';
-    let result=await fetch(apiBase+'/transactions/'+encodeURIComponent(selected.reference)+'/status',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+    let result=await fetch(apiBase+'/transactions/'+encodeURIComponent(selected.reference)+'/status',{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
     let update=await result.json().catch(()=>({}));
     const type=String(selected.type||'').toLowerCase(),title=String(selected.title||'').toLowerCase();
     const isQuick=type.includes('quick')||title.includes('quick purchase');
     if((!result.ok||String(update.message||'').toLowerCase().includes('automatic status refresh is currently available'))&&isQuick){
-      result=await fetch(apiBase+'/paystack/verify/'+encodeURIComponent(selected.reference),{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+      result=await fetch(apiBase+'/paystack/verify/'+encodeURIComponent(selected.reference),{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
       update=await result.json().catch(()=>({}));
     }
     if(!result.ok||update.success===false)throw new Error(update.message||'The order status could not be refreshed just now.');
