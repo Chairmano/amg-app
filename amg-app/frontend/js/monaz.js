@@ -268,6 +268,8 @@
 
     try{
       await historyReady;
+      messages.appendChild(pending);
+      messages.scrollTop=messages.scrollHeight;
       await add(message,'user');
       setProgressSteps(['Checking your AMG account context…','Preparing the relevant information…']);
 
@@ -300,7 +302,8 @@
       const response=await fetch(API_ROOT+'/chat',{
         method:'POST',
         headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-        body:JSON.stringify({message})
+        body:JSON.stringify({message}),
+        signal:AbortSignal.timeout(27000)
       });
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.message||'Please try again.');
