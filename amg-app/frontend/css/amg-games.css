@@ -733,3 +733,24 @@ body.amg-game-viewport .sokoban-board{
   .sokoban-board{width:min(100%,72dvh);padding:3px}
   body.amg-game-viewport .sokoban-board{width:min(100%,68dvh);padding:3px}
 }
+
+
+/* Mobile steering and stable Flappy Bird touch controls */
+.racing-direction-controls{
+ display:flex;align-items:center;justify-content:center;gap:9px;
+ width:100%;margin:12px auto 2px;touch-action:none;user-select:none;
+}
+.racing-direction-controls .game-btn{min-height:54px;min-width:76px;flex:0 1 112px;font-size:15px}
+.racing-direction-controls #racingStart{flex:0 1 150px;min-width:118px;font-size:12px}
+.racing-arrow{border-color:rgba(124,224,194,.3);background:linear-gradient(145deg,#203f64,#132a49);color:#eaf5ff}
+.racing-arrow span{font-size:10px;letter-spacing:.08em}
+#flappyBoard,#flappyFlap{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#flappyFlap{min-height:54px;font-size:15px}
+body.amg-game-viewport{overscroll-behavior:none;touch-action:none}
+body.amg-game-viewport .games-shell:not(:has(.games-grid)){position:relative;overscroll-behavior:none}
+@media(max-width:520px){
+ .racing-direction-controls{gap:6px}
+ .racing-direction-controls .game-btn{min-width:64px;min-height:58px;flex:1 1 0;padding:8px 5px}
+ .racing-direction-controls #racingStart{flex:1.25 1 0;min-width:92px;font-size:11px}
+ .racing-arrow span{font-size:9px}
+}
