@@ -34,7 +34,7 @@ jobs:
 
       - name: Install backend dependencies
         working-directory: amg-app/backend
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Run financial safety tests
         working-directory: amg-app/backend
