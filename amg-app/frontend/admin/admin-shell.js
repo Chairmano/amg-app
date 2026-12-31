@@ -132,6 +132,7 @@
         button.dataset.subscribed=state.subscribed?'true':'false';
         button.textContent=state.subscribed?'Disable admin mobile alerts':'Enable admin mobile alerts';
       }
+      localStorage.setItem('amg_admin_notifications',state.subscribed?'on':'off');
       const legacyToggle=document.getElementById('notificationToggle');
       if(legacyToggle)legacyToggle.classList.toggle('on',state.subscribed);
       if(typeof window.applyNotifications==='function')window.applyNotifications();
