@@ -105,7 +105,7 @@
       const button=event.currentTarget;
       button.disabled=true;button.textContent="Setting up…";
       try{
-        const result=await window.AMGPush?.enable?.();
+        const push=await window.AMGPushReady;\n        const result=await push?.enable?.();
         button.textContent=result?.success?"Mobile alerts enabled":"Try enabling again";
         if(result?.message)button.title=result.message;
       }catch(error){button.textContent="Try enabling again";button.title=error.message||"Could not enable notifications.";}
