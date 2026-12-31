@@ -102,6 +102,7 @@ a{color:inherit;text-decoration:none}
 .brand-info p{margin-top:4px;font-size:9px;letter-spacing:2.5px;color:var(--gold);font-weight:800}
 .sidebar-nav{padding-top:23px;flex:1;overflow-y:auto}
 .nav-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1.7px;padding:0 12px 11px;font-weight:800}
+.nav-link[hidden]{display:none!important}
 .nav-link{
   width:100%;display:flex;align-items:center;gap:13px;padding:12px 13px;
   margin-bottom:5px;border-radius:10px;border:1px solid transparent;
@@ -363,6 +364,7 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
     <div class="nav-label">Main Menu</div>
     <button class="nav-link active" onclick="navigateTo('dashboard')"><i class="fa-solid fa-house"></i> Dashboard</button>
     <button class="nav-link" onclick="navigateTo('services')"><i class="fa-solid fa-layer-group"></i> All Services</button>
+    <button class="nav-link" id="agentPricingNav" hidden onclick="navigateTo('agentPricing')"><i class="fa-solid fa-tags"></i> My Resale Prices</button>
     <button class="nav-link" onclick="navigateTo('wallet')"><i class="fa-solid fa-wallet"></i> Wallet</button>
     <button class="nav-link" onclick="navigateTo('transactions')"><i class="fa-solid fa-clock-rotate-left"></i> Transactions</button>
     <div class="nav-label" style="margin-top:25px">Account</div>
@@ -571,6 +573,8 @@ function isDemoUser(u){
 
 function renderUser(user){
   if(!user||isDemoUser(user))return;
+  const agentPricingLink=document.getElementById('agentPricingNav');
+  if(agentPricingLink)agentPricingLink.hidden=String(user.role||'').toLowerCase()!=='agent';
   const fullName=String(user.fullName||user.full_name||user.name||user.firstName||user.first_name||user.username||'').trim();
   if(fullName)document.getElementById('welcomeName').textContent=fullName.split(/\s+/)[0];
   const walletId=String(user.amgId||user.amg_id||'').trim();
@@ -1249,6 +1253,7 @@ function navigateTo(page){
   const pages={
     dashboard:'dashboard.html',
     services:'services.html',
+    agentPricing:'agent-pricing.html',
     wallet:'wallet.html',
     transactions:'transactions.html',
     profile:'profile.html',
