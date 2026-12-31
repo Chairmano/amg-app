@@ -77,7 +77,7 @@
   <p class="note">Minimum resale price is your AMG agent cost, so you cannot accidentally set a price below what AMG charges your agent wallet. Resetting a custom price restores the AMG agent cost as your default.</p>
 </main>
 <script>
-const API='/api';
+const API='https://amg-app-1.onrender.com/api';
 const token=()=>localStorage.getItem('amg_token')||'';
 let products=[],activeFilter='all',searchTerm='';
 const money=value=>'GH₵ '+Number(value||0).toFixed(2);
