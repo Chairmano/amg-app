@@ -3345,7 +3345,7 @@ router.post('/users/:id/promote', async (req, res) => {
 
     return res.json({
       success: true,
-      message: 'Account promoted to Agent. AMG centrally controls all agent selling prices.'
+      message: 'Account promoted to Agent. AMG controls wholesale costs; the agent chooses their own resale prices.'
     });
   } catch (error) {
     console.error('Promote user:', error.message);
