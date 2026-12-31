@@ -105,11 +105,12 @@
       const button=event.currentTarget;
       button.disabled=true;button.textContent="Updating…";
       try{
-        const push=await window.AMGPushReady;
+        const push=window.AMGPush;
         if(!push)throw new Error("Notification controls could not load. Refresh and try again.");
-        const state=await push.status();
-        const result=state.subscribed?await push.disable():await push.enable();
-        button.textContent=result?.success?(state.subscribed?"Enable mobile alerts":"Mobile alerts enabled"):"Try again";
+        const subscribed=button.dataset.subscribed==="true";
+        const result=subscribed?await push.disable():await push.enable();
+        if(result?.success)button.dataset.subscribed=subscribed?"false":"true";
+        button.textContent=result?.success?(subscribed?"Enable mobile alerts":"Mobile alerts enabled"):"Try again";
         if(result?.message)button.title=result.message;
       }catch(error){button.textContent="Try again";button.title=error.message||"Could not update notifications.";}
       finally{button.disabled=false;}
@@ -221,7 +222,10 @@
       if(!push)return;
       const state=await push.status();
       const button=panel.querySelector("#amgPushEnable");
-      if(button)button.textContent=state.subscribed?"Disable mobile alerts":"Enable mobile alerts";
+      if(button){
+        button.dataset.subscribed=state.subscribed?"true":"false";
+        button.textContent=state.subscribed?"Disable mobile alerts":"Enable mobile alerts";
+      }
     }).catch(()=>{});
     document.body.style.overflow="hidden";
     messageList.innerHTML='<div class="amg-notification-empty">Loading announcements…</div>';
