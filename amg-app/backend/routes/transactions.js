@@ -16,6 +16,7 @@ import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { resolveWalletDataNetwork } from '../lib/financial-safety.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
+import { sendPushToAdmins, sendPushToUser } from '../lib/push.js';
 
 const router = express.Router();
 
@@ -1706,6 +1707,20 @@ router.post('/buy', authRequired, async (req, res) => {
         });
       }
     });
+
+    // Push delivery is best-effort and never changes the purchase result.
+    sendPushToUser(req.user.id, {
+      title:'Your AMG order is complete',
+      body:'Your service purchase has been completed successfully.',
+      url:'/transactions.html',
+      tag:'amg-order-customer-'+reference
+    }).catch(error => console.warn('Customer order push failed:',error.message));
+    sendPushToAdmins({
+      title:'New completed service order',
+      body:'A customer service order has been delivered successfully.',
+      url:'/admin/transactions.html',
+      tag:'amg-order-admin-'+reference
+    }).catch(error => console.warn('Admin order push failed:',error.message));
 
     // ----------------------------------------------
     // SUCCESS RESPONSE
