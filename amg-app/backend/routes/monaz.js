@@ -521,7 +521,7 @@ router.post('/admin-chat', authRequired, requireAdmin, async (req, res) => {
       contextParts.push('Live dashboard summary could not be fully loaded for this request. Do not guess missing figures.');
     }
 
-    if (/\\b(provider|supplier|datamart)\\b/i.test(message) && /\\b(balance|wallet|funds|amount|credit)\\b/i.test(message)) {
+    if (/\b(provider|supplier|datamart)\b/i.test(message) && /\b(balance|wallet|funds|amount|credit)\b/i.test(message)) {
       try {
         const result = await datamartBalance();
         const payload = result?.data?.data;
@@ -536,7 +536,7 @@ router.post('/admin-chat', authRequired, requireAdmin, async (req, res) => {
       }
     }
 
-    const dashboardContext = contextParts.join('\\n');
+    const dashboardContext = contextParts.join('\n');
 
     const systemPrompt = [
       'You are MONAZ, the read-only administrative assistant inside the AMG Admin Command Centre. You have a server-provided, read-only snapshot of live dashboard information in this request context.',
