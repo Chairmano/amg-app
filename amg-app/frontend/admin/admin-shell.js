@@ -1,6 +1,12 @@
 (() => {
   'use strict';
   const API_BASE = 'https://amg-app-1.onrender.com/api';
+  if (!window.AMGPush && !document.querySelector('script[data-amg-push-client]')) {
+    const pushScript=document.createElement('script');
+    pushScript.src='/js/amg-push.js';
+    pushScript.dataset.amgPushClient='true';
+    document.head.appendChild(pushScript);
+  }
   const token = () => localStorage.getItem('amg_token') || '';
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -16,7 +22,7 @@
     .amg-shell-overlay{position:fixed;inset:0;background:rgba(2,8,20,.68);backdrop-filter:blur(4px);z-index:1290;opacity:0;pointer-events:none;transition:.22s}
     .amg-shell-overlay.open{opacity:1;pointer-events:auto}
     .amg-shell-drawer{position:fixed;z-index:1300;inset:0 auto 0 0;width:min(320px,88vw);padding:22px 17px;overflow:auto;background:#0c1729;color:#eef4ff;border-right:1px solid #293a55;box-shadow:18px 0 60px rgba(0,0,0,.35);transform:translateX(-105%);transition:transform .25s;font:500 13px Inter,Arial,sans-serif}
-    .amg-shell-drawer.open{transform:translateX(0)}\n    .amg-admin-back-link{position:fixed;left:18px;top:18px;z-index:1100;display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #293a55;border-radius:10px;background:#101f35;color:#d9e4f4;text-decoration:none;font:700 10px Inter,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2)}.amg-admin-back-link i{color:#eab308}.amg-shell-drawer{background:linear-gradient(165deg,#102541,#091426 72%);border-right:1px solid rgba(234,179,8,.2)}.amg-shell-drawer .amg-menu-group{padding:10px 10px 5px;margin:13px 0 4px;border-top:1px solid rgba(255,255,255,.055)}.amg-shell-drawer a{min-height:40px;padding:9px 12px;border:1px solid transparent}.amg-shell-drawer a.active{border-color:rgba(234,179,8,.2);background:linear-gradient(100deg,rgba(234,179,8,.16),rgba(234,179,8,.04))}.amg-assistant-owl svg{width:34px;height:34px}\n    .amg-admin-back-link{position:fixed;left:18px;top:18px;z-index:1100;display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #293a55;border-radius:10px;background:#101f35;color:#d9e4f4;text-decoration:none;font:700 10px Inter,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2)}.amg-admin-back-link i{color:#eab308}.amg-shell-menu-toggle{z-index:1201}.amg-shell-drawer{background:linear-gradient(165deg,#102541,#091426 72%);border-right:1px solid rgba(234,179,8,.2)}.amg-shell-drawer .amg-menu-group{padding:10px 10px 5px;margin:13px 0 4px;border-top:1px solid rgba(255,255,255,.055)}.amg-shell-drawer a{min-height:40px;padding:9px 12px;border:1px solid transparent}.amg-shell-drawer a.active{border-color:rgba(234,179,8,.2);background:linear-gradient(100deg,rgba(234,179,8,.16),rgba(234,179,8,.04))}
+    .amg-shell-drawer.open{transform:translateX(0)}\n    .amg-shell-push-button{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0;padding:12px;border:1px solid rgba(234,179,8,.32);border-radius:11px;background:rgba(234,179,8,.09);color:#f8d66b;font:800 11px Inter,Arial,sans-serif;text-align:left}\n    .amg-admin-back-link{position:fixed;left:18px;top:18px;z-index:1100;display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #293a55;border-radius:10px;background:#101f35;color:#d9e4f4;text-decoration:none;font:700 10px Inter,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2)}.amg-admin-back-link i{color:#eab308}.amg-shell-drawer{background:linear-gradient(165deg,#102541,#091426 72%);border-right:1px solid rgba(234,179,8,.2)}.amg-shell-drawer .amg-menu-group{padding:10px 10px 5px;margin:13px 0 4px;border-top:1px solid rgba(255,255,255,.055)}.amg-shell-drawer a{min-height:40px;padding:9px 12px;border:1px solid transparent}.amg-shell-drawer a.active{border-color:rgba(234,179,8,.2);background:linear-gradient(100deg,rgba(234,179,8,.16),rgba(234,179,8,.04))}.amg-assistant-owl svg{width:34px;height:34px}\n    .amg-admin-back-link{position:fixed;left:18px;top:18px;z-index:1100;display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #293a55;border-radius:10px;background:#101f35;color:#d9e4f4;text-decoration:none;font:700 10px Inter,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2)}.amg-admin-back-link i{color:#eab308}.amg-shell-menu-toggle{z-index:1201}.amg-shell-drawer{background:linear-gradient(165deg,#102541,#091426 72%);border-right:1px solid rgba(234,179,8,.2)}.amg-shell-drawer .amg-menu-group{padding:10px 10px 5px;margin:13px 0 4px;border-top:1px solid rgba(255,255,255,.055)}.amg-shell-drawer a{min-height:40px;padding:9px 12px;border:1px solid transparent}.amg-shell-drawer a.active{border-color:rgba(234,179,8,.2);background:linear-gradient(100deg,rgba(234,179,8,.16),rgba(234,179,8,.04))}
     .amg-shell-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;color:#f5ce65;font-weight:900;font-size:14px;letter-spacing:.06em}
     .amg-shell-drawer-head button{width:34px;height:34px;border-radius:50%;border:1px solid #293a55;background:#17253b;color:#fff;font-size:18px}
     .amg-shell-drawer .amg-menu-group{margin:19px 0 7px;padding:0 10px;color:#899bb7;font-size:9px;font-weight:900;letter-spacing:.15em}
@@ -79,7 +85,7 @@
       <a href="users.html"><i class="fa-solid fa-users"></i> User Management</a>
       <a href="agents.html"><i class="fa-solid fa-medal"></i> Agent Management</a>
       <a href="complaints.html"><i class="fa-solid fa-inbox"></i> Customer Complaints</a>
-      <a href="broadcasts.html"><i class="fa-solid fa-bullhorn"></i> Broadcast Messages</a>
+      <a href="broadcasts.html"><i class="fa-solid fa-bullhorn"></i> Broadcast Messages</a>\n      <button type="button" class="amg-shell-push-button" data-amg-enable-push><i class="fa-solid fa-bell"></i> Enable admin mobile alerts</button>
       <div class="amg-menu-group">TRANSACTIONS & FINANCE</div>
       <a href="withdrawals.html"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</a>
       <a href="withdrawal-revenue.html"><i class="fa-solid fa-chart-line"></i> Withdrawal Revenue</a>
@@ -96,6 +102,17 @@
       <a href="help.html"><i class="fa-regular fa-circle-question"></i> Help & Support</a>
       <a href="about.html"><i class="fa-solid fa-circle-info"></i> About AMG</a>
       <a href="#" data-admin-logout><i class="fa-solid fa-right-from-bracket"></i> Sign out</a>`;
+    drawer.querySelector('[data-amg-enable-push]')?.addEventListener('click', async event => {
+      const button=event.currentTarget;
+      button.disabled=true;button.textContent='Setting up mobile alerts…';
+      try{
+        const push=window.AMGPush;
+        const result=await push?.enable?.();
+        button.textContent=result?.success?'Admin mobile alerts enabled':'Enable admin mobile alerts';
+        if(result?.message)button.title=result.message;
+      }catch(error){button.textContent='Enable admin mobile alerts';button.title=error.message||'Push setup failed.';}
+      finally{button.disabled=false;}
+    });
     document.body.append(toggle, overlay, drawer);
     if (location.pathname.split('/').pop() !== 'index.html') {
       // Remove page-local dashboard controls before adding the one shared shortcut.
