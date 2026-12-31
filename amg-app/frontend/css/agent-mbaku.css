@@ -1,5 +1,3 @@
-[object Object]
-
 /* Agent Mbaku: mobile-first playable board, not a squeezed preview.
    Keep the full mission interface available through natural vertical scrolling. */
 html:has(body.mbaku-game-body),body.mbaku-game-body{
