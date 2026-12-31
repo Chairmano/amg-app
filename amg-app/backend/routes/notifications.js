@@ -79,7 +79,8 @@ router.post('/push/subscribe',async(req,res)=>{
     if(!pushIsConfigured())return res.status(503).json({success:false,error:'Mobile push notifications are not configured on AMG yet.'});
     let parsed;
     try{parsed=new URL(endpoint);}catch{return res.status(400).json({success:false,error:'Invalid push endpoint.'});}
-    if(parsed.protocol!=='https:'||!p256dh||!auth||endpoint.length>2048){
+    const allowedHosts=['fcm.googleapis.com','updates.push.services.mozilla.com','push.services.mozilla.com','web.push.apple.com','wns.windows.com'];
+    if(parsed.protocol!=='https:'||!allowedHosts.includes(parsed.hostname)||!p256dh||!auth||endpoint.length>2048){
       return res.status(400).json({success:false,error:'A valid browser push subscription is required.'});
     }
     await query(
