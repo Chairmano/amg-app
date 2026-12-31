@@ -795,7 +795,7 @@ router.get('/provider-balance', async (req, res) => {
       if (result?.status === 404) {
         const attempted = (Array.isArray(result.attemptedEndpoints) ? result.attemptedEndpoints : [result.endpoint || '/balance'])
           .map(endpoint => 'GET ' + endpoint).join(' and ');
-        return unavailable('DataMart returned HTTP 404 for ' + attempted + '. The configured API host does not expose either balance route. The exact provider balance URL must be confirmed with DataMart support; no balance is estimated.', 502);
+        return unavailable('DataMart host ' + (result.host || 'configured provider host') + ' returned HTTP 404 for ' + attempted + '. Neither tested route exists on that host. The exact provider balance URL must be confirmed with DataMart support; no balance is estimated.', 502);
       }
       if (result?.status === 429) return unavailable('DataMart is rate-limiting balance checks (HTTP 429). Wait briefly, then refresh.');
       if (result?.status >= 500) return unavailable('DataMart returned a server error (HTTP '+result.status+'). Retry after the provider service recovers.');
