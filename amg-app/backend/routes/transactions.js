@@ -632,7 +632,7 @@ router.delete('/resale-prices/:id', authRequired, agentRequired, async (req, res
 // AGENT PRICES - WALLET ONLY
 // --------------------------------------------------
 
-router.get('/prices', authRequired, agentRequired, async (req, res) => {
+router.get('/prices', authRequired, async (req, res) => {
   try {
     const service = String(
       req.query.service || ''
@@ -1132,7 +1132,7 @@ router.get('/:reference/details', authRequired, async (req, res) => {
 // Amount and title supplied by the browser are NOT trusted.
 // --------------------------------------------------
 
-router.post('/buy', authRequired, agentRequired, async (req, res) => {
+router.post('/buy', authRequired, async (req, res) => {
   const {
     service,
     network,
