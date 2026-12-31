@@ -682,7 +682,7 @@ router.get('/stats', async (req, res) => {
     );
 
     const wallet = await query(
-      'SELECT COALESCE(SUM(balance),0)::float AS total FROM users'
+      `SELECT COALESCE(SUM(balance),0)::float AS total FROM users WHERE COALESCE(role, 'user') <> 'admin'`
     );
 
     const txns = await query(
@@ -848,7 +848,7 @@ router.get('/provider-balance', async (req, res) => {
 router.get('/dashboard', async (req, res) => {
   try {
     const me = await query(
-      'SELECT balance, full_name FROM users WHERE id = $1',
+      'SELECT full_name FROM users WHERE id = $1',
       [req.user.id]
     );
 
@@ -961,7 +961,6 @@ router.get('/dashboard', async (req, res) => {
     return res.json({
       success: true,
       greeting: me.rows[0]?.full_name || 'Admin',
-      adminBalance: Number(me.rows[0]?.balance || 0),
       totalUsers: users.rows[0].c,
 
       // Correct service-only sales total.
