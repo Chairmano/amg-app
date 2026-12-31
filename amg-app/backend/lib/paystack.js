@@ -202,7 +202,11 @@ export async function paystackInit({
     throw new Error('Enter a valid amount');
   }
 
-  if (Math.round(ghs * 100) !== ghs * 100) {
+  // Convert GHS to integer pesewas once. JavaScript floating-point
+  // representation can put values such as 5.11 * 100 a tiny fraction above or below 511.
+  // Allow only that tiny representation error, not genuine fractions of a pesewa.
+  const amountPesewas = Math.round(ghs * 100);
+  if (Math.abs((ghs * 100) - amountPesewas) > 1e-7) {
     throw new Error('Amount must have at most 2 decimal places');
   }
 
@@ -218,7 +222,7 @@ export async function paystackInit({
     method: 'POST',
     body: JSON.stringify({
       email: String(email).trim().toLowerCase(),
-      amount: Math.round(ghs * 100),
+      amount: amountPesewas,
       reference,
       callback_url,
       currency: 'GHS',
