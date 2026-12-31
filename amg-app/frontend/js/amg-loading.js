@@ -1,4 +1,4 @@
-/* AMG global startup and navigation loader. Load synchronously in <head>. */
+/* AMG launch and authentication loader. Load synchronously in <head>. */
 (() => {
   "use strict";
   if (window.AMGLoading) return;
@@ -75,36 +75,13 @@
     }).then(response => response.ok).catch(() => false);
   }
 
-  // Show immediately as the HTML document starts parsing.
-  show("AMG", "Loading your experience…", { timeoutMs: 18000 });
-
-  window.addEventListener("load", () => hide(), { once: true });
-  window.addEventListener("pageshow", event => {
-    if (event.persisted) hide({ immediate: true });
-  });
-
-  // Show a brief transition only for same-origin, in-app page navigation.
-  document.addEventListener("click", event => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-    const link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-    if (link) {
-      if (link.hasAttribute("download") || link.target === "_blank" || link.dataset.amgNoLoading === "true") return;
-      const href = link.getAttribute("href");
-      if (!href || href.startsWith("#") || /^(mailto:|tel:|javascript:)/i.test(href)) return;
-      let target;
-      try { target = new URL(link.href, location.href); } catch (_) { return; }
-      if (target.origin !== location.origin) return;
-      if (target.pathname === location.pathname && target.search === location.search) return;
-      show("Opening page", "Please wait while AMG loads the next screen…", { timeoutMs: 15000 });
-      return;
-    }
-
-    // Some dashboard/menu actions navigate through JavaScript instead of anchors.
-    const action = event.target && event.target.closest ? event.target.closest("[onclick]") : null;
-    const code = action ? String(action.getAttribute("onclick") || "") : "";
-    if (code && /(navigateTo\s*\(|openQuickPurchase\s*\(|location\.(href|assign|replace))/i.test(code)) {
-      show("Opening page", "Please wait while AMG loads the next screen…", { timeoutMs: 15000 });
-    }
-  }, false);
+  // Only the home-screen launch gets the startup overlay.
+  // Sign-in and account creation call show() explicitly from their submit handlers.
+  if (pathname === "/" || pathname === "/index.html") {
+    show("AMG", "Loading your experience…", { timeoutMs: 18000 });
+    window.addEventListener("load", () => hide(), { once: true });
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) hide({ immediate: true });
+    });
+  }
 })();
