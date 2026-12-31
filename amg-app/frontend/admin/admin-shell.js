@@ -114,15 +114,28 @@
       const button=event.currentTarget;
       button.disabled=true;button.textContent='Setting up mobile alerts…';
       try{
-        const push=await window.AMGPushReady;
+        const push=window.AMGPush;
         if(!push)throw new Error('Notification controls could not load. Refresh and try again.');
-        const state=await push.status();
-        const result=state.subscribed?await push.disable():await push.enable();
-        button.textContent=result?.success?(state.subscribed?'Enable admin mobile alerts':'Admin mobile alerts enabled'):'Enable admin mobile alerts';
+        const subscribed=button.dataset.subscribed==='true';
+        const result=subscribed?await push.disable():await push.enable();
+        if(result?.success)button.dataset.subscribed=subscribed?'false':'true';
+        button.textContent=result?.success?(subscribed?'Enable admin mobile alerts':'Admin mobile alerts enabled'):'Enable admin mobile alerts';
         if(result?.message)button.title=result.message;
       }catch(error){button.textContent='Enable admin mobile alerts';button.title=error.message||'Push setup failed.';}
       finally{button.disabled=false;}
     });
+    window.AMGPushReady?.then(async push=>{
+      if(!push)return;
+      const state=await push.status();
+      const button=drawer.querySelector('[data-amg-enable-push]');
+      if(button){
+        button.dataset.subscribed=state.subscribed?'true':'false';
+        button.textContent=state.subscribed?'Disable admin mobile alerts':'Enable admin mobile alerts';
+      }
+      const legacyToggle=document.getElementById('notificationToggle');
+      if(legacyToggle)legacyToggle.classList.toggle('on',state.subscribed);
+      if(typeof window.applyNotifications==='function')window.applyNotifications();
+    }).catch(()=>{});
     document.body.append(toggle, overlay, drawer);
     if (location.pathname.split('/').pop() !== 'index.html') {
       // Remove page-local dashboard controls before adding the one shared shortcut.
