@@ -2,6 +2,7 @@ import express from 'express';
 import { authRequired, requireAdmin } from '../lib/auth.js';
 import { query } from '../lib/db.js';
 import { buildGuidedReply } from '../lib/monaz-guided-replies.js';
+import { datamartBalance } from '../lib/datamart.js';
 
 const router = express.Router();
 const MAX_MESSAGE = 1200;
