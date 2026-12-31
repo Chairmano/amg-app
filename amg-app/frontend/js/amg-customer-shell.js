@@ -44,6 +44,7 @@ drawer.innerHTML=`
    <div class="nav-label">Account</div>
    <a class="nav-link" data-page="profile" href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
    <button class="nav-link" type="button" data-amg-notifications><i class="fa-solid fa-bell"></i> Notifications <span class="amg-sidebar-unread-count" data-amg-notification-count hidden></span></button>
+   <button class="nav-link" type="button" data-amg-push-enable><i class="fa-solid fa-mobile-screen-button"></i> Mobile push alerts</button>
    <a class="nav-link" href="https://wa.me/233241895999" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-headset"></i> Support Center</a>
   </div>
   <div class="sidebar-section">
@@ -93,6 +94,19 @@ overlay.addEventListener('click',close);
 drawer.querySelector('[data-amg-close]').addEventListener('click',close);
 drawer.querySelector('[data-amg-notifications]').addEventListener('click',()=>{
  close();window.AMGNotifications?.open?.();
+});
+drawer.querySelector('[data-amg-push-enable]').addEventListener('click',async event=>{
+ const button=event.currentTarget;
+ button.disabled=true;
+ try{
+  const push=await window.AMGPushReady;
+  if(!push)throw new Error('Notification controls could not load. Refresh and try again.');
+  const state=await push.status();
+  const result=state.subscribed?await push.disable():await push.enable();
+  button.innerHTML='<i class="fa-solid fa-mobile-screen-button"></i> '+(result?.success?(state.subscribed?'Enable mobile push alerts':'Mobile push alerts enabled'):'Mobile push alerts');
+  if(result?.message)button.title=result.message;
+ }catch(error){button.title=error.message||'Could not update mobile alerts.';}
+ finally{button.disabled=false;}
 });
 drawer.querySelector('[data-amg-logout]').addEventListener('click',()=>{
  if(!confirm('Are you sure you want to log out?'))return;
