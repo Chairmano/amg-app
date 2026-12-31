@@ -1,22 +1,33 @@
 // backend/lib/datamart.js - REAL DataMart API
-const BASE = process.env.DATAMART_BASE || 'https://api.datamartgh.shop';
+const BASE = String(process.env.DATAMART_BASE || 'https://api.datamartgh.shop').replace(/\/+$/, '');
 
 function headers() {
   return {
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
     'X-API-Key': process.env.DATAMART_API_KEY,
     'X-API-Secret': process.env.DATAMART_API_SECRET,
   };
 }
 
 export async function datamartBalance() {
+  const apiKey = String(process.env.DATAMART_API_KEY || '').trim();
+  const apiSecret = String(process.env.DATAMART_API_SECRET || '').trim();
+  if (!apiKey || !apiSecret) {
+    const error = new Error('DataMart API credentials are missing from the backend environment.');
+    error.code = 'DATAMART_CREDENTIALS_MISSING';
+    throw error;
+  }
   const r = await fetch(`${BASE}/balance`, {
+    method: 'GET',
     headers: headers(),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(15000),
     cache: 'no-store'
   });
-  const data = await r.json().catch(() => ({}));
-  return { status: r.status, ok: r.ok, data };
+  const body = await r.text().catch(() => '');
+  let data = {}, parseError = false;
+  try { data = body ? JSON.parse(body) : {}; } catch { parseError = true; }
+  return { status:r.status, ok:r.ok, data, parseError, contentType:r.headers.get('content-type')||'' };
 }
 
 export async function datamartPurchase({ phoneNumber, network, capacity, gateway = 'wallet', ref }) {

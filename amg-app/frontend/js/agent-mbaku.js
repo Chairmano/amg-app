@@ -192,7 +192,6 @@ function syncSound(){if(window.AMGGameSounds)$('mbakuSoundToggle').textContent=A
 $('mbakuCanvas').addEventListener('pointerdown',handleMapTap);
 document.querySelectorAll('[data-move]').forEach(button=>button.addEventListener('click',()=>keyMove(button.dataset.move)));
 $('mbakuAttack').addEventListener('click',attackNearest);$('mbakuCrouch').addEventListener('click',toggleCrouch);$('mbakuSoundToggle').addEventListener('click',toggleSound);
-$('mbakuModalButton').addEventListener('click',()=>startMission());
 document.addEventListener('amg:game-pause',pauseMission);document.addEventListener('amg:game-resume',resumeMission);
 document.addEventListener('amg:game-difficulty',event=>selectDifficulty(event.detail&&event.detail.difficulty));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing&&!paused&&window.AMGGamePage)window.AMGGamePage.pause()});

@@ -116,3 +116,30 @@ test('admin wallet total is clearly labelled as customer balances', async () => 
   assert.ok(dashboard.includes('TOTAL CUSTOMER WALLET BALANCE'));
   assert.ok(dashboard.includes('Customer funds held in AMG wallets'));
 });
+
+test('reported Agent Mbaku and admin interaction regressions are guarded', async () => {
+  const mbakuHtml = await source('../../frontend/agent-mbaku.html');
+  const mbakuJs = await source('../../frontend/js/agent-mbaku.js');
+  const prices = await source('../../frontend/admin/prices.html');
+  const users = await source('../../frontend/admin/users.html');
+  const agents = await source('../../frontend/admin/agents.html');
+  const shell = await source('../../frontend/admin/admin-shell.js');
+  const services = await source('../../frontend/admin/services.html');
+  const complaints = await source('../../frontend/admin/complaints.html');
+
+  assert.ok(mbakuHtml.includes('.mbaku-modal[hidden]{display:none!important}'));
+  assert.ok(!mbakuJs.includes("mbakuModalButton').addEventListener('click'"));
+  for (const page of [users, agents]) {
+    assert.ok(page.includes('${Number(u.balance||0)}'));
+    assert.ok(!page.includes('Number(u.balance||0))'));
+    for (const [index, script] of inlineScripts(page).entries()) {
+      assert.doesNotThrow(() => new Script(script), 'admin page inline script ' + (index + 1) + ' should parse');
+    }
+  }
+  assert.ok(prices.includes('amg-price-control-compact'));
+  assert.ok(prices.includes('.price-product-card{padding:8px!important'));
+  assert.ok(shell.includes('.top > .back'));
+  assert.ok(shell.includes('.price-topbar > .back-link'));
+  assert.ok(services.includes('class="amg-admin-page"'));
+  assert.ok(complaints.includes('class="amg-admin-page"'));
+});
