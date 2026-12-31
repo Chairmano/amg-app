@@ -1,11 +1,19 @@
 (() => {
   'use strict';
   const API_BASE = 'https://amg-app-1.onrender.com/api';
-  if (!window.AMGPush && !document.querySelector('script[data-amg-push-client]')) {
-    const pushScript=document.createElement('script');
-    pushScript.src='/js/amg-push.js';
-    pushScript.dataset.amgPushClient='true';
-    document.head.appendChild(pushScript);
+  if (!window.AMGPushReady) {
+    window.AMGPushReady = new Promise(resolve => {
+      if (window.AMGPush) return resolve(window.AMGPush);
+      let pushScript = document.querySelector('script[data-amg-push-client]');
+      if (!pushScript) {
+        pushScript = document.createElement('script');
+        pushScript.src = '/js/amg-push.js';
+        pushScript.dataset.amgPushClient = 'true';
+        document.head.appendChild(pushScript);
+      }
+      pushScript.addEventListener('load', () => resolve(window.AMGPush || null), { once:true });
+      pushScript.addEventListener('error', () => resolve(null), { once:true });
+    });
   }
   const token = () => localStorage.getItem('amg_token') || '';
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -106,7 +114,7 @@
       const button=event.currentTarget;
       button.disabled=true;button.textContent='Setting up mobile alerts…';
       try{
-        const push=window.AMGPush;
+        const push=await window.AMGPushReady;
         const result=await push?.enable?.();
         button.textContent=result?.success?'Admin mobile alerts enabled':'Enable admin mobile alerts';
         if(result?.message)button.title=result.message;
