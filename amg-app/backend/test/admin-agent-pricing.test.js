@@ -35,7 +35,7 @@ test('agent resale prices are stored per agent and remain separate from AMG whol
   assert.ok(db.includes('UNIQUE(agent_id, product_id)'));
   assert.ok(transactions.includes("router.get('/resale-prices', authRequired, agentRequired"));
   assert.ok(transactions.includes("router.put('/resale-prices/:id', authRequired, agentRequired"));
-  assert.ok(transactions.includes('resalePrice < agentCost'));
+  assert.ok(!transactions.includes('if (resalePrice < agentCost)'));
   assert.ok(transactions.includes('ON CONFLICT (agent_id, product_id)'));
   assert.ok(page.toLowerCase().includes('resale price'));
   assert.ok(page.includes('AMG agent cost'));
@@ -47,6 +47,12 @@ test('customer and agent wallet purchases use their separate admin-controlled ca
 
   assert.ok(transactions.includes("const priceField = req.user.role === 'agent' ? 'agent_price' : 'quick_price'"));
   assert.ok(transactions.includes("req.user.role === 'agent' ? product.agent_price : product.quick_price"));
+  assert.ok(transactions.includes("THEN COALESCE(r.resale_price, p.agent_price)"));
+  assert.ok(transactions.includes("walletPrice: Number(isAgent ? row.agent_price : row.quick_price)"));
+  const dashboard = await source('../../frontend/dashboard.html');
+  assert.ok(dashboard.includes("const purchaseAmount=Number(selected.walletPrice??selected.price)"));
+  assert.ok(dashboard.includes('AMG wallet charge'));
+  assert.ok(dashboard.includes("selected.priceType==='agent resale'"));
   assert.ok(transactions.includes("router.get('/prices', authRequired, async"));
   assert.ok(transactions.includes("router.post('/buy', authRequired, async"));
 });
