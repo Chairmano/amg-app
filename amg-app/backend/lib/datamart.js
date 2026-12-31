@@ -10,7 +10,7 @@ function headers() {
 }
 
 export async function datamartBalance() {
-  const r = await fetch(`${BASE}/api/developer/balance`, {
+  const r = await fetch(`${BASE}/balance`, {
     headers: headers(),
     signal: AbortSignal.timeout(8000),
     cache: 'no-store'
