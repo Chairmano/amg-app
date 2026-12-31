@@ -8,6 +8,19 @@
   <section class="games-panel">
     <div class="game-toolbar maze-hud"><span class="game-stat">SCORE <b id="mazeScore">0</b></span><span class="game-stat">LEVEL <b id="mazeLevel">1</b></span><span class="game-stat">LIVES <b id="mazeLives">♥♥♥</b></span><span class="game-stat">BEST <b id="mazeBest">0</b></span></div>
     <div class="game-board-wrap maze-board-wrap"><canvas id="mazeBoard" width="380" height="420" aria-label="Maze Muncher maze game board"></canvas></div>
+    <div class="maze-direction-pad" role="group" aria-label="Maze movement controls">
+      <button class="game-btn maze-dir maze-dir-up" type="button" data-maze-dir="up" aria-label="Move up">▲</button>
+      <button class="game-btn maze-dir maze-dir-left" type="button" data-maze-dir="left" aria-label="Move left">◀</button>
+      <button class="game-btn maze-dir maze-dir-down" type="button" data-maze-dir="down" aria-label="Move down">▼</button>
+      <button class="game-btn maze-dir maze-dir-right" type="button" data-maze-dir="right" aria-label="Move right">▶</button>
+    </div>
+    <style>
+      .maze-direction-pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,46px);gap:7px;justify-content:center;align-items:center;margin:12px auto 4px;touch-action:manipulation}
+      .maze-direction-pad .maze-dir{width:52px;height:46px;min-width:52px;min-height:46px;padding:0;border-radius:12px;font-size:19px;font-weight:800;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+      .maze-dir-up{grid-column:2;grid-row:1}.maze-dir-left{grid-column:1;grid-row:2}.maze-dir-down{grid-column:2;grid-row:2}.maze-dir-right{grid-column:3;grid-row:2}
+      .maze-direction-pad .maze-dir:active{transform:scale(.94);filter:brightness(1.2)}
+      @media(min-width:700px){.maze-direction-pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,50px)}.maze-direction-pad .maze-dir{width:58px;height:50px;min-width:58px;min-height:50px}}
+    </style>
     <p class="game-instructions">Eat every dot and avoid the ghosts. Power pellets let you catch ghosts for bonus points. Swipe the board to steer, or use the arrow keys / WASD.</p>
     <div class="game-toolbar maze-actions"><button class="game-btn primary" id="mazeStart">Start game</button><button class="game-btn" id="mazeReset">Restart</button><button class="game-btn" id="mazeSound" type="button">Sound: On</button><span class="game-stat" id="mazeState">READY</span></div>
 
