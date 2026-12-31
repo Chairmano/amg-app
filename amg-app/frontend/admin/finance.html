@@ -255,7 +255,7 @@ function renderCashAccounts(d){
   const rows=accounts.map(a=>'<div class="ledger"><div><b>'+esc(a.account_name)+'</b><div class="meta">'+esc(a.account_type)+' · '+esc(a.provider||'provider not assigned')+' · opening '+fmt(a.opening_balance)+'</div><div class="meta">'+esc(a.notes||'Book record only; not a live balance.')+'</div></div><div class="amount">'+fmt(a.book_balance)+'</div></div>');
   const liveLine='<div class="ledger"><div><b>Paystack live available balance</b><div class="meta">'+esc(live.note||live.error||'Latest provider balance response')+'</div></div><div class="amount">'+(live.available?fmt(live.availableBalance):'Unavailable')+'</div></div>';
   document.getElementById('cashAccounts').innerHTML=liveLine+(rows.length?rows.join(''):'<div class="empty">No provider account snapshots have been configured.</div>');
-  document.getElementById('settlementNote').textContent='Owner-reported Paystack pending payout: GH₵13.17 (AMG transactions GH₵8.50; BIGO Data GH₵4.67). It is not included in AMG cash-account balances because it combines two projects and has not been allocated using a settlement statement.';
+  document.getElementById('settlementNote').textContent='Provider balances and reconciliation figures above are refreshed from the latest backend response. Historical transactions remain in the detailed ledger and are not treated as current cash balances.';
 }
 function renderPurchase(p){
   const delivered=String(p.transaction_status).toLowerCase()==='success'&&String(p.delivery_status).toLowerCase()==='delivered';
@@ -347,7 +347,7 @@ document.querySelector('.detail-section')?.addEventListener('toggle',event=>{
     Promise.all([loadPurchases(),loadLedger()]);
   }
 });
-if(!token()){location.href='../index.html';}else{loadAll();}
+if(!token()){location.href='../index.html';}else{loadAll();setInterval(()=>{if(!document.hidden)loadAll();},60000);}
 document.getElementById('search').addEventListener('input',()=>{clearTimeout(requestTimer);requestTimer=setTimeout(loadPurchases,250);});
 document.getElementById('ledgerSearch').addEventListener('input',()=>{clearTimeout(requestTimer);requestTimer=setTimeout(loadLedger,250);});
 </script>
