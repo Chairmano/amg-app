@@ -634,19 +634,13 @@ router.delete('/resale-prices/:id', authRequired, agentRequired, async (req, res
 
 router.get('/prices', authRequired, async (req, res) => {
   try {
-    const service = String(
-      req.query.service || ''
-    ).trim().toLowerCase();
-
-    const priceField = req.user.role === 'agent' ? 'agent_price' : 'quick_price';
-    const priceLabel = req.user.role === 'agent' ? 'agent wholesale' : 'customer';
+    const service = String(req.query.service || '').trim().toLowerCase();
+    const isAgent = req.user.role === 'agent';
+    const priceLabel = isAgent ? 'agent resale' : 'customer';
     let result;
 
     if (service === 'data') {
-      const network = NETWORKS[
-        String(req.query.network || '').toUpperCase()
-      ];
-
+      const network = NETWORKS[String(req.query.network || '').toUpperCase()];
       if (!network) {
         return res.status(400).json({
           success: false,
@@ -655,31 +649,39 @@ router.get('/prices', authRequired, async (req, res) => {
       }
 
       result = await query(
-        `SELECT id, bundle_name, network, capacity, agent_price, quick_price
-         FROM service_prices
-         WHERE LOWER(service) = 'data'
-           AND UPPER(network) = $1
-           AND is_active = true
-           AND provider_available = true
-           AND provider_price IS NOT NULL
-           AND provider_price >= 0
-           AND ${priceField} > 0
-           AND ${priceField} >= provider_price
-         ORDER BY capacity ASC`,
-        [network]
+        `SELECT
+           p.id, p.bundle_name, p.network, p.capacity,
+           p.agent_price, p.quick_price,
+           CASE WHEN $3 = 'agent'
+             THEN COALESCE(r.resale_price, p.agent_price)
+             ELSE p.quick_price
+           END AS display_price
+         FROM service_prices p
+         LEFT JOIN agent_resale_prices r
+           ON r.product_id = p.id AND r.agent_id = $2
+         WHERE LOWER(p.service) = 'data'
+           AND UPPER(p.network) = $1
+           AND p.is_active = true
+           AND p.provider_available = true
+           AND p.provider_price IS NOT NULL
+           AND p.provider_price >= 0
+           AND (CASE WHEN $3 = 'agent' THEN p.agent_price ELSE p.quick_price END) > 0
+           AND (CASE WHEN $3 = 'agent' THEN p.agent_price ELSE p.quick_price END) >= p.provider_price
+         ORDER BY p.capacity ASC`,
+        [network, req.user.id, req.user.role]
       );
 
       return res.json({
         success: true,
         service: 'data',
         network,
-
         products: result.rows.map(row => ({
           id: row.id,
           name: row.bundle_name,
           bundleName: row.bundle_name,
           capacity: Number(row.capacity),
-          price: Number(row[priceField]),
+          price: Number(row.display_price),
+          walletPrice: Number(isAgent ? row.agent_price : row.quick_price),
           priceType: priceLabel,
           agentCost: Number(row.agent_price),
           customerPrice: Number(row.quick_price),
@@ -690,28 +692,37 @@ router.get('/prices', authRequired, async (req, res) => {
 
     if (service === 'checker') {
       result = await query(
-        `SELECT id, bundle_name, checker_type, agent_price, quick_price
-         FROM service_prices
-         WHERE LOWER(service) = 'checker'
-           AND is_active = true
-           AND provider_available = true
-           AND provider_price IS NOT NULL
-           AND provider_price >= 0
-           AND ${priceField} > 0
-           AND ${priceField} >= provider_price
-         ORDER BY checker_type ASC`
+        `SELECT
+           p.id, p.bundle_name, p.checker_type,
+           p.agent_price, p.quick_price,
+           CASE WHEN $2 = 'agent'
+             THEN COALESCE(r.resale_price, p.agent_price)
+             ELSE p.quick_price
+           END AS display_price
+         FROM service_prices p
+         LEFT JOIN agent_resale_prices r
+           ON r.product_id = p.id AND r.agent_id = $1
+         WHERE LOWER(p.service) = 'checker'
+           AND p.is_active = true
+           AND p.provider_available = true
+           AND p.provider_price IS NOT NULL
+           AND p.provider_price >= 0
+           AND (CASE WHEN $2 = 'agent' THEN p.agent_price ELSE p.quick_price END) > 0
+           AND (CASE WHEN $2 = 'agent' THEN p.agent_price ELSE p.quick_price END) >= p.provider_price
+         ORDER BY p.checker_type ASC`,
+        [req.user.id, req.user.role]
       );
 
       return res.json({
         success: true,
         service: 'checker',
-
         products: result.rows.map(row => ({
           id: row.id,
           name: row.bundle_name,
           bundleName: row.bundle_name,
           checkerType: row.checker_type,
-          price: Number(row[priceField]),
+          price: Number(row.display_price),
+          walletPrice: Number(isAgent ? row.agent_price : row.quick_price),
           priceType: priceLabel,
           agentCost: Number(row.agent_price),
           customerPrice: Number(row.quick_price),
@@ -724,10 +735,8 @@ router.get('/prices', authRequired, async (req, res) => {
       success: false,
       message: 'Unsupported pricing service.',
     });
-
   } catch (error) {
     console.error('Wallet catalogue pricing error:', error);
-
     return res.status(500).json({
       success: false,
       message: 'Could not load service prices.',
