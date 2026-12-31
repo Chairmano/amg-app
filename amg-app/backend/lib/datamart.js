@@ -19,6 +19,8 @@ export async function datamartBalance() {
     throw error;
   }
 
+  const host = (() => { try { return new URL(BASE).host; } catch { return 'configured provider host'; } })();
+
   const requestBalance = async endpoint => {
     const r = await fetch(`${BASE}${endpoint}`, {
       method: 'GET',
@@ -31,7 +33,7 @@ export async function datamartBalance() {
     try { data = body ? JSON.parse(body) : {}; } catch { parseError = true; }
     return {
       status: r.status, ok: r.ok, data, parseError,
-      contentType: r.headers.get('content-type') || '', endpoint
+      contentType: r.headers.get('content-type') || '', endpoint, host
     };
   };
 
