@@ -8,7 +8,7 @@ async function source(relativePath) {
 }
 
 function inlineScripts(html) {
-  return [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]);
+  return [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
 }
 
 test('DataMart provider wallet card uses the documented GET /balance endpoint', async () => {
