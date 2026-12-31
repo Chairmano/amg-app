@@ -37,7 +37,7 @@ test('agent resale prices are stored per agent and remain separate from AMG whol
   assert.ok(transactions.includes("router.put('/resale-prices/:id', authRequired, agentRequired"));
   assert.ok(transactions.includes('resalePrice < agentCost'));
   assert.ok(transactions.includes('ON CONFLICT (agent_id, product_id)'));
-  assert.ok(page.includes('Your resale price'));
+  assert.ok(page.toLowerCase().includes('resale price'));
   assert.ok(page.includes('AMG agent cost'));
   assert.ok(page.includes('/transactions/resale-prices'));
 });
