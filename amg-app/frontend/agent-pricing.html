@@ -33,7 +33,7 @@
 .product{min-width:0;padding:14px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#111a2b,#0c1423);box-shadow:0 10px 28px rgba(0,0,0,.14)}
 .product-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(147,162,186,.13)}
 .product h3{margin:0;font-size:13px;line-height:1.35}.meta{margin-top:4px;color:var(--muted);font-size:9px;line-height:1.4}
-.margin{white-space:nowrap;padding:5px 7px;border:1px solid rgba(34,197,139,.25);border-radius:20px;background:rgba(34,197,139,.08);color:#79e0ba;font-size:9px;font-weight:900}
+.margin{white-space:nowrap;padding:5px 7px;border:1px solid rgba(34,197,139,.25);border-radius:20px;background:rgba(34,197,139,.08);color:#79e0ba;font-size:9px;font-weight:900}.margin.loss{border-color:rgba(251,133,133,.3);background:rgba(251,133,133,.08);color:#fb8585}
 .prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
 .price-box{min-width:0;padding:9px;border:1px solid rgba(147,162,186,.13);border-radius:10px;background:rgba(255,255,255,.025)}
 .price-box small{display:block;color:var(--muted);font-size:8px;font-weight:800;line-height:1.4}
@@ -74,7 +74,7 @@
   </div>
   <div class="status" id="status">Loading your agent catalogue…</div>
   <section class="products" id="products" aria-live="polite"></section>
-  <p class="note">Minimum resale price is your AMG agent cost, so you cannot accidentally set a price below what AMG charges your agent wallet. Resetting a custom price restores the AMG agent cost as your default.</p>
+  <p class="note">Choose any positive resale price. A price below your AMG agent cost creates a loss, which is shown clearly before you save; AMG still deducts only the wholesale agent cost from your wallet. Resetting a custom price restores the AMG agent cost as your default.</p>
 </main>
 <script>
 const API='https://amg-app-1.onrender.com/api';
@@ -98,12 +98,12 @@ function render(){
   if(!rows.length){host.innerHTML='';setStatus(products.length?'No matching products.':'No products are currently available for resale.');return;}
   setStatus('');
   host.innerHTML=rows.map(p=>{
-    const cost=Number(p.agentCost),resale=Number(p.resalePrice),margin=Math.max(0,resale-cost);
+    const cost=Number(p.agentCost),resale=Number(p.resalePrice),margin=resale-cost;
     const details=[p.network,p.capacity?Number(p.capacity)+' GB':'',p.checkerType].filter(Boolean).join(' · ');
     return '<article class="product" data-product-id="'+esc(p.id)+'">'+
-      '<div class="product-top"><div><h3>'+esc(p.name||'Service product')+'</h3><div class="meta">'+esc(details||p.service)+'</div></div><span class="margin" data-margin>+'+money(margin)+'</span></div>'+
+      '<div class="product-top"><div><h3>'+esc(p.name||'Service product')+'</h3><div class="meta">'+esc(details||p.service)+'</div></div><span class="margin '+(margin<0?'loss':'')+'" data-margin>'+(margin>=0?'+':'')+money(margin)+'</span></div>'+
       '<div class="prices"><div class="price-box"><small>AMG AGENT COST</small><b>'+money(cost)+'</b></div><div class="price-box"><small>YOUR CURRENT RESALE PRICE</small><b data-current>'+money(resale)+'</b></div></div>'+
-      '<div class="resale-field"><label for="resale-'+esc(p.id)+'">Set your resale price (GH₵)</label><input id="resale-'+esc(p.id)+'" data-resale type="number" min="'+cost.toFixed(2)+'" step="0.01" inputmode="decimal" value="'+resale.toFixed(2)+'"></div>'+
+      '<div class="resale-field"><label for="resale-'+esc(p.id)+'">Set your resale price (GH₵)</label><input id="resale-'+esc(p.id)+'" data-resale type="number" min="0.01" step="0.01" inputmode="decimal" value="'+resale.toFixed(2)+'"></div>'+
       '<div class="actions"><span class="feedback" data-feedback>'+(p.customResalePrice===null?'Using AMG agent cost as default':'Custom price saved')+'</span><div style="display:flex;gap:6px"><button class="reset" type="button" data-reset>Reset</button><button class="save" type="button" data-save>Save price</button></div></div>'+
       '</article>';
   }).join('');
@@ -125,7 +125,7 @@ async function save(card){
   const product=products.find(p=>String(p.id)===String(id));
   const cost=Number(product?.agentCost),resale=Number(input.value);
   if(!Number.isFinite(resale)||resale<=0){feedback.textContent='Enter a valid price above zero.';return;}
-  if(resale<cost){feedback.textContent='Minimum is '+money(cost)+'.';return;}
+  if(resale<cost&&!confirm('This resale price is below your AMG agent cost. You will make a loss of '+money(cost-resale)+' on each sale. Save it anyway?'))return;
   button.disabled=true;button.textContent='Saving…';feedback.textContent='';
   try{
     const response=await fetch(API+'/transactions/resale-prices/'+encodeURIComponent(id),{
@@ -135,9 +135,13 @@ async function save(card){
     const data=await response.json().catch(()=>({}));
     if(!response.ok||data.success===false)throw new Error(data.message||'Could not save this price.');
     product.resalePrice=Number(data.resalePrice);product.customResalePrice=Number(data.resalePrice);
-    feedback.textContent='Saved. Your margin is '+money(data.potentialMargin)+'.';
+    const margin=Number(data.potentialMargin);
+    feedback.textContent=margin<0?'Saved. You will lose '+money(Math.abs(margin))+' per sale.':'Saved. Your margin is '+money(margin)+'.';
+    feedback.style.color=margin<0?'#fb8585':'#79e0ba';
     card.querySelector('[data-current]').textContent=money(product.resalePrice);
-    card.querySelector('[data-margin]').textContent='+'+money(data.potentialMargin);
+    const marginNode=card.querySelector('[data-margin]');
+    marginNode.textContent=(margin>=0?'+':'')+money(margin);
+    marginNode.classList.toggle('loss',margin<0);
   }catch(error){feedback.textContent=error.message||'Price save failed.';}
   finally{button.disabled=false;button.textContent='Save price';}
 }
@@ -155,7 +159,7 @@ async function reset(card){
     product.resalePrice=Number(product.agentCost);product.customResalePrice=null;
     card.querySelector('[data-resale]').value=Number(product.agentCost).toFixed(2);
     card.querySelector('[data-current]').textContent=money(product.agentCost);
-    card.querySelector('[data-margin]').textContent='+GH₵ 0.00';
+    card.querySelector('[data-margin]').textContent='+GH₵ 0.00';card.querySelector('[data-margin]').classList.remove('loss');
     feedback.textContent='Reset to AMG agent cost.';
   }catch(error){feedback.textContent=error.message||'Price reset failed.';}
   finally{button.disabled=false;}
@@ -173,7 +177,9 @@ document.getElementById('products').addEventListener('input',event=>{
   if(!event.target.matches('[data-resale]'))return;
   const card=event.target.closest('.product'),product=products.find(p=>String(p.id)===String(card.dataset.productId));
   const value=Number(event.target.value),margin=value-Number(product.agentCost);
-  card.querySelector('[data-margin]').textContent=(margin>=0?'+':'')+money(margin);
+  const marginNode=card.querySelector('[data-margin]');
+  marginNode.textContent=(margin>=0?'+':'')+money(margin);
+  marginNode.classList.toggle('loss',margin<0);
 });
 load();
 </script>
