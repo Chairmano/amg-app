@@ -79,7 +79,8 @@ test('admin MONAZ reads live dashboard and provider balance context but stays re
   assert.ok(route.includes('LIVE DATAMART PROVIDER WALLET'));
   assert.ok(route.includes("import { datamartBalance }"));
   assert.ok(route.includes('Do not infer profit, cash flow'));
-  assert.ok(!route.includes("const privacyReply = buildPublicPrivacyGuardReply(message);"));
+  const adminHandler = route.slice(route.indexOf("router.post('/admin-chat'"), route.indexOf("router.post('/chat'"));
+  assert.ok(!adminHandler.includes("buildPublicPrivacyGuardReply(message)"));
   assert.ok(route.includes('You cannot execute or change anything.'));
 });
 
