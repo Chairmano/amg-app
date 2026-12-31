@@ -36,7 +36,6 @@ function forgotPassword() {
 }
 
 function openQuickPurchase(service) {
-  window.AMGLoading?.show('Opening quick purchase', 'Loading the available services…');
   window.location.href =
     'quick-purchase.html?service=' + encodeURIComponent(service || 'data');
 }
