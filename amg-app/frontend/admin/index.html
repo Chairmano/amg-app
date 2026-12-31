@@ -672,6 +672,7 @@ function logout(){
   if(!ok)return;
 
   await Promise.all([loadStats(),loadDashboard(),loadProviderWalletBalance()]);
+  setInterval(()=>{if(!document.hidden)loadProviderWalletBalance();},60000);
 })();
 </script>
   <script src="/admin/admin-shell.js"></script>
