@@ -575,8 +575,11 @@ async function loadProviderWalletBalance(){
       headers:{'Authorization':'Bearer '+token(),'Cache-Control':'no-cache'},
       cache:'no-store'
     });
-    const data=await readResponse(response);
-    if(!data.available||!Number.isFinite(Number(data.balance)))throw new Error(data.message||'Provider balance unavailable.');
+    let data={};
+    try{data=await response.json()}catch{}
+    if(!response.ok||!data.available||!Number.isFinite(Number(data.balance))){
+      throw new Error(data.message||'DataMart balance check failed (HTTP '+response.status+').');
+    }
     const amount=Number(data.balance);
     const currency=String(data.currency||'GHS').toUpperCase();
     balanceNode.textContent=(currency==='GHS'?'GH₵ ':'')+amount.toFixed(2);
@@ -591,8 +594,9 @@ async function loadProviderWalletBalance(){
     balanceNode.textContent='Unavailable';
     checkedNode.textContent='Last successful check: not available';
     card.classList.remove('low');
-    statusNode.textContent='Provider balance could not be verified. No cached amount is shown.';
+    statusNode.textContent=error.message||'Provider balance could not be verified. No cached amount is shown.';
     statusNode.style.color='#f0bd55';
+    statusNode.title=statusNode.textContent;
     console.warn('Provider balance unavailable:',error.message);
   }
 }
