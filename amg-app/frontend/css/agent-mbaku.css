@@ -218,3 +218,135 @@ body.amg-game-viewport.mbaku-game-body #mbakuCanvas{
     touch-action:manipulation!important;
   }
 }
+
+
+/* Final mobile layout correction: keep the complete mission card and controls
+   in document flow. The shared full-screen game shell clips flex panels, while
+   a fixed control dock leaves a dead gap and hides the bottom of the mission. */
+@media (max-width: 600px) {
+  html:has(body.amg-game-viewport.mbaku-game-body),
+  body.amg-game-viewport.mbaku-game-body {
+    height: auto !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto !important;
+    touch-action: pan-y !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-shell,
+  body.amg-game-viewport.mbaku-game-body .games-shell:not(:has(.games-grid)) {
+    display: flex !important;
+    flex: none !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px
+      calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-panel,
+  body.amg-game-viewport.mbaku-game-body .games-shell:not(:has(.games-grid)) > .games-panel {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    gap: 9px !important;
+    margin: 8px 0 0 !important;
+    padding: 10px !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-stage {
+    flex: 0 0 auto !important;
+    width: min(100%, 250px) !important;
+    max-width: 250px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 13 / 17 !important;
+    margin: 8px auto !important;
+    overflow: hidden !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-stage #mbakuCanvas {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    object-fit: fill !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-controls {
+    position: static !important;
+    inset: auto !important;
+    z-index: auto !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 8px 0 2px !important;
+    padding: 8px !important;
+    gap: 8px !important;
+    background: rgba(7, 22, 44, .96) !important;
+    border: 1px solid rgba(160, 196, 239, .25) !important;
+    border-radius: 14px !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-dpad {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    grid-template-columns: repeat(3, 38px) !important;
+    grid-template-rows: repeat(2, 35px) !important;
+    gap: 4px !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-dpad button {
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 35px !important;
+    min-height: 35px !important;
+    touch-action: manipulation !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-actions {
+    display: flex !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    justify-content: stretch !important;
+    gap: 6px !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-actions .game-btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    padding: 7px 5px !important;
+    font-size: clamp(9px, 2.5vw, 11px) !important;
+    white-space: normal !important;
+    touch-action: manipulation !important;
+  }
+
+  body.amg-game-viewport.mbaku-game-body .mbaku-field-guide,
+  body.amg-game-viewport.mbaku-game-body .game-instructions,
+  body.amg-game-viewport.mbaku-game-body .mbaku-levels-head,
+  body.amg-game-viewport.mbaku-game-body .mbaku-levels,
+  body.amg-game-viewport.mbaku-game-body .mbaku-save-note {
+    flex: 0 0 auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
