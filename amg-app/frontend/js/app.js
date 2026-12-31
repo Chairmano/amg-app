@@ -36,6 +36,7 @@ function forgotPassword() {
 }
 
 function openQuickPurchase(service) {
+  window.AMGLoading?.show('Opening quick purchase', 'Loading the available services…');
   window.location.href =
     'quick-purchase.html?service=' + encodeURIComponent(service || 'data');
 }
@@ -71,6 +72,11 @@ async function handleLogin(event) {
     btn.disabled = true;
     btn.textContent = 'Signing in...';
   }
+  window.AMGLoading?.show(
+    'Signing you in',
+    'Connecting securely and opening your AMG account…',
+    { timeoutMs: 32000 }
+  );
 
   try {
     const data = await apiPost('/auth/login', {
@@ -102,6 +108,7 @@ async function handleLogin(event) {
     window.location.replace(destination);
 
   } catch (error) {
+    window.AMGLoading?.hide({ immediate: true });
     if (error.message === 'UNAUTHORIZED') {
       alert('Incorrect email/phone number or password.');
     } else {
@@ -142,6 +149,11 @@ async function handleSignup(event) {
     btn.disabled = true;
     btn.textContent = 'Creating account...';
   }
+  window.AMGLoading?.show(
+    'Creating your AMG account',
+    'Securing your details and setting up your account…',
+    { timeoutMs: 32000 }
+  );
 
   try {
     const data = await apiPost('/auth/register', {
@@ -167,6 +179,7 @@ async function handleSignup(event) {
     window.location.replace(destination);
 
   } catch (error) {
+    window.AMGLoading?.hide({ immediate: true });
     alert(error.message || 'Unable to create your account.');
 
     if (btn) {
