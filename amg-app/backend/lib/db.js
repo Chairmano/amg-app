@@ -1074,6 +1074,29 @@ export async function initDB() {
       `);
 
       // ==============================================
+      // AGENT-DEFINED RESALE PRICES
+      // The agent's own resale price is separate from the
+      // AMG-controlled wholesale agent_price on service_prices.
+      // ==============================================
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS agent_resale_prices (
+          id TEXT PRIMARY KEY,
+          agent_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          product_id TEXT NOT NULL REFERENCES service_prices(id) ON DELETE CASCADE,
+          resale_price NUMERIC(14,2) NOT NULL CHECK (resale_price > 0),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE(agent_id, product_id)
+        );
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_agent_resale_prices_agent
+        ON agent_resale_prices(agent_id, updated_at DESC);
+      `);
+
+      // ==============================================
       // ADMIN PROMOTION
       // ==============================================
 
