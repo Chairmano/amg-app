@@ -1901,7 +1901,7 @@ router.get('/users', async (req, res) => {
       result = await query(
         `SELECT
           id, full_name, email, phone, amg_id,
-          balance, role, blocked, created_at
+          balance, role, agent_tier, blocked, created_at
          FROM users
          WHERE email ILIKE $1
             OR full_name ILIKE $1
@@ -1930,6 +1930,7 @@ router.get('/users', async (req, res) => {
       amgId: u.amg_id,
       balance: Number(u.balance || 0),
       role: u.role,
+      agentTier: u.agent_tier || 'bronze',
       blocked: u.blocked,
       createdAt: u.created_at
     }));
