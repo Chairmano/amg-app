@@ -53,6 +53,17 @@
 
   window.AMGLoading = Object.freeze({ show, hide });
 
+  // Wake the API in the background as the landing/login screen opens.
+  // This never blocks the first paint or the user from editing the sign-in form.
+  const pathname = String(location.pathname || "/").toLowerCase();
+  if (pathname === "/" || pathname === "/index.html" || pathname === "/login.html") {
+    window.AMGBackendWarmup = fetch("https://amg-app-1.onrender.com/health", {
+      method: "GET",
+      cache: "no-store",
+      headers: { "Accept": "application/json" }
+    }).then(response => response.ok).catch(() => false);
+  }
+
   // Show immediately as the HTML document starts parsing.
   show("AMG", "Loading your experience…", { timeoutMs: 18000 });
 
