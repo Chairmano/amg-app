@@ -16,9 +16,12 @@ test('DataMart provider wallet card uses the documented GET /balance endpoint', 
   const admin = await source('../routes/admin.js');
   const dashboard = await source('../../frontend/admin/index.html');
 
-  assert.ok(client.includes('${BASE}/balance'));
-  assert.ok(!client.includes('/api/developer/balance'));
+  assert.ok(client.includes('${BASE}${endpoint}'));
+  assert.ok(client.includes("requestBalance('/balance')"));
+  assert.ok(client.includes("requestBalance('/api/developer/balance')"));
+  assert.ok(client.includes("if (direct.status !== 404)"));
   assert.ok(admin.includes("result.data?.status !== 'success'"));
+  assert.ok(admin.includes('does not expose either balance route'));
   assert.ok(admin.includes("router.get('/provider-balance'"));
   assert.ok(admin.includes('lowBalanceThreshold'));
   assert.ok(dashboard.includes('Data Provider Wallet Balance'));
@@ -142,4 +145,22 @@ test('reported Agent Mbaku and admin interaction regressions are guarded', async
   assert.ok(shell.includes('.price-topbar > .back-link'));
   assert.ok(services.includes('class="amg-admin-page"'));
   assert.ok(complaints.includes('class="amg-admin-page"'));
+});
+
+test('Agent Mbaku mobile page can scroll and keeps gameplay controls reachable', async () => {
+  const page = await source('../../frontend/agent-mbaku.html');
+  const styles = await source('../../frontend/css/agent-mbaku.css');
+  const sharedGames = await source('../../frontend/css/amg-games.css');
+
+  // Shared game CSS still locks every arcade game to one viewport; Mbaku must override it.
+  assert.ok(sharedGames.includes('overflow:hidden;'));
+  assert.ok(styles.includes('html:has(body.amg-game-viewport.mbaku-game-body)'));
+  assert.ok(styles.includes('overflow-y:auto!important'));
+  assert.ok(styles.includes('body.amg-game-viewport.mbaku-game-body .games-shell:not(:has(.games-grid))'));
+  assert.ok(styles.includes('position:fixed!important'));
+  assert.ok(styles.includes('bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important'));
+  assert.ok(styles.includes('max-width:300px!important'));
+  assert.ok(styles.includes('touch-action:pan-y!important'));
+  assert.ok(page.includes('id="mbakuAttack"'));
+  assert.ok(page.includes('id="mbakuCrouch"'));
 });
