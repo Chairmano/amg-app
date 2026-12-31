@@ -1,6 +1,7 @@
 import express from 'express';
 import { query } from '../lib/db.js';
 import { authRequired } from '../lib/auth.js';
+import { getPushPublicKey, pushIsConfigured } from '../lib/push.js';
 
 const router=express.Router();
 router.use(authRequired);
@@ -46,6 +47,64 @@ router.post('/:id/read',async(req,res)=>{
   }catch(error){
     console.error('Mark notification read:',error.message);
     return res.status(500).json({success:false,error:'Could not update notification status.'});
+  }
+});
+
+// Web Push registration is always bound to the authenticated account.
+// A browser cannot choose another user's ID or subscribe as an administrator.
+router.get('/push/config',async(req,res)=>{
+  try{
+    const result=await query(
+      'SELECT COUNT(*)::int AS device_count FROM push_subscriptions WHERE user_id=$1',
+      [req.user.id]
+    );
+    return res.json({
+      success:true,
+      configured:pushIsConfigured(),
+      publicKey:getPushPublicKey(),
+      subscribed:Number(result.rows[0]?.device_count||0)>0,
+    });
+  }catch(error){
+    console.error('Push config lookup:',error.message);
+    return res.status(500).json({success:false,error:'Could not load push notification settings.'});
+  }
+});
+
+router.post('/push/subscribe',async(req,res)=>{
+  try{
+    const subscription=req.body?.subscription;
+    const endpoint=String(subscription?.endpoint||'').trim();
+    const p256dh=String(subscription?.keys?.p256dh||'').trim();
+    const auth=String(subscription?.keys?.auth||'').trim();
+    if(!pushIsConfigured())return res.status(503).json({success:false,error:'Mobile push notifications are not configured on AMG yet.'});
+    let parsed;
+    try{parsed=new URL(endpoint);}catch{return res.status(400).json({success:false,error:'Invalid push endpoint.'});}
+    if(parsed.protocol!=='https:'||!p256dh||!auth||endpoint.length>2048){
+      return res.status(400).json({success:false,error:'A valid browser push subscription is required.'});
+    }
+    await query(
+      `INSERT INTO push_subscriptions(endpoint,user_id,p256dh,auth,created_at,updated_at)
+       VALUES($1,$2,$3,$4,NOW(),NOW())
+       ON CONFLICT(endpoint) DO UPDATE SET
+         user_id=EXCLUDED.user_id,p256dh=EXCLUDED.p256dh,auth=EXCLUDED.auth,updated_at=NOW()`,
+      [endpoint,req.user.id,p256dh,auth]
+    );
+    return res.status(201).json({success:true,message:'This device is registered for AMG push notifications.'});
+  }catch(error){
+    console.error('Push subscription save:',error.message);
+    return res.status(500).json({success:false,error:'Could not save this device subscription.'});
+  }
+});
+
+router.delete('/push/subscribe',async(req,res)=>{
+  try{
+    const endpoint=String(req.body?.endpoint||'').trim();
+    if(!endpoint)return res.status(400).json({success:false,error:'Push endpoint is required.'});
+    await query('DELETE FROM push_subscriptions WHERE endpoint=$1 AND user_id=$2',[endpoint,req.user.id]);
+    return res.json({success:true,message:'Push notifications disabled for this device.'});
+  }catch(error){
+    console.error('Push subscription removal:',error.message);
+    return res.status(500).json({success:false,error:'Could not disable push notifications.'});
   }
 });
 
