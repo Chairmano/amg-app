@@ -3323,41 +3323,29 @@ router.post('/users/:id/adjust-balance', async (req, res) => {
 
 router.post('/users/:id/promote', async (req, res) => {
   try {
-    const { tier } = req.body || {};
-
-    if (!['bronze', 'gold', 'diamond'].includes(tier)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid tier'
-      });
-    }
-
     const result = await query(
       `UPDATE users
-       SET role = 'agent', agent_tier = $1
-       WHERE id = $2 AND role <> 'admin'
+       SET role = 'agent'
+       WHERE id = $1 AND COALESCE(role, 'user') <> 'admin'
        RETURNING id, role, agent_tier`,
-      [tier, req.params.id]
+      [req.params.id]
     );
 
     if (!result.rows.length) {
-      return res.status(404).json({
-        success: false,
-        error: 'User not found'
-      });
+      const current = await query('SELECT role FROM users WHERE id = $1', [req.params.id]);
+      if (!current.rows.length) {
+        return res.status(404).json({ success: false, error: 'User not found' });
+      }
+      return res.status(409).json({ success: false, error: 'Administrator accounts cannot be promoted to Agent.' });
     }
 
     return res.json({
       success: true,
-      message: `Account promoted to Agent (${tier} tier). AMG controls agent prices.`
+      message: 'Account promoted to Agent. AMG centrally controls all agent selling prices.'
     });
   } catch (error) {
     console.error('Promote user:', error.message);
-
-    return res.status(500).json({
-      success: false,
-      error: 'Promote failed'
-    });
+    return res.status(500).json({ success: false, error: 'Promote failed' });
   }
 });
 
