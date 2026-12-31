@@ -480,6 +480,155 @@ router.get('/me', authRequired, async (req, res) => {
 });
 
 // --------------------------------------------------
+// AGENT RESELLING PRICES
+// AMG owns the wholesale agent_price. Each agent may set a
+// separate resale price for their own customer-facing quotes.
+// --------------------------------------------------
+
+router.get('/resale-prices', authRequired, agentRequired, async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT
+         p.id, p.service, p.bundle_name, p.network, p.capacity,
+         p.checker_type, p.provider_price,
+         p.agent_price AS agent_cost,
+         COALESCE(r.resale_price, p.agent_price) AS resale_price,
+         r.resale_price AS custom_resale_price,
+         r.updated_at AS resale_updated_at
+       FROM service_prices p
+       LEFT JOIN agent_resale_prices r
+         ON r.product_id = p.id AND r.agent_id = $1
+       WHERE p.is_active = true
+         AND p.provider_available = true
+         AND p.provider_price IS NOT NULL
+         AND p.provider_price >= 0
+         AND p.agent_price > 0
+         AND p.agent_price >= p.provider_price
+       ORDER BY p.service, p.network, p.capacity, p.bundle_name`,
+      [req.user.id]
+    );
+
+    return res.json({
+      success: true,
+      prices: result.rows.map(row => ({
+        id: row.id,
+        service: row.service,
+        name: row.bundle_name,
+        network: row.network,
+        capacity: row.capacity === null ? null : Number(row.capacity),
+        checkerType: row.checker_type,
+        providerCost: Number(row.provider_price),
+        agentCost: Number(row.agent_cost),
+        resalePrice: Number(row.resale_price),
+        customResalePrice: row.custom_resale_price === null
+          ? null : Number(row.custom_resale_price),
+        updatedAt: row.resale_updated_at
+      }))
+    });
+  } catch (error) {
+    console.error('Agent resale price list failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Could not load your resale prices.'
+    });
+  }
+});
+
+router.put('/resale-prices/:id', authRequired, agentRequired, async (req, res) => {
+  try {
+    const resalePrice = money(req.body?.resalePrice);
+    if (resalePrice === null || resalePrice <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Enter a valid resale price greater than zero.'
+      });
+    }
+
+    const productResult = await query(
+      `SELECT id, agent_price, provider_price, is_active, provider_available
+       FROM service_prices
+       WHERE id = $1
+       LIMIT 1`,
+      [req.params.id]
+    );
+
+    if (!productResult.rows.length) {
+      return res.status(404).json({ success: false, message: 'Product not found.' });
+    }
+
+    const product = productResult.rows[0];
+    const agentCost = money(product.agent_price);
+    const providerCost = money(product.provider_price);
+
+    if (
+      product.is_active !== true ||
+      product.provider_available !== true ||
+      agentCost === null ||
+      providerCost === null ||
+      agentCost <= 0 ||
+      agentCost < providerCost
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: 'This product is not currently available for agent resale.'
+      });
+    }
+
+    if (resalePrice < agentCost) {
+      return res.status(400).json({
+        success: false,
+        message: `Your resale price cannot be below the AMG agent cost of GH₵${agentCost.toFixed(2)}.`,
+        minimumResalePrice: agentCost
+      });
+    }
+
+    await query(
+      `INSERT INTO agent_resale_prices
+         (id, agent_id, product_id, resale_price, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, NOW(), NOW())
+       ON CONFLICT (agent_id, product_id)
+       DO UPDATE SET
+         resale_price = EXCLUDED.resale_price,
+         updated_at = NOW()`,
+      ['arp-' + crypto.randomUUID(), req.user.id, product.id, resalePrice]
+    );
+
+    return res.json({
+      success: true,
+      message: 'Your resale price has been saved.',
+      agentCost,
+      resalePrice,
+      potentialMargin: money(resalePrice - agentCost)
+    });
+  } catch (error) {
+    console.error('Agent resale price update failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Could not save your resale price.'
+    });
+  }
+});
+
+router.delete('/resale-prices/:id', authRequired, agentRequired, async (req, res) => {
+  try {
+    await query(
+      'DELETE FROM agent_resale_prices WHERE agent_id = $1 AND product_id = $2',
+      [req.user.id, req.params.id]
+    );
+    return res.json({
+      success: true,
+      message: 'Custom resale price removed. The AMG agent price is now your default resale price.'
+    });
+  } catch (error) {
+    console.error('Agent resale price reset failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Could not reset your resale price.'
+    });
+  }
+});
+
+// --------------------------------------------------
 // AGENT PRICES - WALLET ONLY
 // --------------------------------------------------
 
