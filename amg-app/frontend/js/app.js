@@ -75,7 +75,7 @@ async function handleLogin(event) {
   window.AMGLoading?.show(
     'Signing you in',
     'Connecting securely and opening your AMG account…',
-    { timeoutMs: 32000 }
+    { timeoutMs: 78000, slowAfterMs: 8000, slowMessage: 'Waking up AMG secure services. The first connection after inactivity can take a little longer…' }
   );
 
   try {
@@ -152,7 +152,7 @@ async function handleSignup(event) {
   window.AMGLoading?.show(
     'Creating your AMG account',
     'Securing your details and setting up your account…',
-    { timeoutMs: 32000 }
+    { timeoutMs: 78000, slowAfterMs: 8000, slowMessage: 'Waking up AMG secure services. The first connection after inactivity can take a little longer…' }
   );
 
   try {
