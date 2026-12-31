@@ -10,8 +10,13 @@ function headers() {
 }
 
 export async function datamartBalance() {
-  const r = await fetch(`${BASE}/api/developer/balance`, { headers: headers() });
-  return { status: r.status, data: await r.json() };
+  const r = await fetch(`${BASE}/api/developer/balance`, {
+    headers: headers(),
+    signal: AbortSignal.timeout(8000),
+    cache: 'no-store'
+  });
+  const data = await r.json().catch(() => ({}));
+  return { status: r.status, ok: r.ok, data };
 }
 
 export async function datamartPurchase({ phoneNumber, network, capacity, gateway = 'wallet', ref }) {
