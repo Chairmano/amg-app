@@ -57,7 +57,12 @@
     return {success:true,message:'AMG push notifications are disabled on this device.'};
   }
   async function status(){
-    try{return await config();}catch(error){return {success:false,configured:false,subscribed:false,message:error.message};}
+    try{
+      const settings=await config();
+      const registration=await navigator.serviceWorker?.getRegistration('/');
+      const subscription=registration?await registration.pushManager.getSubscription():null;
+      return {...settings,subscribed:Boolean(subscription)};
+    }catch(error){return {success:false,configured:false,subscribed:false,message:error.message};}
   }
   window.AMGPush={enable,disable,status};
 })();
