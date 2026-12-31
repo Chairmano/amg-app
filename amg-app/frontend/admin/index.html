@@ -260,6 +260,14 @@ h3{font-size:14px;margin:18px 0 10px}
 @media(max-width:900px){.charts-grid{grid-template-columns:1fr}.donut-layout{justify-content:flex-start}}
 @media(max-width:760px){.dashboard-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-titlebar{align-items:flex-start;flex-direction:column}.refresh-button{align-self:flex-start}.charts-grid{gap:10px}.chart-panel{padding:15px}.donut-layout{gap:16px}}
 @media(max-width:430px){.donut-layout{flex-direction:column}.service-legend{grid-template-columns:1fr 1fr;width:100%}.dashboard-titlebar{margin-bottom:20px}}
+.provider-wallet-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:-3px 0 21px;padding:16px 18px;border:1px solid rgba(234,179,8,.28);border-radius:16px;background:linear-gradient(110deg,rgba(234,179,8,.09),var(--panel) 45%,var(--bg2));box-shadow:var(--shadow)}
+.provider-wallet-copy{display:flex;align-items:center;gap:12px;min-width:0}.provider-wallet-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:var(--gold-soft);color:var(--gold);font-size:18px}
+.provider-wallet-eyebrow{color:var(--gold);font-size:8px;font-weight:900;letter-spacing:.13em}.provider-wallet-copy h3{margin:4px 0 3px;font-size:13px;font-weight:850}.provider-wallet-copy p{color:var(--muted);font-size:10px;line-height:1.4}
+.provider-wallet-value{flex:0 0 auto;text-align:right}.provider-wallet-value strong{display:block;font-size:clamp(19px,2.4vw,26px);font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.provider-wallet-value small{display:block;margin-top:4px;color:var(--muted);font-size:8px}
+.provider-wallet-refresh{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid rgba(234,179,8,.27);border-radius:10px;background:var(--gold-soft);color:var(--gold);font-size:9px;font-weight:850}
+.provider-wallet-panel.low{border-color:rgba(248,113,113,.48);background:linear-gradient(110deg,rgba(248,113,113,.1),var(--panel) 48%,var(--bg2))}
+.provider-wallet-panel.low .provider-wallet-value strong,.provider-wallet-panel.low .provider-wallet-status{color:#fb8585}
+@media(max-width:680px){.provider-wallet-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:13px}.provider-wallet-copy{grid-column:1/-1}.provider-wallet-value{text-align:left}.provider-wallet-refresh{justify-self:end;align-self:center}.provider-wallet-value strong{font-size:20px}.provider-wallet-icon{width:38px;height:38px;flex-basis:38px}}
 </style>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/amg-logo-192.png">
@@ -361,6 +369,14 @@ h3{font-size:14px;margin:18px 0 10px}
 <div class="stat"><div class="stat-top"><div><small>SERVICE SALES</small><b id="sSales">-</b></div><div class="stat-icon"><i class="fa-solid fa-chart-column"></i></div></div><div class="stat-foot">Successful service purchases</div></div>
 <div class="stat"><div class="stat-top"><div><small>PENDING WITHDRAWALS</small><b id="sPending">-</b></div><div class="stat-icon"><i class="fa-solid fa-clock"></i></div></div><div class="stat-foot">Awaiting admin review</div></div>
 <div class="stat"><div class="stat-top"><div><small>SUSPENDED USERS</small><b id="sBlocked">-</b></div><div class="stat-icon"><i class="fa-solid fa-user-slash"></i></div></div><div class="stat-foot">Restricted accounts</div></div>
+</section>
+<section class="provider-wallet-panel" aria-label="DataMart provider wallet balance">
+  <div class="provider-wallet-copy">
+    <div class="provider-wallet-icon"><i class="fa-solid fa-database"></i></div>
+    <div><div class="provider-wallet-eyebrow">SUPPLIER OPERATIONS · DATAMART</div><h3>Data Provider Wallet Balance</h3><p id="providerWalletStatus" role="status">Checking the live provider balance…</p></div>
+  </div>
+  <div class="provider-wallet-value"><strong id="providerWalletBalance">—</strong><small id="providerWalletCheckedAt">Last checked: —</small></div>
+  <button class="provider-wallet-refresh" type="button" onclick="loadProviderWalletBalance()"><i class="fa-solid fa-rotate"></i> Refresh balance</button>
 </section>
 <div class="section-heading chart-section-heading"><div><h3><i class="fa-solid fa-chart-column"></i> Service Performance</h3><p>Successful purchases, grouped by payment channel and service type</p></div></div>
 <section class="charts-grid" aria-label="Service sales charts">
@@ -547,6 +563,40 @@ async function loadStats(){
   }catch(e){console.error('Stats loading error:',e);}
 }
 
+async function loadProviderWalletBalance(){
+  const card=document.querySelector('.provider-wallet-panel');
+  const balanceNode=document.getElementById('providerWalletBalance');
+  const statusNode=document.getElementById('providerWalletStatus');
+  const checkedNode=document.getElementById('providerWalletCheckedAt');
+  if(!card||!balanceNode||!statusNode||!checkedNode)return;
+  statusNode.textContent='Checking the live provider balance…';
+  try{
+    const response=await fetch(API_BASE+'/admin/provider-balance',{
+      headers:{'Authorization':'Bearer '+token(),'Cache-Control':'no-cache'},
+      cache:'no-store'
+    });
+    const data=await readResponse(response);
+    if(!data.available||!Number.isFinite(Number(data.balance)))throw new Error(data.message||'Provider balance unavailable.');
+    const amount=Number(data.balance);
+    const currency=String(data.currency||'GHS').toUpperCase();
+    balanceNode.textContent=(currency==='GHS'?'GH₵ ':'')+amount.toFixed(2);
+    const checked=data.checkedAt?new Date(data.checkedAt):new Date();
+    checkedNode.textContent='Last checked: '+checked.toLocaleString('en-GB');
+    card.classList.toggle('low',data.lowBalance===true);
+    statusNode.textContent=data.lowBalance
+      ?'Low provider balance — arrange a top-up before service is interrupted.'
+      :'Live balance confirmed by DataMart.';
+    statusNode.style.color=data.lowBalance?'#fb8585':'var(--muted)';
+  }catch(error){
+    balanceNode.textContent='Unavailable';
+    checkedNode.textContent='Last successful check: not available';
+    card.classList.remove('low');
+    statusNode.textContent='Provider balance could not be verified. No cached amount is shown.';
+    statusNode.style.color='#f0bd55';
+    console.warn('Provider balance unavailable:',error.message);
+  }
+}
+
 /* SERVICE SALES DISPLAY */
 
 
@@ -603,7 +653,7 @@ async function loadDashboard(){
     const products=Array.isArray(d.topProducts)?d.topProducts:[];
     productsBox.innerHTML=products.length?products.map((p,i)=>'<div class="product-row"><div><strong>#'+(i+1)+' '+escapeHtml(p.name||'Package')+'</strong><small>'+Number(p.count||0)+' successful orders</small></div><b>'+fmt(p.total)+'</b></div>').join(''):'<div class="empty-state">No successful service orders yet.</div>';
   }catch(e){list.innerHTML='<div class="empty-state">'+escapeHtml(e.message)+'</div>';productsBox.innerHTML='<div class="empty-state">Sales summary is unavailable.</div>';}
-}async function refreshDashboard(){await Promise.all([loadStats(),loadDashboard()]);}
+}async function refreshDashboard(){await Promise.all([loadStats(),loadDashboard(),loadProviderWalletBalance()]);}
 
 function logout(){
   if(!confirm('Are you sure you want to sign out of AMG Admin?'))return;
@@ -621,7 +671,7 @@ function logout(){
   const ok=await checkAdmin();
   if(!ok)return;
 
-  await Promise.all([loadStats(),loadDashboard()]);
+  await Promise.all([loadStats(),loadDashboard(),loadProviderWalletBalance()]);
 })();
 </script>
   <script src="/admin/admin-shell.js"></script>
