@@ -45,10 +45,10 @@ test('agent resale prices are stored per agent and remain separate from AMG whol
 test('customer and agent wallet purchases use their separate admin-controlled catalogue prices', async () => {
   const transactions = await source('../routes/transactions.js');
 
-  assert.ok(transactions.includes("const priceField = req.user.role === 'agent' ? 'agent_price' : 'quick_price'"));
-  assert.ok(transactions.includes("req.user.role === 'agent' ? product.agent_price : product.quick_price"));
+  assert.ok(transactions.includes("const isAgent = req.user.role === 'agent'"));
   assert.ok(transactions.includes("THEN COALESCE(r.resale_price, p.agent_price)"));
   assert.ok(transactions.includes("walletPrice: Number(isAgent ? row.agent_price : row.quick_price)"));
+  assert.ok(transactions.includes("req.user.role === 'agent' ? product.agent_price : product.quick_price"));
   const dashboard = await source('../../frontend/dashboard.html');
   assert.ok(dashboard.includes("const purchaseAmount=Number(selected.walletPrice??selected.price)"));
   assert.ok(dashboard.includes('AMG wallet charge'));
