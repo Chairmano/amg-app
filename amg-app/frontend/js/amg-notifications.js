@@ -103,12 +103,15 @@
     });
     panel.querySelector("#amgPushEnable").addEventListener("click",async event=>{
       const button=event.currentTarget;
-      button.disabled=true;button.textContent="Setting up…";
+      button.disabled=true;button.textContent="Updating…";
       try{
-        const push=await window.AMGPushReady;\n        const result=await push?.enable?.();
-        button.textContent=result?.success?"Mobile alerts enabled":"Try enabling again";
+        const push=await window.AMGPushReady;
+        if(!push)throw new Error("Notification controls could not load. Refresh and try again.");
+        const state=await push.status();
+        const result=state.subscribed?await push.disable():await push.enable();
+        button.textContent=result?.success?(state.subscribed?"Enable mobile alerts":"Mobile alerts enabled"):"Try again";
         if(result?.message)button.title=result.message;
-      }catch(error){button.textContent="Try enabling again";button.title=error.message||"Could not enable notifications.";}
+      }catch(error){button.textContent="Try again";button.title=error.message||"Could not update notifications.";}
       finally{button.disabled=false;}
     });
     panel.querySelector("#amgNotificationPrevious").addEventListener("click",()=>move(-1));
@@ -214,6 +217,12 @@
     ensurePanel();
     panel.classList.add("open");
     panel.setAttribute("aria-hidden","false");
+    window.AMGPushReady?.then(async push=>{
+      if(!push)return;
+      const state=await push.status();
+      const button=panel.querySelector("#amgPushEnable");
+      if(button)button.textContent=state.subscribed?"Disable mobile alerts":"Enable mobile alerts";
+    }).catch(()=>{});
     document.body.style.overflow="hidden";
     messageList.innerHTML='<div class="amg-notification-empty">Loading announcements…</div>';
     panel.querySelector("#amgNotificationNavigation").hidden=true;
