@@ -9,14 +9,14 @@
   const style = document.createElement('style');
   style.id = 'amg-admin-shell-styles';
   style.textContent = `
-    .amg-shell-menu-toggle,.amg-shell-owl{position:fixed;right:20px;z-index:1200;width:49px;height:49px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(234,179,8,.42);background:linear-gradient(145deg,#182744,#0b1424);color:#f5ce65;box-shadow:0 12px 34px rgba(0,0,0,.28);font-size:18px;cursor:pointer}
-    .amg-shell-menu-toggle{top:18px}.amg-shell-owl{bottom:20px;width:60px;height:60px;font-size:29px;box-shadow:0 12px 38px rgba(0,0,0,.34),0 0 0 5px rgba(234,179,8,.08)}
+    .amg-shell-menu-toggle{position:fixed;right:20px;top:18px;z-index:1200;width:49px;height:49px;border-radius:15px;display:grid;place-items:center;border:1px solid rgba(234,179,8,.42);background:linear-gradient(145deg,#182744,#0b1424);color:#f5ce65;box-shadow:0 12px 34px rgba(0,0,0,.28);font-size:18px;cursor:pointer}.amg-shell-owl{position:fixed;left:18px;bottom:20px;z-index:1200;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(234,179,8,.65);background:radial-gradient(circle at 35% 25%,#31527b,#0b1424 70%);color:#f5ce65;box-shadow:0 0 18px rgba(234,179,8,.38),0 12px 38px rgba(0,0,0,.34);font-size:18px;cursor:grab;touch-action:none;user-select:none}.amg-shell-owl.dragging{cursor:grabbing;box-shadow:0 0 25px rgba(234,179,8,.65),0 12px 38px rgba(0,0,0,.4)}.amg-shell-owl svg{width:40px;height:40px;display:block;filter:drop-shadow(0 0 5px rgba(255,211,93,.6))}
+    .amg-shell-menu-toggle{top:18px}.amg-shell-owl{width:60px;height:60px}
     .amg-shell-owl:after{content:"";position:absolute;inset:-5px;border:1px solid rgba(234,179,8,.22);border-radius:50%;animation:amgOwlPulse 2.8s ease-out infinite}
     @keyframes amgOwlPulse{0%{transform:scale(.9);opacity:.75}100%{transform:scale(1.22);opacity:0}}
     .amg-shell-overlay{position:fixed;inset:0;background:rgba(2,8,20,.68);backdrop-filter:blur(4px);z-index:1290;opacity:0;pointer-events:none;transition:.22s}
     .amg-shell-overlay.open{opacity:1;pointer-events:auto}
     .amg-shell-drawer{position:fixed;z-index:1300;inset:0 auto 0 0;width:min(320px,88vw);padding:22px 17px;overflow:auto;background:#0c1729;color:#eef4ff;border-right:1px solid #293a55;box-shadow:18px 0 60px rgba(0,0,0,.35);transform:translateX(-105%);transition:transform .25s;font:500 13px Inter,Arial,sans-serif}
-    .amg-shell-drawer.open{transform:translateX(0)}
+    .amg-shell-drawer.open{transform:translateX(0)}\n    .amg-admin-back-link{position:fixed;left:18px;top:18px;z-index:1100;display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #293a55;border-radius:10px;background:#101f35;color:#d9e4f4;text-decoration:none;font:700 10px Inter,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2)}.amg-admin-back-link i{color:#eab308}.amg-shell-menu-toggle{z-index:1201}.amg-shell-drawer{background:linear-gradient(165deg,#102541,#091426 72%);border-right:1px solid rgba(234,179,8,.2)}.amg-shell-drawer .amg-menu-group{padding:10px 10px 5px;margin:13px 0 4px;border-top:1px solid rgba(255,255,255,.055)}.amg-shell-drawer a{min-height:40px;padding:9px 12px;border:1px solid transparent}.amg-shell-drawer a.active{border-color:rgba(234,179,8,.2);background:linear-gradient(100deg,rgba(234,179,8,.16),rgba(234,179,8,.04))}
     .amg-shell-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;color:#f5ce65;font-weight:900;font-size:14px;letter-spacing:.06em}
     .amg-shell-drawer-head button{width:34px;height:34px;border-radius:50%;border:1px solid #293a55;background:#17253b;color:#fff;font-size:18px}
     .amg-shell-drawer .amg-menu-group{margin:19px 0 7px;padding:0 10px;color:#899bb7;font-size:9px;font-weight:900;letter-spacing:.15em}
@@ -27,7 +27,7 @@
     .amg-assistant-panel.open{display:grid}
     .amg-assistant-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;background:linear-gradient(115deg,#172946,#172139 75%,#392d12);border-bottom:1px solid #293a55}
     .amg-assistant-brand{display:flex;align-items:center;gap:11px;min-width:0}
-    .amg-assistant-owl{width:42px;height:42px;display:grid;place-items:center;flex:0 0 42px;border-radius:14px;background:linear-gradient(145deg,#eab308,#f8d66b);font-size:23px}
+    .amg-assistant-owl{width:42px;height:42px;display:grid;place-items:center;flex:0 0 42px;border-radius:14px;background:linear-gradient(145deg,#eab308,#f8d66b);font-size:23px}.amg-assistant-owl svg{width:34px;height:34px}
     .amg-assistant-title{font-size:13px;font-weight:900;color:#fff}.amg-assistant-subtitle{margin-top:4px;font-size:9px;color:#c4cfe0}
     .amg-assistant-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:#fff;font-size:16px}
     .amg-assistant-log{overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:11px;padding:14px;background:#091323}
@@ -50,7 +50,7 @@
     .amg-assistant-send{border:0;border-radius:11px;background:linear-gradient(120deg,#eab308,#f8d66b);color:#241a00;font-size:15px;font-weight:900}
     .amg-assistant-send:disabled{opacity:.55}
     .amg-assistant-note{padding:0 13px 12px;background:#0d182b;color:#8496b0;font-size:8px;line-height:1.45}
-    @media(max-width:560px){.amg-shell-menu-toggle{right:14px;top:14px;width:44px;height:44px}.amg-shell-owl{right:15px;bottom:16px;width:56px;height:56px}.amg-assistant-panel{right:8px;bottom:82px;width:calc(100vw - 16px);height:min(650px,calc(100dvh - 100px));border-radius:18px}}
+    @media(max-width:560px){.amg-shell-menu-toggle{right:14px;top:14px;width:44px;height:44px}.amg-shell-owl{left:14px;bottom:16px;width:56px;height:56px}.amg-assistant-panel{right:8px;bottom:82px;width:calc(100vw - 16px);height:min(650px,calc(100dvh - 100px));border-radius:18px}}
   `;
   document.head.appendChild(style);
 
@@ -94,7 +94,7 @@
       <a href="help.html"><i class="fa-regular fa-circle-question"></i> Help & Support</a>
       <a href="about.html"><i class="fa-solid fa-circle-info"></i> About AMG</a>
       <a href="#" data-admin-logout><i class="fa-solid fa-right-from-bracket"></i> Sign out</a>`;
-    document.body.append(toggle, overlay, drawer);
+    document.body.append(toggle, overlay, drawer);\n    if (location.pathname.split('/').pop() !== 'index.html' && !document.querySelector('.amg-admin-back-link')) { const back=document.createElement('a'); back.className='amg-admin-back-link'; back.href='index.html'; back.innerHTML='<i class="fa-solid fa-arrow-left"></i><span>Admin dashboard</span>'; back.setAttribute('aria-label','Back to admin dashboard'); document.body.append(back); }
     const close = () => { overlay.classList.remove('open'); drawer.classList.remove('open'); };
     toggle.addEventListener('click', () => { overlay.classList.add('open'); drawer.classList.add('open'); });
     overlay.addEventListener('click', close);
@@ -152,7 +152,7 @@
     const launcher = document.createElement('button');
     launcher.className = 'amg-shell-owl'; launcher.type = 'button';
     launcher.setAttribute('aria-label','Open owner assistant'); launcher.title = 'Ask the owner assistant';
-    launcher.textContent = '🦉';
+    launcher.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 26 8 10l17 9a24 24 0 0 1 14 0l17-9-2 16c4 6 5 12 3 19-3 11-13 16-25 16S10 56 7 45c-2-7-1-13 3-19Z" fill="#eab308" stroke="#ffe49a" stroke-width="2"/><path d="M13 32c0-10 8-17 19-17s19 7 19 17-8 20-19 20-19-10-19-20Z" fill="#f7f1dc"/><circle cx="23" cy="32" r="9" fill="#17304f"/><circle cx="41" cy="32" r="9" fill="#17304f"/><circle cx="23" cy="32" r="4" fill="#fff"/><circle cx="41" cy="32" r="4" fill="#fff"/><path d="m32 36-5 7h10Z" fill="#d87913"/></svg>';
     const panel = document.createElement('section'); panel.className = 'amg-assistant-panel';
     panel.setAttribute('aria-label','Owner admin assistant');
     panel.innerHTML = `
@@ -168,7 +168,7 @@
       <p class="amg-assistant-note">Advisory and read-only. Do not share passwords, OTPs, API keys, payment credentials or sensitive customer information.</p>`;
     document.body.append(launcher, panel);
     const close = () => panel.classList.remove('open');
-    launcher.addEventListener('click', () => { panel.classList.toggle('open'); if(panel.classList.contains('open')) panel.querySelector('textarea').focus(); });
+    let moved=false,drag=null;const saved=(()=>{try{return JSON.parse(localStorage.getItem('amg_admin_monaz_position')||'null')}catch(_){return null}})();const place=(x,y)=>{const maxX=Math.max(8,innerWidth-launcher.offsetWidth-8),maxY=Math.max(8,innerHeight-launcher.offsetHeight-8);launcher.style.left=Math.max(8,Math.min(maxX,x))+'px';launcher.style.top=Math.max(8,Math.min(maxY,y))+'px';launcher.style.right='auto';launcher.style.bottom='auto'};if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))place(saved.x,saved.y);launcher.addEventListener('pointerdown',e=>{drag={id:e.pointerId,dx:e.clientX-launcher.getBoundingClientRect().left,dy:e.clientY-launcher.getBoundingClientRect().top};moved=false;launcher.setPointerCapture(e.pointerId);launcher.classList.add('dragging')});launcher.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.abs(e.movementX)+Math.abs(e.movementY)>2)moved=true;place(e.clientX-drag.dx,e.clientY-drag.dy)});const endDrag=e=>{if(!drag||drag.id!==e.pointerId)return;drag=null;launcher.classList.remove('dragging');if(moved){const r=launcher.getBoundingClientRect();try{localStorage.setItem('amg_admin_monaz_position',JSON.stringify({x:r.left,y:r.top}))}catch(_){}setTimeout(()=>{moved=false},90)}};launcher.addEventListener('pointerup',endDrag);launcher.addEventListener('pointercancel',endDrag);launcher.addEventListener('click',()=>{if(moved){moved=false;return}panel.classList.toggle('open');if(panel.classList.contains('open'))panel.querySelector('textarea').focus()});window.addEventListener('resize',()=>{if(!drag){const r=launcher.getBoundingClientRect();place(r.left,r.top)}});
     panel.querySelector('.amg-assistant-close').addEventListener('click', close);
     const log = panel.querySelector('.amg-assistant-log');
     const form = panel.querySelector('form');
