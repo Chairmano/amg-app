@@ -49,6 +49,7 @@ import {
 } from '../lib/business-ledger.js';
 import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
 import { datamartBalance } from '../lib/datamart.js';
+import { sendPushToCustomers } from '../lib/push.js';
 
 const router = express.Router();
 
@@ -3537,6 +3538,17 @@ router.post('/notifications', async (req,res)=>{
       }
       return records;
     });
+
+    // Keep the in-app broadcast as the source of truth; push is best-effort.
+    await Promise.all(published.map(item => sendPushToCustomers({
+      title:item.title,
+      body:item.message,
+      url:'/dashboard.html',
+      tag:'amg-broadcast-'+item.id
+    }).catch(error => {
+      console.warn('Customer broadcast push failed:',error.message);
+      return null;
+    })));
 
     return res.status(201).json({
       success:true,
