@@ -3246,8 +3246,13 @@ router.post('/users/:id/adjust-balance', async (req, res) => {
 
     const delta = type === 'subtract' ? -amt : amt;
 
-    const adjustmentReason =
-      String(reason || 'Admin adjustment').trim().slice(0, 250);
+    const adjustmentReason = String(reason || '').trim().slice(0, 250);
+    if (adjustmentReason.length < 3) {
+      return res.status(400).json({
+        success: false,
+        error: 'Enter a clear reason for this wallet adjustment.'
+      });
+    }
 
     const updatedBalance = await withTransaction(async client => {
       const updated = await client.query(
@@ -3269,7 +3274,7 @@ router.post('/users/:id/adjust-balance', async (req, res) => {
         );
 
         if (!exists.rows.length) {
-          throw new Error('User not found');
+          throw Object.assign(new Error('User not found'), { status: 404 });
         }
 
         const error = new Error(
