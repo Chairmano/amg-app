@@ -94,7 +94,15 @@
       <a href="help.html"><i class="fa-regular fa-circle-question"></i> Help & Support</a>
       <a href="about.html"><i class="fa-solid fa-circle-info"></i> About AMG</a>
       <a href="#" data-admin-logout><i class="fa-solid fa-right-from-bracket"></i> Sign out</a>`;
-    document.body.append(toggle, overlay, drawer);\n    if (location.pathname.split('/').pop() !== 'index.html' && !document.querySelector('.amg-admin-back-link')) { const back=document.createElement('a'); back.className='amg-admin-back-link'; back.href='index.html'; back.innerHTML='<i class="fa-solid fa-arrow-left"></i><span>Admin dashboard</span>'; back.setAttribute('aria-label','Back to admin dashboard'); document.body.append(back); }\n    if (location.pathname.split('/').pop() !== 'index.html' && !document.querySelector('.amg-admin-back-link')) { const back=document.createElement('a'); back.className='amg-admin-back-link'; back.href='index.html'; back.innerHTML='<i class="fa-solid fa-arrow-left"></i><span>Admin dashboard</span>'; back.setAttribute('aria-label','Back to admin dashboard'); document.body.append(back); }
+    document.body.append(toggle, overlay, drawer);
+    if (location.pathname.split('/').pop() !== 'index.html' && !document.querySelector('.amg-admin-back-link')) {
+      const back = document.createElement('a');
+      back.className = 'amg-admin-back-link';
+      back.href = 'index.html';
+      back.innerHTML = '<i class="fa-solid fa-arrow-left"></i><span>Admin dashboard</span>';
+      back.setAttribute('aria-label', 'Back to admin dashboard');
+      document.body.append(back);
+    }
     const close = () => { overlay.classList.remove('open'); drawer.classList.remove('open'); };
     toggle.addEventListener('click', () => { overlay.classList.add('open'); drawer.classList.add('open'); });
     overlay.addEventListener('click', close);
