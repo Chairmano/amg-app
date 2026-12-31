@@ -350,3 +350,43 @@ body.amg-game-viewport.mbaku-game-body #mbakuCanvas{
     overflow: visible !important;
   }
 }
+
+
+/* Match Agent Mbaku movement keys to the larger Maze Muncher touch pad. */
+@media (max-width: 600px) {
+  body.amg-game-viewport.mbaku-game-body .mbaku-dpad {
+    grid-template-columns: repeat(3, 52px) !important;
+    grid-template-rows: repeat(2, 46px) !important;
+    gap: 7px !important;
+  }
+  body.amg-game-viewport.mbaku-game-body .mbaku-dpad button {
+    width: 52px !important;
+    min-width: 52px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+  body.amg-game-viewport.mbaku-game-body .mbaku-dpad button:active {
+    transform: scale(.94) !important;
+    filter: brightness(1.2) !important;
+  }
+}
+@media (min-width: 700px) {
+  body.amg-game-viewport.mbaku-game-body .mbaku-dpad {
+    grid-template-columns: repeat(3, 58px) !important;
+    grid-template-rows: repeat(2, 50px) !important;
+  }
+  body.amg-game-viewport.mbaku-game-body .mbaku-dpad button {
+    width: 58px !important;
+    min-width: 58px !important;
+    height: 50px !important;
+    min-height: 50px !important;
+  }
+}
