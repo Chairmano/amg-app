@@ -99,11 +99,12 @@ drawer.querySelector('[data-amg-push-enable]').addEventListener('click',async ev
  const button=event.currentTarget;
  button.disabled=true;
  try{
-  const push=await window.AMGPushReady;
+  const push=window.AMGPush;
   if(!push)throw new Error('Notification controls could not load. Refresh and try again.');
-  const state=await push.status();
-  const result=state.subscribed?await push.disable():await push.enable();
-  button.innerHTML='<i class="fa-solid fa-mobile-screen-button"></i> '+(result?.success?(state.subscribed?'Enable mobile push alerts':'Mobile push alerts enabled'):'Mobile push alerts');
+  const subscribed=button.dataset.subscribed==='true';
+  const result=subscribed?await push.disable():await push.enable();
+  if(result?.success)button.dataset.subscribed=subscribed?'false':'true';
+  button.innerHTML='<i class="fa-solid fa-mobile-screen-button"></i> '+(result?.success?(subscribed?'Enable mobile push alerts':'Mobile push alerts enabled'):'Mobile push alerts');
   if(result?.message)button.title=result.message;
  }catch(error){button.title=error.message||'Could not update mobile alerts.';}
  finally{button.disabled=false;}
@@ -141,6 +142,15 @@ window.toggleTheme=()=>setTheme(!document.body.classList.contains('light'));
 drawer.querySelector('#themeSwitch').addEventListener('click',window.toggleTheme);
 updateUser();
 setTheme((localStorage.getItem('amg_theme')||'dark')==='light');
+window.AMGPushReady?.then(async push=>{
+ if(!push)return;
+ const state=await push.status();
+ const button=drawer.querySelector('[data-amg-push-enable]');
+ if(button){
+  button.dataset.subscribed=state.subscribed?'true':'false';
+  button.innerHTML='<i class="fa-solid fa-mobile-screen-button"></i> '+(state.subscribed?'Disable mobile push alerts':'Mobile push alerts');
+ }
+}).catch(()=>{});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')close()});
 window.addEventListener('storage',event=>{
  if(event.key==='amg_user')updateUser();
