@@ -792,7 +792,11 @@ router.get('/provider-balance', async (req, res) => {
     if (result?.parseError) return unavailable('DataMart returned a response that was not valid JSON. Check DATAMART_BASE and the provider balance endpoint.');
     if (!result?.ok || result.status < 200 || result.status >= 300) {
       if (result?.status === 401 || result?.status === 403) return unavailable('DataMart rejected the API credentials (HTTP '+result.status+'). Check DATAMART_API_KEY and DATAMART_API_SECRET in Render.');
-      if (result?.status === 404) return unavailable('DataMart could not find GET /balance (HTTP 404). Check DATAMART_BASE in Render.');
+      if (result?.status === 404) {
+        const attempted = (Array.isArray(result.attemptedEndpoints) ? result.attemptedEndpoints : [result.endpoint || '/balance'])
+          .map(endpoint => 'GET ' + endpoint).join(' and ');
+        return unavailable('DataMart returned HTTP 404 for ' + attempted + '. The configured API host does not expose either balance route. The exact provider balance URL must be confirmed with DataMart support; no balance is estimated.', 502);
+      }
       if (result?.status === 429) return unavailable('DataMart is rate-limiting balance checks (HTTP 429). Wait briefly, then refresh.');
       if (result?.status >= 500) return unavailable('DataMart returned a server error (HTTP '+result.status+'). Retry after the provider service recovers.');
       return unavailable('DataMart balance request failed (HTTP '+(result?.status||'unknown')+').'+(detail?' '+detail:''));
@@ -819,7 +823,7 @@ router.get('/provider-balance', async (req, res) => {
     const currency=String(containers.find(item=>item.currency)?.currency||'GHS').toUpperCase();
     const checkedAt=containers.find(item=>item.timestamp||item.checked_at)?.timestamp
       ||containers.find(item=>item.checked_at)?.checked_at||new Date().toISOString();
-    return res.json({success:true,available:true,provider:'DataMart',balance,currency,lowBalanceThreshold,lowBalance:balance<=lowBalanceThreshold,checkedAt});
+    return res.json({success:true,available:true,provider:'DataMart',balance,currency,lowBalanceThreshold,lowBalance:balance<=lowBalanceThreshold,checkedAt,endpoint:result.endpoint||'/balance'});
   } catch(error) {
     if(error?.code==='DATAMART_CREDENTIALS_MISSING')return unavailable(error.message,503);
     if(error?.name==='TimeoutError'||error?.name==='AbortError')return unavailable('DataMart balance request timed out after 15 seconds. Check provider availability and retry.',504);
