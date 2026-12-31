@@ -86,6 +86,8 @@
       <a href="withdrawal-revenue-history.html"><i class="fa-solid fa-clock-rotate-left"></i> Revenue History</a>
       <a href="transactions.html"><i class="fa-solid fa-receipt"></i> All Transactions</a>
       <a href="finance.html"><i class="fa-solid fa-scale-balanced"></i> Finance & Ledger</a>
+      <div class="amg-menu-group">PLAY SPACE</div>
+      <a href="../games.html"><i class="fa-solid fa-gamepad"></i> AMG Play Space</a>
       <div class="amg-menu-group">ACCOUNT & SECURITY</div>
       <a href="profile.html"><i class="fa-solid fa-user-circle"></i> My Profile</a>
       <a href="security.html"><i class="fa-solid fa-lock"></i> Security & Password</a>
@@ -178,7 +180,7 @@
       </div>
       <div class="amg-assistant-chips"><button type="button" data-prompt="Help me organise the most important admin tasks for today. Give me a short priority list.">Plan today</button><button type="button" data-prompt="Explain this admin task in simple steps: ">Explain a task</button><button type="button" data-prompt="Help me draft a clear customer message. Ask me for any missing facts.">Draft a message</button></div>
       <form class="amg-assistant-form"><textarea rows="2" maxlength="1200" aria-label="Ask MONAZ" placeholder="Ask your assistant…"></textarea><button class="amg-assistant-send" type="submit" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button></form>
-      <p class="amg-assistant-note">Advisory and read-only. Do not share passwords, OTPs, API keys, payment credentials or sensitive customer information.</p>`;
+      <p class="amg-assistant-note">Reads approved live dashboard summaries. Read-only: no admin actions. Never share passwords, OTPs, API keys, payment credentials or customer identifiers.</p>`;
     document.body.append(launcher, panel);
     const close = () => panel.classList.remove('open');
     let moved=false,drag=null;const saved=(()=>{try{return JSON.parse(localStorage.getItem('amg_admin_monaz_position')||'null')}catch(_){return null}})();const place=(x,y)=>{const maxX=Math.max(8,innerWidth-launcher.offsetWidth-8),maxY=Math.max(8,innerHeight-launcher.offsetHeight-8);launcher.style.left=Math.max(8,Math.min(maxX,x))+'px';launcher.style.top=Math.max(8,Math.min(maxY,y))+'px';launcher.style.right='auto';launcher.style.bottom='auto'};if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))place(saved.x,saved.y);launcher.addEventListener('pointerdown',e=>{drag={id:e.pointerId,dx:e.clientX-launcher.getBoundingClientRect().left,dy:e.clientY-launcher.getBoundingClientRect().top};moved=false;launcher.setPointerCapture(e.pointerId);launcher.classList.add('dragging')});launcher.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.abs(e.movementX)+Math.abs(e.movementY)>2)moved=true;place(e.clientX-drag.dx,e.clientY-drag.dy)});const endDrag=e=>{if(!drag||drag.id!==e.pointerId)return;drag=null;launcher.classList.remove('dragging');if(moved){const r=launcher.getBoundingClientRect();try{localStorage.setItem('amg_admin_monaz_position',JSON.stringify({x:r.left,y:r.top}))}catch(_){}setTimeout(()=>{moved=false},90)}};launcher.addEventListener('pointerup',endDrag);launcher.addEventListener('pointercancel',endDrag);launcher.addEventListener('click',()=>{if(moved){moved=false;return}panel.classList.toggle('open');if(panel.classList.contains('open'))panel.querySelector('textarea').focus()});window.addEventListener('resize',()=>{if(!drag){const r=launcher.getBoundingClientRect();place(r.left,r.top)}});
