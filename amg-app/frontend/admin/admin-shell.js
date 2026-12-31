@@ -95,7 +95,12 @@
       <a href="about.html"><i class="fa-solid fa-circle-info"></i> About AMG</a>
       <a href="#" data-admin-logout><i class="fa-solid fa-right-from-bracket"></i> Sign out</a>`;
     document.body.append(toggle, overlay, drawer);
-    if (location.pathname.split('/').pop() !== 'index.html' && !document.querySelector('.amg-admin-back-link')) {
+    if (location.pathname.split('/').pop() !== 'index.html') {
+      // Remove page-local dashboard controls before adding the one shared shortcut.
+      // The Dashboard link inside the navigation drawer is intentionally preserved.
+      document.querySelectorAll(
+        '.amg-admin-back-link, .top > .back, .price-topbar > .back-link, header.header > a[href="index.html"], header.header > a[href="./index.html"]'
+      ).forEach(link => link.remove());
       const back = document.createElement('a');
       back.className = 'amg-admin-back-link';
       back.href = 'index.html';
