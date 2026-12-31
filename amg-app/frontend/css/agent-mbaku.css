@@ -85,3 +85,138 @@ body.amg-game-viewport.mbaku-game-body{touch-action:pan-y}
 @media(max-height:760px) and (min-width:601px){
   .mbaku-stage{width:min(100%,440px)}
 }
+
+/* Agent Mbaku is the one game that has a full mission archive below its board.
+   Override the shared arcade "locked viewport" so this page can scroll. */
+html:has(body.amg-game-viewport.mbaku-game-body){
+  height:auto!important;
+  min-height:100%!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+body.amg-game-viewport.mbaku-game-body{
+  height:auto!important;
+  min-height:100svh!important;
+  min-height:100dvh!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+}
+body.amg-game-viewport.mbaku-game-body .games-shell:not(:has(.games-grid)){
+  height:auto!important;
+  min-height:100svh!important;
+  min-height:100dvh!important;
+  max-height:none!important;
+  overflow:visible!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+}
+body.amg-game-viewport.mbaku-game-body #mbakuCanvas{
+  touch-action:pan-y!important;
+}
+@media(max-width:600px){
+  body.amg-game-viewport.mbaku-game-body{
+    padding-bottom:calc(env(safe-area-inset-bottom,0px) + 112px)!important;
+  }
+  .mbaku-shell{
+    height:auto!important;
+    min-height:100svh!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    overflow:visible!important;
+    padding-bottom:calc(env(safe-area-inset-bottom,0px) + 112px)!important;
+  }
+  .mbaku-heading{align-items:flex-start!important}
+  .mbaku-missionbar>div:first-child{display:grid;grid-template-columns:1fr;gap:4px}
+  .mbaku-kicker,#mbakuMissionName,.mbaku-zone{display:block!important}
+  .mbaku-missionbar .game-stat{align-self:flex-start}
+  .mbaku-stats{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:6px!important;
+    margin:8px 0!important;
+  }
+  .mbaku-stats span{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    min-width:0;
+    gap:5px!important;
+    padding:7px 8px!important;
+    border:1px solid rgba(169,198,235,.13);
+    border-radius:9px;
+    background:rgba(5,17,36,.28);
+    font-size:9px!important;
+  }
+  .mbaku-stats small{font-size:8px!important;white-space:nowrap}
+  .mbaku-stats b{font-size:11px!important;white-space:nowrap}
+  .mbaku-awareness>div:first-child{display:flex;justify-content:space-between;gap:8px}
+  .mbaku-stage{
+    width:min(100%,300px)!important;
+    max-width:300px!important;
+    margin:9px auto!important;
+  }
+  .mbaku-controls{
+    position:fixed!important;
+    left:10px!important;
+    right:10px!important;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;
+    z-index:1400!important;
+    display:flex!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:8px!important;
+    width:auto!important;
+    max-width:500px!important;
+    margin:0 auto!important;
+    padding:7px!important;
+    border:1px solid rgba(160,196,239,.25)!important;
+    border-radius:15px!important;
+    background:rgba(7,22,44,.96)!important;
+    box-shadow:0 12px 35px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.08)!important;
+    -webkit-backdrop-filter:blur(16px);
+    backdrop-filter:blur(16px);
+  }
+  .mbaku-dpad{
+    flex:0 0 auto!important;
+    display:grid!important;
+    grid-template-columns:repeat(3,34px)!important;
+    grid-template-rows:repeat(2,32px)!important;
+    gap:4px!important;
+    margin:0!important;
+  }
+  .mbaku-dpad button{
+    width:34px!important;
+    min-width:34px!important;
+    height:32px!important;
+    min-height:32px!important;
+    padding:0!important;
+    border-radius:8px!important;
+    font-size:14px!important;
+    touch-action:manipulation!important;
+  }
+  .mbaku-actions{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    flex:1 1 auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    gap:4px!important;
+  }
+  .mbaku-actions .game-btn{
+    width:100%!important;
+    min-width:0!important;
+    min-height:34px!important;
+    padding:4px 3px!important;
+    border-radius:8px!important;
+    font-size:8px!important;
+    line-height:1.15!important;
+    white-space:normal!important;
+    touch-action:manipulation!important;
+  }
+}
