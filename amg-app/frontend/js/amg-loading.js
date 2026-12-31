@@ -19,6 +19,7 @@
   let startedAt = 0;
   let fallbackTimer = null;
   let hideTimer = null;
+  let slowMessageTimer = null;
 
   function show(title, message, options) {
     const opts = options || {};
@@ -29,6 +30,15 @@
     root.setAttribute("aria-busy", "true");
     clearTimeout(fallbackTimer);
     clearTimeout(hideTimer);
+    clearTimeout(slowMessageTimer);
+    const slowAfter = Number(opts.slowAfterMs);
+    if (opts.slowMessage && Number.isFinite(slowAfter) && slowAfter > 0) {
+      slowMessageTimer = setTimeout(() => {
+        if (root.classList.contains("amg-loading-active")) {
+          root.dataset.amgLoadingMessage = String(opts.slowMessage);
+        }
+      }, slowAfter);
+    }
     const timeout = Number(opts.timeoutMs);
     fallbackTimer = setTimeout(() => hide({ immediate: true }), Number.isFinite(timeout) && timeout > 0 ? timeout : 20000);
   }
@@ -36,6 +46,7 @@
   function hide(options) {
     const opts = options || {};
     clearTimeout(fallbackTimer);
+    clearTimeout(slowMessageTimer);
     if (!opts.immediate) {
       const elapsed = performance.now() - startedAt;
       const remaining = Math.max(0, 260 - elapsed);
