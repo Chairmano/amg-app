@@ -48,6 +48,7 @@ import {
   recordPaystackWithdrawalFee,
 } from '../lib/business-ledger.js';
 import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
+import { datamartBalance } from '../lib/datamart.js';
 
 const router = express.Router();
 
@@ -768,6 +769,74 @@ router.get('/stats', async (req, res) => {
     return res.status(500).json({
       success: false,
       error: 'Failed to load stats'
+    });
+  }
+});
+
+// Live DataMart provider wallet balance. This is not an AMG customer-wallet
+// balance or a Paystack settlement balance. Provider credentials stay server-side.
+router.get('/provider-balance', async (req, res) => {
+  try {
+    const result = await datamartBalance();
+    if (!result?.ok || result.status < 200 || result.status >= 300) {
+      return res.status(502).json({
+        success: false,
+        available: false,
+        message: 'Data provider balance is currently unavailable.'
+      });
+    }
+
+    const payload = result.data && typeof result.data === 'object'
+      ? result.data : {};
+    const containers = [payload, payload.data, payload.result, payload.wallet]
+      .filter(value => value && typeof value === 'object');
+    const balanceKeys = [
+      'balance', 'wallet_balance', 'walletBalance',
+      'available_balance', 'availableBalance', 'current_balance',
+      'wallet_balance_ghs', 'walletBalanceGhs'
+    ];
+    let rawBalance;
+    for (const container of containers) {
+      for (const key of balanceKeys) {
+        if (container[key] !== undefined && container[key] !== null) {
+          rawBalance = typeof container[key] === 'object'
+            ? container[key].amount : container[key];
+          if (rawBalance !== undefined && rawBalance !== null) break;
+        }
+      }
+      if (rawBalance !== undefined && rawBalance !== null) break;
+    }
+
+    const balance = Number(rawBalance);
+    if (!Number.isFinite(balance) || balance < 0) {
+      return res.status(502).json({
+        success: false,
+        available: false,
+        message: 'The provider responded, but its wallet balance could not be read safely.'
+      });
+    }
+
+    const thresholdValue = Number(process.env.DATAMART_LOW_BALANCE_THRESHOLD_GHS);
+    const lowBalanceThreshold = Number.isFinite(thresholdValue) && thresholdValue >= 0
+      ? thresholdValue : 500;
+    const currency = String(payload.currency || payload.data?.currency || 'GHS').toUpperCase();
+
+    return res.json({
+      success: true,
+      available: true,
+      provider: 'DataMart',
+      balance,
+      currency,
+      lowBalanceThreshold,
+      lowBalance: balance <= lowBalanceThreshold,
+      checkedAt: new Date().toISOString()
+    });
+  } catch (error) {
+    console.warn('DataMart provider balance check failed:', error?.name || 'Error');
+    return res.status(502).json({
+      success: false,
+      available: false,
+      message: 'Could not contact the data provider to verify its wallet balance.'
     });
   }
 });
@@ -3263,7 +3332,10 @@ router.post('/users/:id/promote', async (req, res) => {
     }
 
     const result = await query(
-      'UPDATE users SET agent_tier = $1 WHERE id = $2 RETURNING id',
+      `UPDATE users
+       SET role = 'agent', agent_tier = $1
+       WHERE id = $2 AND role <> 'admin'
+       RETURNING id, role, agent_tier`,
       [tier, req.params.id]
     );
 
@@ -3276,7 +3348,7 @@ router.post('/users/:id/promote', async (req, res) => {
 
     return res.json({
       success: true,
-      message: `Promoted to ${tier}`
+      message: `Account promoted to Agent (${tier} tier). AMG controls agent prices.`
     });
   } catch (error) {
     console.error('Promote user:', error.message);
@@ -3285,6 +3357,35 @@ router.post('/users/:id/promote', async (req, res) => {
       success: false,
       error: 'Promote failed'
     });
+  }
+});
+
+// --------------------------------------------------
+// DEMOTE AGENT
+// --------------------------------------------------
+
+router.post('/users/:id/demote', async (req, res) => {
+  try {
+    const result = await query(
+      `UPDATE users
+       SET role = 'user', agent_tier = 'bronze'
+       WHERE id = $1 AND role = 'agent'
+       RETURNING id`,
+      [req.params.id]
+    );
+
+    if (!result.rows.length) {
+      const current = await query('SELECT role FROM users WHERE id = $1', [req.params.id]);
+      if (!current.rows.length) {
+        return res.status(404).json({ success: false, error: 'User not found' });
+      }
+      return res.status(409).json({ success: false, error: 'This account is not currently an agent.' });
+    }
+
+    return res.json({ success: true, message: 'Agent access removed. Account is now a normal customer.' });
+  } catch (error) {
+    console.error('Demote agent:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not remove agent access' });
   }
 });
 
