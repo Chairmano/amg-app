@@ -60,7 +60,7 @@ async function apiPost(path, body, needAuth = false) {
   const isAuthenticationRequest = /^\/auth\/(login|register)$/.test(path);
   const controller = isAuthenticationRequest ? new AbortController() : null;
   const timeout = controller
-    ? setTimeout(() => controller.abort(), 30000)
+    ? setTimeout(() => controller.abort(), 75000)
     : null;
 
   let response;
