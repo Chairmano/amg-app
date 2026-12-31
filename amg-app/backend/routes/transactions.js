@@ -574,14 +574,6 @@ router.put('/resale-prices/:id', authRequired, agentRequired, async (req, res) =
       });
     }
 
-    if (resalePrice < agentCost) {
-      return res.status(400).json({
-        success: false,
-        message: `Your resale price cannot be below the AMG agent cost of GH₵${agentCost.toFixed(2)}.`,
-        minimumResalePrice: agentCost
-      });
-    }
-
     await query(
       `INSERT INTO agent_resale_prices
          (id, agent_id, product_id, resale_price, created_at, updated_at)
