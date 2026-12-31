@@ -86,15 +86,25 @@
   // Show a brief transition only for same-origin, in-app page navigation.
   document.addEventListener("click", event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
     const link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-    if (!link || link.hasAttribute("download") || link.target === "_blank" || link.dataset.amgNoLoading === "true") return;
-    const href = link.getAttribute("href");
-    if (!href || href.startsWith("#") || /^(mailto:|tel:|javascript:)/i.test(href)) return;
-    let target;
-    try { target = new URL(link.href, location.href); } catch (_) { return; }
-    if (target.origin !== location.origin) return;
-    if (target.pathname === location.pathname && target.search === location.search && target.hash) return;
-    if (target.pathname === location.pathname && target.search === location.search) return;
-    show("Opening page", "Please wait while AMG loads the next screen…", { timeoutMs: 12000 });
+    if (link) {
+      if (link.hasAttribute("download") || link.target === "_blank" || link.dataset.amgNoLoading === "true") return;
+      const href = link.getAttribute("href");
+      if (!href || href.startsWith("#") || /^(mailto:|tel:|javascript:)/i.test(href)) return;
+      let target;
+      try { target = new URL(link.href, location.href); } catch (_) { return; }
+      if (target.origin !== location.origin) return;
+      if (target.pathname === location.pathname && target.search === location.search) return;
+      show("Opening page", "Please wait while AMG loads the next screen…", { timeoutMs: 15000 });
+      return;
+    }
+
+    // Some dashboard/menu actions navigate through JavaScript instead of anchors.
+    const action = event.target && event.target.closest ? event.target.closest("[onclick]") : null;
+    const code = action ? String(action.getAttribute("onclick") || "") : "";
+    if (code && /(navigateTo\\s*\\(|openQuickPurchase\\s*\\(|location\\.(href|assign|replace))/i.test(code)) {
+      show("Opening page", "Please wait while AMG loads the next screen…", { timeoutMs: 15000 });
+    }
   }, false);
 })();
