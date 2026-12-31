@@ -638,6 +638,8 @@ router.get('/prices', authRequired, async (req, res) => {
       req.query.service || ''
     ).trim().toLowerCase();
 
+    const priceField = req.user.role === 'agent' ? 'agent_price' : 'quick_price';
+    const priceLabel = req.user.role === 'agent' ? 'agent wholesale' : 'customer';
     let result;
 
     if (service === 'data') {
@@ -653,7 +655,7 @@ router.get('/prices', authRequired, async (req, res) => {
       }
 
       result = await query(
-        `SELECT id, bundle_name, network, capacity, agent_price
+        `SELECT id, bundle_name, network, capacity, agent_price, quick_price
          FROM service_prices
          WHERE LOWER(service) = 'data'
            AND UPPER(network) = $1
@@ -661,8 +663,8 @@ router.get('/prices', authRequired, async (req, res) => {
            AND provider_available = true
            AND provider_price IS NOT NULL
            AND provider_price >= 0
-           AND agent_price > 0
-           AND agent_price >= provider_price
+           AND ${priceField} > 0
+           AND ${priceField} >= provider_price
          ORDER BY capacity ASC`,
         [network]
       );
@@ -677,7 +679,10 @@ router.get('/prices', authRequired, async (req, res) => {
           name: row.bundle_name,
           bundleName: row.bundle_name,
           capacity: Number(row.capacity),
-          price: Number(row.agent_price),
+          price: Number(row[priceField]),
+          priceType: priceLabel,
+          agentCost: Number(row.agent_price),
+          customerPrice: Number(row.quick_price),
           currency: 'GHS',
         })),
       });
@@ -685,7 +690,7 @@ router.get('/prices', authRequired, async (req, res) => {
 
     if (service === 'checker') {
       result = await query(
-        `SELECT id, bundle_name, checker_type, agent_price
+        `SELECT id, bundle_name, checker_type, agent_price, quick_price
          FROM service_prices
          WHERE LOWER(service) = 'checker'
            AND is_active = true
@@ -706,7 +711,10 @@ router.get('/prices', authRequired, async (req, res) => {
           name: row.bundle_name,
           bundleName: row.bundle_name,
           checkerType: row.checker_type,
-          price: Number(row.agent_price),
+          price: Number(row[priceField]),
+          priceType: priceLabel,
+          agentCost: Number(row.agent_price),
+          customerPrice: Number(row.quick_price),
           currency: 'GHS',
         })),
       });
@@ -718,11 +726,11 @@ router.get('/prices', authRequired, async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Agent pricing error:', error);
+    console.error('Wallet catalogue pricing error:', error);
 
     return res.status(500).json({
       success: false,
-      message: 'Could not load wallet prices.',
+      message: 'Could not load service prices.',
     });
   }
 });
@@ -1202,7 +1210,7 @@ router.post('/buy', authRequired, async (req, res) => {
 
       const result = await query(
         `SELECT id, bundle_name, network, capacity,
-                agent_price, provider_price
+                agent_price, quick_price, provider_price
          FROM service_prices
          WHERE LOWER(service) = 'data'
            AND UPPER(network) = $1
@@ -1211,10 +1219,10 @@ router.post('/buy', authRequired, async (req, res) => {
            AND provider_available = true
            AND provider_price IS NOT NULL
            AND provider_price >= 0
-           AND agent_price > 0
-           AND agent_price >= provider_price
+           AND (CASE WHEN $3 = 'agent' THEN agent_price ELSE quick_price END) > 0
+           AND (CASE WHEN $3 = 'agent' THEN agent_price ELSE quick_price END) >= provider_price
          LIMIT 1`,
-        [canonicalNetwork, capacity]
+        [canonicalNetwork, capacity, req.user.role]
       );
 
       if (!result.rows.length) {
@@ -1266,10 +1274,10 @@ router.post('/buy', authRequired, async (req, res) => {
            AND provider_available = true
            AND provider_price IS NOT NULL
            AND provider_price >= 0
-           AND agent_price > 0
-           AND agent_price >= provider_price
+           AND (CASE WHEN $2 = 'agent' THEN agent_price ELSE quick_price END) > 0
+           AND (CASE WHEN $2 = 'agent' THEN agent_price ELSE quick_price END) >= provider_price
          LIMIT 1`,
-        [checkerType]
+        [checkerType, req.user.role]
       );
 
       if (!result.rows.length) {
@@ -1300,7 +1308,7 @@ router.post('/buy', authRequired, async (req, res) => {
     // VALIDATE SERVER-SIDE PRICING
     // ----------------------------------------------
 
-    const sellingPrice = money(product.agent_price);
+    const sellingPrice = money(req.user.role === 'agent' ? product.agent_price : product.quick_price);
     const providerCost = money(product.provider_price);
 
     if (
@@ -1312,7 +1320,7 @@ router.post('/buy', authRequired, async (req, res) => {
     ) {
       return res.status(503).json({
         success: false,
-        error: 'Product pricing is not valid. Please contact support.',
+        error: req.user.role === 'agent' ? 'AMG agent wholesale pricing is not valid. Please contact support.' : 'Customer service pricing is not valid. Please contact support.',
       });
     }
 
