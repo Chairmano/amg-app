@@ -482,10 +482,16 @@ function applyNotifications(){
   document.getElementById('notificationToggle').classList.toggle('on',enabled);
 }
 
-function toggleNotifications(){
+async function toggleNotifications(){
   const enabled=localStorage.getItem('amg_admin_notifications')!=='off';
-  localStorage.setItem('amg_admin_notifications',enabled?'off':'on');
-  applyNotifications();
+  const push=await window.AMGPushReady;
+  if(!push){alert('Mobile notification controls are still loading. Please try again.');return;}
+  try{
+    const result=enabled?await push.disable():await push.enable();
+    if(!result?.success){alert(result?.message||'Could not update notification settings.');return;}
+    localStorage.setItem('amg_admin_notifications',enabled?'off':'on');
+    applyNotifications();
+  }catch(error){alert(error.message||'Could not update notification settings.');}
 }
 
 applyNotifications();
