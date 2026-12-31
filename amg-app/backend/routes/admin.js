@@ -788,7 +788,7 @@ router.get('/provider-balance', async (req, res) => {
 
     const payload = result.data && typeof result.data === 'object'
       ? result.data : {};
-    const containers = [payload, payload.data, payload.result, payload.wallet]
+    const containers = [payload, payload.data, payload.result, payload.wallet, payload.response, payload.data?.wallet, payload.result?.wallet]
       .filter(value => value && typeof value === 'object');
     const balanceKeys = [
       'balance', 'wallet_balance', 'walletBalance',
@@ -800,7 +800,7 @@ router.get('/provider-balance', async (req, res) => {
       for (const key of balanceKeys) {
         if (container[key] !== undefined && container[key] !== null) {
           rawBalance = typeof container[key] === 'object'
-            ? container[key].amount : container[key];
+            ? (container[key].amount ?? container[key].value ?? container[key].balance) : container[key];
           if (rawBalance !== undefined && rawBalance !== null) break;
         }
       }
@@ -1915,7 +1915,7 @@ router.get('/users', async (req, res) => {
       result = await query(
         `SELECT
           id, full_name, email, phone, amg_id,
-          balance, role, blocked, created_at
+          balance, role, agent_tier, blocked, created_at
          FROM users
          ORDER BY created_at DESC
          LIMIT 100`
