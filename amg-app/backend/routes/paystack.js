@@ -14,6 +14,7 @@ import {
 } from '../lib/business-ledger.js';
 import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { authRequired, verifyToken } from '../lib/auth.js';
+import { sendPushToAdmins, sendPushToUser } from '../lib/push.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
 import { keepNewestPaystackRefundStatus, makePaystackRefundReference, normalizePaystackRefundStatus, requestPaystackRefund } from '../lib/paystack-refunds.js';
@@ -2437,6 +2438,21 @@ async function handleVerify(req, res) {
           balance: Number(updated.rows[0].balance),
         };
       });
+
+      if (!walletResult.alreadyDone) {
+        sendPushToUser(pending.user_id, {
+          title:'Wallet deposit successful',
+          body:'Your AMG wallet has been credited successfully.',
+          url:'/wallet.html',
+          tag:'amg-deposit-'+reference
+        }).catch(error => console.warn('Customer deposit push failed:',error.message));
+        sendPushToAdmins({
+          title:'New wallet deposit',
+          body:'A customer wallet deposit has been confirmed.',
+          url:'/admin/transactions.html',
+          tag:'amg-deposit-admin-'+reference
+        }).catch(error => console.warn('Admin deposit push failed:',error.message));
+      }
 
       return res.json({
         success: true,
