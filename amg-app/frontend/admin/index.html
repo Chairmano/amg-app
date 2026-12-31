@@ -483,8 +483,9 @@ function applyNotifications(){
 }
 
 async function toggleNotifications(){
-  const enabled=localStorage.getItem('amg_admin_notifications')!=='off';
-  const push=await window.AMGPushReady;
+  const button=document.getElementById('notificationToggle');
+  const enabled=button.classList.contains('on');
+  const push=window.AMGPush;
   if(!push){alert('Mobile notification controls are still loading. Please try again.');return;}
   try{
     const result=enabled?await push.disable():await push.enable();
