@@ -697,8 +697,8 @@ router.get('/prices', authRequired, async (req, res) => {
            AND provider_available = true
            AND provider_price IS NOT NULL
            AND provider_price >= 0
-           AND agent_price > 0
-           AND agent_price >= provider_price
+           AND ${priceField} > 0
+           AND ${priceField} >= provider_price
          ORDER BY checker_type ASC`
       );
 
@@ -1266,7 +1266,7 @@ router.post('/buy', authRequired, async (req, res) => {
 
       const result = await query(
         `SELECT id, bundle_name, checker_type,
-                agent_price, provider_price
+                agent_price, quick_price, provider_price
          FROM service_prices
          WHERE LOWER(service) = 'checker'
            AND UPPER(checker_type) = $1
