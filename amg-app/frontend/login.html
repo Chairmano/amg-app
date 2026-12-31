@@ -650,6 +650,17 @@ function setLoginLoading(loading){
   btn.innerHTML=loading
     ? '<i class="fa-solid fa-spinner fa-spin"></i> Signing in...'
     : '<i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In';
+  if(window.AMGLoading){
+    if(loading){
+      window.AMGLoading.show(
+        'Signing you in',
+        'Connecting securely and opening your AMG account…',
+        {timeoutMs:32000}
+      );
+    }else{
+      window.AMGLoading.hide({immediate:true});
+    }
+  }
 }
 function togglePass(){
   const password = document.getElementById('password');
@@ -719,16 +730,29 @@ async function doLogin(event){
     ));
     // The health request warms Render in the background; never make the customer
     // wait for it before submitting credentials.
-    const response = await fetch(`${API_BASE}/auth/login`, {
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json'
-      },
-      body:JSON.stringify({
-        email,
-        password
-      })
-    });
+    const controller = new AbortController();
+    const loginTimeout = setTimeout(() => controller.abort(), 30000);
+    let response;
+    try{
+      response = await fetch(`${API_BASE}/auth/login`, {
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json'
+        },
+        body:JSON.stringify({
+          email,
+          password
+        }),
+        signal:controller.signal
+      });
+    }catch(requestError){
+      if(requestError && requestError.name === 'AbortError'){
+        throw new Error('AMG is taking too long to respond. Please try again.');
+      }
+      throw requestError;
+    }finally{
+      clearTimeout(loginTimeout);
+    }
     const data = await response.json().catch(() => ({}));
     if(!response.ok || !data.token || !data.user){
       throw new Error(
