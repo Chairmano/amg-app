@@ -19,6 +19,33 @@ import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
 
 const router = express.Router();
 
+// Agent-only wallet purchasing and agent catalogue access.
+// The role is read from the database; browser-supplied role fields are ignored.
+async function agentRequired(req, res, next) {
+  try {
+    const result = await query(
+      'SELECT role, blocked FROM users WHERE id = $1',
+      [req.user.id]
+    );
+    if (!result.rows.length) {
+      return res.status(401).json({ success: false, message: 'Account not found.' });
+    }
+    if (result.rows[0].blocked) {
+      return res.status(403).json({ success: false, message: 'This account is blocked.' });
+    }
+    if (result.rows[0].role !== 'agent') {
+      return res.status(403).json({
+        success: false,
+        message: 'AMG agent pricing and wallet purchases are available to approved agents only.'
+      });
+    }
+    return next();
+  } catch (error) {
+    console.error('Agent access check failed:', error.message);
+    return res.status(500).json({ success: false, message: 'Could not verify agent access.' });
+  }
+}
+
 const DATAMART_BASE = (
   process.env.DATAMART_BASE || 'https://api.datamartgh.shop'
 ).replace(/\/+$/, '');
@@ -456,7 +483,7 @@ router.get('/me', authRequired, async (req, res) => {
 // AGENT PRICES - WALLET ONLY
 // --------------------------------------------------
 
-router.get('/prices', authRequired, async (req, res) => {
+router.get('/prices', authRequired, agentRequired, async (req, res) => {
   try {
     const service = String(
       req.query.service || ''
@@ -956,7 +983,7 @@ router.get('/:reference/details', authRequired, async (req, res) => {
 // Amount and title supplied by the browser are NOT trusted.
 // --------------------------------------------------
 
-router.post('/buy', authRequired, async (req, res) => {
+router.post('/buy', authRequired, agentRequired, async (req, res) => {
   const {
     service,
     network,
