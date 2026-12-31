@@ -778,7 +778,7 @@ router.get('/stats', async (req, res) => {
 router.get('/provider-balance', async (req, res) => {
   try {
     const result = await datamartBalance();
-    if (!result?.ok || result.status < 200 || result.status >= 300) {
+    if (!result?.ok || result.status < 200 || result.status >= 300 || result.data?.status !== 'success') {
       return res.status(502).json({
         success: false,
         available: false,
@@ -788,7 +788,7 @@ router.get('/provider-balance', async (req, res) => {
 
     const payload = result.data && typeof result.data === 'object'
       ? result.data : {};
-    const containers = [payload, payload.data, payload.result, payload.wallet, payload.response, payload.data?.wallet, payload.result?.wallet]
+    const containers = [payload.data, payload, payload.result, payload.wallet, payload.response, payload.data?.wallet, payload.result?.wallet]
       .filter(value => value && typeof value === 'object');
     const balanceKeys = [
       'balance', 'wallet_balance', 'walletBalance',
@@ -819,7 +819,7 @@ router.get('/provider-balance', async (req, res) => {
     const thresholdValue = Number(process.env.DATAMART_LOW_BALANCE_THRESHOLD_GHS);
     const lowBalanceThreshold = Number.isFinite(thresholdValue) && thresholdValue >= 0
       ? thresholdValue : 500;
-    const currency = String(payload.currency || payload.data?.currency || 'GHS').toUpperCase();
+    const currency = String(payload.data?.currency || payload.currency || 'GHS').toUpperCase();
 
     return res.json({
       success: true,
@@ -829,7 +829,7 @@ router.get('/provider-balance', async (req, res) => {
       currency,
       lowBalanceThreshold,
       lowBalance: balance <= lowBalanceThreshold,
-      checkedAt: new Date().toISOString()
+      checkedAt: payload.data?.timestamp || payload.timestamp || new Date().toISOString()
     });
   } catch (error) {
     console.warn('DataMart provider balance check failed:', error?.name || 'Error');
