@@ -656,7 +656,7 @@ function setLoginLoading(loading){
       window.AMGLoading.show(
         'Signing you in',
         'Connecting securely and opening your AMG account…',
-        {timeoutMs:32000}
+        {timeoutMs:78000,slowAfterMs:8000,slowMessage:'Waking up AMG secure services. The first connection after inactivity can take a little longer…'}
       );
     }else{
       window.AMGLoading.hide({immediate:true});
@@ -732,7 +732,7 @@ async function doLogin(event){
     // The health request warms Render in the background; never make the customer
     // wait for it before submitting credentials.
     const controller = new AbortController();
-    const loginTimeout = setTimeout(() => controller.abort(), 30000);
+    const loginTimeout = setTimeout(() => controller.abort(), 75000);
     let response;
     try{
       response = await fetch(`${API_BASE}/auth/login`, {
