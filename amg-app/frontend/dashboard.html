@@ -1286,7 +1286,7 @@ function navigateTo(page){
     return;
   }
 
-  if(pages[page])location.href=pages[page];
+  if(pages[page]){ window.AMGLoading?.show('Opening page','Please wait while AMG loads the next screen…',{timeoutMs:15000}); location.href=pages[page]; }
 }
 
 function showNotifications(){
