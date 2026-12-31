@@ -45,7 +45,7 @@ const APP_SHELL = [
   "/icons/amg-mark-light.svg",
   "/icons/amg-networks.svg",
   "/manifest.webmanifest",
-  "/pwa.js",
+  "/pwa.js",\n  "/js/amg-push.js",
   "/js/amg-brand.js",
   "/js/monaz.js",
   "/js/amg-game-page.js",
