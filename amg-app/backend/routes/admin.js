@@ -48,6 +48,7 @@ import {
   recordPaystackWithdrawalFee,
 } from '../lib/business-ledger.js';
 import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
+import { datamartBalance } from '../lib/datamart.js';
 
 const router = express.Router();
 
@@ -681,7 +682,7 @@ router.get('/stats', async (req, res) => {
     );
 
     const wallet = await query(
-      'SELECT COALESCE(SUM(balance),0)::float AS total FROM users'
+      `SELECT COALESCE(SUM(balance),0)::float AS total FROM users WHERE COALESCE(role, 'user') <> 'admin'`
     );
 
     const txns = await query(
@@ -772,6 +773,74 @@ router.get('/stats', async (req, res) => {
   }
 });
 
+// Live DataMart provider wallet balance. This is not an AMG customer-wallet
+// balance or a Paystack settlement balance. Provider credentials stay server-side.
+router.get('/provider-balance', async (req, res) => {
+  try {
+    const result = await datamartBalance();
+    if (!result?.ok || result.status < 200 || result.status >= 300 || result.data?.status !== 'success') {
+      return res.status(502).json({
+        success: false,
+        available: false,
+        message: 'Data provider balance is currently unavailable.'
+      });
+    }
+
+    const payload = result.data && typeof result.data === 'object'
+      ? result.data : {};
+    const containers = [payload.data, payload, payload.result, payload.wallet, payload.response, payload.data?.wallet, payload.result?.wallet]
+      .filter(value => value && typeof value === 'object');
+    const balanceKeys = [
+      'balance', 'wallet_balance', 'walletBalance',
+      'available_balance', 'availableBalance', 'current_balance',
+      'wallet_balance_ghs', 'walletBalanceGhs'
+    ];
+    let rawBalance;
+    for (const container of containers) {
+      for (const key of balanceKeys) {
+        if (container[key] !== undefined && container[key] !== null) {
+          rawBalance = typeof container[key] === 'object'
+            ? (container[key].amount ?? container[key].value ?? container[key].balance) : container[key];
+          if (rawBalance !== undefined && rawBalance !== null) break;
+        }
+      }
+      if (rawBalance !== undefined && rawBalance !== null) break;
+    }
+
+    const balance = Number(rawBalance);
+    if (!Number.isFinite(balance) || balance < 0) {
+      return res.status(502).json({
+        success: false,
+        available: false,
+        message: 'The provider responded, but its wallet balance could not be read safely.'
+      });
+    }
+
+    const thresholdValue = Number(process.env.DATAMART_LOW_BALANCE_THRESHOLD_GHS);
+    const lowBalanceThreshold = Number.isFinite(thresholdValue) && thresholdValue >= 0
+      ? thresholdValue : 500;
+    const currency = String(payload.data?.currency || payload.currency || 'GHS').toUpperCase();
+
+    return res.json({
+      success: true,
+      available: true,
+      provider: 'DataMart',
+      balance,
+      currency,
+      lowBalanceThreshold,
+      lowBalance: balance <= lowBalanceThreshold,
+      checkedAt: payload.data?.timestamp || payload.timestamp || new Date().toISOString()
+    });
+  } catch (error) {
+    console.warn('DataMart provider balance check failed:', error?.name || 'Error');
+    return res.status(502).json({
+      success: false,
+      available: false,
+      message: 'Could not contact the data provider to verify its wallet balance.'
+    });
+  }
+});
+
 // --------------------------------------------------
 // DASHBOARD
 // --------------------------------------------------
@@ -779,7 +848,7 @@ router.get('/stats', async (req, res) => {
 router.get('/dashboard', async (req, res) => {
   try {
     const me = await query(
-      'SELECT balance, full_name FROM users WHERE id = $1',
+      'SELECT full_name FROM users WHERE id = $1',
       [req.user.id]
     );
 
@@ -892,7 +961,6 @@ router.get('/dashboard', async (req, res) => {
     return res.json({
       success: true,
       greeting: me.rows[0]?.full_name || 'Admin',
-      adminBalance: Number(me.rows[0]?.balance || 0),
       totalUsers: users.rows[0].c,
 
       // Correct service-only sales total.
@@ -1832,7 +1900,7 @@ router.get('/users', async (req, res) => {
       result = await query(
         `SELECT
           id, full_name, email, phone, amg_id,
-          balance, role, blocked, created_at
+          balance, role, agent_tier, blocked, created_at
          FROM users
          WHERE email ILIKE $1
             OR full_name ILIKE $1
@@ -1846,7 +1914,7 @@ router.get('/users', async (req, res) => {
       result = await query(
         `SELECT
           id, full_name, email, phone, amg_id,
-          balance, role, blocked, created_at
+          balance, role, agent_tier, blocked, created_at
          FROM users
          ORDER BY created_at DESC
          LIMIT 100`
@@ -1861,6 +1929,7 @@ router.get('/users', async (req, res) => {
       amgId: u.amg_id,
       balance: Number(u.balance || 0),
       role: u.role,
+      agentTier: u.agent_tier || 'bronze',
       blocked: u.blocked,
       createdAt: u.created_at
     }));
@@ -3176,8 +3245,13 @@ router.post('/users/:id/adjust-balance', async (req, res) => {
 
     const delta = type === 'subtract' ? -amt : amt;
 
-    const adjustmentReason =
-      String(reason || 'Admin adjustment').trim().slice(0, 250);
+    const adjustmentReason = String(reason || '').trim().slice(0, 250);
+    if (adjustmentReason.length < 3) {
+      return res.status(400).json({
+        success: false,
+        error: 'Enter a clear reason for this wallet adjustment.'
+      });
+    }
 
     const updatedBalance = await withTransaction(async client => {
       const updated = await client.query(
@@ -3199,7 +3273,7 @@ router.post('/users/:id/adjust-balance', async (req, res) => {
         );
 
         if (!exists.rows.length) {
-          throw new Error('User not found');
+          throw Object.assign(new Error('User not found'), { status: 404 });
         }
 
         const error = new Error(
@@ -3253,38 +3327,58 @@ router.post('/users/:id/adjust-balance', async (req, res) => {
 
 router.post('/users/:id/promote', async (req, res) => {
   try {
-    const { tier } = req.body || {};
-
-    if (!['bronze', 'gold', 'diamond'].includes(tier)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid tier'
-      });
-    }
-
     const result = await query(
-      'UPDATE users SET agent_tier = $1 WHERE id = $2 RETURNING id',
-      [tier, req.params.id]
+      `UPDATE users
+       SET role = 'agent'
+       WHERE id = $1 AND COALESCE(role, 'user') <> 'admin'
+       RETURNING id, role, agent_tier`,
+      [req.params.id]
     );
 
     if (!result.rows.length) {
-      return res.status(404).json({
-        success: false,
-        error: 'User not found'
-      });
+      const current = await query('SELECT role FROM users WHERE id = $1', [req.params.id]);
+      if (!current.rows.length) {
+        return res.status(404).json({ success: false, error: 'User not found' });
+      }
+      return res.status(409).json({ success: false, error: 'Administrator accounts cannot be promoted to Agent.' });
     }
 
     return res.json({
       success: true,
-      message: `Promoted to ${tier}`
+      message: 'Account promoted to Agent. AMG controls wholesale costs; the agent chooses their own resale prices.'
     });
   } catch (error) {
     console.error('Promote user:', error.message);
+    return res.status(500).json({ success: false, error: 'Promote failed' });
+  }
+});
 
-    return res.status(500).json({
-      success: false,
-      error: 'Promote failed'
-    });
+// --------------------------------------------------
+// DEMOTE AGENT
+// --------------------------------------------------
+
+router.post('/users/:id/demote', async (req, res) => {
+  try {
+    const result = await query(
+      `UPDATE users
+       SET role = 'user', agent_tier = 'bronze'
+       WHERE id = $1 AND role = 'agent'
+       RETURNING id`,
+      [req.params.id]
+    );
+
+    if (!result.rows.length) {
+      const current = await query('SELECT role FROM users WHERE id = $1', [req.params.id]);
+      if (!current.rows.length) {
+        return res.status(404).json({ success: false, error: 'User not found' });
+      }
+      return res.status(409).json({ success: false, error: 'This account is not currently an agent.' });
+    }
+
+    return res.json({ success: true, message: 'Agent access removed. Account is now a normal customer.' });
+  } catch (error) {
+    console.error('Demote agent:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not remove agent access' });
   }
 });
 

@@ -532,8 +532,8 @@ router.post('/admin-chat', authRequired, requireAdmin, async (req, res) => {
     ];
 
     const failures = [];
-    const providerTimeouts = { cloudflare: 7000, gemini: 8000, groq: 8000, openai: 6000 };
-    const providerDeadline = Date.now() + 26000;
+    const providerTimeouts = { cloudflare: 5000, gemini: 5000, groq: 4500, openai: 4500 };
+    const providerDeadline = Date.now() + 16000;
 
     for (const provider of providers) {
       const remainingMs = providerDeadline - Date.now();
@@ -551,7 +551,7 @@ router.post('/admin-chat', authRequired, requireAdmin, async (req, res) => {
           body: JSON.stringify({
             model: provider.model,
             temperature: 0.55,
-            max_completion_tokens: 1100,
+            max_completion_tokens: 850,
             messages
           }),
           signal: AbortSignal.timeout(Math.min(providerTimeouts[provider.name] || 7000, remainingMs))

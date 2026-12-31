@@ -10,6 +10,44 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/amg-games.css">
 <link rel="stylesheet" href="/css/agent-mbaku.css">
+<style>
+/* Compact mobile mission HUD: keep the playable board and controls in reach. */
+@media(max-width:600px){
+  body.mbaku-game-body{padding:calc(env(safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom,0px) + 14px)!important}
+  .mbaku-shell{width:100%;max-width:560px;margin:0 auto}
+  .games-back{font-size:12px;margin:2px 0 8px}
+  .mbaku-heading{margin:5px 0 10px;gap:8px}
+  .games-eyebrow{font-size:9px;letter-spacing:.12em;margin-bottom:4px}
+  .games-title{font-size:clamp(23px,7vw,31px);line-height:1.05}
+  .games-subtitle{font-size:11px;line-height:1.35;margin-top:4px}
+  .mbaku-emblem{font-size:10px;line-height:1.2}
+  .mbaku-panel{padding:10px!important;border-radius:16px!important}.mbaku-modal{position:fixed!important;inset:0!important;z-index:999!important;display:grid!important;place-items:center!important;padding:16px!important;background:rgba(3,10,22,.82)!important;backdrop-filter:blur(7px)}.mbaku-modal-card{width:min(420px,100%)!important;padding:20px!important;border-radius:18px!important}.mbaku-modal-card h2{font-size:22px!important}.mbaku-modal-card p{font-size:11px!important;line-height:1.5!important}.mbaku-modal-card .game-btn{min-height:42px!important;font-size:12px!important}
+  .mbaku-missionbar{gap:7px;align-items:flex-start}
+  .mbaku-kicker{font-size:9px;letter-spacing:.08em}
+  #mbakuMissionName{font-size:12px;line-height:1.2}
+  .mbaku-zone,.game-stat{font-size:9px}
+  .mbaku-stats{gap:6px;margin:8px 0}
+  .mbaku-stats span{font-size:9px;gap:3px}
+  .mbaku-stats small{font-size:8px}
+  .mbaku-stats b{font-size:11px}
+  .mbaku-awareness{margin:6px 0}
+  .mbaku-awareness>div:first-child{font-size:10px}
+  .mbaku-objective{font-size:11px;line-height:1.35;margin:7px 0;padding:7px 8px}
+  .mbaku-stage{margin:7px 0}
+  #mbakuCanvas{display:block;width:100%;height:auto;max-height:52dvh;object-fit:contain}
+  .mbaku-toast{font-size:9px;line-height:1.3;padding:5px 7px}
+  .mbaku-controls{gap:8px;margin-top:8px}
+  .mbaku-dpad button{min-width:34px;min-height:34px;font-size:13px}
+  .mbaku-actions{gap:6px}
+  .mbaku-actions .game-btn{min-height:34px;padding:7px 9px;font-size:10px}
+  .mbaku-field-guide{gap:5px 9px;margin-top:8px;font-size:9px}
+  .game-instructions{font-size:9px;line-height:1.4;margin:8px 0}
+  .mbaku-levels-head{font-size:10px;margin-top:9px}
+  .mbaku-levels{gap:5px}
+  .mbaku-levels button{min-width:30px;min-height:30px;font-size:9px}
+  .mbaku-save-note{font-size:8px;margin-top:6px}
+}
+</style>
 </head>
 <body class="amg-game-viewport mbaku-game-body">
 <script>if(!localStorage.getItem('amg_token'))location.replace('login.html');</script>

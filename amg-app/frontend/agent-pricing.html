@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>Agent Pricing | AMG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/pwa-mobile.css">
+<link rel="stylesheet" href="/css/amg-design-system.css">
+<link rel="stylesheet" href="/css/amg-reference-theme.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{--bg:#080d18;--panel:#111a2b;--panel2:#172238;--line:#26344d;--text:#f4f7ff;--muted:#93a2ba;--gold:#eab308;--green:#22c58b;--red:#fb8585}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:20px;color:var(--text);background:radial-gradient(ellipse at 50% -15%,#17345b,#080d18 65%);font-family:Inter,Arial,sans-serif}
+.page{width:min(1080px,100%);margin:0 auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.back,.refresh,.save,.reset{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:11px;padding:10px 13px;background:var(--panel);color:var(--text);font-size:11px;font-weight:800;text-decoration:none;cursor:pointer}
+.back:hover,.refresh:hover,.reset:hover{border-color:var(--gold);color:var(--gold)}
+.brand{display:flex;align-items:center;gap:12px}.brand-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;border:1px solid rgba(234,179,8,.3);background:linear-gradient(145deg,#263a59,#0c1729);color:#f8d66b;font-size:18px}
+.brand small{display:block;color:var(--gold);font-size:9px;font-weight:900;letter-spacing:.16em}.brand h1{margin:4px 0 0;font-size:18px;letter-spacing:-.03em}
+.hero{padding:18px;margin-bottom:14px;border:1px solid rgba(234,179,8,.22);border-radius:17px;background:linear-gradient(115deg,rgba(234,179,8,.08),#101d31 56%,#101a2a)}
+.hero h2{margin:0 0 6px;font-size:17px}.hero p{margin:0;color:#b3c0d3;font-size:11px;line-height:1.65}
+.price-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 16px}
+.legend-card{padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}.legend-card small{display:block;color:var(--muted);font-size:9px;font-weight:800}.legend-card b{display:block;margin-top:5px;font-size:12px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.tabs{display:flex;flex-wrap:wrap;gap:7px}
+.tab{padding:8px 11px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--muted);font-size:10px;font-weight:800;cursor:pointer}
+.tab.active{background:rgba(234,179,8,.13);border-color:rgba(234,179,8,.5);color:#f6d36e}
+.search{width:min(270px,100%);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0b1424;color:var(--text);font:inherit;font-size:11px;outline:none}
+.search:focus{border-color:var(--gold)}.status{padding:18px;text-align:center;color:var(--muted);font-size:11px}
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.product{min-width:0;padding:14px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#111a2b,#0c1423);box-shadow:0 10px 28px rgba(0,0,0,.14)}
+.product-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(147,162,186,.13)}
+.product h3{margin:0;font-size:13px;line-height:1.35}.meta{margin-top:4px;color:var(--muted);font-size:9px;line-height:1.4}
+.margin{white-space:nowrap;padding:5px 7px;border:1px solid rgba(34,197,139,.25);border-radius:20px;background:rgba(34,197,139,.08);color:#79e0ba;font-size:9px;font-weight:900}.margin.loss{border-color:rgba(251,133,133,.3);background:rgba(251,133,133,.08);color:#fb8585}
+.prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
+.price-box{min-width:0;padding:9px;border:1px solid rgba(147,162,186,.13);border-radius:10px;background:rgba(255,255,255,.025)}
+.price-box small{display:block;color:var(--muted);font-size:8px;font-weight:800;line-height:1.4}
+.price-box b{display:block;margin-top:5px;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.resale-field{margin-top:10px}.resale-field label{display:block;margin-bottom:5px;color:#d9e2ee;font-size:9px;font-weight:800}
+.resale-field input{width:100%;min-height:38px;padding:0 10px;border:1px solid #334763;border-radius:9px;background:#091423;color:#fff;font:800 13px Inter,Arial,sans-serif}
+.resale-field input:focus{outline:2px solid rgba(234,179,8,.16);border-color:var(--gold)}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}.feedback{min-height:15px;color:var(--muted);font-size:9px;line-height:1.4}
+.save{border-color:rgba(234,179,8,.4);background:linear-gradient(110deg,#d89a0a,#ffda70);color:#1b2230;padding:9px 12px}
+.save:disabled{opacity:.55;cursor:wait}.reset{padding:8px 10px;font-size:9px}
+.note{margin:12px 0 3px;color:var(--muted);font-size:9px;line-height:1.55}
+@media(max-width:690px){body{padding:12px}.products{grid-template-columns:1fr}.price-legend{gap:6px}.legend-card{padding:9px}.legend-card b{font-size:10px}.top{align-items:flex-start}.brand h1{font-size:15px}.back{font-size:0;width:40px;height:40px;padding:0}.back i{font-size:13px}.toolbar{align-items:stretch;flex-direction:column}.search{width:100%}.product{padding:12px}}
+@media(max-width:380px){.price-legend{grid-template-columns:1fr}.prices{gap:6px}.price-box{padding:8px}.price-box b{font-size:12px}}
+</style>
+</head>
+<body class="amg-customer-page">
+<main class="page">
+  <header class="top">
+    <div class="brand"><div class="brand-icon"><i class="fa-solid fa-tags"></i></div><div><small>AMG AGENT WORKSPACE</small><h1>My resale prices</h1></div></div>
+    <a class="back" href="dashboard.html"><i class="fa-solid fa-arrow-left"></i><span> Back to dashboard</span></a>
+  </header>
+  <section class="hero">
+    <h2>Set what your customers pay</h2>
+    <p>AMG sets your agent buying price. You choose your own resale price for each product. AMG's wholesale price is never changed by this page, and your wallet is charged at the agent buying price when you place an order.</p>
+  </section>
+  <section class="price-legend" aria-label="How agent prices work">
+    <div class="legend-card"><small>AMG AGENT COST</small><b>What you pay AMG</b></div>
+    <div class="legend-card"><small>YOUR RESALE PRICE</small><b>What your customer pays</b></div>
+    <div class="legend-card"><small>YOUR MARGIN</small><b>Resale price − agent cost</b></div>
+  </section>
+  <div class="toolbar">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-filter="all">All products</button>
+      <button class="tab" data-filter="data">Data bundles</button>
+      <button class="tab" data-filter="checker">Checkers</button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Search products…" aria-label="Search agent products">
+  </div>
+  <div class="status" id="status">Loading your agent catalogue…</div>
+  <section class="products" id="products" aria-live="polite"></section>
+  <p class="note">Choose any positive resale price. A price below your AMG agent cost creates a loss, which is shown clearly before you save; AMG still deducts only the wholesale agent cost from your wallet. Resetting a custom price restores the AMG agent cost as your default.</p>
+</main>
+<script>
+const API='https://amg-app-1.onrender.com/api';
+const token=()=>localStorage.getItem('amg_token')||'';
+let products=[],activeFilter='all',searchTerm='';
+const money=value=>'GH₵ '+Number(value||0).toFixed(2);
+const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function setStatus(message,error=false){const node=document.getElementById('status');node.textContent=message;node.style.display=message?'block':'none';if(error)node.style.color='#fb8585';}
+function filteredProducts(){
+  return products.filter(p=>{
+    const category=String(p.service||'').toLowerCase()==='checker'?'checker':'data';
+    const matchFilter=activeFilter==='all'||activeFilter===category;
+    const q=searchTerm.trim().toLowerCase();
+    const text=[p.name,p.network,p.checkerType,p.capacity].join(' ').toLowerCase();
+    return matchFilter&&text.includes(q);
+  });
+}
+function render(){
+  const host=document.getElementById('products'),rows=filteredProducts();
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.filter===activeFilter));
+  if(!rows.length){host.innerHTML='';setStatus(products.length?'No matching products.':'No products are currently available for resale.');return;}
+  setStatus('');
+  host.innerHTML=rows.map(p=>{
+    const cost=Number(p.agentCost),resale=Number(p.resalePrice),margin=resale-cost;
+    const details=[p.network,p.capacity?Number(p.capacity)+' GB':'',p.checkerType].filter(Boolean).join(' · ');
+    return '<article class="product" data-product-id="'+esc(p.id)+'">'+
+      '<div class="product-top"><div><h3>'+esc(p.name||'Service product')+'</h3><div class="meta">'+esc(details||p.service)+'</div></div><span class="margin '+(margin<0?'loss':'')+'" data-margin>'+(margin>=0?'+':'')+money(margin)+'</span></div>'+
+      '<div class="prices"><div class="price-box"><small>AMG AGENT COST</small><b>'+money(cost)+'</b></div><div class="price-box"><small>YOUR CURRENT RESALE PRICE</small><b data-current>'+money(resale)+'</b></div></div>'+
+      '<div class="resale-field"><label for="resale-'+esc(p.id)+'">Set your resale price (GH₵)</label><input id="resale-'+esc(p.id)+'" data-resale type="number" min="0.01" step="0.01" inputmode="decimal" value="'+resale.toFixed(2)+'"></div>'+
+      '<div class="actions"><span class="feedback" data-feedback>'+(p.customResalePrice===null?'Using AMG agent cost as default':'Custom price saved')+'</span><div style="display:flex;gap:6px"><button class="reset" type="button" data-reset>Reset</button><button class="save" type="button" data-save>Save price</button></div></div>'+
+      '</article>';
+  }).join('');
+}
+async function load(){
+  if(!token()){location.replace('login.html');return;}
+  setStatus('Loading your agent catalogue…');
+  try{
+    const response=await fetch(API+'/transactions/resale-prices',{headers:{'Authorization':'Bearer '+token()},cache:'no-store'});
+    const data=await response.json().catch(()=>({}));
+    if(response.status===401){location.replace('login.html');return;}
+    if(!response.ok||data.success===false)throw new Error(data.message||'Could not load agent prices.');
+    products=Array.isArray(data.prices)?data.prices:[];
+    render();
+  }catch(error){setStatus(error.message||'Unable to load agent prices.',true);}
+}
+async function save(card){
+  const id=card.dataset.productId,input=card.querySelector('[data-resale]'),feedback=card.querySelector('[data-feedback]'),button=card.querySelector('[data-save]');
+  const product=products.find(p=>String(p.id)===String(id));
+  const cost=Number(product?.agentCost),resale=Number(input.value);
+  if(!Number.isFinite(resale)||resale<=0){feedback.textContent='Enter a valid price above zero.';return;}
+  if(resale<cost&&!confirm('This resale price is below your AMG agent cost. You will make a loss of '+money(cost-resale)+' on each sale. Save it anyway?'))return;
+  button.disabled=true;button.textContent='Saving…';feedback.textContent='';
+  try{
+    const response=await fetch(API+'/transactions/resale-prices/'+encodeURIComponent(id),{
+      method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},
+      body:JSON.stringify({resalePrice:resale})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false)throw new Error(data.message||'Could not save this price.');
+    product.resalePrice=Number(data.resalePrice);product.customResalePrice=Number(data.resalePrice);
+    const margin=Number(data.potentialMargin);
+    feedback.textContent=margin<0?'Saved. You will lose '+money(Math.abs(margin))+' per sale.':'Saved. Your margin is '+money(margin)+'.';
+    feedback.style.color=margin<0?'#fb8585':'#79e0ba';
+    card.querySelector('[data-current]').textContent=money(product.resalePrice);
+    const marginNode=card.querySelector('[data-margin]');
+    marginNode.textContent=(margin>=0?'+':'')+money(margin);
+    marginNode.classList.toggle('loss',margin<0);
+  }catch(error){feedback.textContent=error.message||'Price save failed.';}
+  finally{button.disabled=false;button.textContent='Save price';}
+}
+async function reset(card){
+  const id=card.dataset.productId,product=products.find(p=>String(p.id)===String(id));
+  const feedback=card.querySelector('[data-feedback]'),button=card.querySelector('[data-reset]');
+  if(!confirm('Reset this product to its AMG agent cost of '+money(product.agentCost)+'?'))return;
+  button.disabled=true;
+  try{
+    const response=await fetch(API+'/transactions/resale-prices/'+encodeURIComponent(id),{
+      method:'DELETE',headers:{'Authorization':'Bearer '+token()}
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false)throw new Error(data.message||'Could not reset this price.');
+    product.resalePrice=Number(product.agentCost);product.customResalePrice=null;
+    card.querySelector('[data-resale]').value=Number(product.agentCost).toFixed(2);
+    card.querySelector('[data-current]').textContent=money(product.agentCost);
+    card.querySelector('[data-margin]').textContent='+GH₵ 0.00';card.querySelector('[data-margin]').classList.remove('loss');
+    feedback.textContent='Reset to AMG agent cost.';
+  }catch(error){feedback.textContent=error.message||'Price reset failed.';}
+  finally{button.disabled=false;}
+}
+document.getElementById('tabs').addEventListener('click',event=>{
+  const button=event.target.closest('[data-filter]');if(!button)return;activeFilter=button.dataset.filter;render();
+});
+document.getElementById('search').addEventListener('input',event=>{searchTerm=event.target.value;render();});
+document.getElementById('products').addEventListener('click',event=>{
+  const saveButton=event.target.closest('[data-save]'),resetButton=event.target.closest('[data-reset]');
+  const card=event.target.closest('.product');if(!card)return;
+  if(saveButton)save(card);else if(resetButton)reset(card);
+});
+document.getElementById('products').addEventListener('input',event=>{
+  if(!event.target.matches('[data-resale]'))return;
+  const card=event.target.closest('.product'),product=products.find(p=>String(p.id)===String(card.dataset.productId));
+  const value=Number(event.target.value),margin=value-Number(product.agentCost);
+  const marginNode=card.querySelector('[data-margin]');
+  marginNode.textContent=(margin>=0?'+':'')+money(margin);
+  marginNode.classList.toggle('loss',margin<0);
+});
+load();
+</script>
+<script src="/js/whatsapp-support.js"></script>
+</body>
+</html>
