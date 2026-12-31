@@ -83,13 +83,16 @@ router.post('/push/subscribe',async(req,res)=>{
     if(parsed.protocol!=='https:'||!allowedHosts.includes(parsed.hostname)||!p256dh||!auth||endpoint.length>2048){
       return res.status(400).json({success:false,error:'A valid browser push subscription is required.'});
     }
-    await query(
+    const saved=await query(
       `INSERT INTO push_subscriptions(endpoint,user_id,p256dh,auth,created_at,updated_at)
        VALUES($1,$2,$3,$4,NOW(),NOW())
        ON CONFLICT(endpoint) DO UPDATE SET
-         user_id=EXCLUDED.user_id,p256dh=EXCLUDED.p256dh,auth=EXCLUDED.auth,updated_at=NOW()`,
+         p256dh=EXCLUDED.p256dh,auth=EXCLUDED.auth,updated_at=NOW()
+       WHERE push_subscriptions.user_id=EXCLUDED.user_id
+       RETURNING endpoint`,
       [endpoint,req.user.id,p256dh,auth]
     );
+    if(!saved.rows.length)return res.status(409).json({success:false,error:'This device subscription is already linked to another AMG account. Disable notifications there first, then try again.'});
     return res.status(201).json({success:true,message:'This device is registered for AMG push notifications.'});
   }catch(error){
     console.error('Push subscription save:',error.message);
