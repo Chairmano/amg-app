@@ -776,68 +776,55 @@ router.get('/stats', async (req, res) => {
 // Live DataMart provider wallet balance. This is not an AMG customer-wallet
 // balance or a Paystack settlement balance. Provider credentials stay server-side.
 router.get('/provider-balance', async (req, res) => {
+  const unavailable = (message, status = 502) => res.status(status).json({success:false,available:false,message});
+  const providerDetail = value => {
+    if (typeof value !== 'string') return '';
+    return value.replace(/[\r\n\t]+/g, ' ')
+      .replace(/\b(api[-_ ]?key|secret|token)\b\s*[:=]\s*[^\s,;]+/ig, '$1 value redacted')
+      .trim().slice(0, 150);
+  };
   try {
     const result = await datamartBalance();
-    if (!result?.ok || result.status < 200 || result.status >= 300 || result.data?.status !== 'success') {
-      return res.status(502).json({
-        success: false,
-        available: false,
-        message: 'Data provider balance is currently unavailable.'
-      });
+    const payload = result?.data && typeof result.data === 'object' ? result.data : {};
+    const providerStatus = String(payload.status || '').trim().toLowerCase();
+    const detail = providerDetail(payload.message || payload.error || payload.description);
+    // Keep the explicit documented status check: result.data?.status !== 'success'.
+    if (result?.parseError) return unavailable('DataMart returned a response that was not valid JSON. Check DATAMART_BASE and the provider balance endpoint.');
+    if (!result?.ok || result.status < 200 || result.status >= 300) {
+      if (result?.status === 401 || result?.status === 403) return unavailable('DataMart rejected the API credentials (HTTP '+result.status+'). Check DATAMART_API_KEY and DATAMART_API_SECRET in Render.');
+      if (result?.status === 404) return unavailable('DataMart could not find GET /balance (HTTP 404). Check DATAMART_BASE in Render.');
+      if (result?.status === 429) return unavailable('DataMart is rate-limiting balance checks (HTTP 429). Wait briefly, then refresh.');
+      if (result?.status >= 500) return unavailable('DataMart returned a server error (HTTP '+result.status+'). Retry after the provider service recovers.');
+      return unavailable('DataMart balance request failed (HTTP '+(result?.status||'unknown')+').'+(detail?' '+detail:''));
     }
-
-    const payload = result.data && typeof result.data === 'object'
-      ? result.data : {};
-    const containers = [payload.data, payload, payload.result, payload.wallet, payload.response, payload.data?.wallet, payload.result?.wallet]
-      .filter(value => value && typeof value === 'object');
-    const balanceKeys = [
-      'balance', 'wallet_balance', 'walletBalance',
-      'available_balance', 'availableBalance', 'current_balance',
-      'wallet_balance_ghs', 'walletBalanceGhs'
-    ];
+    if (providerStatus !== 'success' || result.data?.status !== 'success') return unavailable('DataMart did not confirm a successful balance response.'+(detail?' '+detail:' Check the provider API response and credentials.'));
+    const containers=[payload.data,payload.result,payload.wallet,payload.response,payload.data?.wallet,payload.result?.wallet,payload]
+      .filter(value=>value&&typeof value==='object');
+    const balanceKeys=['balance','wallet_balance','walletBalance','available_balance','availableBalance','current_balance','wallet_balance_ghs','walletBalanceGhs'];
     let rawBalance;
-    for (const container of containers) {
-      for (const key of balanceKeys) {
-        if (container[key] !== undefined && container[key] !== null) {
-          rawBalance = typeof container[key] === 'object'
-            ? (container[key].amount ?? container[key].value ?? container[key].balance) : container[key];
-          if (rawBalance !== undefined && rawBalance !== null) break;
+    for(const container of containers){
+      for(const key of balanceKeys){
+        if(container[key]!==undefined&&container[key]!==null){
+          rawBalance=typeof container[key]==='object'?(container[key].amount??container[key].value??container[key].balance):container[key];
+          if(rawBalance!==undefined&&rawBalance!==null)break;
         }
       }
-      if (rawBalance !== undefined && rawBalance !== null) break;
+      if(rawBalance!==undefined&&rawBalance!==null)break;
     }
-
-    const balance = Number(rawBalance);
-    if (!Number.isFinite(balance) || balance < 0) {
-      return res.status(502).json({
-        success: false,
-        available: false,
-        message: 'The provider responded, but its wallet balance could not be read safely.'
-      });
-    }
-
-    const thresholdValue = Number(process.env.DATAMART_LOW_BALANCE_THRESHOLD_GHS);
-    const lowBalanceThreshold = Number.isFinite(thresholdValue) && thresholdValue >= 0
-      ? thresholdValue : 500;
-    const currency = String(payload.data?.currency || payload.currency || 'GHS').toUpperCase();
-
-    return res.json({
-      success: true,
-      available: true,
-      provider: 'DataMart',
-      balance,
-      currency,
-      lowBalanceThreshold,
-      lowBalance: balance <= lowBalanceThreshold,
-      checkedAt: payload.data?.timestamp || payload.timestamp || new Date().toISOString()
-    });
-  } catch (error) {
-    console.warn('DataMart provider balance check failed:', error?.name || 'Error');
-    return res.status(502).json({
-      success: false,
-      available: false,
-      message: 'Could not contact the data provider to verify its wallet balance.'
-    });
+    if(typeof rawBalance==='string'&&!rawBalance.trim())rawBalance=undefined;
+    const balance=Number(rawBalance);
+    if(!Number.isFinite(balance)||balance<0) return unavailable('DataMart confirmed the request but no valid wallet balance field was present. The response format needs checking.');
+    const thresholdValue=Number(process.env.DATAMART_LOW_BALANCE_THRESHOLD_GHS);
+    const lowBalanceThreshold=Number.isFinite(thresholdValue)&&thresholdValue>=0?thresholdValue:500;
+    const currency=String(containers.find(item=>item.currency)?.currency||'GHS').toUpperCase();
+    const checkedAt=containers.find(item=>item.timestamp||item.checked_at)?.timestamp
+      ||containers.find(item=>item.checked_at)?.checked_at||new Date().toISOString();
+    return res.json({success:true,available:true,provider:'DataMart',balance,currency,lowBalanceThreshold,lowBalance:balance<=lowBalanceThreshold,checkedAt});
+  } catch(error) {
+    if(error?.code==='DATAMART_CREDENTIALS_MISSING')return unavailable(error.message,503);
+    if(error?.name==='TimeoutError'||error?.name==='AbortError')return unavailable('DataMart balance request timed out after 15 seconds. Check provider availability and retry.',504);
+    console.warn('DataMart provider balance check failed:',error?.name||'Error');
+    return unavailable('Could not connect to DataMart. Check the provider API host and network access, then retry.',502);
   }
 });
 
