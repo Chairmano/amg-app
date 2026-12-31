@@ -481,7 +481,7 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
   </div>
   <div class="qp-form" id="buyForm">
     <h3 id="buyTitle">Buy bundle</h3>
-    <div style="font-size:12px;color:#666;margin-bottom:10px">Wallet: <b id="walletBal2" style="color:#111">GH₵ 0.00</b> • <span id="buyPrice">GH₵ 0.00</span></div>
+    <div style="font-size:12px;color:#666;margin-bottom:10px">Wallet: <b id="walletBal2" style="color:#111">GH₵ 0.00</b> • <span id="buyPriceLabel">Price</span>: <b id="buyPrice">GH₵ 0.00</b><span id="agentWholesaleCharge" hidden> • AMG wallet charge: <b id="agentWalletChargePrice">GH₵ 0.00</b></span></div>
     <input id="phoneInput" placeholder="Recipient Number e.g. 0241234567" inputmode="numeric" autocomplete="tel">
     <button class="qp-buy" id="buyBtn" onclick="doBuy()">Pay & Deliver</button>
     <p id="buyMsg" style="font-size:12px;margin-top:10px;color:#666"></p>
@@ -788,7 +788,9 @@ function normalizeProduct(product){
     bundleName:product.bundleName||product.bundle_name||name,
     capacity:Number.isFinite(capacity)&&capacity>0?capacity:null,
     checkerType,
-    price
+    price,
+    walletPrice:Number.isFinite(Number(product.walletPrice))&&Number(product.walletPrice)>0?Number(product.walletPrice):price,
+    priceType:String(product.priceType||'customer')
   };
 }
 
@@ -921,7 +923,9 @@ function chooseBundleByIndex(i){
     bundleName:item.bundleName,
     capacity:item.capacity,
     checkerType:item.checkerType,
-    price:item.price
+    price:item.price,
+    walletPrice:item.walletPrice,
+    priceType:item.priceType
   };
   showBuyForm();
 }
@@ -960,8 +964,17 @@ function showBuyForm(){
     :`${selected.capacity}GB`;
 
   document.getElementById('buyForm').classList.add('show');
-  document.getElementById('buyTitle').textContent=`Buy ${label} - GH₵ ${money(selected.price)}`;
+  const isAgentResale=selected.priceType==='agent resale';
+  document.getElementById('buyTitle').textContent=isAgentResale
+    ?`Buy ${label} · Your resale price GH₵ ${money(selected.price)}`
+    :`Buy ${label} - GH₵ ${money(selected.price)}`;
+  document.getElementById('buyPriceLabel').textContent=isAgentResale?'Your resale price':'Price';
   document.getElementById('buyPrice').textContent=`GH₵ ${money(selected.price)}`;
+  const agentCharge=document.getElementById('agentWholesaleCharge');
+  if(agentCharge){
+    agentCharge.hidden=!isAgentResale;
+    document.getElementById('agentWalletChargePrice').textContent=`GH₵ ${money(selected.walletPrice)}`;
+  }
   document.getElementById('walletBal2').textContent=`GH₵ ${money(realBalance)}`;
   document.getElementById('buyMsg').textContent='';
   document.getElementById('checkerDetails').replaceChildren();
@@ -1136,13 +1149,13 @@ async function doBuy(){
     /* Always check the current server balance immediately before purchase. */
     await refreshWalletBalance();
 
-    const purchaseAmount=Number(selected.price);
+    const purchaseAmount=Number(selected.walletPrice??selected.price);
     if(!Number.isFinite(purchaseAmount)||purchaseAmount<=0){
       throw new Error('Invalid product price.');
     }
 
     if(realBalance<purchaseAmount){
-      msg.textContent='Insufficient balance. Wallet: GH₵ '+money(realBalance)+' — Required: GH₵ '+money(purchaseAmount)+'. Please top up first.';
+      msg.textContent='Insufficient balance. Wallet: GH₵ '+money(realBalance)+' — AMG wallet charge: GH₵ '+money(purchaseAmount)+'. Please top up first.';
       topUpBtn.style.display='block';
       return;
     }
