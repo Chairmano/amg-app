@@ -758,3 +758,13 @@ body.amg-game-viewport .games-shell:not(:has(.games-grid)){position:relative;ove
 /* Re-enable the newly added steering buttons after legacy game-control hiding rules. */
 .racing-direction-controls #racingLeft,
 .racing-direction-controls #racingRight{display:inline-flex!important;align-items:center;justify-content:center}
+
+
+/* Keep horizontal swipe gestures from navigating away from any AMG game.
+   Vertical page scrolling remains available; game-specific touch controls
+   continue to use their own touch-action declarations. */
+html:has(body.amg-game-viewport),
+body.amg-game-viewport {
+  overscroll-behavior-x: none;
+  touch-action: pan-y pinch-zoom;
+}
