@@ -55,11 +55,30 @@ async function apiPost(path, body, needAuth = false) {
     headers.Authorization = 'Bearer ' + getToken();
   }
 
-  const response = await fetch(API_BASE + path, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body)
-  });
+  // Authentication must fail clearly instead of leaving the sign-in screen
+  // spinning forever when the API is waking up or the connection is unstable.
+  const isAuthenticationRequest = /^\/auth\/(login|register)$/.test(path);
+  const controller = isAuthenticationRequest ? new AbortController() : null;
+  const timeout = controller
+    ? setTimeout(() => controller.abort(), 30000)
+    : null;
+
+  let response;
+  try {
+    response = await fetch(API_BASE + path, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      ...(controller ? { signal: controller.signal } : {})
+    });
+  } catch (error) {
+    if (controller && error && error.name === 'AbortError') {
+      throw new Error('AMG is taking longer than expected to respond. Please try again.');
+    }
+    throw error;
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
 
   const data = await response.json().catch(() => ({}));
 
