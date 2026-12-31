@@ -269,7 +269,7 @@ function renderProducts(){
         </div>
         <div class="price-fields">
           <div class="price-field"><label for="agent-${id}">Agent wholesale price (GH₵)</label><input id="agent-${id}" name="agentPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${escapeHTML(formatPrice(product.agent_price))}"></div>
-          <div class="price-field"><label for="quick-${id}">Quick purchase (GH₵)</label><input id="quick-${id}" name="quickPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${escapeHTML(formatPrice(product.quick_price))}"></div>
+          <div class="price-field"><label for="quick-${id}">Customer price (GH₵)</label><input id="quick-${id}" name="quickPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${escapeHTML(formatPrice(product.quick_price))}"></div>
         </div>
         ${provider}
         <div class="save-row">
