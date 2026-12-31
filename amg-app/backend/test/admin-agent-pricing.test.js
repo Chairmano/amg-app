@@ -21,7 +21,8 @@ test('DataMart provider wallet card uses the documented GET /balance endpoint', 
   assert.ok(client.includes("requestBalance('/api/developer/balance')"));
   assert.ok(client.includes("if (direct.status !== 404)"));
   assert.ok(admin.includes("result.data?.status !== 'success'"));
-  assert.ok(admin.includes('does not expose either balance route'));
+  assert.ok(admin.includes('Neither tested route exists on that host.'));
+  assert.ok(admin.includes('result.host || \'configured provider host\''));
   assert.ok(admin.includes("router.get('/provider-balance'"));
   assert.ok(admin.includes('lowBalanceThreshold'));
   assert.ok(dashboard.includes('Data Provider Wallet Balance'));
