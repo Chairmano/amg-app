@@ -71,3 +71,35 @@ test('MONAZ leaves ordinary customer-help questions available', () => {
   assert.equal(buildPublicPrivacyGuardReply('How do I add GH₵50 to my wallet?'), null);
   assert.equal(buildPublicPrivacyGuardReply('What is the price of 1GB of MTN data?'), null);
 });
+
+test('admin MONAZ reads live dashboard and provider balance context but stays read-only', async () => {
+  const route = await readFile(new URL('../routes/monaz.js', import.meta.url), 'utf8');
+  assert.ok(route.includes("router.post('/admin-chat', authRequired, requireAdmin"));
+  assert.ok(route.includes('LIVE ADMIN DASHBOARD SNAPSHOT'));
+  assert.ok(route.includes('LIVE DATAMART PROVIDER WALLET'));
+  assert.ok(route.includes("import { datamartBalance }"));
+  assert.ok(route.includes('Do not infer profit, cash flow'));
+  const adminHandler = route.slice(route.indexOf("router.post('/admin-chat'"), route.indexOf("router.post('/chat'"));
+  assert.ok(!adminHandler.includes("buildPublicPrivacyGuardReply(message)"));
+  assert.ok(route.includes('You cannot execute or change anything.'));
+});
+
+test('admin navigation exposes AMG Play Space and assistant describes dashboard read access', async () => {
+  const shell = await readFile(new URL('../../frontend/admin/admin-shell.js', import.meta.url), 'utf8');
+  assert.ok(shell.includes('href="../games.html"'));
+  assert.ok(shell.includes('AMG Play Space'));
+  assert.ok(shell.includes('live dashboard summary'));
+});
+
+test('Agent Mbaku stylesheet is valid CSS text and initial accept mission action starts play', async () => {
+  const css = await readFile(new URL('../../frontend/css/agent-mbaku.css', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../../frontend/agent-mbaku.html', import.meta.url), 'utf8');
+  const game = await readFile(new URL('../../frontend/js/agent-mbaku.js', import.meta.url), 'utf8');
+  assert.ok(!css.startsWith('[object Object]'));
+  assert.ok(css.includes('position:fixed!important'));
+  assert.ok(css.includes('max-width:300px!important'));
+  assert.ok(page.includes('id="mbakuModalButton"'));
+  assert.ok(game.includes("showModal('CLASSIFIED · AMG FIELD UNIT'"));
+  assert.ok(game.includes("()=>startMission()"));
+  assert.ok(game.includes("document.querySelectorAll('[data-move]')"));
+});
