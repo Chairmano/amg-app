@@ -95,12 +95,12 @@
   <section class="price-hero">
     <div class="eyebrow"><i class="fa-solid fa-chart-line"></i> Catalogue management</div>
     <h1>Service pricing</h1>
-    <p>Choose a service to manage its catalogue. Only that provider’s products will appear, so you can review agent and quick-purchase prices without searching through unrelated bundles.</p>
+    <p>Choose a service to manage its catalogue. Only that provider’s products will appear, so you can review agent and quick-purchase prices without searching through unrelated bundles. Agent wholesale prices are what agent wallets pay.</p>
   </section>
 
   <section class="price-workspace" aria-labelledby="workspaceTitle">
     <div class="workspace-head">
-      <div><h2 id="workspaceTitle">Choose a service</h2><p>Prices are saved individually for each product.</p></div>
+      <div><h2 id="workspaceTitle">Choose a service</h2><p>AMG sets the agent wholesale price; agents choose their own resale price separately.</p></div>
       <div class="record-count" id="totalRecords">Loading products…</div>
     </div>
 
@@ -268,7 +268,7 @@ function renderProducts(){
           <div class="product-status">${statuses}</div>
         </div>
         <div class="price-fields">
-          <div class="price-field"><label for="agent-${id}">Agent price (GH₵)</label><input id="agent-${id}" name="agentPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${escapeHTML(formatPrice(product.agent_price))}"></div>
+          <div class="price-field"><label for="agent-${id}">Agent wholesale price (GH₵)</label><input id="agent-${id}" name="agentPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${escapeHTML(formatPrice(product.agent_price))}"></div>
           <div class="price-field"><label for="quick-${id}">Quick purchase (GH₵)</label><input id="quick-${id}" name="quickPrice" type="number" inputmode="decimal" min="0" step="0.01" value="${escapeHTML(formatPrice(product.quick_price))}"></div>
         </div>
         ${provider}
