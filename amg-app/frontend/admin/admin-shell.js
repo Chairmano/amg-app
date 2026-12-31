@@ -115,8 +115,10 @@
       button.disabled=true;button.textContent='Setting up mobile alerts…';
       try{
         const push=await window.AMGPushReady;
-        const result=await push?.enable?.();
-        button.textContent=result?.success?'Admin mobile alerts enabled':'Enable admin mobile alerts';
+        if(!push)throw new Error('Notification controls could not load. Refresh and try again.');
+        const state=await push.status();
+        const result=state.subscribed?await push.disable():await push.enable();
+        button.textContent=result?.success?(state.subscribed?'Enable admin mobile alerts':'Admin mobile alerts enabled'):'Enable admin mobile alerts';
         if(result?.message)button.title=result.message;
       }catch(error){button.textContent='Enable admin mobile alerts';button.title=error.message||'Push setup failed.';}
       finally{button.disabled=false;}
