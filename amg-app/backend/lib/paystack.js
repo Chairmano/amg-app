@@ -203,7 +203,7 @@ export async function paystackInit({
   }
 
   // Convert GHS to integer pesewas once. JavaScript floating-point
-  // representation can make values such as 5.11 * 100 equal 510.99999999999994.
+  // representation can put values such as 5.11 * 100 a tiny fraction above or below 511.
   // Allow only that tiny representation error, not genuine fractions of a pesewa.
   const amountPesewas = Math.round(ghs * 100);
   if (Math.abs((ghs * 100) - amountPesewas) > 1e-7) {
