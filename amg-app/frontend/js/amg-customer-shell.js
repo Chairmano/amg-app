@@ -1,6 +1,12 @@
 (()=>{
 'use strict';
 if(!document.body.classList.contains('amg-customer-page'))return;
+if(!window.AMGPush&&!document.querySelector('script[data-amg-push-client]')){
+ const pushScript=document.createElement('script');
+ pushScript.src='/js/amg-push.js';
+ pushScript.dataset.amgPushClient='true';
+ document.head.appendChild(pushScript);
+}
 const page=(location.pathname.split('/').pop()||'dashboard.html').toLowerCase();
 const active=page==='wallet.html'?'wallet':page==='services.html'?'services':page==='transactions.html'?'transactions':page==='profile.html'?'profile':'dashboard';
 document.querySelectorAll('#sideMenu,#sidebar,#menuOverlay,#sidebarOverlay,.menu-overlay,.sidebar-overlay').forEach(node=>node.remove());
