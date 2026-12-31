@@ -656,6 +656,13 @@ function isSuccessful(status){
   return ['success','successful','completed','complete','delivered'].includes(String(status||'').toLowerCase());
 }
 
+function isWalletDeposit(t){
+  const type=String(t.type||t.transaction_type||'').toLowerCase();
+  const title=String(t.title||t.service||'').toLowerCase();
+  const amount=Number(t.amount)||0;
+  return amount>0||type.includes('deposit')||type.includes('topup')||type.includes('top-up')||type.includes('wallet_fund')||title.includes('deposit')||title.includes('top up')||title.includes('top-up')||title.includes('wallet funding');
+}
+
 async function loadTransactions(){
   try{
     const res=await fetch(`${API_BASE}/transactions/me`,{headers:authHeaders(),cache:'no-store'});
@@ -664,6 +671,8 @@ async function loadTransactions(){
 
     const data=await res.json();
     const list=Array.isArray(data.transactions)?data.transactions:(Array.isArray(data)?data:[]);
+    // Wallet funding is a financial transaction, not a customer order.
+    const orderList=list.filter(t=>!isWalletDeposit(t));
     const container=document.getElementById('transactionsList');
     const today=new Date();
     const month=today.getMonth();
@@ -671,7 +680,7 @@ async function loadTransactions(){
 
     let todayCount=0,todaySpent=0,todayGB=0,monthCount=0,successful=0,totalSpent=0;
 
-    list.forEach(t=>{
+    orderList.forEach(t=>{
       const d=transactionDate(t);
       const status=String(t.status||'').toLowerCase();
       const amount=Math.abs(Number(t.amount)||0);
@@ -700,12 +709,12 @@ async function loadTransactions(){
     document.getElementById('statSpent').textContent=`GH₵ ${money(totalSpent)}`;
     document.getElementById('statSpent2').textContent=`GH₵ ${money(totalSpent)}`;
 
-    if(!list.length){
+    if(!orderList.length){
       container.innerHTML='<div class="empty-orders"><i class="fa-solid fa-receipt"></i>No orders yet. Your purchases will show here.</div>';
       return;
     }
 
-    container.innerHTML=list.slice(0,5).map(t=>{
+    container.innerHTML=orderList.slice(0,5).map(t=>{
       const d=transactionDate(t);
       const dateText=d?d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Date unavailable';
       const title=escapeHTML(t.title||t.service||'Transaction');
