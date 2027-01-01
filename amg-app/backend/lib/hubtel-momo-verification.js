@@ -9,10 +9,10 @@ const CHANNELS = [
 ];
 
 function normalizeGhanaPhone(input) {
-  let phone = String(input || '').trim().replace(/[\\s()-]/g, '');
+  let phone = String(input || '').trim().replace(/[\s()-]/g, '');
   if (phone.startsWith('+233')) phone = '0' + phone.slice(4);
   else if (phone.startsWith('233')) phone = '0' + phone.slice(3);
-  if (!/^0\\d{9}$/.test(phone)) {
+  if (!/^0\d{9}$/.test(phone)) {
     throw Object.assign(new Error('Enter a valid 10-digit Ghana mobile number.'), { status: 400 });
   }
   return phone;
