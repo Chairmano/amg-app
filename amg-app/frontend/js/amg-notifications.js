@@ -59,6 +59,13 @@
       .amg-notification-item{padding:17px;margin-bottom:12px;border:1px solid rgba(255,255,255,.11);border-radius:15px;background:rgba(255,255,255,.055)}
       .amg-notification-item h3{margin:0 0 9px;color:#f8cf54;font-size:14px}
       .amg-notification-item p{margin:0;color:#e1e9f6;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+      .amg-notification-item.promotion{position:relative;overflow:hidden;text-align:center;border-color:rgba(248,207,84,.5);background:radial-gradient(ellipse at 50% 0%,rgba(248,207,84,.2),rgba(255,255,255,.055) 65%)}
+      .amg-promotion-icon{font-size:38px;line-height:1.2;margin:3px 0 12px;animation:amgCelebratePop .7s cubic-bezier(.2,.9,.2,1.2) both}
+      .amg-promotion-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+      .amg-promotion-confetti span{position:absolute;top:-18px;left:var(--x);font-size:var(--s);animation:amgConfettiFall var(--d) ease-in var(--delay) both;opacity:0}
+      @keyframes amgConfettiFall{0%{transform:translate3d(0,-10px,0) rotate(0deg);opacity:0}12%{opacity:1}100%{transform:translate3d(var(--drift),360px,0) rotate(650deg);opacity:0}}
+      @keyframes amgCelebratePop{0%{transform:scale(.3) rotate(-16deg);opacity:0}70%{transform:scale(1.18) rotate(5deg)}100%{transform:scale(1);opacity:1}}
+      @media(prefers-reduced-motion:reduce){.amg-promotion-confetti span,.amg-promotion-icon{animation:none!important;display:none}}
       .amg-notification-item time{display:block;margin-top:14px;color:#91a4c3;font-size:9px}
       .amg-notification-empty,.amg-notification-error{padding:35px 18px;text-align:center;color:#b6c4da;font-size:12px;line-height:1.7}
       .amg-notification-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 15px 16px}
@@ -70,6 +77,7 @@
       body.light .amg-notification-head p,body.light .amg-notification-item time{color:#718096}
       body.light .amg-notification-close{color:#172337;border-color:#dfe4eb;background:#f7f8fa}
       body.light .amg-notification-item{background:#fff;border-color:#e1e7f0}
+      body.light .amg-notification-item.promotion{background:linear-gradient(145deg,#fffdf5,#fff);border-color:#e8d59b}
       body.light .amg-notification-item h3{color:#936d18}
       body.light .amg-notification-item p{color:#34445a}
       body.light .amg-notification-empty,body.light .amg-notification-error{color:#64748b}
@@ -162,8 +170,11 @@
     }
     currentIndex=Math.max(0,Math.min(currentIndex,feedItems.length-1));
     const item=feedItems[currentIndex];
+    const isPromotion=item.type==="promotion";
+    const confetti=isPromotion?Array.from({length:22},(_,index)=>`<span style="--x:${(index*37)%100}%;--s:${10+(index%4)*3}px;--d:${2.8+(index%5)*.35}s;--delay:${(index%7)*.09}s;--drift:${(index%2?1:-1)*(18+(index%6)*9)}px">${['🎉','✨','🎊','⭐'][index%4]}</span>`).join(''):'';
     messageList.innerHTML=`
-      <article class="amg-notification-item">
+      <article class="amg-notification-item ${isPromotion?'promotion':''}">
+        ${isPromotion?`<div class="amg-promotion-confetti" aria-hidden="true">${confetti}</div><div class="amg-promotion-icon" aria-hidden="true">🎉</div>`:''}
         <h3>${escapeHTML(item.title)}</h3>
         <p>${escapeHTML(item.message)}</p>
         <time datetime="${escapeHTML(item.createdAt||"")}">${item.createdAt?"Posted "+escapeHTML(new Date(item.createdAt).toLocaleString("en-GB")):"AMG announcement"}</time>
