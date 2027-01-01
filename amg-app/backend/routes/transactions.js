@@ -492,7 +492,7 @@ router.get('/orders/me', authRequired, async (req, res) => {
       title: row.title || '',
       product: row.title || row.type || 'Service purchase',
       subtitle: row.subtitle || '',
-      phone: String(row.subtitle || '').replace(/^To\\s*/i, ''),
+      phone: String(row.subtitle || '').replace(/^To\s*/i, ''),
       reference: row.reference || '',
       amount: Math.abs(Number(row.amount || 0)),
       status: row.status || 'pending',
