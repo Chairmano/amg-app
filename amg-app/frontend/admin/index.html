@@ -660,7 +660,7 @@ async function loadDashboard(){
       .slice(0,6);
     list.innerHTML=orders.length?orders.map(t=>{
       const date=t.created_at?new Date(t.created_at).toLocaleString('en-GB'):'Date unavailable',status=String(t.status||'').toLowerCase();
-      return '<div class="activity-row"><div><strong>'+escapeHtml(t.type||'Transaction')+'</strong><small>'+escapeHtml(t.full_name||'Customer')+' · '+escapeHtml(date)+'</small><span class="badge '+escapeHtml(status)+'">'+escapeHtml(status.replace(/_/g,' ').toUpperCase())+'</span></div><span class="amount">'+fmt(t.amount)+'</span></div>';
+      return '<div class="activity-row"><div><strong>'+escapeHtml(t.package_name||t.title||t.type||'Purchase')+'</strong><small>'+escapeHtml(t.full_name||'Customer')+' · '+escapeHtml(date)+'</small><span class="badge '+escapeHtml(status)+'">'+escapeHtml(status.replace(/_/g,' ').toUpperCase())+'</span></div><span class="amount">'+fmt(Math.abs(Number(t.amount)||0))+'</span></div>';
     }).join(''):'<div class="empty-state">No recent activity has been recorded.</div>';
     const products=Array.isArray(d.topProducts)?d.topProducts:[];
     productsBox.innerHTML=products.length?products.map((p,i)=>'<div class="product-row"><div><strong>#'+(i+1)+' '+escapeHtml(p.name||'Package')+'</strong><small>'+Number(p.count||0)+' successful orders</small></div><b>'+fmt(p.total)+'</b></div>').join(''):'<div class="empty-state">No successful service orders yet.</div>';
