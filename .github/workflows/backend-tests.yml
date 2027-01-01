@@ -43,7 +43,9 @@ jobs:
           node --check routes/complaints.js
           node --check routes/monaz.js
           node --check routes/paystack.js
+          node --check routes/passkeys.js
           node --check ../frontend/js/monaz.js
+          node --check ../frontend/js/passkeys.js
           node --check ../frontend/js/amg-order-tracking.js
           node --check ../frontend/js/amg-notifications.js
           node --check ../frontend/js/amg-game-sounds.js

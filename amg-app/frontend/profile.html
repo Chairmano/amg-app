@@ -888,12 +888,13 @@ Not set up
 
 <div>
 <b>Biometric Login</b>
-<p>Fingerprint / Face ID</p>
+<p>Use fingerprint, Face ID or your device screen lock to sign in.</p>
 </div>
 
-<span class="sec-btn">Not configured</span>
+<button class="sec-btn" id="enablePasskeyBtn" type="button">Enable</button>
 
 </div>
+<div id="passkeyList" aria-live="polite"></div>
 
 <div class="sec-row">
 
@@ -907,7 +908,7 @@ Not set up
 </div>
 
 <p class="status-note">
-Biometric login and two-factor authentication are not activated. We won't show them as enabled until their security setup is implemented.
+Passkeys are protected by your device. AMG stores only the public key needed to verify sign-in; your fingerprint or face data never leaves your device.
 </p>
 
 </section>
@@ -1532,5 +1533,7 @@ loadProfile();
 <script src="/js/amg-notifications.js" defer></script>
 <script src="/js/amg-customer-shell.js" defer></script>
 <script src="/js/monaz.js" defer></script>
+<script src="https://unpkg.com/@simplewebauthn/browser@13.3.3/dist/bundle/index.umd.min.js"></script>
+<script src="/js/passkeys.js"></script>
 </body>
 </html>

@@ -600,6 +600,11 @@ label.field{
         <i class="fa-solid fa-arrow-right-to-bracket"></i>
         Sign In
       </button>
+      <button id="passkeyLoginBtn" class="btn" type="button" style="margin-top:12px;background:transparent;color:var(--gold2);border:1px solid rgba(234,179,8,.4);box-shadow:none">
+        <i class="fa-solid fa-fingerprint"></i>
+        Sign in with fingerprint / Face ID
+      </button>
+      <p id="passkeyLoginMessage" class="status-note" style="text-align:center;display:none" aria-live="polite"></p>
     </form>
     <p class="create">
       New to AMG?
@@ -742,7 +747,8 @@ async function doLogin(event){
         },
         body:JSON.stringify({
           email,
-          password
+          password,
+          rememberMe: remember
         }),
         signal:controller.signal
       });
@@ -831,5 +837,7 @@ async function doLogin(event){
 })();
 </script>
   <script src="js/whatsapp-support.js"></script>
+<script src="https://unpkg.com/@simplewebauthn/browser@13.3.3/dist/bundle/index.umd.min.js"></script>
+<script src="/js/passkeys.js"></script>
 </body>
 </html>
