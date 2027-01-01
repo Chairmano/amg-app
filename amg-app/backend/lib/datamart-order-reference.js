@@ -31,10 +31,16 @@ export function getDataMartOrderReference(response, amgReference = null, fallbac
   const amgRef = String(amgReference || '').trim().toLowerCase();
 
   const candidates = [
+    data.reference, data.ref,
+    data.orderReference, data.order_reference,
     data.providerOrderReference, data.provider_order_reference,
     data.providerReference, data.provider_reference,
+    nestedOrder.reference, nestedOrder.ref,
+    nestedOrder.orderReference, nestedOrder.order_reference,
     nestedOrder.providerOrderReference, nestedOrder.provider_order_reference,
     nestedOrder.providerReference, nestedOrder.provider_reference,
+    order.reference, order.ref,
+    order.orderReference, order.order_reference,
     order.providerOrderReference, order.provider_order_reference,
     order.providerReference, order.provider_reference,
     apiResponse.providerOrderReference, apiResponse.provider_order_reference,
@@ -43,9 +49,8 @@ export function getDataMartOrderReference(response, amgReference = null, fallbac
     apiResponseData.providerReference, apiResponseData.provider_reference,
     nestedApiResponse.providerOrderReference, nestedApiResponse.provider_order_reference,
     nestedApiResponse.providerReference, nestedApiResponse.provider_reference,
-    nestedOrder.reference, nestedOrder.ref,
-    order.reference, order.ref,
     apiResponse.reference, apiResponse.ref,
+    apiResponse.orderReference, apiResponse.order_reference,
     apiResponseData.reference, apiResponseData.ref,
     apiResponseData.order?.reference, apiResponseData.order?.ref,
     apiResponse.order?.reference, apiResponse.order?.ref,
