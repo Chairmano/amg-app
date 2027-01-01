@@ -6,9 +6,7 @@
 (() => {
   "use strict";
 
-  const PHONE = "233241895999";
-  const SUPPORT_MESSAGE = "Hello AMG Support, I need assistance with my AMG account. Please help me."; 
-  const WHATSAPP_URL = `https://wa.me/${PHONE}?text=${encodeURIComponent(SUPPORT_MESSAGE)}`;
+  const WHATSAPP_URL = "https://whatsapp.com/channel/0029VbB34lt47XeGmG2Oof0m";
   const BUTTON_ID = "amgWhatsAppFloating";
   const BUTTON_SIZE = 46;
 
