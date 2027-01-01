@@ -404,7 +404,7 @@ const PURCHASE_SALES_SUMMARY_SQL = `
 
   FROM purchase_rows
 
-  WHERE LOWER(COALESCE(status, '')) = 'success'
+  WHERE LOWER(COALESCE(status, '')) IN ('success', 'delivered')
     AND delivery_confirmed = true
     AND purchase_source IS NOT NULL
     AND purchase_service IS NOT NULL
@@ -880,7 +880,7 @@ router.get('/dashboard', async (req, res) => {
 
       FROM purchase_rows
 
-      WHERE LOWER(COALESCE(status, '')) = 'success'
+      WHERE LOWER(COALESCE(status, '')) IN ('success', 'delivered')
         AND delivery_confirmed = true
         AND purchase_source IS NOT NULL
         AND purchase_service IS NOT NULL
@@ -921,7 +921,7 @@ router.get('/dashboard', async (req, res) => {
 
       FROM purchase_rows
 
-      WHERE LOWER(COALESCE(status, '')) = 'success'
+      WHERE LOWER(COALESCE(status, '')) IN ('success', 'delivered')
         AND delivery_confirmed = true
         AND purchase_source IS NOT NULL
         AND purchase_service IS NOT NULL
@@ -1078,7 +1078,7 @@ router.get('/finance/purchases', async (req, res) => {
          COALESCE(NULLIF(p.provider_reference, p.reference), t.provider_reference) AS provider_reference,
          COALESCE(p.payment_status, CASE WHEN t.reference LIKE 'AMG-BUY-%' THEN 'wallet_debited' ELSE 'unknown' END) AS payment_status,
          COALESCE(p.delivery_status,
-           CASE WHEN t.status = 'success' THEN 'delivered'
+           CASE WHEN t.status IN ('success', 'delivered') THEN 'delivered'
                 WHEN t.status = 'refunded' THEN 'refunded'
                 ELSE 'unknown' END
          ) AS delivery_status,
@@ -1100,14 +1100,14 @@ router.get('/finance/purchases', async (req, res) => {
          COALESCE(p.paystack_fee_status, 'not_applicable') AS paystack_fee_status,
          p.paystack_channel,
          CASE
-           WHEN t.status = 'success'
+           WHEN t.status IN ('success', 'delivered')
              AND COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status) = 'confirmed'
              AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
            THEN ROUND(ABS(t.amount) - COALESCE(t.actual_provider_cost, p.actual_provider_cost), 2)
            ELSE NULL
          END AS realized_gross_margin,
          CASE
-           WHEN t.status = 'success'
+           WHEN t.status IN ('success', 'delivered')
              AND COALESCE(NULLIF(t.actual_provider_cost_status,'unknown'), p.actual_provider_cost_status) = 'confirmed'
              AND COALESCE(t.actual_provider_cost, p.actual_provider_cost) IS NOT NULL
              AND (t.reference LIKE 'AMG-BUY-%' OR p.paystack_fee_status = 'confirmed')
@@ -1134,7 +1134,7 @@ router.get('/finance/purchases', async (req, res) => {
            OR LOWER(t.status) = $3
            OR LOWER(COALESCE(p.delivery_status,'')) = $3
            OR LOWER(COALESCE(p.payment_status,'')) = $3
-           OR ($3 = 'delivered' AND t.status = 'success')
+           OR ($3 = 'delivered' AND t.status IN ('success', 'delivered'))
          )
          AND (
            $4 = ''
