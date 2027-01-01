@@ -787,20 +787,6 @@ async function doLogin(event){
     // Make fast successful logins show the branded loading state for at least half a second.
     const remainingLoaderMs = Math.max(0, 500 - (Date.now() - loadingStartedAt));
     if (remainingLoaderMs) await new Promise(resolve => setTimeout(resolve, remainingLoaderMs));
-    // Offer an optional passkey setup after a successful password login.
-    // Cancelling or unsupported devices never block the normal sign-in.
-    if (window.AMGPasskeys && window.AMGPasskeys.supported()) {
-      try {
-        const passkeys = await window.AMGPasskeys.list(data.token);
-        if (!passkeys.length && confirm('Would you like to enable fingerprint or Face ID sign-in on this device?')) {
-          await window.AMGPasskeys.register(data.token);
-          showError('Biometric sign-in is now enabled on this device.');
-          document.getElementById('errorBox').style.color = '#22c55e';
-        }
-      } catch (passkeyError) {
-        console.warn('Optional passkey setup was not completed:', passkeyError);
-      }
-    }
     /* Redirect according to account role */
     window.location.replace(destinationFor(data.user));
   }catch(error){
