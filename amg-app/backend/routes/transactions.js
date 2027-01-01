@@ -448,6 +448,72 @@ router.get('/me', authRequired, async (req, res) => {
 });
 
 // --------------------------------------------------
+// PURCHASE-ONLY HISTORY
+// GET /api/transactions/orders/me
+// This is separate from full wallet transaction history.
+// --------------------------------------------------
+
+router.get('/orders/me', authRequired, async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page || '1', 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit || '20', 10) || 20));
+    const offset = (page - 1) * limit;
+    const purchaseTypes = [
+      'data', 'data_bundle', 'wallet_data', 'yello', 'mtn',
+      'telecel', 'at', 'at_premium', 'airteltigo', 'checker'
+    ];
+
+    const [result, countResult] = await Promise.all([
+      query(
+        `SELECT id, user_id, type, title, subtitle, reference,
+                amount, status, created_at
+         FROM transactions
+         WHERE user_id = $1
+           AND LOWER(COALESCE(type, '')) = ANY($2::text[])
+           AND COALESCE(amount, 0) < 0
+         ORDER BY created_at DESC
+         LIMIT $3 OFFSET $4`,
+        [req.user.id, purchaseTypes, limit, offset]
+      ),
+      query(
+        `SELECT COUNT(*)::int AS total
+         FROM transactions
+         WHERE user_id = $1
+           AND LOWER(COALESCE(type, '')) = ANY($2::text[])
+           AND COALESCE(amount, 0) < 0`,
+        [req.user.id, purchaseTypes]
+      )
+    ]);
+
+    const totalCount = Number(countResult.rows[0]?.total || 0);
+    const orders = result.rows.map(row => ({
+      id: row.id,
+      type: row.type,
+      title: row.title || '',
+      product: row.title || row.type || 'Service purchase',
+      subtitle: row.subtitle || '',
+      phone: String(row.subtitle || '').replace(/^To\\s*/i, ''),
+      reference: row.reference || '',
+      amount: Math.abs(Number(row.amount || 0)),
+      status: row.status || 'pending',
+      createdAt: row.created_at,
+      created_at: row.created_at
+    }));
+
+    return res.json({
+      success: true, orders, count: orders.length, page, limit,
+      totalCount, totalPages: Math.ceil(totalCount / limit)
+    });
+  } catch (error) {
+    console.error('Purchase-only order history error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Your orders could not be loaded right now. Please try again.'
+    });
+  }
+});
+
+// --------------------------------------------------
 // AGENT RESELLING PRICES
 // AMG owns the wholesale agent_price. Each agent may set a
 // separate resale price for their own customer-facing quotes.
