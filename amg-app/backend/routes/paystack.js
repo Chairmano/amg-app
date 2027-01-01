@@ -17,6 +17,7 @@ import { authRequired, verifyToken } from '../lib/auth.js';
 import { sendPushToAdmins, sendPushToUser } from '../lib/push.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
+import { extractDataMartOrderStatus, dataMartOrderStatusPath } from '../lib/datamart-order-status.js';
 import { keepNewestPaystackRefundStatus, makePaystackRefundReference, normalizePaystackRefundStatus, requestPaystackRefund } from '../lib/paystack-refunds.js';
 
 const router = express.Router();
@@ -153,8 +154,8 @@ function getProviderData(providerResult) {
 
 // Extract only known provider reference fields.
 // Do not accidentally use an unrelated customer or payment reference.
-function getProviderOrderReference(providerResult, amgReference = null) {
-  return getDataMartOrderReference(providerResult, amgReference);
+function getProviderOrderReference(providerResult, amgReference = null, fallbackReference = null) {
+  return getDataMartOrderReference(providerResult, amgReference, fallbackReference);
 }
 
 function getSavedOrderReference(row, bundle) {
@@ -468,31 +469,7 @@ function extractDataMartOrderStatus(body) {
   const order = getStoredObject(data.order);
   const rootOrder = getStoredObject(root.order);
 
-  const candidates = [
-    data.orderStatus,
-    data.order_status,
-    data.status,
-    order.orderStatus,
-    order.order_status,
-    order.status,
-    root.orderStatus,
-    root.order_status,
-    rootOrder.orderStatus,
-    rootOrder.order_status,
-    rootOrder.status,
-  ];
-
-  for (const candidate of candidates) {
-    if (typeof candidate === 'string' && candidate.trim()) {
-      const status = candidate.trim().toLowerCase();
-
-      if (DATAMART_ORDER_STATUSES.includes(status)) {
-        return status;
-      }
-    }
-  }
-
-  return null;
+  return extractDataMartOrderStatus(root);
 }
 
 async function checkDataMartOrderStatus(orderReference, amgReference) {
@@ -506,7 +483,7 @@ async function checkDataMartOrderStatus(orderReference, amgReference) {
   });
 
   const result = await dataMartRequest(
-    `/order-status/${encodeURIComponent(orderReference)}`,
+    dataMartOrderStatusPath(orderReference),
     { method: 'GET' }
   );
 
@@ -1292,18 +1269,18 @@ async function checkCheckerStock(checkerType) {
 // DATAMART DATA PURCHASE
 // --------------------------------------------------
 
-async function purchaseData({ phone, network, capacity, reference }) {
+async function purchaseData({ phone, network, capacity, providerReference }) {
   const result = await dataMartRequest('/api/developer/purchase', {
     method: 'POST',
     headers: {
-      'X-Idempotency-Key': reference,
+      'X-Idempotency-Key': providerReference,
     },
     body: JSON.stringify({
       phoneNumber: phone,
       network,
       capacity: String(capacity),
       gateway: 'wallet',
-      ref: reference,
+      ref: providerReference,
     }),
   });
 
@@ -1573,6 +1550,10 @@ router.post('/init', optionalAuth, async (req, res) => {
         : null;
 
     const reference = `AMG-${crypto.randomUUID()}`;
+    // This provider lookup key is separate from the customer's AMG order ID.
+    const providerReference = canonicalService === 'data'
+      ? `AMG-BUY-PROVIDER-${crypto.randomUUID()}`
+      : null;
 
     const savedBundle = {
       productId: product.id,
@@ -1601,11 +1582,12 @@ router.post('/init', optionalAuth, async (req, res) => {
           reference, user_id, email, phone, amount,
           payment_total, paystack_fee_estimate, paystack_fee_rate,
           service, bundle, status, network,
-          provider_cost, profit, payment_status, delivery_status
+          provider_cost, profit, payment_status, delivery_status,
+          provider_reference
         )
        VALUES
         ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending',
-         $11, $12, $13, 'pending', 'pending')`,
+         $11, $12, $13, 'pending', 'pending', $14)`,
       [
         reference,
         userId,
@@ -1620,6 +1602,7 @@ router.post('/init', optionalAuth, async (req, res) => {
         normNetwork,
         providerCost,
         null,
+        providerReference,
       ]
     );
 
@@ -1872,7 +1855,11 @@ async function saveDeliveredOrder(reference, providerResult) {
     };
 
     const providerReference =
-      getProviderOrderReference(providerResult, reference);
+      getProviderOrderReference(
+        providerResult,
+        reference,
+        row.provider_reference || null
+      ) || row.provider_reference || null;
     const costEvidence = extractActualProviderCost(providerResult);
 
     const update = await client.query(
@@ -2618,11 +2605,28 @@ async function handleVerify(req, res) {
           throw new Error('Saved recipient phone number is invalid.');
         }
 
+        let providerReference = String(pending.provider_reference || '').trim();
+        if (!providerReference) {
+          const generatedReference = `AMG-BUY-PROVIDER-${crypto.randomUUID()}`;
+          const savedReference = await query(
+            `UPDATE pending_payments
+             SET provider_reference = COALESCE(provider_reference, $2),
+                 updated_at = NOW()
+             WHERE reference = $1
+             RETURNING provider_reference`,
+            [reference, generatedReference]
+          );
+          providerReference = String(savedReference.rows[0]?.provider_reference || '').trim();
+        }
+        if (!providerReference) {
+          throw new Error('Could not prepare the DataMart order tracking reference.');
+        }
+
         providerResult = await purchaseData({
           phone: recipient,
           network,
           capacity,
-          reference,
+          providerReference,
         });
       } else if (service === 'checker') {
         const checkerType = getCheckerType(bundle);
@@ -2664,7 +2668,11 @@ async function handleVerify(req, res) {
 
       const providerBody = providerError.providerBody || null;
       const providerReference =
-        getProviderOrderReference(providerBody, reference);
+        getProviderOrderReference(
+          providerBody,
+          reference,
+          pending.provider_reference || null
+        ) || pending.provider_reference || null;
 
       await withTransaction(async client => {
         const locked = await client.query(
