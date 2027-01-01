@@ -100,58 +100,7 @@ async function loadOrders(page=1){
   currentPage=Number(data.page)||page;totalPages=Math.max(1,Number(data.totalPages)||1);totalCount=Number(data.totalCount)||0;
   document.getElementById('orderCount').textContent=totalCount+' '+(totalCount===1?'order':'orders');
   document.getElementById('pageLabel').textContent='Page '+currentPage+' of '+totalPages;
-  document.getElementById('prevPage').disabled=currentPage<=1;document.getElementById('nextPage').disabled=currentPage>=totalPages;
-  renderOrders();
- }catch(error){box.innerHTML='<div class="error">'+escapeHTML(error.message||'Could not load your orders.')+'</div>';document.getElementById('orderCount').textContent='Unavailable';}
-}
-function openOrder(index){
- selectedOrder=orderRows[index];if(!selectedOrder)return;
- document.getElementById('modalProduct').textContent=selectedOrder.product||selectedOrder.title||'Service purchase';
- document.getElementById('modalPhone').textContent=selectedOrder.phone||selectedOrder.subtitle||'Not recorded';
- document.getElementById('modalCapacity').textContent=(String(selectedOrder.product||selectedOrder.title||'').match(/\d+(?:\.\d+)?\s*(?:GB|MB)/i)||[])[0]||'See product name';
- document.getElementById('modalAmount').textContent=money(selectedOrder.amount);
- document.getElementById('modalDate').textContent=dateLabel(selectedOrder.createdAt||selectedOrder.created_at);
- updateModalStatus();
- document.getElementById('refreshMessage').textContent='Status refreshes automatically while this page is open.';
- document.getElementById('orderModal').classList.add('open');
-}
-function updateModalStatus(){
- if(!selectedOrder)return;
- const status=displayStatus(selectedOrder),el=document.getElementById('modalStatus');
- el.textContent=statusLabel(status);el.className='status '+status;
-}
-async function refreshOrder(order,manual=false){
- if(!order?.reference||isFinal(order))return false;
- const message=document.getElementById('refreshMessage'),button=document.getElementById('refreshOrderButton');
- if(manual){button.disabled=true;button.textContent='Checking…';message.textContent='Checking the delivery provider for the latest update…';}
- try{
-  const response=await fetch(API_BASE+'/transactions/'+encodeURIComponent(order.reference)+'/status',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||data.success===false)throw new Error(data.message||'Status could not be refreshed yet.');
-  order.status=data.status||order.status;order.deliveryStatus=data.deliveryStatus||order.deliveryStatus;
-  if(manual)message.textContent=data.message||'Latest status received.';
-  updateModalStatus();renderOrders();return true;
- }catch(error){if(manual)message.textContent=error.message||'Could not refresh this order right now.';return false;}
- finally{if(manual){button.disabled=false;button.textContent='Refresh status';}}
-}
-async function autoRefreshPending(){
- if(autoRefreshBusy||document.hidden)return;autoRefreshBusy=true;
- try{const pending=orderRows.filter(order=>!isFinal(order)&&order.reference).slice(0,10);if(pending.length)await Promise.all(pending.map(order=>refreshOrder(order,false)));}
- finally{autoRefreshBusy=false;}
-}
-document.getElementById('refreshOrderButton').addEventListener('click',()=>refreshOrder(selectedOrder,true));
-document.getElementById('closeOrderModal').addEventListener('click',()=>document.getElementById('orderModal').classList.remove('open'));
-document.getElementById('orderModal').addEventListener('click',e=>{if(e.target.id==='orderModal')e.currentTarget.classList.remove('open');});
-document.getElementById('prevPage').disabled=currentPage<=1;
-    document.getElementById('nextPage').disabled=currentPage>=totalPages;
-    if(!rows.length){box.innerHTML='<div class="empty"><i class="fa-solid fa-receipt"></i>No service purchases have been recorded yet.</div>';return;}
-    box.innerHTML=rows.map(order=>{
-      const status=String(order.status||'pending').toLowerCase();
-      return '<article class="order"><div class="logo">'+escapeHTML(iconFor(order))+'</div><div class="details"><strong>'+escapeHTML(order.product||order.title||'Service purchase')+'</strong><small>'+escapeHTML(order.phone||order.subtitle||'Recipient not recorded')+' · '+escapeHTML(dateLabel(order.createdAt||order.created_at))+'<br>Ref: '+escapeHTML(order.reference||'Not recorded')+'</small></div><div class="amount"><b>'+money(order.amount)+'</b><span class="status '+escapeHTML(status)+'">'+escapeHTML(statusLabel(status))+'</span></div></article>';
-    }).join('');
-  }catch(error){box.innerHTML='<div class="error">'+escapeHTML(error.message||'Could not load your orders.')+'</div>';document.getElementById('orderCount').textContent='Unavailable';}
-}
-document.getElementById('prevPage').addEventListener('click',()=>{if(currentPage>1)loadOrders(currentPage-1);});
+  document.getElementById('prevPage').addEventListener('click',()=>{if(currentPage>1)loadOrders(currentPage-1);});
 document.getElementById('nextPage').addEventListener('click',()=>{if(currentPage<totalPages)loadOrders(currentPage+1);});
 loadOrders().then(()=>autoRefreshPending());
 setInterval(autoRefreshPending,30000);
