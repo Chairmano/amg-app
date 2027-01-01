@@ -49,6 +49,7 @@ import {
 } from '../lib/business-ledger.js';
 import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
 import { datamartBalance } from '../lib/datamart.js';
+import { verifyGhanaMomoRecipient } from '../lib/hubtel-momo-verification.js';
 
 const router = express.Router();
 
@@ -2084,6 +2085,30 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
+    let verifiedPayoutRecipient;
+    try {
+      verifiedPayoutRecipient = await verifyGhanaMomoRecipient(phone);
+    } catch (verificationError) {
+      console.error('Admin payout recipient re-verification failed:', verificationError.message);
+      return res.status(503).json({
+        success: false,
+        error: 'Could not re-verify the Mobile Money recipient. Withdrawal remains pending.',
+      });
+    }
+
+    const savedName = verifiedRecipientName.toLocaleLowerCase().replace(/\\s+/g, ' ').trim();
+    const currentName = verifiedPayoutRecipient.recipientName.toLocaleLowerCase().replace(/\\s+/g, ' ').trim();
+    if (
+      verifiedPayoutRecipient.phone !== verifiedRecipientPhone ||
+      verifiedPayoutRecipient.network !== candidate.withdrawal_network ||
+      currentName !== savedName
+    ) {
+      return res.status(409).json({
+        success: false,
+        error: 'The Mobile Money account details changed or no longer match the verified withdrawal. No payout was sent; withdrawal remains pending.',
+      });
+    }
+
     const amount = money(
       Math.abs(Number(candidate.amount))
     );
@@ -2215,7 +2240,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
   try {
     const recipient = await paystackCreateMomoRecipient({
-      name: String(withdrawal.provider_response?.recipientVerification?.name || '').trim(),
+      name: verifiedPayoutRecipient.recipientName,
       phone: withdrawal.phone,
       network: withdrawal.withdrawal_network,
       email: withdrawal.email
