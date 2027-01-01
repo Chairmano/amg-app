@@ -172,6 +172,7 @@ font-size:10px;font-weight:800;transition:.2s;
 .transaction:last-child{border-bottom:0}
 .transaction-left{display:flex;align-items:center;gap:11px;min-width:0}
 .transaction-icon{width:39px;height:39px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.transaction-icon svg{width:27px;height:27px;display:block}
 .transaction-icon.deposit{color:var(--green);background:rgba(34,197,94,.1)}
 .transaction-icon.purchase{color:var(--gold);background:var(--gold-soft)}
 .transaction-icon.electricity{color:#f59e0b;background:rgba(245,158,11,.1)}
@@ -826,7 +827,9 @@ async function loadTransactions(){
       const deposit = isDepositTransaction(transaction,amount);
       const title = escapeHTML(transaction.title || transaction.service || 'Transaction');
       const status = escapeHTML(transaction.status || 'Successful');
-      const icon = deposit ? 'fa-arrow-down-to-line' : 'fa-cart-shopping';
+      const icon = deposit
+        ? '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M14 17h20l3 23H11l3-23Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M18 18v-3a6 6 0 0 1 12 0v3" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M24 24v10m-4-6c0-2 1.5-3 4-3s4 1 4 3-1.5 3-4 3-4 1-4 3 1.5 3 4 3 4-1 4-3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M8 11c2-2 4-2 6 0m20-4c2-2 4-2 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+        : '<i class="fa-solid fa-cart-shopping"></i>';
       const css = deposit ? 'deposit' : 'purchase';
       const sign = deposit ? '+' : '-';
       const dateText = isNaN(date.getTime())
@@ -841,7 +844,7 @@ async function loadTransactions(){
         <div class="transaction">
           <div class="transaction-left">
             <div class="transaction-icon ${css}">
-              <i class="fa-solid ${icon}"></i>
+              ${icon}
             </div>
             <div class="transaction-details">
               <h4>${title}</h4>
