@@ -1712,10 +1712,7 @@ router.post('/buy', authRequired, async (req, res) => {
       const completed = await client.query(
         `UPDATE transactions
          SET status = 'success',
-             provider_reference = CASE
-                    WHEN provider_reference = reference THEN $2
-                    ELSE COALESCE(provider_reference, $2)
-                  END,
+             provider_reference = COALESCE($2, provider_reference),
              provider_response = COALESCE($3::jsonb, provider_response),
              actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,
              provider_reported_price = COALESCE($6, provider_reported_price),
