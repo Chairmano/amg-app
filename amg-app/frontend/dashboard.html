@@ -313,7 +313,7 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
     background:rgba(11,20,36,.96);backdrop-filter:blur(18px);z-index:400;
     box-shadow:0 8px 25px rgba(0,0,0,.2);
   }
-  .mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#8d9bad;border:0;background:none;font-size:8px;font-weight:700}
+  .mobile-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#8d9bad;border:0;background:none;font-size:8px;font-weight:700;text-decoration:none;touch-action:manipulation;pointer-events:auto;-webkit-tap-highlight-color:transparent}
   .mobile-nav-item i{font-size:15px}
   .mobile-nav-item.active{color:var(--gold2)}
   .whatsapp-button{right:16px;bottom:84px;width:45px;height:45px;font-size:21px}
@@ -494,12 +494,12 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
 </main>
 </div>
 
-<nav class="mobile-nav">
-  <button class="mobile-nav-item active" onclick="navigateTo('dashboard')"><i class="fa-solid fa-house"></i>Home</button>
-  <button class="mobile-nav-item" onclick="navigateTo('services')"><i class="fa-solid fa-layer-group"></i>Services</button>
-  <button class="mobile-nav-item" onclick="navigateTo('transactions')"><i class="fa-solid fa-clock-rotate-left"></i>History</button>
-  <button class="mobile-nav-item" onclick="navigateTo('wallet')"><i class="fa-solid fa-wallet"></i>Wallet</button>
-  <button class="mobile-nav-item" onclick="navigateTo('profile')"><i class="fa-solid fa-user"></i>Profile</button>
+<nav class="mobile-nav" aria-label="Main navigation">
+  <a class="mobile-nav-item active" href="dashboard.html" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
+  <a class="mobile-nav-item" href="services.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Services</span></a>
+  <a class="mobile-nav-item" href="transactions.html"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>History</span></a>
+  <a class="mobile-nav-item" href="wallet.html"><i class="fa-solid fa-wallet" aria-hidden="true"></i><span>Wallet</span></a>
+  <a class="mobile-nav-item" href="profile.html"><i class="fa-solid fa-user" aria-hidden="true"></i><span>Profile</span></a>
 </nav>
 
 <a href="https://wa.me/233241895999" target="_blank" rel="noopener noreferrer" class="whatsapp-button" id="whatsappButton" aria-label="Contact AMG Support"><i class="fa-brands fa-whatsapp"></i></a>
@@ -525,6 +525,16 @@ const META={
 
 function authHeaders(){
   return {'Authorization':'Bearer '+localStorage.getItem('amg_token')};
+}
+
+async function dashboardFetch(url,options={},timeoutMs=20000){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    return await fetch(url,{...options,signal:controller.signal});
+  }finally{
+    clearTimeout(timer);
+  }
 }
 
 function handleUnauthorized(res){
@@ -589,7 +599,7 @@ async function loadUser(){
     if(cached&&!isDemoUser(cached))renderUser(cached);
   }catch(e){}
   try{
-    const res=await fetch(`${API_BASE}/auth/me`,{headers:authHeaders(),cache:'no-store'});
+    const res=await dashboardFetch(`${API_BASE}/auth/me`,{headers:authHeaders(),cache:'no-store'});
     if(handleUnauthorized(res))return;
     if(!res.ok)return;
     const data=await res.json();
@@ -608,7 +618,7 @@ async function refreshWalletBalance(){
     throw new Error('Your session has expired. Please log in again.');
   }
 
-  const res=await fetch(`${API_BASE}/wallet/balance`,{
+  const res=await dashboardFetch(`${API_BASE}/wallet/balance`,{
     method:'GET',headers:authHeaders(),cache:'no-store'
   });
 
@@ -622,6 +632,7 @@ async function refreshWalletBalance(){
   if(!Number.isFinite(balance))throw new Error('The wallet server returned an invalid balance.');
 
   realBalance=balance;
+  walletBalanceLoaded=true;
 
   if(balanceVisible)document.getElementById('walletBalance').textContent=`GH₵ ${money(realBalance)}`;
   const purchaseBalance=document.getElementById('walletBal2');
@@ -634,9 +645,21 @@ async function refreshWalletBalance(){
   return realBalance;
 }
 
+let walletBalanceLoaded=false;
+
 async function loadWallet(){
-  try{await refreshWalletBalance();}
-  catch(e){console.error('Could not load wallet:',e);}
+  try{
+    await refreshWalletBalance();
+    walletBalanceLoaded=true;
+  }catch(e){
+    console.error('Could not load wallet:',e);
+    if(!walletBalanceLoaded){
+      const balance=document.getElementById('walletBalance');
+      if(balance){balance.textContent='Unavailable';balance.title='Wallet balance could not be loaded. Refresh to retry.';}
+      const purchaseBalance=document.getElementById('walletBal2');
+      if(purchaseBalance)purchaseBalance.textContent='Unavailable';
+    }
+  }
 }
 
 function transactionDate(t){
@@ -662,7 +685,7 @@ async function loadTransactions(){
     const allTransactions=[];
     let page=1,totalPages=1;
     do{
-      const res=await fetch(\`\${API_BASE}/transactions/me?page=\${page}&limit=50\`,{headers:authHeaders(),cache:'no-store'});
+      const res=await fetch(`${API_BASE}/transactions/me?page=${page}&limit=50`,{headers:authHeaders(),cache:'no-store'});
       if(handleUnauthorized(res))return;
       if(!res.ok)throw new Error('Transactions request failed');
       const data=await res.json();
@@ -706,12 +729,12 @@ async function loadTransactions(){
     const monthlySpent=sumAmounts(monthPurchases.filter(active));
 
     document.getElementById('dailyOrders').textContent=todayOrders.length;
-    document.getElementById('dailySpent').textContent=\`GH₵ \${money(todaySpent)}\`;
-    document.getElementById('dailyGB').textContent=\`\${Number(todayGB.toFixed(2))} GB\`;
+    document.getElementById('dailySpent').textContent=`GH₵ ${money(todaySpent)}`;
+    document.getElementById('dailyGB').textContent=`${Number(todayGB.toFixed(2))} GB`;
     document.getElementById('statTxns').textContent=monthPurchases.length;
     document.getElementById('statSuccess').textContent=monthSuccessful.length;
-    document.getElementById('statSpent').textContent=\`GH₵ \${money(todaySpent)}\`;
-    document.getElementById('statSpent2').textContent=\`GH₵ \${money(monthlySpent)}\`;
+    document.getElementById('statSpent').textContent=`GH₵ ${money(todaySpent)}`;
+    document.getElementById('statSpent2').textContent=`GH₵ ${money(monthlySpent)}`;
 
     const container=document.getElementById('transactionsList');
     if(!todayOrders.length){
@@ -728,17 +751,21 @@ async function loadTransactions(){
       const success=successfulStatuses.has(status);
       const statusLabel=success?'Successful':status==='processing'?'Processing':'Pending';
       const statusColor=success?'var(--green)':status==='processing'?'var(--blue)':'#eab308';
-      return \`<div class="order-row">
-        \${logoFor(t)}
-        <div class="o-info"><h4>\${title}</h4><p>\${phone}\${phone?' • ':''}\${dateText}</p></div>
-        <div class="o-amt"><b>GH₵ \${amount}</b><span style="color:\${statusColor}">\${escapeHTML(statusLabel)}</span></div>
-      </div>\`;
+      return `<div class="order-row">
+        ${logoFor(t)}
+        <div class="o-info"><h4>${title}</h4><p>${phone}${phone?' • ':''}${dateText}</p></div>
+        <div class="o-amt"><b>GH₵ ${amount}</b><span style="color:${statusColor}">${escapeHTML(statusLabel)}</span></div>
+      </div>`;
     }).join('');
   }catch(e){
     console.error('Could not load transactions:',e);
     ['dailyOrders','dailyGB','dailySpent','statTxns','statSuccess','statSpent','statSpent2'].forEach(id=>{
       const el=document.getElementById(id);if(el)el.textContent='—';
     });
+    const container=document.getElementById('transactionsList');
+    if(container){
+      container.innerHTML='<div class="empty-orders"><i class="fa-solid fa-cloud-arrow-down"></i>Recent orders could not be loaded. <button type="button" class="dashboard-retry" onclick="loadTransactions()">Try again</button></div>';
+    }
   }
 }
 
@@ -757,9 +784,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
     initDraggableWhatsApp();
   }
 
-  await loadUser();
-  await loadWallet();
-  await loadTransactions();
+  // Load independent account panels concurrently so a slow profile request
+  // cannot leave the wallet and transaction cards stuck at their placeholders.
+  await Promise.allSettled([loadUser(),loadWallet(),loadTransactions()]);
 });
 
 function toggleBalance(){

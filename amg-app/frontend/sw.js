@@ -9,7 +9,7 @@
  * - Cache only same-origin static app shells and assets. Account data remains
  *   fetched from the authenticated API and is never stored by this worker.
  */
-const CACHE_NAME = "amg-pwa-shell-v22";
+const CACHE_NAME = "amg-pwa-shell-v23";
 const APP_SHELL = [
   "/offline.html",
   "/index.html",
