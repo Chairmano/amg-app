@@ -82,16 +82,19 @@ export async function checkPassword(password, stored) {
 // JWT
 // --------------------------------------------------
 
-export function signToken(user) {
+export function signToken(user, options = {}) {
+  const rememberMe = options.rememberMe === true;
+  const expiresIn = rememberMe ? '30d' : '7d';
   return jwt.sign(
     {
       id: user.id,
       email: user.email,
       role: user.role || 'user',
+      rememberMe,
     },
     JWT_SECRET,
     {
-      expiresIn: JWT_EXPIRES,
+      expiresIn,
       issuer: 'amg-app',
       audience: 'amg-users',
     }
@@ -167,6 +170,7 @@ export async function authRequired(req, res, next) {
     }
 
     const user = result.rows[0];
+    req.auth = decoded;
 
     if (user.blocked) {
       return res.status(403).json({
