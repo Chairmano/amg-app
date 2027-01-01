@@ -78,9 +78,11 @@ async function handleLogin(event) {
   );
 
   try {
+    const rememberMe = document.getElementById('rememberLogin')?.checked === true;
     const data = await apiPost('/auth/login', {
       email,
-      password
+      password,
+      rememberMe
     });
 
     if (!data.token || !data.user) {
@@ -91,9 +93,9 @@ async function handleLogin(event) {
     localStorage.setItem('amg_token', data.token);
     localStorage.setItem('amg_user', JSON.stringify(data.user));
 
-    // Respect the Remember me choice; never store the password.
-    const remember = document.getElementById('rememberLogin')?.checked !== false;
-    if (remember) {
+    // Remember me controls session duration as well as saved email.
+    // Passwords are never stored.
+    if (rememberMe) {
       localStorage.setItem('amg_saved_email', email);
     } else {
       localStorage.removeItem('amg_saved_email');
