@@ -53,7 +53,7 @@
       .amg-notification-panel{width:min(100%,540px);max-height:min(82vh,720px);overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(234,179,8,.22);border-radius:22px;color:#f4f7ff;background:linear-gradient(145deg,#10234a,#071633);box-shadow:0 24px 70px rgba(0,0,0,.42)}
       .amg-notification-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
       .amg-notification-head h2{margin:0;font-size:17px;font-weight:800}
-      .amg-notification-head p{margin:5px 0 0;color:#aebbd2;font-size:10px}
+      .amg-notification-head p{margin:5px 0 0;color:#aebbd2;font-size:10px}\n      .amg-push-enable{margin-top:9px;padding:8px 11px;border:1px solid rgba(234,179,8,.35);border-radius:9px;background:rgba(234,179,8,.1);color:#f8cf54;font-size:10px;font-weight:800;cursor:pointer}\n      .amg-push-enable:disabled{opacity:.6;cursor:wait}\n      body.light .amg-push-enable{color:#805d08;background:#fff8df;border-color:#e8d59b}
       .amg-notification-close{width:36px;height:36px;flex:0 0 36px;border:1px solid rgba(255,255,255,.16);border-radius:11px;color:#fff;background:rgba(255,255,255,.07);font-size:17px;cursor:pointer}
       .amg-notification-list{overflow-y:auto;padding:15px;overscroll-behavior:contain}
       .amg-notification-item{padding:17px;margin-bottom:12px;border:1px solid rgba(255,255,255,.11);border-radius:15px;background:rgba(255,255,255,.055)}
@@ -84,7 +84,7 @@
     panel.innerHTML=`
       <section class="amg-notification-panel" role="dialog" aria-modal="true" aria-labelledby="amgNotificationTitle">
         <header class="amg-notification-head">
-          <div><h2 id="amgNotificationTitle">Notifications</h2><p>Updates and announcements from AMG</p></div>
+          <div><h2 id="amgNotificationTitle">Notifications</h2><p>Updates and announcements from AMG</p><button type="button" class="amg-push-enable" id="amgPushEnable">Enable mobile alerts</button></div>
           <button type="button" class="amg-notification-close" aria-label="Close notifications">×</button>
         </header>
         <div class="amg-notification-list" id="amgNotificationList" aria-live="polite">
@@ -100,6 +100,20 @@
     messageList=panel.querySelector("#amgNotificationList");
     panel.addEventListener("click",event=>{
       if(event.target===panel||event.target.closest(".amg-notification-close"))close();
+    });
+    panel.querySelector("#amgPushEnable").addEventListener("click",async event=>{
+      const button=event.currentTarget;
+      button.disabled=true;button.textContent="Updating…";
+      try{
+        const push=window.AMGPush;
+        if(!push)throw new Error("Notification controls could not load. Refresh and try again.");
+        const subscribed=button.dataset.subscribed==="true";
+        const result=subscribed?await push.disable():await push.enable();
+        if(result?.success)button.dataset.subscribed=subscribed?"false":"true";
+        button.textContent=result?.success?(subscribed?"Enable mobile alerts":"Mobile alerts enabled"):"Try again";
+        if(result?.message)button.title=result.message;
+      }catch(error){button.textContent="Try again";button.title=error.message||"Could not update notifications.";}
+      finally{button.disabled=false;}
     });
     panel.querySelector("#amgNotificationPrevious").addEventListener("click",()=>move(-1));
     panel.querySelector("#amgNotificationNext").addEventListener("click",()=>move(1));
@@ -204,6 +218,15 @@
     ensurePanel();
     panel.classList.add("open");
     panel.setAttribute("aria-hidden","false");
+    window.AMGPushReady?.then(async push=>{
+      if(!push)return;
+      const state=await push.status();
+      const button=panel.querySelector("#amgPushEnable");
+      if(button){
+        button.dataset.subscribed=state.subscribed?"true":"false";
+        button.textContent=state.subscribed?"Disable mobile alerts":"Enable mobile alerts";
+      }
+    }).catch(()=>{});
     document.body.style.overflow="hidden";
     messageList.innerHTML='<div class="amg-notification-empty">Loading announcements…</div>';
     panel.querySelector("#amgNotificationNavigation").hidden=true;
