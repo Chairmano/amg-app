@@ -16,6 +16,7 @@ import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { resolveWalletDataNetwork } from '../lib/financial-safety.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
+import { extractDataMartOrderStatus, isDataMartOrderComplete, isDataMartOrderFailed } from '../lib/datamart-order-status.js';
 import { sendPushToAdmins, sendPushToUser } from '../lib/push.js';
 
 const router = express.Router();
@@ -50,31 +51,6 @@ async function agentRequired(req, res, next) {
 const DATAMART_BASE = (
   process.env.DATAMART_BASE || 'https://api.datamartgh.shop'
 ).replace(/\/+$/, '');
-
-// DataMart order-status vocabulary. Keep this allow-list in sync with statuses
-// returned by the provider. Unknown values are treated as unconfirmed (pending),
-// never as a successful delivery or an automatic-refund signal.
-const DATAMART_ORDER_STATUSES = new Set([
-  'pending',
-  'processing',
-  'in_progress',
-  'in-progress',
-  'queued',
-  'accepted',
-  'submitted',
-  'completed',
-  'complete',
-  'success',
-  'successful',
-  'delivered',
-  'failed',
-  'failure',
-  'rejected',
-  'cancelled',
-  'canceled',
-  'refunded',
-  'expired',
-]);
 
 const NETWORKS = {
   MTN: 'YELLO',
@@ -128,29 +104,6 @@ function getObject(value) {
 
 function getProviderOrderReference(providerResult, amgReference = null) {
   return getDataMartOrderReference(providerResult, amgReference);
-}
-
-function extractDataMartOrderStatus(body) {
-  const root = getObject(body);
-  const data = getObject(root.data);
-  const order = getObject(data.order);
-  const rootOrder = getObject(root.order);
-
-  const candidates = [
-    data.orderStatus, data.order_status,
-    order.orderStatus, order.order_status, order.status,
-    root.orderStatus, root.order_status,
-    rootOrder.orderStatus, rootOrder.order_status, rootOrder.status,
-  ];
-
-  for (const candidate of candidates) {
-    if (typeof candidate === 'string') {
-      const status = candidate.trim().toLowerCase();
-      if (DATAMART_ORDER_STATUSES.has(status)) return status;
-    }
-  }
-
-  return null;
 }
 
 function datamartHeaders(extra = {}) {
@@ -344,17 +297,6 @@ async function purchaseData({
       'DataMart did not confirm the data purchase.',
       true
     );
-  }
-
-  if (extractDataMartOrderStatus(result.body) !== 'completed') {
-    const error = new Error(
-      'DataMart has not confirmed completed delivery.'
-    );
-
-    error.uncertain = true;
-    error.providerBody = result.body;
-
-    throw error;
   }
 
   return result.body;
@@ -916,33 +858,16 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       });
     }
 
-    const purchaseNetwork = String(initial.purchase_network || '').trim().toUpperCase();
-    const requiresProviderReference =
-      service === 'yello' ||
-      purchaseNetwork === 'YELLO' ||
-      purchaseNetwork === 'MTN';
-
+    // The AMG reference is passed to DataMart as the purchase body's `ref`.
+    // It is therefore a valid status lookup reference even when DataMart has
+    // not generated a separate provider order ID.
     const storedProviderReference = String(initial.provider_reference || '').trim();
-    const recoveredProviderReference = getProviderOrderReference(initial.provider_response, reference);
-    const savedProviderReference = storedProviderReference &&
-      storedProviderReference.toLowerCase() !== reference.trim().toLowerCase()
+    const providerReference =
+      storedProviderReference && storedProviderReference.toLowerCase() !== reference.toLowerCase()
         ? storedProviderReference
-        : recoveredProviderReference;
-    const hasDistinctProviderReference = Boolean(savedProviderReference);
-
-    if (requiresProviderReference && !hasDistinctProviderReference) {
-      return res.status(409).json({
-        success: false,
-        reference,
-        status: 'pending',
-        deliveryStatus: 'unknown',
-        message: 'Your order is still awaiting its delivery reference. Your wallet charge is safe; please check again shortly.',
-      });
-    }
-
-    const providerReference = savedProviderReference || reference;
+        : reference;
     const statusResult = await datamartRequest(
-      `/order-status/${encodeURIComponent(providerReference)}`,
+      `/api/developer/order-status/${encodeURIComponent(providerReference)}`,
       { method: 'GET' }
     );
 
@@ -967,9 +892,9 @@ router.get('/:reference/status', authRequired, async (req, res) => {
     }
 
     const providerResponse = statusResult.body;
-    const mappedStatus = providerOrderStatus === 'completed'
+    const mappedStatus = isDataMartOrderComplete(providerOrderStatus)
       ? 'success'
-      : ['failed', 'refunded', 'cancelled'].includes(providerOrderStatus)
+      : isDataMartOrderFailed(providerOrderStatus)
         ? 'refunded'
         : 'pending';
 
@@ -1536,13 +1461,13 @@ router.post('/buy', authRequired, async (req, res) => {
           success: true,
           reference,
           status: 'pending',
-          deliveryStatus: 'unknown',
+          deliveryStatus: 'processing',
           chargedAmount: sellingPrice,
           balance: reservation.balance,
 
           message: [
             mtnVerification?.notice,
-            'Your purchase is being checked. Delivery could not yet be confirmed. Please contact AMG support with your reference. Do not purchase again yet.',
+            'Your order is being processed. We will update its status when DataMart reports the result.',
           ].filter(Boolean).join(' '),
           mtnActivationNotice: mtnVerification?.notice || null,
         });
@@ -1626,6 +1551,90 @@ router.post('/buy', authRequired, async (req, res) => {
               ? `This package is currently unavailable. GH₵${sellingPrice.toFixed(2)} has been returned to your AMG wallet.`
               : `We couldn't complete this purchase. GH₵${sellingPrice.toFixed(2)} has been returned to your AMG wallet.`)
           : 'Your purchase needs a quick review. Please contact AMG support with your reference.',
+      });
+    }
+
+    const providerOrderStatus = canonicalService === 'data'
+      ? extractDataMartOrderStatus(providerResult)
+      : null;
+
+    if (canonicalService === 'data' && !isDataMartOrderComplete(providerOrderStatus)) {
+      const pendingCostEvidence = extractActualProviderCost(providerResult);
+
+      await withTransaction(async client => {
+        const locked = await client.query(
+          `SELECT id, status
+           FROM transactions
+           WHERE id = $1
+           FOR UPDATE`,
+          [transactionId]
+        );
+
+        if (!locked.rows.length) {
+          throw new Error('Wallet transaction could not be found.');
+        }
+        if (locked.rows[0].status !== 'pending') return;
+
+        await client.query(
+          `UPDATE transactions
+           SET status = 'pending',
+               provider_reference = $2,
+               provider_response = $3::jsonb,
+               actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,
+               provider_reported_price = COALESCE($6, provider_reported_price),
+               actual_provider_cost_status = CASE
+                 WHEN $4 IN ('confirmed','reported_only','mismatch') THEN $4
+                 ELSE actual_provider_cost_status
+               END,
+               actual_provider_cost_source = COALESCE($7, actual_provider_cost_source),
+               actual_provider_balance_before = COALESCE($8, actual_provider_balance_before),
+               actual_provider_balance_after = COALESCE($9, actual_provider_balance_after),
+               actual_provider_cost_confirmed_at = CASE
+                 WHEN $4 = 'confirmed' THEN COALESCE(actual_provider_cost_confirmed_at, NOW())
+                 ELSE actual_provider_cost_confirmed_at
+               END,
+               profit = NULL
+           WHERE id = $1 AND status = 'pending'`,
+          [
+            transactionId,
+            reference,
+            JSON.stringify(providerResult),
+            pendingCostEvidence.status,
+            pendingCostEvidence.actualProviderCost,
+            pendingCostEvidence.reportedPrice,
+            pendingCostEvidence.source,
+            pendingCostEvidence.balanceBefore,
+            pendingCostEvidence.balanceAfter,
+          ]
+        );
+
+        if (pendingCostEvidence.status === 'confirmed') {
+          await recordPendingProviderCost(client, {
+            transactionId,
+            reference,
+            userId: req.user.id,
+            service: canonicalService,
+            network: canonicalNetwork,
+            phone: phoneNumber,
+            sourceType: 'wallet_purchase',
+            evidence: pendingCostEvidence,
+          });
+        }
+      });
+
+      return res.status(200).json({
+        success: true,
+        reference,
+        status: 'pending',
+        deliveryStatus: 'processing',
+        chargedAmount: sellingPrice,
+        balance: reservation.balance,
+        message: 'Purchase submitted successfully.',
+        order: {
+          network: canonicalNetwork,
+          capacity,
+          orderStatus: providerOrderStatus || 'pending',
+        },
       });
     }
 
