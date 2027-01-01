@@ -653,11 +653,11 @@ async function loadDashboard(){
     document.getElementById('sSales').textContent=fmt(d.totalSales);
     const summary=d.salesSummary||{};
     renderSalesCharts(summary);
-    const now=Date.now(), dayAgo=now-24*60*60*1000;
-    const orders=(Array.isArray(d.recentOrders)?d.recentOrders:[]).filter(t=>{
-      const stamp=Date.parse(t.created_at||t.createdAt||'');
-      return Number.isFinite(stamp)&&stamp>=dayAgo&&stamp<=now;
-    }).sort((a,b)=>Date.parse(b.created_at||b.createdAt)-Date.parse(a.created_at||a.createdAt)).slice(0,6);
+    // The API already returns today's purchase-only rows in Accra time.
+    const orders=(Array.isArray(d.recentOrders)?d.recentOrders:[])
+      .slice()
+      .sort((a,b)=>Date.parse(b.created_at||b.createdAt)-Date.parse(a.created_at||a.createdAt))
+      .slice(0,6);
     list.innerHTML=orders.length?orders.map(t=>{
       const date=t.created_at?new Date(t.created_at).toLocaleString('en-GB'):'Date unavailable',status=String(t.status||'').toLowerCase();
       return '<div class="activity-row"><div><strong>'+escapeHtml(t.type||'Transaction')+'</strong><small>'+escapeHtml(t.full_name||'Customer')+' · '+escapeHtml(date)+'</small><span class="badge '+escapeHtml(status)+'">'+escapeHtml(status.replace(/_/g,' ').toUpperCase())+'</span></div><span class="amount">'+fmt(t.amount)+'</span></div>';
