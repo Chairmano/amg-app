@@ -685,7 +685,7 @@ async function loadTransactions(){
     const allTransactions=[];
     let page=1,totalPages=1;
     do{
-      const res=await fetch(\`\${API_BASE}/transactions/me?page=\${page}&limit=50\`,{headers:authHeaders(),cache:'no-store'});
+      const res=await fetch(`${API_BASE}/transactions/me?page=${page}&limit=50`,{headers:authHeaders(),cache:'no-store'});
       if(handleUnauthorized(res))return;
       if(!res.ok)throw new Error('Transactions request failed');
       const data=await res.json();
@@ -729,12 +729,12 @@ async function loadTransactions(){
     const monthlySpent=sumAmounts(monthPurchases.filter(active));
 
     document.getElementById('dailyOrders').textContent=todayOrders.length;
-    document.getElementById('dailySpent').textContent=\`GH₵ \${money(todaySpent)}\`;
-    document.getElementById('dailyGB').textContent=\`\${Number(todayGB.toFixed(2))} GB\`;
+    document.getElementById('dailySpent').textContent=`GH₵ ${money(todaySpent)}`;
+    document.getElementById('dailyGB').textContent=`${Number(todayGB.toFixed(2))} GB`;
     document.getElementById('statTxns').textContent=monthPurchases.length;
     document.getElementById('statSuccess').textContent=monthSuccessful.length;
-    document.getElementById('statSpent').textContent=\`GH₵ \${money(todaySpent)}\`;
-    document.getElementById('statSpent2').textContent=\`GH₵ \${money(monthlySpent)}\`;
+    document.getElementById('statSpent').textContent=`GH₵ ${money(todaySpent)}`;
+    document.getElementById('statSpent2').textContent=`GH₵ ${money(monthlySpent)}`;
 
     const container=document.getElementById('transactionsList');
     if(!todayOrders.length){
@@ -751,11 +751,11 @@ async function loadTransactions(){
       const success=successfulStatuses.has(status);
       const statusLabel=success?'Successful':status==='processing'?'Processing':'Pending';
       const statusColor=success?'var(--green)':status==='processing'?'var(--blue)':'#eab308';
-      return \`<div class="order-row">
-        \${logoFor(t)}
-        <div class="o-info"><h4>\${title}</h4><p>\${phone}\${phone?' • ':''}\${dateText}</p></div>
-        <div class="o-amt"><b>GH₵ \${amount}</b><span style="color:\${statusColor}">\${escapeHTML(statusLabel)}</span></div>
-      </div>\`;
+      return `<div class="order-row">
+        ${logoFor(t)}
+        <div class="o-info"><h4>${title}</h4><p>${phone}${phone?' • ':''}${dateText}</p></div>
+        <div class="o-amt"><b>GH₵ ${amount}</b><span style="color:${statusColor}">${escapeHTML(statusLabel)}</span></div>
+      </div>`;
     }).join('');
   }catch(e){
     console.error('Could not load transactions:',e);
