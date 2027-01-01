@@ -232,3 +232,26 @@ body.dashboard-app .icon-button {
  body.dashboard-app .mobile-nav { height:66px !important; min-height:66px !important; border-radius:21px !important; }
  body.dashboard-app .mobile-nav-item { min-height:52px !important; height:52px !important; font-size:9px !important; }
 }
+
+
+/* Keep the mobile destination bar reliably tappable while respecting the
+   customer drawer's overlay when that menu is open. */
+@media (max-width: 760px) {
+  body.dashboard-app .mobile-nav {
+    z-index: 990 !important;
+    pointer-events: auto !important;
+    isolation: isolate;
+    touch-action: manipulation;
+  }
+  body.dashboard-app .mobile-nav-item {
+    position: relative;
+    z-index: 1;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+  body.dashboard-app .mobile-nav-item span {
+    pointer-events: none;
+  }
+}
