@@ -1,6 +1,20 @@
 (()=>{
 'use strict';
 if(!document.body.classList.contains('amg-customer-page'))return;
+if(!window.AMGPushReady){
+ window.AMGPushReady=new Promise(resolve=>{
+  if(window.AMGPush)return resolve(window.AMGPush);
+  let pushScript=document.querySelector('script[data-amg-push-client]');
+  if(!pushScript){
+   pushScript=document.createElement('script');
+   pushScript.src='/js/amg-push.js';
+   pushScript.dataset.amgPushClient='true';
+   document.head.appendChild(pushScript);
+  }
+  pushScript.addEventListener('load',()=>resolve(window.AMGPush||null),{once:true});
+  pushScript.addEventListener('error',()=>resolve(null),{once:true});
+ });
+}
 const page=(location.pathname.split('/').pop()||'dashboard.html').toLowerCase();
 const active=page==='wallet.html'?'wallet':page==='services.html'?'services':page==='transactions.html'?'transactions':page==='profile.html'?'profile':'dashboard';
 document.querySelectorAll('#sideMenu,#sidebar,#menuOverlay,#sidebarOverlay,.menu-overlay,.sidebar-overlay').forEach(node=>node.remove());
@@ -30,6 +44,7 @@ drawer.innerHTML=`
    <div class="nav-label">Account</div>
    <a class="nav-link" data-page="profile" href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
    <button class="nav-link" type="button" data-amg-notifications><i class="fa-solid fa-bell"></i> Notifications <span class="amg-sidebar-unread-count" data-amg-notification-count hidden></span></button>
+   <button class="nav-link" type="button" data-amg-push-enable><i class="fa-solid fa-mobile-screen-button"></i> Mobile push alerts</button>
    <a class="nav-link" href="https://wa.me/233241895999" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-headset"></i> Support Center</a>
   </div>
   <div class="sidebar-section">
@@ -80,6 +95,20 @@ drawer.querySelector('[data-amg-close]').addEventListener('click',close);
 drawer.querySelector('[data-amg-notifications]').addEventListener('click',()=>{
  close();window.AMGNotifications?.open?.();
 });
+drawer.querySelector('[data-amg-push-enable]').addEventListener('click',async event=>{
+ const button=event.currentTarget;
+ button.disabled=true;
+ try{
+  const push=window.AMGPush;
+  if(!push)throw new Error('Notification controls could not load. Refresh and try again.');
+  const subscribed=button.dataset.subscribed==='true';
+  const result=subscribed?await push.disable():await push.enable();
+  if(result?.success)button.dataset.subscribed=subscribed?'false':'true';
+  button.innerHTML='<i class="fa-solid fa-mobile-screen-button"></i> '+(result?.success?(subscribed?'Enable mobile push alerts':'Mobile push alerts enabled'):'Mobile push alerts');
+  if(result?.message)button.title=result.message;
+ }catch(error){button.title=error.message||'Could not update mobile alerts.';}
+ finally{button.disabled=false;}
+});
 drawer.querySelector('[data-amg-logout]').addEventListener('click',()=>{
  if(!confirm('Are you sure you want to log out?'))return;
  const token=localStorage.getItem('amg_token');
@@ -113,6 +142,15 @@ window.toggleTheme=()=>setTheme(!document.body.classList.contains('light'));
 drawer.querySelector('#themeSwitch').addEventListener('click',window.toggleTheme);
 updateUser();
 setTheme((localStorage.getItem('amg_theme')||'dark')==='light');
+window.AMGPushReady?.then(async push=>{
+ if(!push)return;
+ const state=await push.status();
+ const button=drawer.querySelector('[data-amg-push-enable]');
+ if(button){
+  button.dataset.subscribed=state.subscribed?'true':'false';
+  button.innerHTML='<i class="fa-solid fa-mobile-screen-button"></i> '+(state.subscribed?'Disable mobile push alerts':'Mobile push alerts');
+ }
+}).catch(()=>{});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')close()});
 window.addEventListener('storage',event=>{
  if(event.key==='amg_user')updateUser();
