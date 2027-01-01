@@ -77,7 +77,7 @@ export async function sendDeliveryConfirmation(row) {
     '',
     'Thank you for choosing AMG.',
     `Need help? Contact ${SUPPORT_EMAIL}.`,
-  ].join('\\n');
+  ].join('\n');
 
   try {
     await getTransporter().sendMail({
