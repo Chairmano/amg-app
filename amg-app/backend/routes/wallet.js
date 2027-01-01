@@ -449,6 +449,13 @@ router.post('/withdraw', authRequired, async (req, res) => {
            AND LOWER(COALESCE(type, '')) IN ('data', 'yello', 'telecel', 'at', 'at_premium', 'wallet_data', 'checker')
            AND LOWER(COALESCE(status, '')) IN ('success', 'successful', 'completed', 'complete', 'delivered')
            AND COALESCE(amount, 0) < 0
+         UNION ALL
+         SELECT 1
+         FROM pending_payments
+         WHERE user_id = $1
+           AND LOWER(COALESCE(service, '')) IN ('data', 'checker')
+           AND LOWER(COALESCE(payment_status, '')) = 'paid'
+           AND LOWER(COALESCE(delivery_status, '')) = 'delivered'
          LIMIT 1`,
         [req.user.id]
       );
