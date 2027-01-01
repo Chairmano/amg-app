@@ -663,7 +663,14 @@ async function loadTransactions(){
     if(!res.ok)throw new Error('Transactions request failed');
 
     const data=await res.json();
-    const list=Array.isArray(data.transactions)?data.transactions:(Array.isArray(data)?data:[]);
+    const allTransactions=Array.isArray(data.transactions)?data.transactions:(Array.isArray(data)?data:[]);
+    // Recent Orders is a purchase feed, not the account's financial ledger.
+    // Keep deposits and withdrawals on the Transactions page only.
+    const purchaseTypes=new Set(['data','yello','telecel','at','at_premium','wallet_data','checker']);
+    const list=allTransactions.filter(t=>{
+      const type=String(t.type||t.service||'').trim().toLowerCase();
+      return purchaseTypes.has(type)&&Number(t.amount)<0;
+    });
     const container=document.getElementById('transactionsList');
     const today=new Date();
     const month=today.getMonth();

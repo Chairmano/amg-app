@@ -440,6 +440,60 @@ router.post('/withdraw', authRequired, async (req, res) => {
         );
       }
 
+      // First withdrawal is unlocked only after at least one genuine AMG
+      // service purchase has been confirmed successful/delivered.
+      const purchaseEligibility = await client.query(
+        `SELECT 1
+         FROM transactions
+         WHERE user_id = $1
+           AND LOWER(COALESCE(type, '')) IN ('data', 'yello', 'telecel', 'at', 'at_premium', 'wallet_data', 'checker')
+           AND LOWER(COALESCE(status, '')) IN ('success', 'successful', 'completed', 'complete', 'delivered')
+           AND COALESCE(amount, 0) < 0
+         UNION ALL
+         SELECT 1
+         FROM pending_payments
+         WHERE user_id = $1
+           AND LOWER(COALESCE(service, '')) IN ('data', 'checker')
+           AND LOWER(COALESCE(payment_status, '')) = 'paid'
+           AND LOWER(COALESCE(delivery_status, '')) = 'delivered'
+         LIMIT 1`,
+        [req.user.id]
+      );
+
+      if (!purchaseEligibility.rows.length) {
+        throw Object.assign(
+          new Error('Before your first withdrawal, complete at least one successful AMG purchase (mobile data or a result checker).'),
+          { status: 403 }
+        );
+      }
+
+      // Enforce one withdrawal request per Ghana calendar day. Pending,
+      // processing, successful and rejected requests all count; a user cannot
+      // bypass the limit by creating another request after rejection.
+      const dailyWithdrawal = await client.query(
+        `SELECT 1
+         FROM transactions
+         WHERE user_id = $1
+           AND LOWER(COALESCE(type, '')) IN ('withdraw', 'withdrawal')
+           AND created_at >= (
+             date_trunc('day', NOW() AT TIME ZONE 'Africa/Accra')
+             AT TIME ZONE 'Africa/Accra'
+           )
+           AND created_at < (
+             (date_trunc('day', NOW() AT TIME ZONE 'Africa/Accra') + INTERVAL '1 day')
+             AT TIME ZONE 'Africa/Accra'
+           )
+         LIMIT 1`,
+        [req.user.id]
+      );
+
+      if (dailyWithdrawal.rows.length) {
+        throw Object.assign(
+          new Error('You can submit only one withdrawal request per day. Please try again tomorrow.'),
+          { status: 429 }
+        );
+      }
+
       const balance = Number(
         userResult.rows[0].balance || 0
       );
