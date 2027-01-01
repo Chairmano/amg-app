@@ -16,6 +16,7 @@ import { authRequired } from '../lib/auth.js';
 import { query, withTransaction } from '../lib/db.js';
 import { paystackInit } from '../lib/paystack.js';
 import { quotePaystackFee, matchesPaystackQuote } from '../lib/payment-fees.js';
+import { verifyGhanaMomoRecipient } from '../lib/hubtel-momo-verification.js';
 
 const router = express.Router();
 
@@ -355,6 +356,33 @@ router.post('/withdraw/quote', authRequired, async (req, res) => {
 });
 
 // --------------------------------------------------
+// VERIFY GHANA MOMO RECIPIENT BEFORE WITHDRAWAL
+// Network is detected by live wallet registration, not number prefixes.
+// --------------------------------------------------
+router.post('/withdraw/verify-recipient', authRequired, async (req, res) => {
+  try {
+    const verified = await verifyGhanaMomoRecipient(req.body?.phone || req.body?.momoNumber);
+    return res.json({
+      success: true,
+      verified: true,
+      phone: verified.phone,
+      network: verified.network,
+      networkLabel: verified.networkLabel,
+      recipientName: verified.recipientName,
+      verificationProvider: 'Hubtel',
+    });
+  } catch (error) {
+    console.error('MoMo recipient verification failed:', error.message);
+    return res.status(error.status || 503).json({
+      success: false,
+      verified: false,
+      code: error.code || 'MOMO_VERIFICATION_FAILED',
+      message: error.message || 'Could not verify this Mobile Money recipient.',
+    });
+  }
+});
+
+// --------------------------------------------------
 // WITHDRAW
 // Customer requests withdrawal.
 // Admin approval is required before payout.
@@ -364,7 +392,6 @@ router.post('/withdraw', authRequired, async (req, res) => {
   const {
     amount,
     phone,
-    network,
     momoNumber,
   } = req.body || {};
 
@@ -374,7 +401,6 @@ router.post('/withdraw', authRequired, async (req, res) => {
     phone || momoNumber
   );
 
-  const withdrawalNetwork = normalizeNetwork(network);
 
   // Validate withdrawal amount.
   if (!isValidAmount(numAmount, MIN_WITHDRAW)) {
@@ -399,11 +425,18 @@ router.post('/withdraw', authRequired, async (req, res) => {
     });
   }
 
-  // Validate network.
-  if (!withdrawalNetwork) {
-    return res.status(400).json({
+  // Verify the active wallet and detect its actual network. Repeat on
+  // submission so a browser cannot spoof an earlier verification response.
+  let recipientVerification;
+  try {
+    recipientVerification = await verifyGhanaMomoRecipient(phoneNumber);
+  } catch (verificationError) {
+    console.error('Withdrawal recipient verification failed:', verificationError.message);
+    return res.status(verificationError.status || 503).json({
       success: false,
-      message: 'Select MTN, Telecel, or AirtelTigo.'
+      verified: false,
+      code: verificationError.code || 'MOMO_VERIFICATION_FAILED',
+      message: verificationError.message || 'Could not verify this Mobile Money recipient.'
     });
   }
 
@@ -542,6 +575,7 @@ router.post('/withdraw', authRequired, async (req, res) => {
           withdrawal_network,
           withdrawal_fee,
           withdrawal_total_debit,
+          provider_response,
           created_at
         )
         VALUES (
@@ -556,6 +590,7 @@ router.post('/withdraw', authRequired, async (req, res) => {
           $6,
           $7,
           $8,
+          $9::jsonb,
           NOW()
         )`,
         [
@@ -564,9 +599,18 @@ router.post('/withdraw', authRequired, async (req, res) => {
           `To ${phoneNumber}`,
           reference,
           -withdrawalAmount,
-          withdrawalNetwork,
+          recipientVerification.network,
           withdrawalFee,
-          totalDebit
+          totalDebit,
+          JSON.stringify({
+            recipientVerification: {
+              provider: recipientVerification.provider,
+              name: recipientVerification.recipientName,
+              phone: recipientVerification.phone,
+              network: recipientVerification.network,
+              verifiedAt: recipientVerification.verifiedAt
+            }
+          })
         ]
       );
 
@@ -574,7 +618,7 @@ router.post('/withdraw', authRequired, async (req, res) => {
         balance: Number(updated.rows[0].balance),
         reference,
         transactionId,
-        network: withdrawalNetwork,
+        network: recipientVerification.network,
         withdrawalAmount,
         withdrawalFee,
         totalDebit,
@@ -593,6 +637,8 @@ router.post('/withdraw', authRequired, async (req, res) => {
       transactionId: result.transactionId,
 
       network: result.network,
+      recipientName: recipientVerification.recipientName,
+      recipientVerified: true,
 
       withdrawalAmount: result.withdrawalAmount,
       withdrawalFee: result.withdrawalFee,
