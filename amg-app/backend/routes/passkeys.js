@@ -30,6 +30,7 @@ function publicUser(user) {
   };
 }
 async function saveChallenge(userId, purpose, challenge) {
+  await query('DELETE FROM webauthn_challenges WHERE expires_at < NOW()');
   const id = crypto.randomUUID();
   await query(
     `INSERT INTO webauthn_challenges (id,user_id,purpose,challenge,expires_at)
