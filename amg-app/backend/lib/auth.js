@@ -17,7 +17,6 @@ if (IS_PROD && !process.env.JWT_SECRET) {
 }
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me';
-const JWT_EXPIRES = process.env.JWT_EXPIRES || '7d';
 
 // --------------------------------------------------
 // PASSWORD HASHING
@@ -82,16 +81,19 @@ export async function checkPassword(password, stored) {
 // JWT
 // --------------------------------------------------
 
-export function signToken(user) {
+export function signToken(user, options = {}) {
+  const rememberMe = options.rememberMe === true;
+  const expiresIn = rememberMe ? '30d' : '7d';
   return jwt.sign(
     {
       id: user.id,
       email: user.email,
       role: user.role || 'user',
+      rememberMe,
     },
     JWT_SECRET,
     {
-      expiresIn: JWT_EXPIRES,
+      expiresIn,
       issuer: 'amg-app',
       audience: 'amg-users',
     }
@@ -167,6 +169,7 @@ export async function authRequired(req, res, next) {
     }
 
     const user = result.rows[0];
+    req.auth = decoded;
 
     if (user.blocked) {
       return res.status(403).json({

@@ -35,7 +35,7 @@ async function apiGet(path) {
 
   const data = await response.json().catch(() => ({}));
 
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401) {
     throw new Error('UNAUTHORIZED');
   }
 
@@ -82,7 +82,7 @@ async function apiPost(path, body, needAuth = false) {
 
   const data = await response.json().catch(() => ({}));
 
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401) {
     throw new Error('UNAUTHORIZED');
   }
 

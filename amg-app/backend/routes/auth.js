@@ -53,12 +53,12 @@ function publicUser(user) {
   };
 }
 
-function setAuthCookie(res, token) {
+function setAuthCookie(res, token, rememberMe = false) {
   res.cookie('token', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'none',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: (rememberMe ? 30 : 7) * 24 * 60 * 60 * 1000,
     path: '/',
   });
 }
@@ -137,9 +137,9 @@ router.post('/register', async (req, res) => {
     );
 
     const user = result.rows[0];
-    const token = signToken(user);
+    const token = signToken(user, { rememberMe: true });
 
-    setAuthCookie(res, token);
+    setAuthCookie(res, token, true);
 
     return res.status(201).json({
       success: true,
@@ -170,7 +170,7 @@ router.post('/register', async (req, res) => {
 
 router.post('/login', async (req, res) => {
   try {
-    const { email, phone, password } = req.body || {};
+    const { email, phone, password, rememberMe = false } = req.body || {};
 
     const suppliedEmail = String(email || '').trim().toLowerCase();
     const suppliedPhone = String(phone || '').trim();
@@ -252,9 +252,10 @@ router.post('/login', async (req, res) => {
       );
     }
 
-    const token = signToken(user);
+    const keepSignedIn = rememberMe === true;
+    const token = signToken(user, { rememberMe: keepSignedIn });
 
-    setAuthCookie(res, token);
+    setAuthCookie(res, token, keepSignedIn);
 
     return res.json({
       success: true,
@@ -277,8 +278,15 @@ router.post('/login', async (req, res) => {
 // --------------------------------------------------
 
 router.get('/me', authRequired, async (req, res) => {
+  // Sliding renewal: extend a valid session when the customer returns to AMG.
+  // The original Remember me choice is carried in the signed JWT.
+  const rememberMe = req.auth?.rememberMe === true;
+  const token = signToken(req.user, { rememberMe });
+  setAuthCookie(res, token, rememberMe);
+
   return res.json({
     success: true,
+    token,
     user: publicUser(req.user),
   });
 });
