@@ -129,6 +129,43 @@ export async function initDB() {
       `);
 
       // ==============================================
+      // WEBAUTHN PASSKEYS
+      // ==============================================
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS user_passkeys (
+          credential_id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          public_key BYTEA NOT NULL,
+          counter BIGINT NOT NULL DEFAULT 0,
+          transports JSONB NOT NULL DEFAULT '[]'::jsonb,
+          device_type TEXT,
+          backed_up BOOLEAN NOT NULL DEFAULT false,
+          device_name TEXT NOT NULL DEFAULT 'This device',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          last_used_at TIMESTAMPTZ
+        );
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_user_passkeys_user
+        ON user_passkeys(user_id, created_at DESC);
+      `);
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS webauthn_challenges (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          purpose TEXT NOT NULL CHECK (purpose IN ('registration', 'authentication')),
+          challenge TEXT NOT NULL,
+          expires_at TIMESTAMPTZ NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_expiry
+        ON webauthn_challenges(expires_at);
+      `);
+      await client.query(`DELETE FROM webauthn_challenges WHERE expires_at < NOW();`);
+
+      // ==============================================
       // MONAZ CUSTOMER CONVERSATION HISTORY (24-HOUR TTL)
       // ==============================================
 
