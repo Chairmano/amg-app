@@ -40,11 +40,11 @@ async function saveChallenge(userId, purpose, challenge) {
 }
 async function consumeChallenge(id, userId, purpose) {
   const found = await query(
-    `SELECT challenge FROM webauthn_challenges
-     WHERE id=$1 AND user_id=$2 AND purpose=$3 AND expires_at>NOW() LIMIT 1`,
+    `DELETE FROM webauthn_challenges
+     WHERE id=$1 AND user_id=$2 AND purpose=$3 AND expires_at>NOW()
+     RETURNING challenge`,
     [id, userId, purpose]
   );
-  await query('DELETE FROM webauthn_challenges WHERE id=$1', [id]);
   return found.rows[0]?.challenge || null;
 }
 function fail(res, error, fallback) {
@@ -99,16 +99,20 @@ router.post('/registration-verify', authRequired, async (req, res) => {
     }
     const info = verification.registrationInfo;
     const credential = info.credential;
-    await query(
+    const inserted = await query(
       `INSERT INTO user_passkeys
        (credential_id,user_id,public_key,counter,transports,device_type,backed_up,device_name)
-       VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8) ON CONFLICT (credential_id) DO NOTHING`,
+       VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8)
+       ON CONFLICT (credential_id) DO NOTHING RETURNING credential_id`,
       [
         credential.id, req.user.id, Buffer.from(credential.publicKey), credential.counter,
         JSON.stringify(credential.transports || []), info.credentialDeviceType || null,
         !!info.credentialBackedUp, String(deviceName || 'This device').trim().slice(0, 60) || 'This device',
       ]
     );
+    if (!inserted.rows.length) {
+      return res.status(409).json({ success: false, message: 'This passkey is already registered to an AMG account.' });
+    }
     const count = await query('SELECT COUNT(*)::int AS count FROM user_passkeys WHERE user_id=$1', [req.user.id]);
     return res.json({ success: true, verified: true, count: count.rows[0].count });
   } catch (error) { return fail(res, error, 'Could not save your passkey.'); }
