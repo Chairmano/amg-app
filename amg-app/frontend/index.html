@@ -949,8 +949,21 @@ applyTheme();
   if (!token) return;
 
   try {
-    const session = await apiGet('/auth/me');
-    if (!session?.user || !session?.token) throw new Error('Invalid session response');
+    // Let the background health check wake a sleeping backend before validation.
+    if (window.AMGBackendWarmup) await window.AMGBackendWarmup;
+    let session;
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        session = await apiGet('/auth/me');
+        break;
+      } catch (error) {
+        lastError = error;
+        if (error.message === 'UNAUTHORIZED' || attempt === 1) throw error;
+        await new Promise(resolve => setTimeout(resolve, 1500));
+      }
+    }
+    if (!session?.user || !session?.token) throw lastError || new Error('Invalid session response');
     localStorage.setItem('amg_token', session.token);
     localStorage.setItem('amg_user', JSON.stringify(session.user));
     const destination = String(session.user.role || '').toLowerCase() === 'admin'
