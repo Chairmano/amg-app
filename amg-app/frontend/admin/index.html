@@ -408,7 +408,7 @@ h3{font-size:14px;margin:18px 0 10px}
   </article>
 </section>
 <div class="dashboard-grid">
-<section class="dashboard-panel"><div class="dashboard-panel-head"><div><h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Platform Activity</h3><p>Up to six transactions from the last 24 hours</p></div><button class="btn blue" type="button" onclick="navigateMenu('transactions.html')">View all</button></div><div id="list" class="activity-list"><div class="empty-state">Loading recent activity…</div></div></section>
+<section class="dashboard-panel"><div class="dashboard-panel-head"><div><h3><i class="fa-solid fa-clock-rotate-left"></i> Today's Purchases</h3><p>Latest customer purchases recorded today</p></div><button class="btn blue" type="button" onclick="navigateMenu('transactions.html')">View all</button></div><div id="list" class="activity-list"><div class="empty-state">Loading recent activity…</div></div></section>
 <section class="dashboard-panel"><div class="dashboard-panel-head"><div><h3><i class="fa-solid fa-ranking-star"></i> Top-Selling Packages</h3><p>Ranked by successful service orders</p></div><button class="btn blue" type="button" onclick="navigateMenu('services.html')">View services</button></div><div id="topProductsList"><div class="empty-state">Loading sales summary…</div></div></section>
 </div>
 </div>
@@ -653,14 +653,14 @@ async function loadDashboard(){
     document.getElementById('sSales').textContent=fmt(d.totalSales);
     const summary=d.salesSummary||{};
     renderSalesCharts(summary);
-    const now=Date.now(), dayAgo=now-24*60*60*1000;
-    const orders=(Array.isArray(d.recentOrders)?d.recentOrders:[]).filter(t=>{
-      const stamp=Date.parse(t.created_at||t.createdAt||'');
-      return Number.isFinite(stamp)&&stamp>=dayAgo&&stamp<=now;
-    }).sort((a,b)=>Date.parse(b.created_at||b.createdAt)-Date.parse(a.created_at||a.createdAt)).slice(0,6);
+    // The API already returns today's purchase-only rows in Accra time.
+    const orders=(Array.isArray(d.recentOrders)?d.recentOrders:[])
+      .slice()
+      .sort((a,b)=>Date.parse(b.created_at||b.createdAt)-Date.parse(a.created_at||a.createdAt))
+      .slice(0,6);
     list.innerHTML=orders.length?orders.map(t=>{
       const date=t.created_at?new Date(t.created_at).toLocaleString('en-GB'):'Date unavailable',status=String(t.status||'').toLowerCase();
-      return '<div class="activity-row"><div><strong>'+escapeHtml(t.type||'Transaction')+'</strong><small>'+escapeHtml(t.full_name||'Customer')+' · '+escapeHtml(date)+'</small><span class="badge '+escapeHtml(status)+'">'+escapeHtml(status.replace(/_/g,' ').toUpperCase())+'</span></div><span class="amount">'+fmt(t.amount)+'</span></div>';
+      return '<div class="activity-row"><div><strong>'+escapeHtml(t.package_name||t.title||t.type||'Purchase')+'</strong><small>'+escapeHtml(t.full_name||'Customer')+' · '+escapeHtml(date)+'</small><span class="badge '+escapeHtml(status)+'">'+escapeHtml(status.replace(/_/g,' ').toUpperCase())+'</span></div><span class="amount">'+fmt(Math.abs(Number(t.amount)||0))+'</span></div>';
     }).join(''):'<div class="empty-state">No recent activity has been recorded.</div>';
     const products=Array.isArray(d.topProducts)?d.topProducts:[];
     productsBox.innerHTML=products.length?products.map((p,i)=>'<div class="product-row"><div><strong>#'+(i+1)+' '+escapeHtml(p.name||'Package')+'</strong><small>'+Number(p.count||0)+' successful orders</small></div><b>'+fmt(p.total)+'</b></div>').join(''):'<div class="empty-state">No successful service orders yet.</div>';

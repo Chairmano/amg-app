@@ -892,11 +892,19 @@ router.get('/dashboard', async (req, res) => {
     // Keep the existing recent transaction activity
     // for the rest of the dashboard.
 
+    // Today's Purchases contains service orders only, not wallet movements.
     const recent = await query(`
-      SELECT t.*, u.full_name, u.email
-      FROM transactions t
-      LEFT JOIN users u ON u.id = t.user_id
-      ORDER BY t.created_at DESC
+      ${PURCHASE_ROWS_CTE}
+      SELECT
+        id, user_id, full_name, email, type, title, subtitle,
+        reference, amount, status, created_at,
+        purchase_source, purchase_service, package_name, recipient_phone
+      FROM purchase_rows
+      WHERE purchase_source IS NOT NULL
+        AND purchase_service IS NOT NULL
+        AND (created_at AT TIME ZONE 'Africa/Accra')::date =
+            (NOW() AT TIME ZONE 'Africa/Accra')::date
+      ORDER BY created_at DESC
       LIMIT 10
     `);
 
