@@ -79,3 +79,7 @@ export function isDataMartOrderFailed(status) {
   return ['failed', 'failure', 'rejected', 'cancelled', 'canceled', 'refunded', 'expired']
     .includes(String(status || '').trim().toLowerCase());
 }
+
+export function dataMartOrderStatusPath(reference) {
+  return `/api/developer/order-status/${encodeURIComponent(String(reference || '').trim())}`;
+}
