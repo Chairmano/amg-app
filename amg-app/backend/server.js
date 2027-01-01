@@ -12,6 +12,7 @@ dotenv.config();
 
 import { initDB } from './lib/db.js';
 import authRoutes from './routes/auth.js';
+import passkeyRoutes from './routes/passkeys.js';
 import walletRoutes from './routes/wallet.js';
 import paystackRoutes from './routes/paystack.js';
 import transactionRoutes from './routes/transactions.js';
@@ -123,6 +124,7 @@ app.get('/', (req, res) => {
 // One mount per router - no duplicates
 
 app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/passkeys', authLimiter, passkeyRoutes);
 app.use('/api/wallet', walletRoutes);
 app.use('/api/paystack', payLimiter, paystackRoutes);
 app.use('/api/transactions', buyLimiter, transactionRoutes);
