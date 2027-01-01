@@ -54,7 +54,6 @@ export function getDataMartOrderReference(response, amgReference = null, fallbac
     apiResponseData.reference, apiResponseData.ref,
     apiResponseData.order?.reference, apiResponseData.order?.ref,
     apiResponse.order?.reference, apiResponse.order?.ref,
-    data.reference, data.ref,
     root.reference, root.ref,
   ];
 
