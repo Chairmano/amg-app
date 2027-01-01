@@ -155,6 +155,8 @@ export async function initDB() {
           id TEXT PRIMARY KEY,
           title TEXT NOT NULL,
           message TEXT NOT NULL,
+          recipient_user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+          notification_type TEXT NOT NULL DEFAULT 'announcement',
           is_active BOOLEAN NOT NULL DEFAULT true,
           created_by TEXT REFERENCES users(id),
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -162,6 +164,18 @@ export async function initDB() {
         );
       `);
 
+      await client.query(`
+        ALTER TABLE admin_notifications
+        ADD COLUMN IF NOT EXISTS recipient_user_id TEXT REFERENCES users(id) ON DELETE CASCADE;
+      `);
+      await client.query(`
+        ALTER TABLE admin_notifications
+        ADD COLUMN IF NOT EXISTS notification_type TEXT NOT NULL DEFAULT 'announcement';
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_admin_notifications_recipient_created
+        ON admin_notifications(recipient_user_id, created_at DESC);
+      `);
       await client.query(`
         CREATE TABLE IF NOT EXISTS user_notification_reads (
           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
