@@ -630,9 +630,9 @@
           <input
             type="tel"
             class="phoneInput"
-            placeholder="Recipient number (0551234567)"
-            maxlength="10"
-            inputmode="numeric"
+            placeholder="Recipient number (055 111 4473)"
+            maxlength="16"
+            inputmode="tel"
             autocomplete="tel-national"
             aria-label="Recipient phone number"
           >
@@ -877,7 +877,10 @@
     const nameInput = card?.querySelector('.customerNameInput');
     const customerName = String(nameInput?.value || '').replace(/\s+/g, ' ').trim();
     const phoneInput = card?.querySelector('.phoneInput');
-    const phone = String(phoneInput?.value || '').trim();
+    const phoneInputValue = String(phoneInput?.value || '').trim();
+    // Accept Ghana numbers with spaces or hyphens (e.g. 055 111 4473),
+    // then send the canonical 10-digit local format to the payment API.
+    const phone = phoneInputValue.replace(/[\s-]/g, '');
 
     if (!/^0\d{9}$/.test(phone)) {
       setStatus('Enter a valid Ghana recipient number (10 digits starting with 0).');
