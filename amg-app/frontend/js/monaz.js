@@ -282,8 +282,8 @@
   async function checkLatestOrderStatus(message){
     const text=String(message||'');
     // Match the actual AMG customer reference, not the word "reference" itself.
-    const labelled=text.match(/\\b(?:order\\s*)?(?:reference|ref)\\s*(?:number)?\\s*[:#]?\\s*(AMG-[A-Za-z0-9-]{8,})\\b/i);
-    const amgReference=text.match(/\\b(AMG-[A-Za-z0-9-]{8,})\\b/i);
+    const labelled=text.match(/\b(?:order\s*)?(?:reference|ref)\s*(?:number)?\s*[:#]?\s*(AMG-[A-Za-z0-9-]{8,})\b/i);
+    const amgReference=text.match(/\b(AMG-[A-Za-z0-9-]{8,})\b/i);
     const trimmed=text.trim();
     const explicitReference=(labelled&&labelled[1])||(amgReference&&amgReference[1])||(/^[A-Za-z0-9_-]{12,}$/.test(trimmed)?trimmed:'');
     if(explicitReference){
@@ -382,7 +382,7 @@
         showComplaintForm(message);
         return;
       }
-      if(/\\bAMG-[A-Za-z0-9-]{8,}\\b|order\\s*(?:status|reference|ref)|reference\\s*[:#]|cross[ -]?check.*order|check.*my order|where is my order|has my order|still processing|what does .*status mean|explain .*status|how long|how much time|delivery time|\\beta\\b|when will/i.test(message)){
+      if(/\bAMG-[A-Za-z0-9-]{8,}\b|order\s*(?:status|reference|ref)|reference\s*[:#]|cross[ -]?check.*order|check.*my order|where is my order|has my order|still processing|what does .*status mean|explain .*status|how long|how much time|delivery time|\beta\b|when will/i.test(message)){
         mode.textContent='Order status check';
   
         try{
