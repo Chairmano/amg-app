@@ -16,6 +16,7 @@ import { authRequired } from '../lib/auth.js';
 import { query, withTransaction } from '../lib/db.js';
 import { paystackInit } from '../lib/paystack.js';
 import { quotePaystackFee, matchesPaystackQuote } from '../lib/payment-fees.js';
+import { sendPushToAdmins } from '../lib/push.js';
 
 const router = express.Router();
 
@@ -580,6 +581,14 @@ router.post('/withdraw', authRequired, async (req, res) => {
         totalDebit,
       };
     });
+
+    // Notify registered admin devices without blocking the withdrawal response.
+    sendPushToAdmins({
+      title:'New withdrawal request',
+      body:'A customer has submitted a withdrawal request for review.',
+      url:'/admin/withdrawals.html',
+      tag:'amg-withdrawal-'+result.reference
+    }).catch(error => console.warn('Admin withdrawal push failed:',error.message));
 
     return res.json({
       success: true,
