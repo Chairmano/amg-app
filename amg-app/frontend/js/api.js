@@ -23,7 +23,23 @@ function isDemoUser(user) {
   return email === 'demo@amg.com' || user.id === 'demo-user';
 }
 
-async function apiGet(path) {
+async function refreshAuthSession() {
+  const token = getToken();
+  if (!token) return false;
+
+  const response = await fetch(API_BASE + '/auth/me', {
+    headers: { Authorization: 'Bearer ' + token }
+  });
+  if (!response.ok) return false;
+
+  const session = await response.json().catch(() => ({}));
+  if (!session.token || !session.user) return false;
+  localStorage.setItem('amg_token', session.token);
+  localStorage.setItem('amg_user', JSON.stringify(session.user));
+  return true;
+}
+
+async function apiGet(path, allowSessionRefresh = true) {
   const token = getToken();
 
   const headers = {};
@@ -34,6 +50,11 @@ async function apiGet(path) {
   const response = await fetch(API_BASE + path, { headers });
 
   const data = await response.json().catch(() => ({}));
+
+  if (response.status === 401 && allowSessionRefresh && path !== '/auth/me' && token) {
+    const refreshed = await refreshAuthSession().catch(() => false);
+    if (refreshed) return apiGet(path, false);
+  }
 
   if (response.status === 401) {
     throw new Error('UNAUTHORIZED');
