@@ -102,8 +102,8 @@ function getObject(value) {
   return {};
 }
 
-function getProviderOrderReference(providerResult, amgReference = null) {
-  return getDataMartOrderReference(providerResult, amgReference);
+function getProviderOrderReference(providerResult, amgReference = null, fallbackReference = null) {
+  return getDataMartOrderReference(providerResult, amgReference, fallbackReference);
 }
 
 function datamartHeaders(extra = {}) {
@@ -272,21 +272,21 @@ async function purchaseData({
   phone,
   network,
   capacity,
-  reference,
+  providerReference,
 }) {
   const result = await datamartRequest(
     '/api/developer/purchase',
     {
       method: 'POST',
       headers: {
-        'X-Idempotency-Key': reference,
+        'X-Idempotency-Key': providerReference,
       },
       body: JSON.stringify({
         phoneNumber: phone,
         network,
         capacity: String(capacity),
         gateway: 'wallet',
-        ref: reference,
+        ref: providerReference,
       }),
     }
   );
@@ -858,14 +858,28 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       });
     }
 
-    // The AMG reference is passed to DataMart as the purchase body's `ref`.
-    // It is therefore a valid status lookup reference even when DataMart has
-    // not generated a separate provider order ID.
+    // Customer-facing AMG reference identifies the account transaction.
+    // Provider status requests must use the separately persisted DataMart ref.
     const storedProviderReference = String(initial.provider_reference || '').trim();
+    const recoveredProviderReference = getProviderOrderReference(
+      initial.provider_response,
+      reference
+    );
     const providerReference =
       storedProviderReference && storedProviderReference.toLowerCase() !== reference.toLowerCase()
         ? storedProviderReference
-        : reference;
+        : recoveredProviderReference;
+
+    if (!providerReference) {
+      return res.status(409).json({
+        success: false,
+        reference,
+        status: 'pending',
+        deliveryStatus: 'unknown',
+        message: 'This older order is missing its DataMart tracking reference. AMG support must reconcile it before its provider status can be refreshed.',
+      });
+    }
+
     const statusResult = await datamartRequest(
       dataMartOrderStatusPath(providerReference),
       { method: 'GET' }
@@ -1289,6 +1303,11 @@ router.post('/buy', authRequired, async (req, res) => {
     }
 
     const reference = `AMG-BUY-${crypto.randomUUID()}`;
+    // DataMart tracks orders by the custom ref submitted to its purchase API.
+    // Keep that provider lookup key distinct from the customer-facing AMG ref.
+    const providerReference = canonicalService === 'data'
+      ? `AMG-BUY-PROVIDER-${crypto.randomUUID()}`
+      : null;
     const transactionId = crypto.randomUUID();
 
     // ----------------------------------------------
@@ -1337,9 +1356,9 @@ router.post('/buy', authRequired, async (req, res) => {
         `INSERT INTO transactions
           (id, user_id, type, title, subtitle, reference,
            amount, status, provider_cost, profit,
-           purchase_network, purchase_capacity, created_at)
+           purchase_network, purchase_capacity, provider_reference, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7,
-                 'pending', $8, $9, $10, $11, NOW())`,
+                 'pending', $8, $9, $10, $11, $12, NOW())`,
         [
           transactionId,
           req.user.id,
@@ -1352,6 +1371,7 @@ router.post('/buy', authRequired, async (req, res) => {
           null,
           canonicalNetwork,
           canonicalService === 'data' ? capacity : null,
+          providerReference,
         ]
       );
 
@@ -1372,7 +1392,7 @@ router.post('/buy', authRequired, async (req, res) => {
           phone: phoneNumber,
           network: canonicalNetwork,
           capacity,
-          reference,
+          providerReference,
         });
       } else {
         providerResult = await purchaseChecker({
@@ -1402,18 +1422,17 @@ router.post('/buy', authRequired, async (req, res) => {
       if (providerError.uncertain) {
         const uncertainProviderBody = providerError.providerBody || null;
         const uncertainProviderReference = getProviderOrderReference(
-          uncertainProviderBody
-        );
+          uncertainProviderBody,
+          reference,
+          providerReference
+        ) || providerReference;
         const costEvidence = extractActualProviderCost(uncertainProviderBody);
 
         await withTransaction(async client => {
           await client.query(
             `UPDATE transactions
              SET status = 'pending',
-                 provider_reference = CASE
-                    WHEN provider_reference = reference THEN $2
-                    ELSE COALESCE(provider_reference, $2)
-                  END,
+                 provider_reference = COALESCE($2, provider_reference),
                  provider_response = COALESCE($3::jsonb, provider_response),
                  actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,
                  provider_reported_price = COALESCE($6, provider_reported_price),
@@ -1554,6 +1573,10 @@ router.post('/buy', authRequired, async (req, res) => {
       });
     }
 
+    const providerOrderReference = canonicalService === 'data'
+      ? (getProviderOrderReference(providerResult, reference, providerReference) || providerReference)
+      : getProviderOrderReference(providerResult, reference);
+
     const providerOrderStatus = canonicalService === 'data'
       ? extractDataMartOrderStatus(providerResult)
       : null;
@@ -1578,7 +1601,7 @@ router.post('/buy', authRequired, async (req, res) => {
         await client.query(
           `UPDATE transactions
            SET status = 'pending',
-               provider_reference = $2,
+               provider_reference = COALESCE($2, provider_reference),
                provider_response = $3::jsonb,
                actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,
                provider_reported_price = COALESCE($6, provider_reported_price),
@@ -1597,7 +1620,7 @@ router.post('/buy', authRequired, async (req, res) => {
            WHERE id = $1 AND status = 'pending'`,
           [
             transactionId,
-            reference,
+            providerOrderReference,
             JSON.stringify(providerResult),
             pendingCostEvidence.status,
             pendingCostEvidence.actualProviderCost,
@@ -1689,10 +1712,7 @@ router.post('/buy', authRequired, async (req, res) => {
       const completed = await client.query(
         `UPDATE transactions
          SET status = 'success',
-             provider_reference = CASE
-                    WHEN provider_reference = reference THEN $2
-                    ELSE COALESCE(provider_reference, $2)
-                  END,
+             provider_reference = COALESCE($2, provider_reference),
              provider_response = COALESCE($3::jsonb, provider_response),
              actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,
              provider_reported_price = COALESCE($6, provider_reported_price),
@@ -1712,7 +1732,7 @@ router.post('/buy', authRequired, async (req, res) => {
          RETURNING id`,
         [
           transactionId,
-          getProviderOrderReference(providerResult, reference),
+          providerOrderReference,
           JSON.stringify(providerResult),
           costEvidence.status,
           costEvidence.actualProviderCost,

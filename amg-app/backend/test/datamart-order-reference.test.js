@@ -2,27 +2,62 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
 
-test('extracts the DataMart order number from a nested response', () => {
+test('uses the DataMart reference returned for an order', () => {
   assert.equal(getDataMartOrderReference({
     status: 'success',
-    data: { order: { orderNumber: 'DM-ORDER-84721' } },
-  }, 'AMG-customer-ref'), 'DM-ORDER-84721');
+    data: {
+      orderId: '60f1e5b3e6b39812345678',
+      reference: 'AMG-DM-provider-ref-84721',
+    },
+  }, 'AMG-BUY-customer-ref', 'AMG-DM-provider-ref-84721'), 'AMG-DM-provider-ref-84721');
 });
 
-test('ignores an echoed AMG ref and selects a distinct DataMart reference', () => {
+test('recognizes DataMart orderReference fields when supplied', () => {
   assert.equal(getDataMartOrderReference({
     status: 'success',
-    data: { ref: 'AMG-customer-ref', provider_reference: 'DM-ORDER-84722' },
-  }, 'AMG-customer-ref'), 'DM-ORDER-84722');
+    data: { orderReference: 'DM-REFERENCE-84724' },
+  }, 'AMG-BUY-customer-ref', 'AMG-BUY-PROVIDER-fallback'), 'DM-REFERENCE-84724');
 });
 
-test('never treats an echoed AMG ref as a DataMart order reference', () => {
+test('uses a distinct provider reference returned in nested API data', () => {
   assert.equal(getDataMartOrderReference({
     status: 'success',
-    data: { ref: 'AMG-customer-ref' },
-  }, 'AMG-customer-ref'), null);
+    data: {
+      apiResponse: {
+        data: { provider_reference: 'DM-ORDER-84722' },
+      },
+    },
+  }, 'AMG-BUY-customer-ref', 'AMG-DM-fallback'), 'DM-ORDER-84722');
 });
 
-test('supports stringified responses and numeric order IDs', () => {
-  assert.equal(getDataMartOrderReference('{"data":{"order_id":84521}}', 'AMG-customer-ref'), '84521');
+test('never treats the customer-facing AMG reference as the provider reference', () => {
+  assert.equal(getDataMartOrderReference({
+    status: 'success',
+    data: { reference: 'AMG-BUY-customer-ref' },
+  }, 'AMG-BUY-customer-ref'), null);
+});
+
+test('uses the pre-persisted provider reference if DataMart omits reference fields', () => {
+  assert.equal(getDataMartOrderReference({
+    status: 'success',
+    data: {
+      orderId: '60f1e5b3e6b39812345678',
+      orderStatus: 'pending',
+    },
+  }, 'AMG-BUY-customer-ref', 'AMG-DM-stable-lookup-key'), 'AMG-DM-stable-lookup-key');
+});
+
+test('does not substitute DataMart orderId for the status lookup reference', () => {
+  assert.equal(getDataMartOrderReference({
+    status: 'success',
+    data: { orderId: '60f1e5b3e6b39812345678' },
+  }, 'AMG-BUY-customer-ref'), null);
+});
+
+test('supports stringified provider responses', () => {
+  assert.equal(getDataMartOrderReference(
+    '{"data":{"reference":"DM-REF-84723"}}',
+    'AMG-BUY-customer-ref',
+    'AMG-DM-fallback'
+  ), 'DM-REF-84723');
 });
