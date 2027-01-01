@@ -280,53 +280,68 @@
     return 'Your latest complaint ('+latest.id+') about "'+latest.subject+'" is currently '+status+'.'+(latest.admin_note?' Admin update: '+latest.admin_note:' The admin team has not added an update note yet.');
   }
   async function checkLatestOrderStatus(message){
-    const refMatch=String(message||'').match(/(?:^|[^A-Za-z0-9])(?:reference|ref|order)[^A-Za-z0-9]+([A-Za-z0-9][A-Za-z0-9_-]{7,})/i);
-    const trimmed=String(message||'').trim();
-    const explicitReference=refMatch?.[1]||( /^[A-Za-z0-9_-]{8,}$/.test(trimmed)?trimmed:'');
+    const text=String(message||'');
+    // Match the actual AMG customer reference, not the word "reference" itself.
+    const labelled=text.match(/\\b(?:order\\s*)?(?:reference|ref)\\s*(?:number)?\\s*[:#]?\\s*(AMG-[A-Za-z0-9-]{8,})\\b/i);
+    const amgReference=text.match(/\\b(AMG-[A-Za-z0-9-]{8,})\\b/i);
+    const trimmed=text.trim();
+    const explicitReference=(labelled&&labelled[1])||(amgReference&&amgReference[1])||(/^[A-Za-z0-9_-]{12,}$/.test(trimmed)?trimmed:'');
     if(explicitReference){
       try{
         const trackResponse=await fetch(apiBase+'/paystack/track/account?reference='+encodeURIComponent(explicitReference),{
           headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)
         });
         const trackData=await trackResponse.json().catch(()=>({}));
-        const quickOrder=Array.isArray(trackData.orders)?trackData.orders[0]:null;
+        const quickOrder=Array.isArray(trackData.orders)?trackData.orders.find(item=>String(item.reference||'').toLowerCase()===explicitReference.toLowerCase()):null;
         if(trackResponse.ok&&quickOrder){
-          const when=quickOrder.purchaseDate?new Date(quickOrder.purchaseDate).toLocaleString('en-GB'):'time unavailable';
-          const state=String(quickOrder.deliveryStatus||'processing').replace(/_/g,' ');
-          return 'I checked your Quick Purchase order '+quickOrder.reference+' ('+quickOrder.product+'), placed '+when+'. The latest recorded delivery status is '+state+'.'+(quickOrder.statusRefreshNote?' '+quickOrder.statusRefreshNote:'')+' This status check does not provide a verified delivery ETA.';
+          const state=String(quickOrder.deliveryStatus||quickOrder.status||'processing').toLowerCase();
+          if(['delivered','success','successful','completed'].includes(state))return 'Your data bundle has been delivered successfully.';
+          if(['refunded'].includes(state))return 'This order was refunded to your AMG wallet.';
+          if(['failed','cancelled'].includes(state))return 'This order was not completed. Please check its transaction record for the refund status.';
+          return 'Your order is being processed. Please wait for the status to update.';
         }
       }catch(error){
-        console.warn('MONAZ Quick Purchase tracking check:',error.message);
+        console.warn('MONAZ account order lookup could not be refreshed.');
       }
     }
-    const response=await fetch(apiBase+'/transactions/me?limit=20',{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
+
+    const response=await fetch(apiBase+'/transactions/me?limit=50',{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
     const body=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(body.message||'Your transactions could not be checked.');
+    if(!response.ok)throw new Error('Your order status could not be checked just now. Please try again.');
     const transactions=Array.isArray(body.transactions)?body.transactions:[];
-    if(!transactions.length)return 'I cannot see an order on your AMG account yet. After placing an order, share its AMG reference and I can check the recorded status. AMG does not currently publish a guaranteed delivery time because processing depends on service and network conditions.';
+    if(!transactions.length)return 'I could not find an order in your AMG transaction history yet.';
     const matchingOrder=explicitReference?transactions.find(item=>String(item.reference||'').toLowerCase()===explicitReference.toLowerCase()):null;
-    if(explicitReference&&!matchingOrder)return 'I could not find that reference on this AMG account. Please double-check the reference in your transaction receipt.';
+    if(explicitReference&&!matchingOrder)return 'I could not find that AMG order reference on your account. Please check the reference in Transactions.';
     const pendingOrders=transactions.filter(item=>['pending','processing','initiated'].includes(String(item.status||'').toLowerCase()));
-    const newOrderQuestion=/new order|before i order|if i (?:place|buy|make)|about to order|planning to order/i.test(message);
-    if(newOrderQuestion&&!pendingOrders.length&&!explicitReference)return 'AMG does not currently publish a verified standard delivery ETA. Delivery time depends on the service and network conditions. Once an order is submitted, I can check its live status using the AMG reference, but I will not invent a guaranteed time.';
-    let selected=matchingOrder||pendingOrders[0]||transactions[0];
-    if(!selected.reference)return 'I can see recent AMG activity, but it does not have a customer order reference I can refresh. Please open Transactions and share the AMG reference for the order you mean.';
-    let result=await fetch(apiBase+'/transactions/'+encodeURIComponent(selected.reference)+'/status',{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
-    let update=await result.json().catch(()=>({}));
-    const type=String(selected.type||'').toLowerCase(),title=String(selected.title||'').toLowerCase();
-    const isQuick=type.includes('quick')||title.includes('quick purchase');
-    if((!result.ok||String(update.message||'').toLowerCase().includes('automatic status refresh is currently available'))&&isQuick){
-      result=await fetch(apiBase+'/paystack/verify/'+encodeURIComponent(selected.reference),{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
-      update=await result.json().catch(()=>({}));
+    const newOrderQuestion=/new order|before i order|if i (?:place|buy|make)|about to order|planning to order/i.test(text);
+    if(newOrderQuestion&&!pendingOrders.length&&!explicitReference)return 'AMG does not publish a guaranteed delivery time. Once you place an order, I can check its status using the AMG reference.';
+    const selected=matchingOrder||pendingOrders[0]||transactions[0];
+    if(!selected.reference)return 'Please open Transactions and share the AMG reference for the order you mean.';
+    try{
+      let result=await fetch(apiBase+'/transactions/'+encodeURIComponent(selected.reference)+'/status',{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
+      let update=await result.json().catch(()=>({}));
+      const type=String(selected.type||'').toLowerCase(),title=String(selected.title||'').toLowerCase();
+      const isQuick=type.includes('quick')||title.includes('quick purchase');
+      if((!result.ok||String(update.message||'').toLowerCase().includes('automatic status refresh is currently available'))&&isQuick){
+        result=await fetch(apiBase+'/paystack/verify/'+encodeURIComponent(selected.reference),{headers:{'Authorization':'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
+        update=await result.json().catch(()=>({}));
+      }
+      if(!result.ok||update.success===false){
+        const saved=String(selected.status||'').toLowerCase();
+        if(['pending','processing','initiated'].includes(saved))return 'Your order is still processing. The latest status could not be refreshed just now; please wait for the tracker to update.';
+        return 'I could not refresh this order status just now. Please try again shortly.';
+      }
+      const status=String(update.deliveryStatus||update.status||selected.status||'unknown').toLowerCase();
+      if(['delivered','success','successful','completed'].includes(status))return 'Your data bundle has been delivered successfully.';
+      if(status==='refunded')return 'This order was refunded to your AMG wallet.';
+      if(['failed','cancelled','rejected'].includes(status))return 'This order was not completed. Please check its transaction record for the refund status.';
+      if(status==='pending'||status==='initiated')return 'Your order is still pending and has not yet been processed.';
+      return 'Your order is being processed. Please wait for the status to update.';
+    }catch(error){
+      const saved=String(selected.status||'').toLowerCase();
+      if(['pending','processing','initiated'].includes(saved))return 'Your order is still processing. Please wait for the tracker to update.';
+      return 'I could not refresh this order status just now. Please try again shortly.';
     }
-    if(!result.ok||update.success===false)throw new Error(update.message||'The order status could not be refreshed just now.');
-    const status=String(update.deliveryStatus||update.status||selected.status||'unknown').toLowerCase();
-    const placed=selected.createdAt||selected.created_at,placedText=placed?new Date(placed).toLocaleString('en-GB'):'time unavailable';
-    let explanation='The order is currently '+status.replace(/_/g,' ')+'.';
-    if(['delivered','success','completed'].includes(status))explanation='The latest status confirms that this order has been delivered.';
-    else if(['refunded','failed','cancelled'].includes(status))explanation='The latest status shows that this order was not completed. '+String(update.message||'Please check your wallet and transaction record for the refund update.');
-    else explanation='The latest status is still processing. Please do not submit the same order again while it is processing.';
-    return 'I checked order '+selected.reference+', placed '+placedText+'. '+explanation+' The current tracker returns order status, not a verified delivery ETA, so I cannot promise an exact number of minutes or hours.';
   }
 
   widget.querySelector('#monazForm').addEventListener('submit',async e=>{
@@ -367,7 +382,7 @@
         showComplaintForm(message);
         return;
       }
-      if(/how long|how much time|delivery time|eta|when will|track|order status|where is my order|has my order|still processing/i.test(message)){
+      if(/\\bAMG-[A-Za-z0-9-]{8,}\\b|order\\s*(?:status|reference|ref)|reference\\s*[:#]|cross[ -]?check.*order|check.*my order|where is my order|has my order|still processing|what does .*status mean|explain .*status|how long|how much time|delivery time|\\beta\\b|when will/i.test(message)){
         mode.textContent='Order status check';
   
         try{
