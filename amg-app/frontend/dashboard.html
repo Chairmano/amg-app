@@ -707,7 +707,7 @@ async function loadTransactions(){
       window.amgDashboardStatusRefreshBusy=true;
       try{
         const pending=purchases.filter(t=>
-          String(t.status||'').toLowerCase()==='pending'&&t.reference
+          ['pending','processing'].includes(String(t.status||'').toLowerCase())&&t.reference
         ).slice(0,5);
         await Promise.all(pending.map(async t=>{
           try{
