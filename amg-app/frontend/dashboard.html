@@ -656,13 +656,6 @@ function isSuccessful(status){
   return ['success','successful','completed','complete','delivered'].includes(String(status||'').toLowerCase());
 }
 
-function isWalletDeposit(t){
-  const type=String(t.type||t.transaction_type||'').toLowerCase();
-  const title=String(t.title||t.service||'').toLowerCase();
-  const amount=Number(t.amount)||0;
-  return amount>0||type.includes('deposit')||type.includes('topup')||type.includes('top-up')||type.includes('wallet_fund')||title.includes('deposit')||title.includes('top up')||title.includes('top-up')||title.includes('wallet funding');
-}
-
 async function loadTransactions(){
   try{
     const res=await fetch(`${API_BASE}/transactions/me`,{headers:authHeaders(),cache:'no-store'});
@@ -670,9 +663,14 @@ async function loadTransactions(){
     if(!res.ok)throw new Error('Transactions request failed');
 
     const data=await res.json();
-    const list=Array.isArray(data.transactions)?data.transactions:(Array.isArray(data)?data:[]);
-    // Wallet funding is a financial transaction, not a customer order.
-    const orderList=list.filter(t=>!isWalletDeposit(t));
+    const allTransactions=Array.isArray(data.transactions)?data.transactions:(Array.isArray(data)?data:[]);
+    // Recent Orders is a purchase feed, not the account's financial ledger.
+    // Keep deposits and withdrawals on the Transactions page only.
+    const purchaseTypes=new Set(['data','yello','telecel','at','at_premium','wallet_data','checker']);
+    const list=allTransactions.filter(t=>{
+      const type=String(t.type||t.service||'').trim().toLowerCase();
+      return purchaseTypes.has(type)&&Number(t.amount)<0;
+    });
     const container=document.getElementById('transactionsList');
     const today=new Date();
     const month=today.getMonth();
@@ -680,7 +678,7 @@ async function loadTransactions(){
 
     let todayCount=0,todaySpent=0,todayGB=0,monthCount=0,successful=0,totalSpent=0;
 
-    orderList.forEach(t=>{
+    list.forEach(t=>{
       const d=transactionDate(t);
       const status=String(t.status||'').toLowerCase();
       const amount=Math.abs(Number(t.amount)||0);
@@ -709,12 +707,12 @@ async function loadTransactions(){
     document.getElementById('statSpent').textContent=`GH₵ ${money(totalSpent)}`;
     document.getElementById('statSpent2').textContent=`GH₵ ${money(totalSpent)}`;
 
-    if(!orderList.length){
+    if(!list.length){
       container.innerHTML='<div class="empty-orders"><i class="fa-solid fa-receipt"></i>No orders yet. Your purchases will show here.</div>';
       return;
     }
 
-    container.innerHTML=orderList.slice(0,5).map(t=>{
+    container.innerHTML=list.slice(0,5).map(t=>{
       const d=transactionDate(t);
       const dateText=d?d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Date unavailable';
       const title=escapeHTML(t.title||t.service||'Transaction');
