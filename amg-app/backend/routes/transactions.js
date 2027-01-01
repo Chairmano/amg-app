@@ -1306,7 +1306,7 @@ router.post('/buy', authRequired, async (req, res) => {
     // DataMart tracks orders by the custom ref submitted to its purchase API.
     // Keep that provider lookup key distinct from the customer-facing AMG ref.
     const providerReference = canonicalService === 'data'
-      ? `AMG-DM-${crypto.randomUUID()}`
+      ? `AMG-BUY-PROVIDER-${crypto.randomUUID()}`
       : null;
     const transactionId = crypto.randomUUID();
 
