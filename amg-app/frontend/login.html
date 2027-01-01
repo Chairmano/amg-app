@@ -747,7 +747,8 @@ async function doLogin(event){
         },
         body:JSON.stringify({
           email,
-          password
+          password,
+          rememberMe: remember
         }),
         signal:controller.signal
       });
