@@ -672,7 +672,7 @@ async function loadTransactions(){
       page++;
     }while(page<=totalPages&&page<=100);
 
-    const purchaseTypes=new Set(['data','data_bundle','wallet_data','yello','mtn','telecel','at','at_premium','airteltigo','checker','checkers']);
+    const purchaseTypes=new Set(['data','data_bundle','wallet_data','yello','mtn','telecel','at','at_premium','airteltigo']);
     const successfulStatuses=new Set(['success','successful','completed','complete','delivered','done']);
     const excludedStatuses=new Set(['refunded','refund','cancelled','canceled','rejected','failed','delivery_failed','declined','void']);
     const purchases=allTransactions.filter(t=>
