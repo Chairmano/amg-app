@@ -12,6 +12,13 @@ test('uses the DataMart reference returned for an order', () => {
   }, 'AMG-BUY-customer-ref', 'AMG-DM-provider-ref-84721'), 'AMG-DM-provider-ref-84721');
 });
 
+test('recognizes DataMart orderReference fields when supplied', () => {
+  assert.equal(getDataMartOrderReference({
+    status: 'success',
+    data: { orderReference: 'DM-REFERENCE-84724' },
+  }, 'AMG-BUY-customer-ref', 'AMG-BUY-PROVIDER-fallback'), 'DM-REFERENCE-84724');
+});
+
 test('uses a distinct provider reference returned in nested API data', () => {
   assert.equal(getDataMartOrderReference({
     status: 'success',
