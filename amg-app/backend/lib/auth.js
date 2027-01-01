@@ -17,7 +17,6 @@ if (IS_PROD && !process.env.JWT_SECRET) {
 }
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me';
-const JWT_EXPIRES = process.env.JWT_EXPIRES || '7d';
 
 // --------------------------------------------------
 // PASSWORD HASHING
