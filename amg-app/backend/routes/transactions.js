@@ -914,7 +914,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       });
     }
 
-    if (initial.status !== 'pending') {
+    if (!['pending', 'processing'].includes(String(initial.status || '').toLowerCase())) {
       return res.json({
         success: true,
         reference,
@@ -994,7 +994,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       if (row.status === 'success' || row.status === 'refunded') {
         return { row, changed: false };
       }
-      if (row.status !== 'pending') {
+      if (!['pending', 'processing'].includes(String(row.status || '').toLowerCase())) {
         return { row, changed: false };
       }
 
@@ -1007,7 +1007,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
                     ELSE COALESCE(provider_reference, $2)
                   END,
                provider_response = $3::jsonb
-           WHERE id = $1 AND status = 'pending'
+           WHERE id = $1 AND status IN ('pending', 'processing')
            RETURNING *`,
           [row.id, providerReference, JSON.stringify(providerResponse)]
         );
@@ -1054,7 +1054,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
                     ELSE COALESCE(provider_reference, $2)
                   END,
                provider_response = $3::jsonb
-           WHERE id = $1 AND status = 'pending'
+           WHERE id = $1 AND status IN ('pending', 'processing')
            RETURNING *`,
           [row.id, providerReference, JSON.stringify(providerResponse)]
         );
@@ -1068,14 +1068,16 @@ router.get('/:reference/status', authRequired, async (req, res) => {
 
       await client.query(
         `UPDATE transactions
-         SET provider_reference = CASE
+         SET status = 'processing',
+             provider_reference = CASE
                     WHEN provider_reference = reference THEN $2
                     ELSE COALESCE(provider_reference, $2)
                   END,
              provider_response = $3::jsonb
-         WHERE id = $1 AND status = 'pending'`,
+         WHERE id = $1 AND status IN ('pending', 'processing')`,
         [row.id, providerReference, JSON.stringify(providerResponse)]
       );
+      row.status = 'processing';
 
       return { row, changed: false };
     });
