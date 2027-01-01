@@ -4,6 +4,7 @@ import {
   extractDataMartOrderStatus,
   isDataMartOrderComplete,
   isDataMartOrderFailed,
+  dataMartOrderStatusPath,
 } from '../lib/datamart-order-status.js';
 
 test('provider acceptance is not mistaken for completed delivery', () => {
@@ -49,4 +50,11 @@ test('recognizes final provider failures and cancellation', () => {
 
 test('ignores the top-level API request success when no order status is present', () => {
   assert.equal(extractDataMartOrderStatus({ status: 'success', data: { purchaseId: '123' } }), null);
+});
+
+test('builds the documented status endpoint using the AMG order reference', () => {
+  assert.equal(
+    dataMartOrderStatusPath('AMG-BUY-test/1'),
+    '/api/developer/order-status/AMG-BUY-test%2F1'
+  );
 });
