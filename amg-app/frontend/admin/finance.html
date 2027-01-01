@@ -302,7 +302,7 @@ async function loadLedger(){
     const search=encodeURIComponent(document.getElementById('ledgerSearch').value.trim());
     const status=encodeURIComponent(document.getElementById('ledgerStatus').value);
     const d=await api('/admin/finance/ledger?limit=100&status='+status+'&search='+search);
-    list.innerHTML=d.entries?.length?d.entries.map(e=>'<div class="ledger"><div><b>'+esc((e.category||'').replaceAll('_',' '))+' · '+esc(e.entry_type)+'</b><div class="meta">'+esc(e.description||'')+' · '+esc(e.source_type||'')+' · '+esc(e.created_at?new Date(e.created_at).toLocaleString('en-GB'):'')+'</div><div class="ref">'+esc(e.reference||'No reference')+'</div><div class="pills">'+pill(e.status)+'<span class="pill">'+esc(e.direction)+' · '+esc(e.currency)+'</span></div></div><div class="amount">'+fmt(e.amount)+'</div></div>').join(''):'<div class="empty">No ledger entries found.</div>';
+    list.innerHTML=d.entries?.length?d.entries.map(e=>'<div class="ledger"><div><b>'+esc((e.category||'').replaceAll('_',' '))+' · '+esc(e.entry_type)+'</b><div class="meta">'+esc(e.description||'')+' · '+esc(e.source_type||'')+' · '+esc(e.created_at?new Date(e.created_at).toLocaleString('en-GB'):'')+'</div><div class="ref">'+esc(e.reference||'No reference')+'</div><div class="pills">'+pill(e.status)+'<span class="pill">'+esc(e.direction)+' · '+esc(e.currency)+'</span></div></div><div class="amount">'+fmt(Math.abs(Number(e.amount)||0))+'</div></div>').join(''):'<div class="empty">No ledger entries found.</div>';
   }catch(e){list.innerHTML='<div class="error">'+esc(e.message)+'</div>';}
 }
 async function refreshExistingOrder(button){
