@@ -1265,6 +1265,32 @@ async function doBuy(){
     return;
   }
 
+  // Require an explicit final review before checking funds or submitting the order.
+  const isChecker=currentNet==='CHECKER';
+  const purchaseAmount=Number(selected.walletPrice??selected.price);
+  if(!Number.isFinite(purchaseAmount)||purchaseAmount<=0){
+    msg.textContent='Invalid product price.';
+    return;
+  }
+  const networkLabel=isChecker?'Exam Checker':String(currentNet||'Data').toUpperCase();
+  const packageLabel=isChecker
+    ? String(selected.checkerType||'Exam Checker')
+    : String(selected.capacity)+'GB Data Bundle';
+  const confirmed=window.confirm([
+    'CONFIRM YOUR PURCHASE',
+    '',
+    'Network / Service: '+networkLabel,
+    'Package: '+packageLabel,
+    'Recipient number: '+phone,
+    'Amount to deduct: GH₵ '+money(purchaseAmount),
+    '',
+    'Do you want AMG to proceed with this purchase?'
+  ].join('\\n'));
+  if(!confirmed){
+    msg.textContent='Purchase cancelled. No money has been deducted.';
+    return;
+  }
+
   purchaseInProgress=true;
   btn.disabled=true;
   btn.textContent='Checking wallet...';
