@@ -20,5 +20,8 @@
     "web-push": "^3.6.7",
     "nodemailer": "^6.9.16",
     "@simplewebauthn/server": "^13.3.3"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
