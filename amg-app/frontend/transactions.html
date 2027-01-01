@@ -1533,7 +1533,7 @@ function renderTransactions(list){
 
         <td>
           <span class="amount ${pos?'positive':'negative'}">
-            ${pos?'+':'-'}GH₵ ${Math.abs(amount).toFixed(2)}
+            GH₵ ${Math.abs(amount).toFixed(2)}
           </span>
         </td>
 
@@ -1678,7 +1678,7 @@ function openDetailsByIndex(index){
     t.subtitle||'',
     t.reference||'',
     `${t.date||''} ${t.time||''}`,
-    `${amount>0?'+':'-'}GH₵ ${Math.abs(amount).toFixed(2)}`,
+    `GH₵ ${Math.abs(amount).toFixed(2)}`,
     label
   );
 
