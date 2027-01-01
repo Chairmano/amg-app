@@ -596,7 +596,7 @@ router.post('/withdraw', authRequired, async (req, res) => {
         [
           transactionId,
           req.user.id,
-          `To ${phoneNumber}`,
+          `To ${recipientVerification.phone}`,
           reference,
           -withdrawalAmount,
           recipientVerification.network,
