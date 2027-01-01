@@ -1008,8 +1008,8 @@ async function withdrawWallet(){
   if(!Number.isFinite(amount) || amount < 10){ message.textContent = 'Minimum withdrawal is GH₵ 10.00.'; return; }
   if(amount > 50000){ message.textContent = 'Maximum withdrawal is GH₵ 50,000.'; return; }
   if(Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001){ message.textContent = 'Amount cannot have more than 2 decimal places.'; return; }
-  const normalizedPhone = phone.replace(/[\\s-]/g,'');
-  if(!/^(?:\\+233|0)\\d{9}$/.test(normalizedPhone)){ message.textContent = 'Enter a valid Ghana MoMo number, e.g. 024XXXXXXX.'; return; }
+  const normalizedPhone = phone.replace(/[\s-]/g,'');
+  if(!/^(?:\+233|0)\d{9}$/.test(normalizedPhone)){ message.textContent = 'Enter a valid Ghana MoMo number, e.g. 024XXXXXXX.'; return; }
   if(!token){ window.location.href = 'login.html'; return; }
   button.disabled = true;
   button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying MoMo...';
