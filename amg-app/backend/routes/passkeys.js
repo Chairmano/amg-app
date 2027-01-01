@@ -49,7 +49,7 @@ async function consumeChallenge(id, userId, purpose) {
 }
 function fail(res, error, fallback) {
   console.error('Passkey operation failed:', error);
-  return res.status(400).json({ success: false, message: error?.message || fallback });
+  return res.status(400).json({ success: false, message: fallback });
 }
 
 router.get('/credentials', authRequired, async (req, res) => {
