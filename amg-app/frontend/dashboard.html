@@ -665,38 +665,55 @@ async function loadTransactions(){
 
     const data=await res.json();
     const allTransactions=Array.isArray(data.transactions)?data.transactions:(Array.isArray(data)?data:[]);
-    // Recent Orders is a purchase feed, not the account's financial ledger.
-    // Keep deposits and withdrawals on the Transactions page only.
-    const purchaseTypes=new Set(['data','yello','telecel','at','at_premium','wallet_data','checker']);
-    const list=allTransactions.filter(t=>{
+
+    // Recent Orders is a same-day data-bundle purchase feed, not the financial ledger.
+    // Deposits, withdrawals, checkers, refunds, rejected/failed orders and older
+    // purchases remain available in the full Transactions page.
+    const purchaseTypes=new Set(['data','data_bundle','yello','telecel','at','at_premium','wallet_data']);
+    const eligibleOrderStatuses=new Set([
+      'pending','processing','success','successful','completed','complete','delivered'
+    ]);
+    const allDataPurchases=allTransactions.filter(t=>{
       const type=String(t.type||t.service||'').trim().toLowerCase();
       return purchaseTypes.has(type)&&Number(t.amount)<0;
     });
+
+    // Use the UTC calendar day: 00:00 GMT inclusive through the next 00:00 GMT exclusive.
+    const now=new Date();
+    const utcStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
+    const utcEnd=utcStart+86400000;
+    const list=allDataPurchases.filter(t=>{
+      const d=transactionDate(t);
+      const status=String(t.status||'').trim().toLowerCase();
+      return d&&d.getTime()>=utcStart&&d.getTime()<utcEnd&&eligibleOrderStatuses.has(status);
+    }).sort((a,b)=>transactionDate(b)-transactionDate(a));
+
     const container=document.getElementById('transactionsList');
-    const today=new Date();
-    const month=today.getMonth();
-    const year=today.getFullYear();
+    const month=now.getUTCMonth();
+    const year=now.getUTCFullYear();
 
-    let todayCount=0,todaySpent=0,todayGB=0,monthCount=0,successful=0,totalSpent=0;
+    let todayCount=list.length,todaySpent=0,todayGB=0,monthCount=0,successful=0,totalSpent=0;
 
-    list.forEach(t=>{
+    allDataPurchases.forEach(t=>{
       const d=transactionDate(t);
       const status=String(t.status||'').toLowerCase();
       const amount=Math.abs(Number(t.amount)||0);
       const success=isSuccessful(status);
 
-      if(d&&d.getFullYear()===year&&d.getMonth()===month)monthCount++;
+      if(d&&d.getUTCFullYear()===year&&d.getUTCMonth()===month)monthCount++;
       if(success){
         successful++;
         totalSpent+=amount;
       }
-      if(d&&d.toDateString()===today.toDateString()){
-        todayCount++;
-        if(success){
-          todaySpent+=amount;
-          const match=String(t.title||t.bundle||'').match(/([\d.]+)\s*GB/i);
-          if(match)todayGB+=Number(match[1])||0;
-        }
+    });
+
+    list.forEach(t=>{
+      const status=String(t.status||'').toLowerCase();
+      const amount=Math.abs(Number(t.amount)||0);
+      if(isSuccessful(status)){
+        todaySpent+=amount;
+        const match=String(t.title||t.bundle||'').match(/([\\d.]+)\\s*GB/i);
+        if(match)todayGB+=Number(match[1])||0;
       }
     });
 
@@ -709,20 +726,20 @@ async function loadTransactions(){
     document.getElementById('statSpent2').textContent=`GH₵ ${money(totalSpent)}`;
 
     if(!list.length){
-      container.innerHTML='<div class="empty-orders"><i class="fa-solid fa-receipt"></i>No orders yet. Your purchases will show here.</div>';
+      container.innerHTML='<div class="empty-orders"><i class="fa-solid fa-receipt"></i>No data bundle purchases today.</div>';
       return;
     }
 
     container.innerHTML=list.slice(0,5).map(t=>{
       const d=transactionDate(t);
-      const dateText=d?d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Date unavailable';
-      const title=escapeHTML(t.title||t.service||'Transaction');
+      const dateText=d?d.toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'Date unavailable';
+      const title=escapeHTML(t.title||t.service||'Data Bundle');
       const phone=escapeHTML(t.phone||'');
-      const status=String(t.status||'Pending');
+      const status=String(t.status||'Pending').toLowerCase();
       const amount=money(Math.abs(Number(t.amount)||0));
       const success=isSuccessful(status);
-      const statusLabel=success?'Successful':status.toLowerCase()==='refunded'?'Refunded':status.toLowerCase()==='pending'?'Pending':'Failed';
-      const statusColor=success?'var(--green)':statusLabel==='Refunded'?'#60a5fa':'#eab308';
+      const statusLabel=success?'Successful':status==='processing'?'Processing':'Pending';
+      const statusColor=success?'var(--green)':status==='processing'?'var(--blue)':'#eab308';
 
       return `<div class="order-row">
         ${logoFor(t)}
