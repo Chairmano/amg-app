@@ -102,8 +102,8 @@ function getObject(value) {
   return {};
 }
 
-function getProviderOrderReference(providerResult, amgReference = null) {
-  return getDataMartOrderReference(providerResult, amgReference);
+function getProviderOrderReference(providerResult, amgReference = null, fallbackReference = null) {
+  return getDataMartOrderReference(providerResult, amgReference, fallbackReference);
 }
 
 function datamartHeaders(extra = {}) {
