@@ -25,7 +25,7 @@
 <script>
 const API='https://amg-app-1.onrender.com/api';
 function token(){return localStorage.getItem('amg_token');}
-function fmt(n){return `GH₵ ${Number(n||0).toFixed(2)}`;}
+function fmt(n){return `GH₵ ${Math.abs(Number(n)||0).toFixed(2)}`;}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function load(){
   const res=await fetch(`${API}/admin/transactions?limit=100`,{headers:{'Authorization':'Bearer '+token()}});
