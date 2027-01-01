@@ -659,95 +659,87 @@ function isSuccessful(status){
 
 async function loadTransactions(){
   try{
-    const res=await fetch(`${API_BASE}/transactions/me`,{headers:authHeaders(),cache:'no-store'});
-    if(handleUnauthorized(res))return;
-    if(!res.ok)throw new Error('Transactions request failed');
+    const allTransactions=[];
+    let page=1,totalPages=1;
+    do{
+      const res=await fetch(\`\${API_BASE}/transactions/me?page=\${page}&limit=50\`,{headers:authHeaders(),cache:'no-store'});
+      if(handleUnauthorized(res))return;
+      if(!res.ok)throw new Error('Transactions request failed');
+      const data=await res.json();
+      const rows=Array.isArray(data.transactions)?data.transactions:(Array.isArray(data)?data:[]);
+      allTransactions.push(...rows);
+      totalPages=Math.max(1,Number(data.totalPages)||1);
+      page++;
+    }while(page<=totalPages&&page<=100);
 
-    const data=await res.json();
-    const allTransactions=Array.isArray(data.transactions)?data.transactions:(Array.isArray(data)?data:[]);
-
-    // Recent Orders is a same-day data-bundle purchase feed, not the financial ledger.
-    // Deposits, withdrawals, checkers, refunds, rejected/failed orders and older
-    // purchases remain available in the full Transactions page.
-    const purchaseTypes=new Set(['data','data_bundle','yello','telecel','at','at_premium','wallet_data']);
-    const eligibleOrderStatuses=new Set([
-      'pending','processing','success','successful','completed','complete','delivered'
-    ]);
-    const allDataPurchases=allTransactions.filter(t=>{
-      const type=String(t.type||t.service||'').trim().toLowerCase();
-      return purchaseTypes.has(type)&&Number(t.amount)<0;
-    });
-
-    // Use the UTC calendar day: 00:00 GMT inclusive through the next 00:00 GMT exclusive.
+    const purchaseTypes=new Set(['data','data_bundle','wallet_data','yello','mtn','telecel','at','at_premium','airteltigo']);
+    const successfulStatuses=new Set(['success','successful','completed','complete','delivered','done']);
+    const excludedStatuses=new Set(['refunded','refund','cancelled','canceled','rejected','failed','delivery_failed','declined','void']);
+    const purchases=allTransactions.filter(t=>
+      purchaseTypes.has(String(t.type||t.service||'').trim().toLowerCase())&&Number(t.amount)<0
+    );
     const now=new Date();
     const utcStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
     const utcEnd=utcStart+86400000;
-    const list=allDataPurchases.filter(t=>{
+    const monthStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1);
+    const nextMonth=Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1);
+    const active=t=>!excludedStatuses.has(String(t.status||'').trim().toLowerCase());
+    const todayOrders=purchases.filter(t=>{
       const d=transactionDate(t);
-      const status=String(t.status||'').trim().toLowerCase();
-      return d&&d.getTime()>=utcStart&&d.getTime()<utcEnd&&eligibleOrderStatuses.has(status);
+      return d&&d.getTime()>=utcStart&&d.getTime()<utcEnd&&active(t);
     }).sort((a,b)=>transactionDate(b)-transactionDate(a));
+    const monthPurchases=purchases.filter(t=>{
+      const d=transactionDate(t);
+      return d&&d.getTime()>=monthStart&&d.getTime()<nextMonth;
+    });
+    const monthSuccessful=monthPurchases.filter(t=>successfulStatuses.has(String(t.status||'').trim().toLowerCase()));
+    const sumAmounts=rows=>rows.reduce((sum,t)=>sum+Math.abs(Number(t.amount)||0),0);
+    const capacityGB=t=>{
+      const description=[t.title,t.subtitle,t.bundle,t.product].filter(Boolean).join(' ');
+      const gb=description.match(/(\d+(?:\.\d+)?)\s*GB\b/i);
+      if(gb)return Number(gb[1])||0;
+      const mb=description.match(/(\d+(?:\.\d+)?)\s*MB\b/i);
+      return mb?(Number(mb[1])||0)/1024:0;
+    };
+    const todayGB=todayOrders.reduce((sum,t)=>sum+capacityGB(t),0);
+    const todaySpent=sumAmounts(todayOrders);
+    const monthlySpent=sumAmounts(monthPurchases.filter(active));
+
+    document.getElementById('dailyOrders').textContent=todayOrders.length;
+    document.getElementById('dailySpent').textContent=\`GH₵ \${money(todaySpent)}\`;
+    document.getElementById('dailyGB').textContent=\`\${Number(todayGB.toFixed(2))} GB\`;
+    document.getElementById('statTxns').textContent=monthPurchases.length;
+    document.getElementById('statSuccess').textContent=monthSuccessful.length;
+    document.getElementById('statSpent').textContent=\`GH₵ \${money(todaySpent)}\`;
+    document.getElementById('statSpent2').textContent=\`GH₵ \${money(monthlySpent)}\`;
 
     const container=document.getElementById('transactionsList');
-    const month=now.getUTCMonth();
-    const year=now.getUTCFullYear();
-
-    let todayCount=list.length,todaySpent=0,todayGB=0,monthCount=0,successful=0,totalSpent=0;
-
-    allDataPurchases.forEach(t=>{
-      const d=transactionDate(t);
-      const status=String(t.status||'').toLowerCase();
-      const amount=Math.abs(Number(t.amount)||0);
-      const success=isSuccessful(status);
-
-      if(d&&d.getUTCFullYear()===year&&d.getUTCMonth()===month)monthCount++;
-      if(success){
-        successful++;
-        totalSpent+=amount;
-      }
-    });
-
-    list.forEach(t=>{
-      const status=String(t.status||'').toLowerCase();
-      const amount=Math.abs(Number(t.amount)||0);
-      if(isSuccessful(status)){
-        todaySpent+=amount;
-        const match=String(t.title||t.bundle||'').match(/([\\d.]+)\\s*GB/i);
-        if(match)todayGB+=Number(match[1])||0;
-      }
-    });
-
-    document.getElementById('dailyOrders').textContent=todayCount;
-    document.getElementById('dailySpent').textContent=`GH₵ ${money(todaySpent)}`;
-    document.getElementById('dailyGB').textContent=`${Number(todayGB.toFixed(2))} GB`;
-    document.getElementById('statTxns').textContent=monthCount;
-    document.getElementById('statSuccess').textContent=successful;
-    document.getElementById('statSpent').textContent=`GH₵ ${money(totalSpent)}`;
-    document.getElementById('statSpent2').textContent=`GH₵ ${money(totalSpent)}`;
-
-    if(!list.length){
-      container.innerHTML='<div class="empty-orders"><i class="fa-solid fa-receipt"></i>No data bundle purchases today.</div>';
+    if(!todayOrders.length){
+      container.innerHTML='<div class="empty-orders"><i class="fa-solid fa-receipt"></i>No active data bundle purchases today.</div>';
       return;
     }
-
-    container.innerHTML=list.slice(0,5).map(t=>{
+    container.innerHTML=todayOrders.slice(0,5).map(t=>{
       const d=transactionDate(t);
       const dateText=d?d.toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'Date unavailable';
       const title=escapeHTML(t.title||t.service||'Data Bundle');
       const phone=escapeHTML(t.phone||'');
       const status=String(t.status||'Pending').toLowerCase();
       const amount=money(Math.abs(Number(t.amount)||0));
-      const success=isSuccessful(status);
+      const success=successfulStatuses.has(status);
       const statusLabel=success?'Successful':status==='processing'?'Processing':'Pending';
       const statusColor=success?'var(--green)':status==='processing'?'var(--blue)':'#eab308';
-
-      return `<div class="order-row">
-        ${logoFor(t)}
-        <div class="o-info"><h4>${title}</h4><p>${phone}${phone?' • ':''}${dateText}</p></div>
-        <div class="o-amt"><b>GH₵ ${amount}</b><span style="color:${statusColor}">${escapeHTML(statusLabel)}</span></div>
-      </div>`;
+      return \`<div class="order-row">
+        \${logoFor(t)}
+        <div class="o-info"><h4>\${title}</h4><p>\${phone}\${phone?' • ':''}\${dateText}</p></div>
+        <div class="o-amt"><b>GH₵ \${amount}</b><span style="color:\${statusColor}">\${escapeHTML(statusLabel)}</span></div>
+      </div>\`;
     }).join('');
-  }catch(e){console.error('Could not load transactions:',e);}
+  }catch(e){
+    console.error('Could not load transactions:',e);
+    ['dailyOrders','dailyGB','dailySpent','statTxns','statSuccess','statSpent','statSpent2'].forEach(id=>{
+      const el=document.getElementById(id);if(el)el.textContent='—';
+    });
+  }
 }
 
 document.addEventListener('DOMContentLoaded',async()=>{
