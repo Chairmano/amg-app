@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script src="/js/amg-loading.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>My Orders | AMG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{--bg:#080d18;--panel:#111a2b;--panel2:#172238;--text:#f4f7ff;--muted:#93a2ba;--line:#26344d;--gold:#f8cf54;--green:#22c55e;--red:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(circle at 90% 0,rgba(234,179,8,.06),transparent 28%),var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;padding-bottom:32px}
+a{color:inherit;text-decoration:none}
+.header{height:68px;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:rgba(8,13,24,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px}
+.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#29375c,#111a2b);border:1px solid rgba(234,179,8,.4);color:var(--gold)}
+.header-links{display:flex;gap:9px}
+.header-links a{padding:10px 13px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:11px;font-weight:700}
+main{width:min(100% - 30px,920px);margin:28px auto}
+.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:18px}
+.heading h1{font-size:24px;font-weight:850;letter-spacing:-.5px}
+.heading p{margin-top:6px;color:var(--muted);font-size:11px;line-height:1.6}
+.count{padding:8px 12px;border-radius:20px;background:rgba(234,179,8,.12);color:var(--gold);font-size:10px;font-weight:800;white-space:nowrap}
+.orders{display:flex;flex-direction:column;gap:10px}
+.order{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,var(--panel),#0c1423)}
+.logo{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:var(--panel2);font-size:11px;font-weight:900;color:var(--gold)}
+.details{min-width:0;flex:1}
+.details strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.details small{display:block;margin-top:5px;color:var(--muted);font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.amount{text-align:right;flex-shrink:0}
+.amount b{display:block;font-size:12px}
+.status{display:inline-flex;margin-top:6px;padding:5px 8px;border-radius:20px;background:rgba(234,179,8,.12);color:var(--gold);font-size:8px;font-weight:800;text-transform:capitalize}
+.status.success,.status.completed,.status.delivered{background:rgba(34,197,94,.12);color:var(--green)}
+.status.failed,.status.refunded,.status.cancelled{background:rgba(239,68,68,.12);color:#fb8585}
+.empty{padding:42px 18px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted);font-size:11px;line-height:1.7}
+.empty i{display:block;margin-bottom:12px;color:var(--gold);font-size:26px}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+.actions button{padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font-size:10px;font-weight:800}
+.actions button:disabled{opacity:.4;cursor:not-allowed}
+.error{padding:14px;border:1px solid rgba(239,68,68,.25);border-radius:12px;background:rgba(239,68,68,.07);color:#ff9b9b;font-size:11px}
+@media(max-width:560px){.header{padding:0 14px}.header-links a{padding:9px;font-size:9px}.heading{align-items:flex-start;flex-direction:column}.heading h1{font-size:21px}.order{gap:10px;padding:12px}.logo{width:38px;height:38px;flex-basis:38px}.details strong,.amount b{font-size:10px}.details small{font-size:8px}.amount{max-width:100px}}
+</style>
+</head>
+<body>
+<header class="header">
+  <a class="brand" href="dashboard.html"><span class="brand-mark">AMG</span><span>MY ORDERS</span></a>
+  <nav class="header-links" aria-label="Account navigation">
+    <a href="dashboard.html"><i class="fa-solid fa-house"></i> Home</a>
+    <a href="transactions.html"><i class="fa-solid fa-clock-rotate-left"></i> All History</a>
+  </nav>
+</header>
+<main>
+  <section class="heading">
+    <div><h1>Order History</h1><p>Service purchases only. Wallet deposits, withdrawals and refund entries are kept in your full transaction history.</p></div>
+    <span class="count" id="orderCount">Loading…</span>
+  </section>
+  <section id="orders" class="orders" aria-live="polite"><div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading your orders…</div></section>
+  <div class="actions"><button id="prevPage" type="button" disabled>Previous</button><span id="pageLabel" style="color:var(--muted);font-size:10px">Page 1</span><button id="nextPage" type="button" disabled>Next</button></div>
+</main>
+<script>
+const API_BASE='https://amg-app-1.onrender.com/api';
+let currentPage=1,totalPages=1,totalCount=0;
+const token=localStorage.getItem('amg_token');
+if(!token)location.replace('login.html');
+function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function money(value){return 'GH₵ '+Math.abs(Number(value)||0).toFixed(2);}
+function statusLabel(value){return String(value||'pending').replace(/[_-]+/g,' ');}
+function iconFor(order){const type=String(order.type||'').toLowerCase();if(type==='yello'||type==='mtn')return 'MTN';if(type==='telecel')return 'T';if(type==='at'||type==='at_premium'||type==='airteltigo')return 'AT';if(type==='checker')return 'PIN';return 'DATA';}
+function dateLabel(value){const date=value?new Date(value):null;return date&&!Number.isNaN(date.getTime())?date.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Date unavailable';}
+async function loadOrders(page=1){
+  const box=document.getElementById('orders');box.innerHTML='<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading your orders…</div>';
+  try{
+    const response=await fetch(API_BASE+'/transactions/orders/me?page='+page+'&limit=20',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+    if(response.status===401){localStorage.removeItem('amg_token');localStorage.removeItem('amg_user');location.replace('login.html');return;}
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false)throw new Error(data.message||data.error||'Could not load your orders.');
+    const rows=Array.isArray(data.orders)?data.orders:[];
+    currentPage=Number(data.page)||page;totalPages=Math.max(1,Number(data.totalPages)||1);totalCount=Number(data.totalCount)||0;
+    document.getElementById('orderCount').textContent=totalCount+' '+(totalCount===1?'order':'orders');
+    document.getElementById('pageLabel').textContent='Page '+currentPage+' of '+totalPages;
+    document.getElementById('prevPage').disabled=currentPage<=1;
+    document.getElementById('nextPage').disabled=currentPage>=totalPages;
+    if(!rows.length){box.innerHTML='<div class="empty"><i class="fa-solid fa-receipt"></i>No service purchases have been recorded yet.</div>';return;}
+    box.innerHTML=rows.map(order=>{
+      const status=String(order.status||'pending').toLowerCase();
+      return '<article class="order"><div class="logo">'+escapeHTML(iconFor(order))+'</div><div class="details"><strong>'+escapeHTML(order.product||order.title||'Service purchase')+'</strong><small>'+escapeHTML(order.phone||order.subtitle||'Recipient not recorded')+' · '+escapeHTML(dateLabel(order.createdAt||order.created_at))+'<br>Ref: '+escapeHTML(order.reference||'Not recorded')+'</small></div><div class="amount"><b>'+money(order.amount)+'</b><span class="status '+escapeHTML(status)+'">'+escapeHTML(statusLabel(status))+'</span></div></article>';
+    }).join('');
+  }catch(error){box.innerHTML='<div class="error">'+escapeHTML(error.message||'Could not load your orders.')+'</div>';document.getElementById('orderCount').textContent='Unavailable';}
+}
+document.getElementById('prevPage').addEventListener('click',()=>{if(currentPage>1)loadOrders(currentPage-1);});
+document.getElementById('nextPage').addEventListener('click',()=>{if(currentPage<totalPages)loadOrders(currentPage+1);});
+loadOrders();
+</script>
+</body>
+</html>
