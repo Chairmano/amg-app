@@ -1035,7 +1035,7 @@ async function checkWalletDataOrderStatus(reference, button, messageElement, pur
       return;
     }
 
-    messageElement.textContent=data.message||'Your order is still processing. Please check again shortly. Do not place another order.';
+    messageElement.textContent=data.message||'Your purchase has been submitted and is being processed.';
     button.textContent='Check Order Status';
     button.disabled=false;
     try{await loadTransactions();}catch(e){console.error(e);}
@@ -1223,7 +1223,7 @@ async function doBuy(){
 
     /* Uncertain delivery: never automatically retry or claim success. */
     if(deliveryStatus==='unknown'||status==='pending'||deliveryStatus==='pending'){
-      msg.textContent=(d.message||'Your order is pending confirmation.')+' Do not place the same order again while it is being checked.';
+      msg.textContent=d.message||'Purchase submitted successfully. You can check its status here.';
       btn.textContent='Order Pending';
       if(reference&&!isChecker){
         document.getElementById('walletOrderStatusBtn')?.remove();
