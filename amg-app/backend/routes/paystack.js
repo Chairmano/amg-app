@@ -17,7 +17,12 @@ import { authRequired, verifyToken } from '../lib/auth.js';
 import { sendPushToAdmins, sendPushToUser } from '../lib/push.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
-import { extractDataMartOrderStatus, dataMartOrderStatusPath } from '../lib/datamart-order-status.js';
+import {
+  extractDataMartOrderStatus as extractSharedDataMartOrderStatus,
+  isDataMartOrderComplete,
+  isDataMartOrderFailed,
+  dataMartOrderStatusPath,
+} from '../lib/datamart-order-status.js';
 import { keepNewestPaystackRefundStatus, makePaystackRefundReference, normalizePaystackRefundStatus, requestPaystackRefund } from '../lib/paystack-refunds.js';
 
 const router = express.Router();
@@ -400,20 +405,20 @@ async function ensureQuickPurchaseRefund(paymentRow) {
 function mapDataMartStatus(orderStatus) {
   const status = String(orderStatus || '').trim().toLowerCase();
 
-  if (status === 'completed') {
+  if (isDataMartOrderComplete(status)) {
     return { status: 'delivered', deliveryStatus: 'delivered' };
-  }
-
-  if (status === 'failed') {
-    return { status: 'delivery_failed', deliveryStatus: 'failed' };
   }
 
   if (status === 'refunded') {
     return { status: 'refunded', deliveryStatus: 'refunded' };
   }
 
-  if (status === 'cancelled') {
+  if (['cancelled', 'canceled'].includes(status)) {
     return { status: 'cancelled', deliveryStatus: 'cancelled' };
+  }
+
+  if (isDataMartOrderFailed(status)) {
+    return { status: 'delivery_failed', deliveryStatus: 'failed' };
   }
 
   return { status: 'processing', deliveryStatus: 'processing' };
@@ -464,12 +469,7 @@ async function dataMartRequest(path, options = {}) {
 // --------------------------------------------------
 
 function extractDataMartOrderStatus(body) {
-  const root = getStoredObject(body);
-  const data = getStoredObject(root.data);
-  const order = getStoredObject(data.order);
-  const rootOrder = getStoredObject(root.order);
-
-  return extractDataMartOrderStatus(root);
+  return extractSharedDataMartOrderStatus(body);
 }
 
 async function checkDataMartOrderStatus(orderReference, amgReference) {
@@ -2618,6 +2618,7 @@ async function handleVerify(req, res) {
           );
           providerReference = String(savedReference.rows[0]?.provider_reference || '').trim();
         }
+        pending.provider_reference = providerReference;
         if (!providerReference) {
           throw new Error('Could not prepare the DataMart order tracking reference.');
         }
