@@ -16,7 +16,7 @@ import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { resolveWalletDataNetwork } from '../lib/financial-safety.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
-import { extractDataMartOrderStatus, isDataMartOrderComplete, isDataMartOrderFailed } from '../lib/datamart-order-status.js';
+import { extractDataMartOrderStatus, isDataMartOrderComplete, isDataMartOrderFailed, dataMartOrderStatusPath } from '../lib/datamart-order-status.js';
 import { sendPushToAdmins, sendPushToUser } from '../lib/push.js';
 
 const router = express.Router();
@@ -867,7 +867,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         ? storedProviderReference
         : reference;
     const statusResult = await datamartRequest(
-      `/api/developer/order-status/${encodeURIComponent(providerReference)}`,
+      dataMartOrderStatusPath(providerReference),
       { method: 'GET' }
     );
 
