@@ -1142,6 +1142,28 @@ export async function initDB() {
       }
 
       // ==============================================
+      // IDEMPOTENT CUSTOMER EMAIL OUTBOX
+      // ==============================================
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS customer_email_notifications (
+          reference TEXT PRIMARY KEY,
+          user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+          recipient TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending'
+            CHECK (status IN ('pending', 'sending', 'sent', 'failed')),
+          attempts INTEGER NOT NULL DEFAULT 0,
+          last_error TEXT,
+          sent_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_customer_email_notifications_status
+        ON customer_email_notifications(status, updated_at);
+      `);
+
+      // ==============================================
       // INDEXES
       // ==============================================
 

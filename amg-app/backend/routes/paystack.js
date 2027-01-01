@@ -15,6 +15,7 @@ import {
 import { extractActualProviderCost } from '../lib/provider-cost.js';
 import { authRequired, verifyToken } from '../lib/auth.js';
 import { sendPushToAdmins, sendPushToUser } from '../lib/push.js';
+import { sendDeliveryConfirmation } from '../lib/email.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
 import {
@@ -2116,6 +2117,11 @@ async function handleVerify(req, res) {
       if (service === 'data') {
         try {
           const refreshedOrder = await refreshExistingDataOrder(reference);
+          if (refreshedOrder.deliveryStatus === 'delivered') {
+            await sendDeliveryConfirmation(refreshedOrder.row).catch(error => {
+              console.error('AMG delivery email dispatch failed:', { reference, message: error.message });
+            });
+          }
 
           pending = refreshedOrder.row;
           bundle = getBundleObject(pending.bundle);
@@ -2831,6 +2837,9 @@ async function handleVerify(req, res) {
     );
 
     const deliveredRow = latest.rows[0] || saved.row || pending;
+    await sendDeliveryConfirmation(deliveredRow).catch(error => {
+      console.error('AMG delivery email dispatch failed:', { reference, message: error.message });
+    });
 
     return res.json({
       success: true,
