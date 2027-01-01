@@ -2096,8 +2096,8 @@ router.post('/withdraw/:id/approve', async (req, res) => {
       });
     }
 
-    const savedName = verifiedRecipientName.toLocaleLowerCase().replace(/\\s+/g, ' ').trim();
-    const currentName = verifiedPayoutRecipient.recipientName.toLocaleLowerCase().replace(/\\s+/g, ' ').trim();
+    const savedName = verifiedRecipientName.toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+    const currentName = verifiedPayoutRecipient.recipientName.toLocaleLowerCase().replace(/\s+/g, ' ').trim();
     if (
       verifiedPayoutRecipient.phone !== verifiedRecipientPhone ||
       verifiedPayoutRecipient.network !== candidate.withdrawal_network ||
