@@ -2068,10 +2068,19 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
     const phone = extractPhone(candidate.subtitle);
 
-    if (!phone || !candidate.withdrawal_network) {
+    const recipientVerification = candidate.provider_response?.recipientVerification || null;
+    const verifiedRecipientName = String(recipientVerification?.name || '').trim();
+    const verifiedRecipientPhone = String(recipientVerification?.phone || '').trim();
+
+    if (
+      !phone ||
+      !candidate.withdrawal_network ||
+      !verifiedRecipientName ||
+      verifiedRecipientPhone !== phone
+    ) {
       return res.status(400).json({
         success: false,
-        error: 'Withdrawal has no valid saved MoMo number or network.'
+        error: 'Withdrawal has no matching provider-verified MoMo recipient. Request a fresh verified withdrawal before payout.'
       });
     }
 
@@ -2206,7 +2215,7 @@ router.post('/withdraw/:id/approve', async (req, res) => {
 
   try {
     const recipient = await paystackCreateMomoRecipient({
-      name: withdrawal.full_name || 'AMG Customer',
+      name: String(withdrawal.provider_response?.recipientVerification?.name || '').trim(),
       phone: withdrawal.phone,
       network: withdrawal.withdrawal_network,
       email: withdrawal.email
