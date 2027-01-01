@@ -1,6 +1,7 @@
 import express from 'express';
 import crypto from 'crypto';
 import { authRequired } from '../lib/auth.js';
+import { sendPushToAdmins } from '../lib/push.js';
 import { query } from '../lib/db.js';
 
 const router=express.Router();
@@ -51,6 +52,12 @@ router.post('/',async(req,res)=>{
        RETURNING id,reference,category,subject,details,status,created_at`,
       [id,req.user.id,reference||null,category,subject,details]
     );
+    sendPushToAdmins({
+      title:'New customer support request',
+      body:'A customer has submitted a new support complaint.',
+      url:'/admin/complaints.html',
+      tag:'amg-complaint-'+id
+    }).catch(error => console.warn('Admin complaint push failed:',error.message));
     return res.status(201).json({
       success:true,
       message:'Your complaint has been sent to the AMG admin team.',

@@ -47,6 +47,7 @@ const APP_SHELL = [
   "/manifest.webmanifest",
   "/pwa.js",
   "/js/amg-loading.js",
+  "/js/amg-push.js",
   "/js/amg-brand.js",
   "/js/monaz.js",
   "/js/amg-game-page.js",
@@ -97,6 +98,41 @@ self.addEventListener("activate", (event) => {
       .filter((key) => key.startsWith("amg-pwa-") && key !== CACHE_NAME)
       .map((key) => caches.delete(key)));
     await self.clients.claim();
+  })());
+});
+
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {}
+  const title = String(payload.title || "AMG update").slice(0, 120);
+  const body = String(payload.body || "You have a new notification.").slice(0, 220);
+  const target = String(payload.url || "/dashboard.html");
+  const safeUrl = target.startsWith("/") && !target.startsWith("//") ? target : "/dashboard.html";
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: "/icons/amg-logo-192.png",
+    badge: "/icons/amg-logo-192.png",
+    tag: String(payload.tag || "amg-update").slice(0, 100),
+    data: { url: safeUrl },
+    vibrate: [120, 60, 120]
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/dashboard.html", self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target.href);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target.href);
   })());
 });
 
