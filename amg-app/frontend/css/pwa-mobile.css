@@ -76,3 +76,12 @@ button, [role="button"] {
     scroll-behavior: auto;
   }
 }
+
+
+/* Prevent horizontal swipe gestures from being interpreted as page navigation.
+   Keep vertical scrolling and pinch zoom available across customer and admin pages. */
+html,
+body {
+  overscroll-behavior-x: none;
+  touch-action: pan-y pinch-zoom;
+}
