@@ -1164,6 +1164,64 @@ async function showCheckerDetails(reference){
   });
 }
 
+/* WALLET PURCHASE RECEIPT
+   Display only after the API confirms the order was delivered or accepted
+   into processing. Never expose internal/provider/order references here. */
+function showWalletPurchaseReceipt({phone, network, product, capacity, pending=false}){
+  document.getElementById('amgPurchaseReceipt')?.remove();
+
+  const overlay=document.createElement('div');
+  overlay.id='amgPurchaseReceipt';
+  overlay.setAttribute('role','dialog');
+  overlay.setAttribute('aria-modal','true');
+  overlay.setAttribute('aria-labelledby','amgReceiptTitle');
+  overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,9,20,.78);backdrop-filter:blur(8px);';
+
+  const card=document.createElement('section');
+  card.style.cssText='width:min(100%,360px);padding:27px 22px 22px;border:1px solid rgba(234,190,74,.28);border-radius:22px;background:linear-gradient(155deg,#172740,#0b1424 72%);box-shadow:0 24px 70px rgba(0,0,0,.42);color:#f6f8ff;text-align:center;font-family:Inter,system-ui,sans-serif;';
+
+  const mark=document.createElement('div');
+  mark.textContent='✓';
+  mark.style.cssText='width:58px;height:58px;margin:0 auto 15px;border-radius:50%;display:grid;place-items:center;background:rgba(34,197,94,.15);border:1px solid rgba(74,222,128,.45);color:#4ade80;font-size:32px;font-weight:800;';
+  const heading=document.createElement('h2');
+  heading.id='amgReceiptTitle';
+  heading.textContent=pending?'Order placed successfully':'Purchase successful';
+  heading.style.cssText='font-size:20px;line-height:1.3;font-weight:800;margin:0 0 8px;';
+  const sub=document.createElement('p');
+  sub.textContent=pending?'Your order has been received and is being processed.':'Your purchase has been confirmed.';
+  sub.style.cssText='font-size:12px;line-height:1.6;color:#aebbd0;margin:0 0 22px;';
+
+  const details=document.createElement('div');
+  details.style.cssText='padding:15px;border-radius:14px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);text-align:left;';
+  const rows=[['Phone number',phone],['Product',product],['Capacity',capacity]];
+  rows.forEach(([label,value])=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:9px 0;';
+    const name=document.createElement('span');
+    name.textContent=label;
+    name.style.cssText='font-size:11px;color:#9eacc2;';
+    const val=document.createElement('strong');
+    val.textContent=String(value||'—');
+    val.style.cssText='max-width:62%;font-size:12px;color:#fff;text-align:right;overflow-wrap:anywhere;';
+    row.append(name,val);
+    details.appendChild(row);
+  });
+
+  const done=document.createElement('button');
+  done.type='button';
+  done.textContent='Done';
+  done.style.cssText='width:100%;margin-top:20px;padding:13px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#f4cf65,#d9a92d);color:#172337;font-size:13px;font-weight:850;cursor:pointer;';
+  done.addEventListener('click',()=>{
+    overlay.remove();
+    closeService();
+  });
+  card.append(mark,heading,sub,details,done);
+  overlay.appendChild(card);
+  overlay.addEventListener('click',event=>{if(event.target===overlay){/* Keep receipt open until Done is chosen. */}});
+  document.body.appendChild(overlay);
+  done.focus();
+}
+
 /* WALLET PURCHASE */
 async function doBuy(){
   const msg=document.getElementById('buyMsg');
@@ -1253,7 +1311,17 @@ async function doBuy(){
         return;
       }
 
-      setTimeout(()=>closeService(),1500);
+      if(!isChecker){
+        showWalletPurchaseReceipt({
+          phone,
+          network:currentNet,
+          product:String(currentNet||'Data').toUpperCase()+' Data',
+          capacity:String(selected.capacity)+'GB',
+          pending:false
+        });
+      }else if(reference){
+        showCheckerDetails(reference);
+      }
       return;
     }
 
@@ -1273,6 +1341,15 @@ async function doBuy(){
       }
       try{await refreshWalletBalance();}catch(e){console.error(e);}
       try{await loadTransactions();}catch(e){console.error(e);}
+      if(!isChecker){
+        showWalletPurchaseReceipt({
+          phone,
+          network:currentNet,
+          product:String(currentNet||'Data').toUpperCase()+' Data',
+          capacity:String(selected.capacity)+'GB',
+          pending:true
+        });
+      }
       return;
     }
 
