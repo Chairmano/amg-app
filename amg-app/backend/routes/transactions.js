@@ -51,6 +51,31 @@ const DATAMART_BASE = (
   process.env.DATAMART_BASE || 'https://api.datamartgh.shop'
 ).replace(/\/+$/, '');
 
+// DataMart order-status vocabulary. Keep this allow-list in sync with statuses
+// returned by the provider. Unknown values are treated as unconfirmed (pending),
+// never as a successful delivery or an automatic-refund signal.
+const DATAMART_ORDER_STATUSES = new Set([
+  'pending',
+  'processing',
+  'in_progress',
+  'in-progress',
+  'queued',
+  'accepted',
+  'submitted',
+  'completed',
+  'complete',
+  'success',
+  'successful',
+  'delivered',
+  'failed',
+  'failure',
+  'rejected',
+  'cancelled',
+  'canceled',
+  'refunded',
+  'expired',
+]);
+
 const NETWORKS = {
   MTN: 'YELLO',
   YELLO: 'YELLO',
@@ -121,7 +146,7 @@ function extractDataMartOrderStatus(body) {
   for (const candidate of candidates) {
     if (typeof candidate === 'string') {
       const status = candidate.trim().toLowerCase();
-      if (DATAMART_ORDER_STATUSES.includes(status)) return status;
+      if (DATAMART_ORDER_STATUSES.has(status)) return status;
     }
   }
 
