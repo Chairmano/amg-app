@@ -483,7 +483,7 @@ body.light .qp-netpills button.active,body.light .qp-tabs button.active{backgrou
   <div class="qp-form" id="buyForm">
     <h3 id="buyTitle">Buy bundle</h3>
     <div style="font-size:12px;color:#666;margin-bottom:10px">Wallet: <b id="walletBal2" style="color:#111">GH₵ 0.00</b> • <span id="buyPriceLabel">Price</span>: <b id="buyPrice">GH₵ 0.00</b><span id="agentWholesaleCharge" hidden> • AMG wallet charge: <b id="agentWalletChargePrice">GH₵ 0.00</b></span></div>
-    <input id="phoneInput" placeholder="Recipient Number e.g. 0241234567" inputmode="numeric" autocomplete="tel">
+    <input id="phoneInput" placeholder="Recipient Number e.g. 055 111 4473" maxlength="16" inputmode="tel" autocomplete="tel">
     <button class="qp-buy" id="buyBtn" onclick="doBuy()">Pay & Deliver</button>
     <p id="buyMsg" style="font-size:12px;margin-top:10px;color:#666"></p>
     <div id="checkerDetails"></div>
@@ -1250,7 +1250,7 @@ function showWalletPurchaseReceipt({phone, network, product, capacity, pending=f
 async function doBuy(){
   const msg=document.getElementById('buyMsg');
   const btn=document.getElementById('buyBtn');
-  const phone=document.getElementById('phoneInput').value.trim();
+  const phone=document.getElementById('phoneInput').value.trim().replace(/[\s-]/g,'');
   const topUpBtn=document.getElementById('topUpBtn');
 
   if(purchaseInProgress)return;
