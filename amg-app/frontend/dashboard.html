@@ -701,6 +701,28 @@ async function loadTransactions(){
     const purchases=allTransactions.filter(t=>
       purchaseTypes.has(String(t.type||t.service||'').trim().toLowerCase())&&Number(t.amount)<0
     );
+    // Recheck a small batch of outstanding wallet orders automatically while
+    // the dashboard is open. The endpoint only checks existing provider orders.
+    if(!window.amgDashboardStatusRefreshBusy){
+      window.amgDashboardStatusRefreshBusy=true;
+      try{
+        const pending=purchases.filter(t=>
+          ['pending','processing'].includes(String(t.status||'').toLowerCase())&&t.reference
+        ).slice(0,5);
+        await Promise.all(pending.map(async t=>{
+          try{
+            const statusRes=await fetch(`${API_BASE}/transactions/${encodeURIComponent(t.reference)}/status`,{
+              headers:authHeaders(),cache:'no-store'
+            });
+            if(statusRes.status===401){handleUnauthorized(statusRes);return;}
+            const statusData=await statusRes.json().catch(()=>({}));
+            if(statusRes.ok&&statusData.success!==false&&statusData.status){
+              t.status=statusData.status;
+            }
+          }catch(error){console.warn('Automatic order status check failed:',error.message);}
+        }));
+      }finally{window.amgDashboardStatusRefreshBusy=false;}
+    }
     const now=new Date();
     const utcStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
     const utcEnd=utcStart+86400000;
@@ -749,7 +771,7 @@ async function loadTransactions(){
       const status=String(t.status||'Pending').toLowerCase();
       const amount=money(Math.abs(Number(t.amount)||0));
       const success=successfulStatuses.has(status);
-      const statusLabel=success?'Successful':status==='processing'?'Processing':'Pending';
+      const statusLabel=success?'Delivered':(['processing','pending'].includes(status)?'Processing':status==='refunded'?'Refunded':'Pending');
       const statusColor=success?'var(--green)':status==='processing'?'var(--blue)':'#eab308';
       return `<div class="order-row">
         ${logoFor(t)}
@@ -768,6 +790,8 @@ async function loadTransactions(){
     }
   }
 }
+
+setInterval(()=>{if(!document.hidden)loadTransactions();},30000);
 
 document.addEventListener('DOMContentLoaded',async()=>{
   applyTheme();
