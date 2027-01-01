@@ -39,6 +39,8 @@ jobs:
           node --check server.js
           node --check lib/db.js
           node --check routes/admin.js
+          node --check routes/wallet.js
+          node --check lib/hubtel-momo-verification.js
           node --check routes/complaints.js
           node --check routes/monaz.js
           node --check routes/paystack.js
