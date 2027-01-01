@@ -9,17 +9,19 @@ router.use(authRequired);
 router.get('/',async(req,res)=>{
   try{
     const result=await query(
-      `SELECT n.id,n.title,n.message,n.created_at,n.updated_at,
+      `SELECT n.id,n.title,n.message,n.notification_type,n.created_at,n.updated_at,
               (r.read_at IS NOT NULL) AS is_read
        FROM admin_notifications n
        LEFT JOIN user_notification_reads r
          ON r.notification_id=n.id AND r.user_id=$1
        WHERE n.is_active=true
+         AND (n.recipient_user_id IS NULL OR n.recipient_user_id=$1)
        ORDER BY n.created_at DESC,n.id DESC`,
       [req.user.id]
     );
     const notifications=result.rows.map(row=>({
       id:row.id,title:row.title,message:row.message,
+      type:row.notification_type||'announcement',
       createdAt:row.created_at,updatedAt:row.updated_at,
       isRead:Boolean(row.is_read)
     }));
