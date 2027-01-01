@@ -583,8 +583,10 @@ router.post('/admin-chat', authRequired, requireAdmin, async (req, res) => {
     ];
 
     const failures = [];
-    const providerTimeouts = { cloudflare: 5000, gemini: 5000, groq: 4500, openai: 4500 };
-    const providerDeadline = Date.now() + 16000;
+    // Admin assistance needs a little more time for hosted inference cold starts.
+    // Keep a bounded total deadline so provider fallbacks cannot hang indefinitely.
+    const providerTimeouts = { cloudflare: 7500, gemini: 9000, groq: 9000, openai: 6000 };
+    const providerDeadline = Date.now() + 30000;
 
     for (const provider of providers) {
       const remainingMs = providerDeadline - Date.now();
@@ -621,8 +623,9 @@ router.post('/admin-chat', authRequired, requireAdmin, async (req, res) => {
         }
 
         const code = String(body?.error?.code || body?.error?.type || response.status);
-        failures.push(provider.name + ':' + code);
-        console.warn('MONAZ admin assistant provider unavailable (' + provider.name + '): ' + code);
+        const detail = String(body?.error?.message || '').replace(/\s+/g, ' ').slice(0, 180);
+        failures.push(provider.name + ':' + code + (detail ? ' (' + detail + ')' : ''));
+        console.warn('MONAZ admin assistant provider unavailable (' + provider.name + '): ' + code + (detail ? ' - ' + detail : ''));
       } catch (error) {
         failures.push(provider.name + ':' + (error?.name || 'network_error'));
         console.warn('MONAZ admin assistant provider request failed (' + provider.name + '): ' + (error?.name || 'Error'));
