@@ -45,7 +45,7 @@ drawer.innerHTML=`
    <a class="nav-link" data-page="profile" href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
    <button class="nav-link" type="button" data-amg-notifications><i class="fa-solid fa-bell"></i> Notifications <span class="amg-sidebar-unread-count" data-amg-notification-count hidden></span></button>
    <button class="nav-link" type="button" data-amg-push-enable><i class="fa-solid fa-mobile-screen-button"></i> Mobile push alerts</button>
-   <a class="nav-link" href="https://wa.me/233241895999" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-headset"></i> Support Center</a>
+   <a class="nav-link" href="mailto:amgappgh@gmail.com?subject=AMG%20Customer%20Support" ><i class="fa-solid fa-envelope"></i> Support Center</a>
   </div>
   <div class="sidebar-section">
    <div class="nav-label">Preferences</div>
