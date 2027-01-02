@@ -431,29 +431,21 @@ body.light .mobile-nav-item.active{color:#a47b2f}
     </button>
     <p class="form-message" id="fundMsg" aria-live="polite"></p>
   </div>
-  <!-- WITHDRAWAL FORM WITH NETWORK SELECTION -->
+  <!-- WITHDRAWAL FORM: NETWORK AND REGISTERED NAME ARE VERIFIED AUTOMATICALLY -->
   <div id="withdrawArea" style="display:none">
     <label class="input-label" for="withdrawAmount">Amount to Withdraw</label>
     <div class="amount-input-wrapper">
       <span class="currency-symbol">GH₵</span>
-      <input type="number" id="withdrawAmount" class="amount-input with-currency" placeholder="0.00" min="1" max="50000" step="0.01">
-    </div>
-    <label class="input-label" for="withdrawNetwork">Select Mobile Money Network</label>
-    <div class="amount-input-wrapper">
-      <select id="withdrawNetwork" class="network-select" required>
-        <option value="">Choose your network</option>
-        <option value="MTN">MTN Mobile Money</option>
-        <option value="TELECEL">Telecel Cash</option>
-        <option value="AT_PREMIUM">AT Money (AirtelTigo)</option>
-      </select>
+      <input type="number" id="withdrawAmount" class="amount-input with-currency" placeholder="0.00" min="10" max="50000" step="0.01">
     </div>
     <label class="input-label" for="withdrawPhone">Mobile Money Number</label>
     <div class="amount-input-wrapper">
       <input type="tel" id="withdrawPhone" class="amount-input" placeholder="024 XXX XXXX" autocomplete="tel" inputmode="tel">
     </div>
+    <div id="withdrawRecipientPreview" class="withdrawal-note" hidden aria-live="polite"></div>
     <div class="withdrawal-note">
-      <i class="fa-solid fa-circle-info"></i>
-      Select the network registered to the Mobile Money number. Your withdrawal request will first be reviewed by AMG Admin before any payout is made.
+      <i class="fa-solid fa-shield-halved"></i>
+      AMG checks the live Mobile Money wallet, network and registered account name before accepting your request. Your request still requires AMG Admin review before payout.
     </div>
     <button class="continue-button" id="withdrawBtn" onclick="withdrawWallet()">
       Request Withdrawal <i class="fa-solid fa-arrow-right"></i>
@@ -1012,133 +1004,58 @@ async function fundWallet(){
 async function withdrawWallet(){
   const message = document.getElementById('withdrawMsg');
   const button = document.getElementById('withdrawBtn');
+  const preview = document.getElementById('withdrawRecipientPreview');
   const amount = Number(document.getElementById('withdrawAmount').value);
   const phone = document.getElementById('withdrawPhone').value.trim();
-  const network = document.getElementById('withdrawNetwork').value;
   const token = localStorage.getItem('amg_token');
   message.style.color = '#ef4444';
-  if(!Number.isFinite(amount) || amount < 1){
-    message.textContent = 'Enter an amount of at least GH₵ 1.00.';
-    return;
-  }
-  if(amount > 50000){
-    message.textContent = 'Maximum withdrawal is GH₵ 50,000.';
-    return;
-  }
-  if(Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001){
-    message.textContent = 'Amount cannot have more than 2 decimal places.';
-    return;
-  }
-  // A Mobile Money network must be selected.
-  const allowedNetworks = ['MTN','TELECEL','AT_PREMIUM'];
-  if(!allowedNetworks.includes(network)){
-    message.textContent = 'Please select your Mobile Money network.';
-    return;
-  }
+  if(!Number.isFinite(amount) || amount < 10){ message.textContent = 'Minimum withdrawal is GH₵ 10.00.'; return; }
+  if(amount > 50000){ message.textContent = 'Maximum withdrawal is GH₵ 50,000.'; return; }
+  if(Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001){ message.textContent = 'Amount cannot have more than 2 decimal places.'; return; }
   const normalizedPhone = phone.replace(/[\s-]/g,'');
-  if(!/^(?:\+233|0)\d{9}$/.test(normalizedPhone)){
-    message.textContent = 'Enter a valid Ghana MoMo number, e.g. 024XXXXXXX.';
-    return;
-  }
-  if(!token){
-    window.location.href = 'login.html';
-    return;
-  }
-  const networkNames = {
-    MTN:'MTN Mobile Money',
-    TELECEL:'Telecel Cash',
-    AT_PREMIUM:'AT Money (AirtelTigo)'
-  };
+  if(!/^(?:\+233|0)\d{9}$/.test(normalizedPhone)){ message.textContent = 'Enter a valid Ghana MoMo number, e.g. 024XXXXXXX.'; return; }
+  if(!token){ window.location.href = 'login.html'; return; }
   button.disabled = true;
-  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking balance...';
+  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying MoMo...';
   message.style.color = 'var(--muted)';
-  message.textContent = 'Checking your latest wallet balance...';
+  message.textContent = 'Checking the live Mobile Money wallet and identifying its network...';
+  preview.hidden = true;
   try{
-    // Always retrieve the latest balance before allowing withdrawal.
-    const balanceResponse = await fetch(`${API_BASE}/wallet/balance`,{
-      headers:{
-        'Authorization':'Bearer '+token
-      }
-    });
+    const verifyResponse = await fetch(API_BASE + '/wallet/withdraw/verify-recipient',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({phone:normalizedPhone})});
+    if(handleUnauthorized(verifyResponse)) return;
+    const verified = await verifyResponse.json().catch(()=>({}));
+    if(!verifyResponse.ok || !verified.success || verified.verified !== true) throw new Error(verified.message || 'Could not verify this Mobile Money number.');
+    if(!verified.recipientName || !verified.networkLabel) throw new Error('The verification provider did not return a registered name and network.');
+    preview.hidden = false;
+    preview.innerHTML = '<i class="fa-solid fa-circle-check"></i> <strong>Verified recipient</strong><br>Name: ' + escapeHTML(verified.recipientName) + '<br>Network: ' + escapeHTML(verified.networkLabel) + '<br>Number: ' + escapeHTML(verified.phone);
+    message.style.color = '#22c55e';
+    message.textContent = 'Recipient verified. Checking your wallet balance...';
+    const balanceResponse = await fetch(API_BASE + '/wallet/balance',{headers:{'Authorization':'Bearer '+token}});
     if(handleUnauthorized(balanceResponse)) return;
     const balanceData = await balanceResponse.json().catch(()=>({}));
-    if(!balanceResponse.ok){
-      throw new Error(balanceData.message || 'Could not verify wallet balance.');
-    }
-    if(balanceData.balance === undefined || balanceData.balance === null){
-      throw new Error('Wallet balance was not returned by the server.');
-    }
+    if(!balanceResponse.ok || balanceData.balance === undefined || balanceData.balance === null) throw new Error(balanceData.message || 'Could not verify wallet balance.');
     currentBalance = Number(balanceData.balance);
-    if(!Number.isFinite(currentBalance)){
-      throw new Error('Invalid wallet balance received.');
-    }
-    // Update the visible wallet balance.
-    document.getElementById('walletBalance').textContent = balanceVisible
-      ? `GH₵ ${currentBalance.toFixed(2)}`
-      : 'GH₵ ••••••';
-    // Check affordability using the freshly retrieved balance.
-    if(amount > currentBalance){
-      message.style.color = '#ef4444';
-      message.textContent =
-        `Insufficient balance. Available: GH₵ ${currentBalance.toFixed(2)}`;
-      return;
-    }
-    // Show the selected network and recipient before submission.
-    const confirmed = confirm(
-      `Please confirm your withdrawal details:\n\n` +
-      `Amount: GH₵ ${amount.toFixed(2)}\n` +
-      `Network: ${networkNames[network]}\n` +
-      `Mobile Money Number: ${normalizedPhone}\n\n` +
-      `Your wallet will be debited and the request sent for admin review. ` +
-      `This does not mean an automatic payout will be made.\n\n` +
-      `Do you want to submit this withdrawal request?`
-    );
-    if(!confirmed){
-      message.style.color = 'var(--muted)';
-      message.textContent = 'Withdrawal cancelled.';
-      return;
-    }
+    if(!Number.isFinite(currentBalance)) throw new Error('Invalid wallet balance received.');
+    document.getElementById('walletBalance').textContent = balanceVisible ? 'GH₵ ' + currentBalance.toFixed(2) : 'GH₵ ••••••';
+    if(amount > currentBalance) throw new Error('Insufficient balance. Available: GH₵ ' + currentBalance.toFixed(2));
+    const confirmed = confirm('Please confirm your withdrawal details:\\n\\n' + 'Amount: GH₵ ' + amount.toFixed(2) + '\\n' + 'Registered name: ' + verified.recipientName + '\\n' + 'Detected network: ' + verified.networkLabel + '\\n' + 'Mobile Money Number: ' + verified.phone + '\\n\\n' + 'Your wallet will be debited and the request sent for admin review. This does not mean an automatic payout will be made.\\n\\nDo you want to submit this withdrawal request?');
+    if(!confirmed){ message.style.color = 'var(--muted)'; message.textContent = 'Withdrawal cancelled. No money was deducted.'; return; }
     button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
     message.style.color = 'var(--muted)';
-    message.textContent = 'Submitting your withdrawal request...';
-    const response = await fetch(`${API_BASE}/wallet/withdraw`,{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'Authorization':'Bearer '+token
-      },
-      body:JSON.stringify({
-        amount,
-        phone:normalizedPhone,
-        network:network
-      })
-    });
+    message.textContent = 'Rechecking recipient and submitting your withdrawal request...';
+    const response = await fetch(API_BASE + '/wallet/withdraw',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({amount,phone:verified.phone})});
     if(handleUnauthorized(response)) return;
     const data = await response.json().catch(()=>({}));
-    if(!response.ok || data.success === false){
-      throw new Error(
-        data.message ||
-        data.error ||
-        'Withdrawal request failed.'
-      );
-    }
+    if(!response.ok || data.success === false) throw new Error(data.message || data.error || 'Withdrawal request failed.');
     message.style.color = '#22c55e';
-    message.textContent =
-      '✓ ' + (data.message || 'Withdrawal request received - pending admin approval.');
+    message.textContent = '✓ ' + (data.message || 'Withdrawal request received - pending admin approval.');
     document.getElementById('withdrawAmount').value = '';
     document.getElementById('withdrawPhone').value = '';
-    document.getElementById('withdrawNetwork').value = '';
-    // Refresh wallet balance and transaction history after success.
+    preview.hidden = true;
     await loadWalletData();
     await loadTransactions();
-  }catch(error){
-    console.error('Withdrawal error:',error);
-    message.style.color = '#ef4444';
-    message.textContent = error.message || 'Withdrawal failed. Please try again.';
-  }finally{
-    button.disabled = false;
-    button.innerHTML = 'Request Withdrawal <i class="fa-solid fa-arrow-right"></i>';
-  }
+  }catch(error){ console.error('Withdrawal error:',error); message.style.color = '#ef4444'; message.textContent = error.message || 'Withdrawal failed. Please try again.'; }
+  finally{ button.disabled = false; button.innerHTML = 'Request Withdrawal <i class="fa-solid fa-arrow-right"></i>'; }
 }
 /* NOTIFICATIONS */
 function showNotification(){
