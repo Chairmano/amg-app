@@ -49,7 +49,7 @@ import {
 } from '../lib/business-ledger.js';
 import { validatePaystackPayoutIdentity } from '../lib/financial-safety.js';
 import { datamartBalance } from '../lib/datamart.js';
-import { sendPushToCustomers } from '../lib/push.js';
+import { sendPushToCustomers, sendPushToUser } from '../lib/push.js';
 
 const router = express.Router();
 
@@ -3327,29 +3327,39 @@ router.post('/users/:id/adjust-balance', async (req, res) => {
 
 router.post('/users/:id/promote', async (req, res) => {
   try {
-    const result = await query(
-      `UPDATE users
-       SET role = 'agent'
-       WHERE id = $1 AND COALESCE(role, 'user') <> 'admin'
-       RETURNING id, role, agent_tier`,
-      [req.params.id]
-    );
-
-    if (!result.rows.length) {
-      const current = await query('SELECT role FROM users WHERE id = $1', [req.params.id]);
-      if (!current.rows.length) {
-        return res.status(404).json({ success: false, error: 'User not found' });
+    const promotion = await withTransaction(async client => {
+      const result = await client.query(
+        `UPDATE users SET role = 'agent'
+         WHERE id = $1 AND COALESCE(role, 'user') = 'user'
+         RETURNING id, role, agent_tier, full_name`,
+        [req.params.id]
+      );
+      if (!result.rows.length) {
+        const current = await client.query('SELECT role FROM users WHERE id = $1', [req.params.id]);
+        if (!current.rows.length) return { notFound: true };
+        return { conflict: true };
       }
-      return res.status(409).json({ success: false, error: 'Administrator accounts cannot be promoted to Agent.' });
-    }
-
-    return res.json({
-      success: true,
-      message: 'Account promoted to Agent. AMG controls wholesale costs; the agent chooses their own resale prices.'
+      const promoted = result.rows[0];
+      const notificationId = 'agent-promotion-' + promoted.id + '-' + crypto.randomUUID();
+      const title = '🎉 Congratulations! You’re now an AMG Agent!';
+      const message = 'Your AMG account has been promoted from Customer to Agent. You can now access agent features and agent pricing. We’re excited to have you grow with AMG. Welcome aboard!';
+      await client.query(
+        `INSERT INTO admin_notifications
+         (id,title,message,recipient_user_id,notification_type,is_active,created_by,created_at,updated_at)
+         VALUES($1,$2,$3,$4,'promotion',true,$5,NOW(),NOW())`,
+        [notificationId,title,message,promoted.id,req.user.id]
+      );
+      return { promoted,notificationId,title,message };
     });
+    if (promotion.notFound) return res.status(404).json({success:false,error:'User not found'});
+    if (promotion.conflict) return res.status(409).json({success:false,error:'Only normal customer accounts can be promoted to Agent.'});
+    await sendPushToUser(promotion.promoted.id,{
+      title:promotion.title,body:promotion.message,url:'/dashboard.html',tag:promotion.notificationId
+    }).catch(error=>console.warn('Agent promotion push failed:',error.message));
+    return res.json({success:true,message:'Account promoted to Agent and a congratulatory notification was sent.',notificationCreated:true});
   } catch (error) {
-    console.error('Promote user:', error.message);
-    return res.status(500).json({ success: false, error: 'Promote failed' });
+    console.error('Promote user:',error.message);
+    return res.status(500).json({success:false,error:'Promote failed'});
   }
 });
 
