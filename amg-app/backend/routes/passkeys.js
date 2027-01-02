@@ -6,7 +6,7 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
-import { query } from '../lib/db.js';
+import { query } from '../lib/db.js';\nimport { sendLoginSecurityAlert } from '../lib/email.js';
 import { authRequired, signToken } from '../lib/auth.js';
 
 const router = express.Router();
