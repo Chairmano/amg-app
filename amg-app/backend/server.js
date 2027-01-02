@@ -21,6 +21,7 @@ import profileRoutes from './routes/profile.js';
 import notificationRoutes from './routes/notifications.js';
 import monazRoutes from './routes/monaz.js';
 import complaintRoutes from './routes/complaints.js';
+import { retryDeliveryConfirmationEmails } from './lib/email.js';
 
 const app = express();
 
@@ -170,6 +171,17 @@ async function start() {
     app.listen(PORT, () => {
       console.log(`AMG API running on port ${PORT}`);
       console.log(`Frontend(s): ${FRONTEND_URLS.join(', ')}`);
+    });
+
+    // Recover failed/stale delivery emails without ever notifying pending orders.
+    const emailRetryTimer = setInterval(() => {
+      retryDeliveryConfirmationEmails().catch(error => {
+        console.error('AMG delivery email retry worker failed:', error.message);
+      });
+    }, 5 * 60 * 1000);
+    emailRetryTimer.unref?.();
+    retryDeliveryConfirmationEmails().catch(error => {
+      console.error('AMG initial delivery email recovery failed:', error.message);
     });
   } catch (e) {
     console.error(
