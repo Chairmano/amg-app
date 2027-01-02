@@ -62,6 +62,8 @@ function publicProfile(row) {
     amg_id: row.amg_id || '',
     profilePictureUrl: row.profile_picture_url || '',
     paymentCode: row.payment_code || '',
+    agentTier: row.agent_tier || 'bronze',
+    agent_tier: row.agent_tier || 'bronze',
     balance: Number(row.balance || 0),
     totalDeposits: Number(row.total_deposits || 0),
     totalSpent: Number(row.total_spent || 0),
@@ -77,7 +79,7 @@ router.get('/me', authRequired, async (req, res) => {
     await ensurePaymentCode(req.user.id);
 
     const result = await query(
-      `SELECT id, full_name, email, phone, amg_id, profile_picture_url, payment_code,
+      `SELECT id, full_name, email, phone, amg_id, profile_picture_url, payment_code, agent_tier,
               balance, total_deposits, total_spent,
               created_at, role
        FROM users WHERE id = $1`,
@@ -128,7 +130,7 @@ router.put('/me', authRequired, async (req, res) => {
       `UPDATE users
        SET full_name = $1, phone = $2, profile_picture_url = $3
        WHERE id = $4
-       RETURNING id, full_name, email, phone, amg_id, profile_picture_url, payment_code,
+       RETURNING id, full_name, email, phone, amg_id, profile_picture_url, payment_code, agent_tier,
                  balance, total_deposits, total_spent,
                  created_at, role`,
       [String(fullName).trim(), cleanPhone, cleanProfilePictureUrl, req.user.id]
