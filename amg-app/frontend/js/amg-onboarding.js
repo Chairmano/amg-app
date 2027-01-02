@@ -13,9 +13,9 @@ const steps=[
  {page:'transactions.html',selector:'#transactionBody, #summaryIn',title:'Track your money',body:'Transactions lists wallet activity and purchases. Use the search and filters to find a payment, check its status, and open the details or receipt.'},
  {page:'orders.html',selector:'#orders, #orderCount',title:'Track your service orders',body:'Your Orders page lists service purchases and delivery status. Open an order to view its details and refresh the status when a delivery is still pending.'},
  {page:'profile.html',selector:'#profileName, #editForm',title:'Profile and account security',body:'Your profile contains your account details and security options. You can update your information and manage your password or passkeys here.'},
- {page:'profile.html',selector:'body',title:'Need help?',body:'Open the menu and choose Support Center for AMG support options. You can also return to this guide at any time from the menu.'}
+ {page:'profile.html',selector:'[data-amg-support]',title:'Need help?',body:'The Support Center is in the customer menu. Open its options to find AMG support channels. You can return to this guide at any time from the same menu.'}
 ];
-let index=0,panel=null,shade=null,highlight=null;
+let index=Number(sessionStorage.getItem('amg_tour_index')||0),panel=null,shade=null,highlight=null;
 function ensureUI(){
  if(panel)return;
  const style=document.createElement('style');
