@@ -45,7 +45,11 @@ drawer.innerHTML=`
    <a class="nav-link" data-page="profile" href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
    <button class="nav-link" type="button" data-amg-notifications><i class="fa-solid fa-bell"></i> Notifications <span class="amg-sidebar-unread-count" data-amg-notification-count hidden></span></button>
    <button class="nav-link" type="button" data-amg-push-enable><i class="fa-solid fa-mobile-screen-button"></i> Mobile push alerts</button>
-   <a class="nav-link" href="mailto:amgappgh@gmail.com?subject=AMG%20Customer%20Support" ><i class="fa-solid fa-envelope"></i> Support Center</a>
+   <button class="nav-link" type="button" data-amg-support><i class="fa-solid fa-headset"></i> Support Center <i class="fa-solid fa-chevron-down" aria-hidden="true" style="margin-left:auto"></i></button>
+   <div class="amg-support-options" data-amg-support-options hidden style="padding:4px 0 8px 34px">
+    <a class="nav-link" href="https://whatsapp.com/channel/0029VbB34lt47XeGmG2Oof0m" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> WhatsApp Channel</a>
+    <a class="nav-link" href="mailto:amgappgh@gmail.com?subject=AMG%20Customer%20Support"><i class="fa-regular fa-envelope"></i> Email Support</a>
+   </div>
   </div>
   <div class="sidebar-section">
    <div class="nav-label">Preferences</div>
@@ -92,6 +96,7 @@ triggers.forEach(button=>{
 });
 overlay.addEventListener('click',close);
 drawer.querySelector('[data-amg-close]').addEventListener('click',close);
+drawer.querySelector('[data-amg-support]').addEventListener('click',()=>{const options=drawer.querySelector('[data-amg-support-options]');options.hidden=!options.hidden;});
 drawer.querySelector('[data-amg-notifications]').addEventListener('click',()=>{
  close();window.AMGNotifications?.open?.();
 });
@@ -99,13 +104,13 @@ drawer.querySelector('[data-amg-push-enable]').addEventListener('click',async ev
  const button=event.currentTarget;
  button.disabled=true;
  try{
-  const push=window.AMGPush || await window.AMGPushReady;
+  const push=await (window.AMGPushReady||Promise.resolve(window.AMGPush));
   if(!push)throw new Error('Notification controls could not load. Refresh and try again.');
   const subscribed=button.dataset.subscribed==='true';
   const result=subscribed?await push.disable():await push.enable();
   if(result?.success)button.dataset.subscribed=subscribed?'false':'true';
   button.innerHTML='<i class="fa-solid fa-mobile-screen-button"></i> '+(result?.success?(subscribed?'Enable mobile push alerts':'Mobile push alerts enabled'):'Mobile push alerts');
-  if(result?.message)button.title=result.message;
+  if(result?.message){button.title=result.message;alert(result.message);}
  }catch(error){button.title=error.message||'Could not update mobile alerts.';}
  finally{button.disabled=false;}
 });
