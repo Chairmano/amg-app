@@ -33,6 +33,25 @@ jobs:
         working-directory: amg-app/backend
         run: npm install --no-audit --no-fund
 
+      - name: Audit backend dependency vulnerabilities
+        working-directory: amg-app/backend
+        shell: bash
+        run: |
+          audit_exit=0
+          npm audit --json > /tmp/amg-npm-audit.json || audit_exit=$?
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('/tmp/amg-npm-audit.json', 'utf8'));
+          const vulnerabilities = report.vulnerabilities || {};
+          for (const [name, item] of Object.entries(vulnerabilities)) {
+            const advisories = (item.via || []).map(v => typeof v === 'string' ? v : v.title || v.url || 'advisory').join('; ');
+            console.log(`${String(item.severity).toUpperCase()} | ${name} | direct=${Boolean(item.isDirect)} | range=${item.range || 'unknown'} | fix=${JSON.stringify(item.fixAvailable ?? null)} | ${advisories}`);
+          }
+          console.log('npm audit summary:', JSON.stringify(report.metadata?.vulnerabilities || {}));
+          if (!Object.keys(vulnerabilities).length) console.log('npm audit: no known dependency vulnerabilities.');
+          NODE
+          exit "$audit_exit"
+
       - name: Check backend and customer frontend JavaScript syntax
         working-directory: amg-app/backend
         run: |
