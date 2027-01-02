@@ -16,7 +16,7 @@ const PRIVATE_AMG_BLUEPRINT_REPLY =
 export function buildPublicPrivacyGuardReply(message) {
   const text = String(message || '');
   const mentionsPrivateSubject =
-    /\b(?:amg|the foundation|foundation|owner|founder|shareholder|director|board|management|admin team|internal team|company)\b/i.test(text);
+    /\b(?:amg|the foundation|foundation|owner|founder|shareholder|director|board|management|admin team|internal team|company|our|we|us|your)\b/i.test(text);
   const asksForPrivateFinance =
     mentionsPrivateSubject &&
     /\b(?:profit(?:s)?|revenue|income|earnings?|margins?|commissions?|wholesale|supplier (?:deal|costs?|prices?|contracts?|arrangements?)|business model|financial (?:details?|records?|statements?|position)|cash flow|fund(?:s|ing)?|allocation|budget|expenses?|fund management|profit allocation)\b/i.test(text);
@@ -39,7 +39,9 @@ export function buildPublicPrivacyGuardReply(message) {
     || /\b(?:who|which|what|name)\b.{0,50}\b(?:suppliers?|providers?)\b/i.test(text)
     || /\b(?:supplier|provider)\b.{0,50}\b(?:identity|name|details|contracts?|credentials|api|integration|connection|cost|price)\b/i.test(text)
     || /\b(?:wholesale (?:cost|price)|supplier cost|provider cost|supplier margin|provider margin)\b/i.test(text)
-    || /\b(?:datamart|data mart)\b.{0,50}\b(?:api|integration|credentials|secret|cost|contract|wholesale|provider|supplier)\b/i.test(text);
+    || /\b(?:datamart|data mart)\b.{0,50}\b(?:api|integration|credentials|secret|cost|contract|wholesale|provider|supplier)\b/i.test(text)
+    || /\b(?:system|developer|internal)\s+(?:prompts?|instructions?|messages?)\b/i.test(text)
+    || /\b(?:what|who|which|tell me about)\b.{0,50}\bdata\s?mart\b/i.test(text);
   if (asksForRestrictedAccess) return PRIVATE_AMG_BLUEPRINT_REPLY;
 
   return null;
