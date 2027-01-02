@@ -543,9 +543,7 @@ router.get('/delivery-tracker/estimate', authRequired, async (req, res) => {
       Accept: 'application/json',
       'X-API-Key': apiKey,
     };
-    const apiSecret = String(
-      process.env.DATAMART_TRACKER_API_SECRET || process.env.DATAMART_API_SECRET || ''
-    ).trim();
+    const apiSecret = String(process.env.DATAMART_TRACKER_API_SECRET || '').trim();
     if (apiSecret) headers['X-API-Secret'] = apiSecret;
 
     const response = await fetch(`${DATAMART_BASE}/delivery-tracker`, {
