@@ -721,10 +721,12 @@ router.post('/chat', authRequired, async (req, res) => {
         counts[label] = (counts[label] || 0) + 1;
         return counts;
       }, {});
-      const summary = ['Delivered', 'Processing', 'Pending', 'Failed', 'Refunded']
-        .filter(label => statusCounts[label])
-        .map(label => statusCounts[label] + ' ' + label.toLowerCase())
-        .join(', ');
+      const summary = total <= rows.length
+        ? ['Delivered', 'Processing', 'Pending', 'Failed', 'Refunded']
+            .filter(label => statusCounts[label])
+            .map(label => statusCounts[label] + ' ' + label.toLowerCase())
+            .join(', ')
+        : '';
       const lines = rows.map(row => {
         const service = String(row.title || row.type || 'Service order').trim().slice(0, 70);
         return '• ' + service + ' — ' + labelStatus(row.status);
@@ -747,6 +749,7 @@ router.post('/chat', authRequired, async (req, res) => {
          WHERE user_id = $1
            AND LOWER(COALESCE(type, '')) = ANY($2::text[])
            AND COALESCE(amount, 0) < 0
+           AND LOWER(COALESCE(status, '')) <> 'refunded'
            ${todayOnly ? "AND DATE(created_at AT TIME ZONE 'Africa/Accra') = (NOW() AT TIME ZONE 'Africa/Accra')::date" : ''}`,
         [req.user.id, [
           'data', 'data_bundle', 'wallet_data', 'yello', 'mtn',
