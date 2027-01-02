@@ -31,4 +31,50 @@ function toggleDark(){const b=document.getElementById('darkT'); b.classList.togg
 if(localStorage.getItem('amg_admin_theme')==='light') document.getElementById('darkT').classList.remove('on');
 </script>  <script src="/js/whatsapp-support.js"></script>
 <script src="/admin/admin-shell.js"></script>
+
+<div class="card" id="referralSettingsCard">
+  <h3 style="margin-bottom:8px">Refer &amp; Earn</h3>
+  <p style="font-size:11px;color:#9d98b8;line-height:1.6;margin-bottom:14px">Control the share of verified eligible profit reserved for referral rewards. The initial pilot is 3%.</p>
+  <div class="row"><div><b>Programme enabled</b><p>Turn referral rewards on or off</p></div><button class="toggle on" id="refEnabled" type="button" aria-label="Toggle referral programme"></button></div>
+  <label style="display:block;margin-top:14px;font-size:11px;color:#c9c4df">Eligible profit allocation (%)<input id="refPercent" type="number" min="0" max="100" step="0.01" value="3" style="display:block;width:100%;margin-top:7px;padding:12px;border-radius:9px;border:1px solid #39345f;background:#090722;color:#fff"></label>
+  <label style="display:block;margin-top:14px;font-size:11px;color:#c9c4df">MTN reward size (GB)<input id="refGb" type="number" min="0.01" step="0.01" value="1" style="display:block;width:100%;margin-top:7px;padding:12px;border-radius:9px;border:1px solid #39345f;background:#090722;color:#fff"></label>
+  <label style="display:block;margin-top:14px;font-size:11px;color:#c9c4df">Maximum scratch cards per customer / month<input id="refLimit" type="number" min="0" max="1000" step="1" value="10" style="display:block;width:100%;margin-top:7px;padding:12px;border-radius:9px;border:1px solid #39345f;background:#090722;color:#fff"></label>
+  <label style="display:block;margin-top:14px;font-size:11px;color:#c9c4df">Referral active period (days)<input id="refDays" type="number" min="1" max="3650" step="1" value="90" style="display:block;width:100%;margin-top:7px;padding:12px;border-radius:9px;border:1px solid #39345f;background:#090722;color:#fff"></label>
+  <button id="saveReferralSettings" type="button" style="margin-top:17px;width:100%;padding:13px;border:0;border-radius:10px;background:linear-gradient(100deg,#d99e00,#f3c735);color:#17130a;font-weight:900">Save referral settings</button>
+  <p id="refSettingsStatus" role="status" style="margin-top:10px;font-size:11px;color:#c9c4df"></p>
+</div>
+<script>
+(() => {
+ const api='https://amg-app-1.onrender.com/api/referrals/admin/settings';
+ const token=()=>localStorage.getItem('amg_token')||'';
+ const enabled=document.getElementById('refEnabled');
+ const status=document.getElementById('refSettingsStatus');
+ const fields={percent:document.getElementById('refPercent'),gb:document.getElementById('refGb'),limit:document.getElementById('refLimit'),days:document.getElementById('refDays')};
+ let isEnabled=true;
+ function paint(){enabled.classList.toggle('on',isEnabled);}
+ enabled.addEventListener('click',()=>{isEnabled=!isEnabled;paint();});
+ async function load(){
+  try{
+   const r=await fetch(api,{headers:{Authorization:'Bearer '+token()}});
+   const d=await r.json(); if(!r.ok||!d.success) throw new Error(d.message||'Could not load settings');
+   const s=d.settings||{}; isEnabled=s.enabled!==false; paint();
+   fields.percent.value=s.profit_allocation_percent??3; fields.gb.value=s.reward_data_gb??1;
+   fields.limit.value=s.monthly_scratch_card_limit??10; fields.days.value=s.referral_active_days??90;
+  }catch(e){status.textContent=e.message||'Could not load referral settings.';}
+ }
+ document.getElementById('saveReferralSettings').addEventListener('click',async()=>{
+  status.textContent='Saving…';
+  try{
+   const r=await fetch(api,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({
+    enabled:isEnabled,profitAllocationPercent:Number(fields.percent.value),rewardDataGb:Number(fields.gb.value),
+    monthlyScratchCardLimit:Number(fields.limit.value),referralActiveDays:Number(fields.days.value)
+   })});
+   const d=await r.json(); if(!r.ok||!d.success) throw new Error(d.message||'Could not save settings');
+   status.textContent='Referral settings saved successfully.';
+  }catch(e){status.textContent=e.message||'Could not save settings.';}
+ });
+ load();
+})();
+</script>
+
 </body></html>
