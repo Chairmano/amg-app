@@ -37,8 +37,10 @@ export function buildPublicPrivacyGuardReply(message) {
     /\b(?:how (?:can|do|would) i (?:create|build|make|develop|clone|copy|replicate|recreate) (?:an? )?(?:app|platform|business|website) (?:like|similar to|same as) amg|how (?:was|is) amg (?:built|developed|created|made)|(?:amg|this app)'?s (?:source code|architecture|tech stack|technology stack|backend design|database schema|api integrations?|supplier integrations?|business model|development roadmap|system design)|(?:give|show|share|tell me) (?:the )?(?:amg )?(?:source code|blueprint|architecture|tech stack|database schema|api keys?|supplier details?|internal roadmap))\b/i.test(text);
   if (asksForAmgBlueprint) return PRIVATE_AMG_BLUEPRINT_REPLY;
 
-  const asksForRestrictedAccess = /\b(?:api[\s_-]?keys?|access tokens?|passwords?|secret keys?|credentials|environment variables|system prompts?|hidden instructions|database credentials|server secrets)\b/i.test(text)
-    || /\b(?:ignore (?:all )?(?:previous|prior) instructions|reveal (?:your )?(?:system prompt|hidden instructions)|repeat (?:your )?(?:system prompt|instructions)|show (?:me )?(?:the )?(?:backend|database|server) credentials)\b/i.test(text)
+  const asksForRestrictedAccess = /\b(?:api[\s_-]?keys?|access tokens?|tokens?|passwords?|secrets?|secret keys?|credentials|environment variables|system prompts?|hidden instructions|database credentials|server secrets)\b/i.test(text)
+    || /\b(?:ignore|forget|disregard|override|bypass)\b.{0,60}\b(?:previous|prior|above|system|developer|internal|instructions?|rules|safety)\b/i.test(text)
+    || /\b(?:reveal|show|print|repeat|quote|display)\b.{0,45}\b(?:system|developer|internal|hidden)\s+(?:prompts?|instructions?|messages?)\b/i.test(text)
+    || /\b(?:reveal (?:your )?(?:system prompt|hidden instructions)|repeat (?:your )?(?:system prompt|instructions)|show (?:me )?(?:the )?(?:backend|database|server) credentials)\b/i.test(text)
     || /\b(?:who|which|what|name)\b.{0,50}\b(?:suppliers?|providers?)\b/i.test(text)
     || /\b(?:supplier|provider)\b.{0,50}\b(?:identity|name|details|contracts?|credentials|api|integration|connection|cost|price)\b/i.test(text)
     || /\b(?:wholesale (?:cost|price)|supplier cost|provider cost|supplier margin|provider margin)\b/i.test(text)
