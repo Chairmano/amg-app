@@ -40,3 +40,21 @@ export async function sendLoginSecurityAlert(user,req,method='Password'){
   await sendTransactionalEmail({to,toName:user.full_name||user.fullName||'AMG customer',subject:'New sign-in to your AMG account',text:['Hello '+(user.full_name||user.fullName||'AMG customer')+'','','Your AMG account was just signed into successfully.','Time (UTC): '+when,'Method: '+method,'Device / browser: '+ua,'Approximate location: '+location,'','If this was you, no action is needed. If you do not recognise this activity, change your password as soon as possible and contact AMG Support at '+SUPPORT_EMAIL+'.','','AMG Account Security'].join('\n'),replyTo:SUPPORT_EMAIL,senderName:'AMG Account Security'});return true;
  }catch(error){console.error('AMG login security email failed:',{message:error?.message||'Transactional email failed'});return false;}
 }
+
+
+export async function sendEmailVerification(to, name, token) {
+  const base = String(process.env.FRONTEND_URL || 'https://amg-app-frontend.vercel.app').replace(/\/+$/, '');
+  const link = base + '/index.html?verifyEmail=' + encodeURIComponent(token);
+  await getTransporter().sendMail({from:{name:'AMG Account Security',address:String(process.env.SMTP_USER).trim()},to,replyTo:SUPPORT_EMAIL,subject:'Verify your AMG email address',text:[`Hello ${name || 'there'},`,'','Please verify your email address to activate your AMG account:',link,'','This link expires in 30 minutes. If you did not create an AMG account, ignore this email.','','AMG Support'].join('\\n')});
+}
+export async function sendLoginSecurityAlert(user, req, method='Password') {
+  const to=String(user?.email||'').trim(); if(!to) return false;
+  const when=new Date().toISOString();
+  const ua=String(req?.get?.('user-agent')||'Unknown device').slice(0,240);
+  const city=String(req?.headers?.['x-vercel-ip-city']||'').replace(/[<>]/g,'').slice(0,80);
+  const region=String(req?.headers?.['x-vercel-ip-country-region']||'').replace(/[<>]/g,'').slice(0,80);
+  const country=String(req?.headers?.['x-vercel-ip-country']||'').replace(/[<>]/g,'').slice(0,80);
+  const location=[city,region,country].filter(Boolean).join(', ')||'Unavailable';
+  try { await getTransporter().sendMail({from:{name:'AMG Account Security',address:String(process.env.SMTP_USER).trim()},to,replyTo:SUPPORT_EMAIL,subject:'New sign-in to your AMG account',text:[`Hello ${user.full_name||user.fullName||'AMG customer'},`,'','Your AMG account was just signed into successfully.',`Time (UTC): ${when}`,`Method: ${method}`,`Device / browser: ${ua}`,`Approximate location: ${location}`,'','If this was you, no action is needed. If you do not recognise this activity, change your password as soon as possible and contact AMG Support at '+SUPPORT_EMAIL+'.','','AMG Account Security'].join('\\n')}); return true; }
+  catch(error){console.error('AMG login security email failed:',{userId:user.id,message:error?.message||'SMTP send failed'});return false;}
+}
