@@ -29,7 +29,7 @@ function forgotPassword() {
     'Hello AMG Support, I need help recovering access to my account.'
   );
   window.open(
-    `https://wa.me/233241895999?text=${message}`,
+    `mailto:amgappgh@gmail.com?subject=AMG%20Account%20Recovery&body=${message}`,
     '_blank',
     'noopener,noreferrer'
   );
