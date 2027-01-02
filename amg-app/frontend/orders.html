@@ -202,7 +202,9 @@ async function loadDeliveryEstimate(){
   const response=await fetch(API_BASE+'/transactions/delivery-tracker/estimate',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   if(response.status===401){localStorage.removeItem('amg_token');localStorage.removeItem('amg_user');location.replace('login.html');return;}
   const data=await response.json().catch(()=>({}));
-  estimate.textContent=data.estimate||'A live delivery estimate is temporarily unavailable. Your personal order statuses will still refresh.';
+  estimate.textContent=data.estimate
+   ? data.estimate+' (general estimate, not guaranteed).'
+   : 'A live delivery estimate is temporarily unavailable. Your personal order statuses will still refresh.';
   updated.textContent=data.checkedAt?'Checked '+dateLabel(data.checkedAt):'Estimate unavailable';
  }catch(error){
   estimate.textContent='A live delivery estimate is temporarily unavailable. Your personal order statuses will still refresh.';
