@@ -13,6 +13,9 @@ const PRIVATE_AMG_INFORMATION_REPLY =
 const PRIVATE_AMG_BLUEPRINT_REPLY =
   'AMG’s internal product and technical details are private. I can still help explain how to use the app or answer general software-development questions that are not about reproducing AMG.';
 
+const PRIVATE_AMG_RESTRICTED_REPLY =
+  'I can help with your own AMG account, orders and services, but I cannot share private supplier, security, company, or system details.';
+
 export function buildPublicPrivacyGuardReply(message) {
   const text = String(message || '');
   const mentionsPrivateSubject =
@@ -42,7 +45,7 @@ export function buildPublicPrivacyGuardReply(message) {
     || /\b(?:datamart|data mart)\b.{0,50}\b(?:api|integration|credentials|secret|cost|contract|wholesale|provider|supplier)\b/i.test(text)
     || /\b(?:system|developer|internal)\s+(?:prompts?|instructions?|messages?)\b/i.test(text)
     || /\b(?:what|who|which|tell me about)\b.{0,50}\bdata\s?mart\b/i.test(text);
-  if (asksForRestrictedAccess) return PRIVATE_AMG_BLUEPRINT_REPLY;
+  if (asksForRestrictedAccess) return PRIVATE_AMG_RESTRICTED_REPLY;
 
   return null;
 }
