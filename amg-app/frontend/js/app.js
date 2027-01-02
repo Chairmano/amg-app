@@ -189,3 +189,6 @@ async function handleSignup(event) {
     }
   }
 }
+
+(async function verifyEmailLink(){const params=new URLSearchParams(location.search);const token=params.get('verifyEmail');if(!token)return;try{const result=await apiPost('/auth/verify-email',{token});const ok=document.getElementById('loginSuccess');if(ok){ok.textContent=result.message||'Email verified. You can sign in.';ok.style.display='block';}showLoginForm();}catch(error){alert(error.message||'Verification link expired. Request another email.');showSignupForm();}finally{params.delete('verifyEmail');history.replaceState({},'',location.pathname+(params.toString()?'?'+params.toString():''));}})();
+async function resendAMGVerification(){const email=document.getElementById('loginEmail')?.value.trim().toLowerCase()||document.getElementById('signupEmail')?.value.trim().toLowerCase();if(!email){alert('Enter your account email address first.');return;}try{const result=await apiPost('/auth/resend-verification',{email});alert(result.message||'If verification is needed, a new link will be sent.');}catch(error){alert(error.message||'Could not resend verification email.');}}
