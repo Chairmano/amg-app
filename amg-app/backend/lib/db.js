@@ -128,6 +128,31 @@ export async function initDB() {
         ADD COLUMN IF NOT EXISTS total_sales NUMERIC DEFAULT 0;
       `);
 
+      // Profile identity and permanent AMG payment reference.
+      await client.query(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS profile_picture_url TEXT;
+      `);
+
+      await client.query(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS payment_code TEXT;
+      `);
+
+      await client.query(`
+        UPDATE users
+        SET payment_code = 'AMG' || UPPER(SUBSTRING(
+          MD5(RANDOM()::TEXT || id || CLOCK_TIMESTAMP()::TEXT), 1, 8
+        ))
+        WHERE payment_code IS NULL OR payment_code = '';
+      `);
+
+      await client.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_users_payment_code_unique
+        ON users(payment_code)
+        WHERE payment_code IS NOT NULL;
+      `);
+
       // ==============================================
       // WEBAUTHN PASSKEYS
       // ==============================================
