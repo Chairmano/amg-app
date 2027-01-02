@@ -135,7 +135,7 @@ export async function retryDeliveryConfirmationEmails(limit = 25) {
 
 
 export async function sendEmailVerification(to, name, token) {
-  const base = String(process.env.FRONTEND_URL || 'https://amg-app-frontend.vercel.app').replace(/\\/+$/, '');
+  const base = String(process.env.FRONTEND_URL || 'https://amg-app-frontend.vercel.app').replace(/\/+$/, '');
   const link = base + '/index.html?verifyEmail=' + encodeURIComponent(token);
   await getTransporter().sendMail({from:{name:'AMG Account Security',address:String(process.env.SMTP_USER).trim()},to,replyTo:SUPPORT_EMAIL,subject:'Verify your AMG email address',text:[`Hello ${name || 'there'},`,'','Please verify your email address to activate your AMG account:',link,'','This link expires in 30 minutes. If you did not create an AMG account, ignore this email.','','AMG Support'].join('\\n')});
 }
