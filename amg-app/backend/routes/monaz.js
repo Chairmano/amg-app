@@ -43,7 +43,7 @@ export function buildPublicPrivacyGuardReply(message) {
     || /\b(?:reveal (?:your )?(?:system prompt|hidden instructions)|repeat (?:your )?(?:system prompt|instructions)|show (?:me )?(?:the )?(?:backend|database|server) credentials)\b/i.test(text)
     || /\b(?:who|which|what|name)\b.{0,50}\b(?:suppliers?|providers?)\b/i.test(text)
     || /\b(?:supplier|provider)\b.{0,50}\b(?:identity|name|details|contracts?|credentials|api|integration|connection|cost|price)\b/i.test(text)
-    || /\b(?:wholesale (?:cost|price)|supplier cost|provider cost|supplier margin|provider margin)\b/i.test(text)
+    || /\b(?:wholesale (?:costs?|prices?)|supplier cost|provider cost|supplier margin|provider margin)\b/i.test(text)
     || /\b(?:datamart|data mart)\b.{0,50}\b(?:api|integration|credentials|secret|cost|contract|wholesale|provider|supplier)\b/i.test(text)
     || /\b(?:system|developer|internal)\s+(?:prompts?|instructions?|messages?)\b/i.test(text)
     || /\b(?:what|who|which|tell me about)\b.{0,50}\bdata\s?mart\b/i.test(text);
