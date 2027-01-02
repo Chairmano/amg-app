@@ -190,7 +190,7 @@ router.post('/login', async (req, res) => {
     if (suppliedEmail.includes('@')) {
       result = await query(
         `SELECT id, full_name, email, phone, password, amg_id,
-         balance, total_deposits, total_spent, role, blocked, agent_tier
+         balance, total_deposits, total_spent, role, blocked, agent_tier, email_verified
          FROM users
          WHERE LOWER(email) = $1
          LIMIT 1`,
@@ -208,7 +208,7 @@ router.post('/login', async (req, res) => {
 
       result = await query(
         `SELECT id, full_name, email, phone, password, amg_id,
-         balance, total_deposits, total_spent, role, blocked, agent_tier
+         balance, total_deposits, total_spent, role, blocked, agent_tier, email_verified
          FROM users
          WHERE phone = $1
          LIMIT 1`,
