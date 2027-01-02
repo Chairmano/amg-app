@@ -30,7 +30,9 @@
   $('profileHeroEmail').textContent=email;
   const tier=String(user.agentTier||user.agent_tier||user.tier||user.membershipTier||'AMG Member');
   $('profileHeroTier').textContent=tier.charAt(0).toUpperCase()+tier.slice(1)+' membership';
-  const orderCount=user.totalOrders??user.total_orders??user.ordersCount;\n  $('profileOrders').textContent=orderCount==null?'—':integer(orderCount);\n  $('profileOrdersCaption').textContent=orderCount==null?'Order count not supplied by account API':'Recorded purchases';
+  const orderCount=user.totalOrders??user.total_orders??user.ordersCount;
+  $('profileOrders').textContent=orderCount==null?'—':integer(orderCount);
+  $('profileOrdersCaption').textContent=orderCount==null?'Order count not supplied by account API':'Recorded purchases';
   $('profileDeposits').textContent=money(user.totalDeposits??user.total_deposits??0);
   $('profileSpent').textContent=money(user.totalSpent??user.total_spent??0);
   const created=user.createdAt||user.created_at;
