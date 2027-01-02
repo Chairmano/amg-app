@@ -7,6 +7,7 @@ import {
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
 import { query } from '../lib/db.js';
+import { sendLoginSecurityAlert } from '../lib/email.js';
 import { authRequired, signToken } from '../lib/auth.js';
 
 const router = express.Router();
@@ -177,6 +178,7 @@ router.post('/authentication-verify', async (req, res) => {
     const keepSignedIn = rememberMe === true;
     const token = signToken(user, { rememberMe: keepSignedIn });
     setAuthCookie(res, token, keepSignedIn);
+    void sendLoginSecurityAlert(user, req, 'Passkey / biometric').catch(() => {});
     return res.json({ success: true, token, user: publicUser(user) });
   } catch (error) { return fail(res, error, 'Biometric sign-in failed. Please use your password instead.'); }
 });

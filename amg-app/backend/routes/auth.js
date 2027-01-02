@@ -5,6 +5,7 @@
 import express from 'express';
 import crypto from 'crypto';
 import { query } from '../lib/db.js';
+import { sendLoginSecurityAlert } from '../lib/email.js';
 import {
   authRequired,
   signToken,
@@ -241,6 +242,7 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    // Email verification is optional and never blocks a valid sign-in.
     // Upgrade old scrypt password to bcrypt after successful login.
     // Account ID, role, balance and other records remain unchanged.
     if (isLegacyScryptHash(user.password)) {
@@ -256,6 +258,7 @@ router.post('/login', async (req, res) => {
     const token = signToken(user, { rememberMe: keepSignedIn });
 
     setAuthCookie(res, token, keepSignedIn);
+    void sendLoginSecurityAlert(user, req, 'Password').catch(() => {});
 
     return res.json({
       success: true,
