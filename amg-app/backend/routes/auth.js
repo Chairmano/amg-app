@@ -241,7 +241,7 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // Upgrade old scrypt password to bcrypt after successful login.
+    if (user.email_verified === false) return res.status(403).json({success:false,code:'EMAIL_NOT_VERIFIED',message:'Please verify your email address before signing in. Check your inbox or request a new verification link.'});\n\n    // Upgrade old scrypt password to bcrypt after successful login.
     // Account ID, role, balance and other records remain unchanged.
     if (isLegacyScryptHash(user.password)) {
       const upgradedHash = await hashPassword(password);
