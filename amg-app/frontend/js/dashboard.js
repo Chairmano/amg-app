@@ -90,7 +90,7 @@ function navigateTo(page) {
     transactions: 'transactions.html',
     profile: 'profile.html',
     notifications: 'dashboard.html',
-    support: 'https://wa.me/233241895999'
+    support: 'https://whatsapp.com/channel/0029VbB34lt47XeGmG2Oof0m'
   };
   if (page === 'dashboard') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (pages[page]) window.location.href = pages[page];

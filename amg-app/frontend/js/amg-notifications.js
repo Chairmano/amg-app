@@ -235,7 +235,9 @@
       const button=panel.querySelector("#amgPushEnable");
       if(button){
         button.dataset.subscribed=state.subscribed?"true":"false";
-        button.textContent=state.subscribed?"Disable mobile alerts":"Enable mobile alerts";\n        const status=panel.querySelector("#amgPushStatus");\n        if(status)status.textContent=state.message||"";
+        button.textContent=state.subscribed?"Disable mobile alerts":"Enable mobile alerts";
+        const status=panel.querySelector("#amgPushStatus");
+        if(status)status.textContent=state.message||"";
       }
     }).catch(()=>{});
     document.body.style.overflow="hidden";
@@ -272,6 +274,11 @@
   window.AMGNotifications={open,close,refresh:refreshBadge};
   window.showNotifications=open;
   window.showNotification=open;
+  document.querySelectorAll(".notification-btn").forEach(button=>{
+    if(button.dataset.amgNotificationBound==="true")return;
+    button.dataset.amgNotificationBound="true";
+    button.addEventListener("click",event=>{event.preventDefault();open();});
+  });
   if(syncChannel)syncChannel.addEventListener("message",event=>{
     if(event.data?.type==="refresh")refreshBadge();
   });

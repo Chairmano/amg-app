@@ -1,42 +1,70 @@
-/* AMG profile dashboard layout — preserves the existing AMG theme tokens. */
-body.amg-profile-page .page{max-width:760px!important}
+/* AMG DataMart-inspired profile dashboard, retaining AMG navy/gold identity. */
+body.amg-profile-page .page{max-width:760px!important;padding-bottom:120px}
 body.amg-profile-page .profile-card{
- display:grid!important;grid-template-columns:76px minmax(0,1fr) auto!important;
- align-items:center!important;gap:10px 16px!important;text-align:left!important;
- padding:22px!important;margin-bottom:16px!important;
+ display:grid!important;grid-template-columns:82px minmax(0,1fr) auto!important;
+ align-items:center!important;gap:10px 17px!important;text-align:left!important;
+ padding:24px!important;margin:0 0 16px!important;
+ border:1px solid var(--line)!important;border-radius:24px!important;
  background:linear-gradient(145deg,var(--panel2),var(--panel))!important;
+ box-shadow:var(--shadow)!important;overflow:hidden;position:relative
 }
 body.amg-profile-page .profile-card:before{display:none!important}
-body.amg-profile-page .profile-card .avatar{grid-row:1/3;margin:0!important;width:70px;height:70px;border-radius:20px}
-body.amg-profile-page .profile-card h2{margin:0!important;font-size:18px}
-body.amg-profile-page .profile-card .amg-id{margin:4px 0 0!important;font-size:11px}
-body.amg-profile-page .profile-card .edit-btn{grid-column:3;grid-row:1/3;width:auto;margin:0;padding:11px 15px;white-space:nowrap}
-body.amg-profile-page .profile-overview-balance{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;margin-top:8px;display:flex;align-items:end;justify-content:space-between;gap:12px}
+body.amg-profile-page .profile-card .avatar{
+ grid-row:1/3;margin:0!important;width:76px;height:76px;border-radius:22px;
+ display:grid;place-items:center;font-size:23px;font-weight:800;
+ color:var(--gold2);background:var(--gold-soft);border:1px solid rgba(234,179,8,.32)
+}
+body.amg-profile-page .profile-card h2{margin:0!important;font-size:20px!important;font-weight:800;letter-spacing:-.45px}
+body.amg-profile-page .profile-card .amg-id{margin:5px 0 0!important;font-size:11px;color:var(--muted)}
+body.amg-profile-page .profile-card .amg-id span{color:var(--gold2);font-weight:800;letter-spacing:.04em}
+body.amg-profile-page .profile-card .edit-btn{
+ grid-column:3;grid-row:1/3;width:auto;margin:0;padding:11px 15px;
+ border-radius:12px;white-space:nowrap
+}
+body.amg-profile-page .profile-overview-balance{
+ grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px;margin-top:10px;
+ display:flex;align-items:end;justify-content:space-between;gap:12px
+}
 body.amg-profile-page .profile-overview-balance small{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.16em}
-body.amg-profile-page .profile-overview-balance strong{display:block;font-size:30px;letter-spacing:-1px;margin-top:5px}
-body.amg-profile-page .profile-overview-balance span{color:var(--muted);font-size:11px}
-body.amg-profile-page .profile-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
-body.amg-profile-page .profile-metric{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:17px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
-body.amg-profile-page .profile-metric .metric-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--gold-soft);color:var(--gold2);font-size:17px;margin-bottom:13px}
+body.amg-profile-page .profile-overview-balance strong{display:block;font-size:32px;line-height:1.2;letter-spacing:-1px;margin-top:6px}
+body.amg-profile-page .profile-overview-balance span{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+body.amg-profile-page .profile-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:0 0 16px}
+body.amg-profile-page .profile-metric{
+ min-width:0;min-height:142px;background:var(--panel);border:1px solid var(--line);
+ border-radius:20px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.08)
+}
+body.amg-profile-page .profile-metric .metric-icon{
+ width:42px;height:42px;display:grid;place-items:center;border-radius:13px;
+ background:var(--gold-soft);color:var(--gold2);font-size:17px;margin-bottom:13px
+}
 body.amg-profile-page .profile-metric small{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
-body.amg-profile-page .profile-metric strong{display:block;font-size:22px;line-height:1.2;margin-top:7px;overflow-wrap:anywhere}
-body.amg-profile-page .profile-metric span{display:block;color:var(--muted);font-size:10px;margin-top:6px}
-body.amg-profile-page .profile-rank-card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:0 0 16px}
-body.amg-profile-page .profile-rank-card h3{margin:0 0 7px;font-size:15px}
-body.amg-profile-page .profile-rank-card p{font-size:11px;color:var(--muted);line-height:1.6}
+body.amg-profile-page .profile-metric strong{display:block;font-size:23px;line-height:1.2;margin-top:7px;overflow-wrap:anywhere}
+body.amg-profile-page .profile-metric span{display:block;color:var(--muted);font-size:10px;margin-top:6px;line-height:1.5}
+body.amg-profile-page .profile-rank-card,body.amg-profile-page .info,body.amg-profile-page .sec-box{
+ background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:21px!important;
+ padding:19px!important;margin:0 0 16px!important;box-shadow:0 8px 24px rgba(0,0,0,.07)
+}
+body.amg-profile-page .profile-rank-card h3,body.amg-profile-page .info h3,body.amg-profile-page .sec-box h3{
+ display:flex;align-items:center;gap:9px;margin:0 0 13px!important;font-size:15px!important;font-weight:800
+}
+body.amg-profile-page .profile-rank-card h3 i,body.amg-profile-page .info h3 i,body.amg-profile-page .sec-box h3 i{color:var(--gold2)}
+body.amg-profile-page .profile-rank-card p{font-size:11px;color:var(--muted);line-height:1.65}
+body.amg-profile-page .info .row{padding:15px 0!important;border-bottom:1px solid var(--line)}
+body.amg-profile-page .info .row:last-child{border-bottom:0;padding-bottom:0!important}
+body.amg-profile-page .row span{font-size:11px!important;color:var(--muted)}
+body.amg-profile-page .row b{font-size:12px!important;text-align:right;overflow-wrap:anywhere}
+body.amg-profile-page .sec-row{padding:14px 0;border-bottom:1px solid var(--line)}
+body.amg-profile-page .sec-row:last-of-type{border-bottom:0}
+body.amg-profile-page .wallet-box{display:none!important}
 body.amg-profile-page .profile-rank-card .rank-progress{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:14px}
 body.amg-profile-page .profile-rank-card .rank-progress span{display:block;width:100%;height:100%;background:var(--gold);opacity:.5}
-body.amg-profile-page .info,body.amg-profile-page .wallet-box,body.amg-profile-page .sec-box{margin-top:0;margin-bottom:16px}
-body.amg-profile-page .info{order:0}
-body.amg-profile-page .row{padding:16px 0}
-body.amg-profile-page .row span{font-size:12px}
-body.amg-profile-page .row b{font-size:13px}
-body.amg-profile-page .wallet-box{display:none}
-@media(max-width:430px){
- body.amg-profile-page .profile-card{grid-template-columns:58px minmax(0,1fr)!important;gap:8px 12px!important;padding:18px!important}
- body.amg-profile-page .profile-card .avatar{width:58px;height:58px;border-radius:17px}
+@media(max-width:540px){
+ body.amg-profile-page .profile-card{grid-template-columns:62px minmax(0,1fr)!important;gap:9px 13px!important;padding:18px!important}
+ body.amg-profile-page .profile-card .avatar{width:60px;height:60px;border-radius:18px;font-size:19px}
+ body.amg-profile-page .profile-card h2{font-size:17px!important}
  body.amg-profile-page .profile-card .edit-btn{grid-column:1/-1;grid-row:auto;width:100%;margin-top:8px}
- body.amg-profile-page .profile-overview-balance strong{font-size:27px}
- body.amg-profile-page .profile-metric{padding:14px}
- body.amg-profile-page .profile-metric strong{font-size:19px}
+ body.amg-profile-page .profile-overview-balance strong{font-size:28px}
+ body.amg-profile-page .profile-metric{min-height:132px;padding:15px}
+ body.amg-profile-page .profile-metric strong{font-size:20px}
+ body.amg-profile-page .info,body.amg-profile-page .sec-box,body.amg-profile-page .profile-rank-card{padding:16px!important}
 }
