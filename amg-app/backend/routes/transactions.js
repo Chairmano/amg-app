@@ -17,6 +17,7 @@ import { resolveWalletDataNetwork } from '../lib/financial-safety.js';
 import { isMtnVerificationEnabled, verifyMtnDataOrder } from '../lib/datamart-verification.js';
 import { getDataMartOrderReference } from '../lib/datamart-order-reference.js';
 import { extractDataMartOrderStatus, isDataMartOrderComplete, isDataMartOrderFailed, dataMartOrderStatusPath } from '../lib/datamart-order-status.js';
+import { buildOrderTimeline } from '../lib/order-timeline.js';
 import { sendPushToAdmins, sendPushToUser } from '../lib/push.js';
 
 const router = express.Router();
@@ -466,7 +467,7 @@ router.get('/orders/me', authRequired, async (req, res) => {
     const [result, countResult] = await Promise.all([
       query(
         `SELECT id, user_id, type, title, subtitle, reference,
-                amount, status, created_at
+                amount, status, created_at, processing_at, delivered_at
          FROM transactions
          WHERE user_id = $1
            AND LOWER(COALESCE(type, '')) = ANY($2::text[])
@@ -496,6 +497,10 @@ router.get('/orders/me', authRequired, async (req, res) => {
       reference: row.reference || '',
       amount: Math.abs(Number(row.amount || 0)),
       status: row.status || 'pending',
+      deliveryStatus: ['success', 'successful', 'completed', 'complete', 'delivered', 'done'].includes(String(row.status || '').toLowerCase()) ? 'delivered'
+        : String(row.status || '').toLowerCase() === 'refunded' ? 'refunded'
+        : ['failed', 'failure', 'cancelled', 'canceled'].includes(String(row.status || '').toLowerCase()) ? String(row.status).toLowerCase() : 'processing',
+      ...buildOrderTimeline(row),
       createdAt: row.created_at,
       created_at: row.created_at
     }));
@@ -518,6 +523,73 @@ router.get('/orders/me', authRequired, async (req, res) => {
 // AMG owns the wholesale agent_price. Each agent may set a
 // separate resale price for their own customer-facing quotes.
 // --------------------------------------------------
+
+// --------------------------------------------------
+// SAFE DATAMART DELIVERY ESTIMATE
+// The provider tracker is account-wide. Never return its global order
+// counts, batch details, masked customer lists, or raw API response.
+// Only extract a generic estimated-delivery statement for this user.
+// --------------------------------------------------
+router.get('/delivery-tracker/estimate', authRequired, async (req, res) => {
+  const apiKey = String(
+    process.env.DATAMART_TRACKER_API_KEY || process.env.DATAMART_API_KEY || ''
+  ).trim();
+
+  if (!apiKey) {
+    return res.json({
+      success: true,
+      estimate: null,
+      message: 'A live delivery estimate is not available right now.'
+    });
+  }
+
+  try {
+    const headers = {
+      Accept: 'application/json',
+      'X-API-Key': apiKey,
+    };
+    const apiSecret = String(process.env.DATAMART_TRACKER_API_SECRET || '').trim();
+    if (apiSecret) headers['X-API-Secret'] = apiSecret;
+
+    const response = await fetch(`${DATAMART_BASE}/delivery-tracker`, {
+      method: 'GET',
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(9000),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !(body?.status === 'success' || body?.success === true)) {
+      return res.json({
+        success: true,
+        estimate: null,
+        message: 'A live delivery estimate is not available right now.'
+      });
+    }
+
+    const data = body?.data && typeof body.data === 'object' ? body.data : body;
+    const providerMessage = String(data?.message || body?.message || '');
+    const match = providerMessage.match(/estimated\s+delivery\s*:\s*([^.!?\r\n]{1,60})/i);
+    const estimate = match
+      ? 'Estimated delivery: ' + match[1].trim()
+      : null;
+
+    return res.json({
+      success: true,
+      estimate,
+      checkedAt: new Date().toISOString(),
+      message: estimate
+        ? 'This is a general provider estimate, not a guaranteed delivery time.'
+        : 'A live delivery estimate is not available right now.'
+    });
+  } catch {
+    // Keep provider keys and provider error details out of customer responses.
+    return res.json({
+      success: true,
+      estimate: null,
+      message: 'A live delivery estimate is not available right now.'
+    });
+  }
+});
 
 router.get('/resale-prices', authRequired, agentRequired, async (req, res) => {
   try {
@@ -799,7 +871,7 @@ router.get('/track', authRequired, async (req, res) => {
       filter = "AND RIGHT(regexp_replace(COALESCE(subtitle, ''), '[^0-9]', '', 'g'), 9) = $2";
     }
     const result = await query(
-      `SELECT id, type, title, subtitle, reference, amount, status, created_at
+      `SELECT id, type, title, subtitle, reference, amount, status, created_at, processing_at, delivered_at
        FROM transactions
        WHERE user_id = $1
          AND COALESCE(amount, 0) < 0
@@ -839,8 +911,7 @@ router.get('/track', authRequired, async (req, res) => {
         status: rawStatus,
         deliveryStatus,
         purchaseDate: row.created_at,
-        lastUpdatedAt: row.created_at,
-        deliveredAt: deliveryStatus === 'delivered' ? row.created_at : null,
+        ...buildOrderTimeline(row),
       };
     });
     if (reference && !orders.length) {
@@ -890,6 +961,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         deliveryStatus: initial.status === 'success'
           ? 'delivered'
           : initial.status === 'refunded' ? 'refunded' : 'processing',
+        ...buildOrderTimeline(initial),
         message: 'Automatic status refresh is currently available for data purchases.',
       });
     }
@@ -900,6 +972,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         reference,
         status: 'success',
         deliveryStatus: 'delivered',
+        ...buildOrderTimeline(initial),
         message: 'Your data purchase was delivered successfully.',
       });
     }
@@ -910,6 +983,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         reference,
         status: 'refunded',
         deliveryStatus: 'refunded',
+        ...buildOrderTimeline(initial),
         message: 'The purchase amount has been returned to your wallet.',
       });
     }
@@ -920,6 +994,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         reference,
         status: initial.status,
         deliveryStatus: initial.status,
+        ...buildOrderTimeline(initial),
         message: 'This transaction is not awaiting delivery confirmation.',
       });
     }
@@ -1002,6 +1077,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         const update = await client.query(
           `UPDATE transactions
            SET status = 'success',
+               delivered_at = COALESCE(delivered_at, NOW()),
                provider_reference = CASE
                     WHEN provider_reference = reference THEN $2
                     ELSE COALESCE(provider_reference, $2)
@@ -1066,20 +1142,22 @@ router.get('/:reference/status', authRequired, async (req, res) => {
         };
       }
 
-      await client.query(
+      const processingUpdate = await client.query(
         `UPDATE transactions
          SET status = 'processing',
+             processing_at = COALESCE(processing_at, NOW()),
              provider_reference = CASE
                     WHEN provider_reference = reference THEN $2
                     ELSE COALESCE(provider_reference, $2)
                   END,
              provider_response = $3::jsonb
-         WHERE id = $1 AND status IN ('pending', 'processing')`,
+         WHERE id = $1 AND status IN ('pending', 'processing')
+         RETURNING *`,
         [row.id, providerReference, JSON.stringify(providerResponse)]
       );
       row.status = 'processing';
 
-      return { row, changed: false };
+      return { row: processingUpdate.rows[0] || row, changed: false };
     });
 
     // A concurrent reconciliation may have changed the row after the provider
@@ -1099,6 +1177,7 @@ router.get('/:reference/status', authRequired, async (req, res) => {
       reference,
       status: finalStatus,
       deliveryStatus,
+      ...buildOrderTimeline(refreshed.row),
       ...(refreshed.balance !== undefined ? { balance: refreshed.balance } : {}),
       message: deliveryStatus === 'delivered'
         ? 'Data delivery confirmed successfully.'
@@ -1424,9 +1503,9 @@ router.post('/buy', authRequired, async (req, res) => {
         `INSERT INTO transactions
           (id, user_id, type, title, subtitle, reference,
            amount, status, provider_cost, profit,
-           purchase_network, purchase_capacity, provider_reference, created_at)
+           purchase_network, purchase_capacity, provider_reference, created_at, processing_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7,
-                 'pending', $8, $9, $10, $11, $12, NOW())`,
+                 'pending', $8, $9, $10, $11, $12, NOW(), NOW())`,
         [
           transactionId,
           req.user.id,
@@ -1780,6 +1859,7 @@ router.post('/buy', authRequired, async (req, res) => {
       const completed = await client.query(
         `UPDATE transactions
          SET status = 'success',
+             delivered_at = COALESCE(delivered_at, NOW()),
              provider_reference = COALESCE($2, provider_reference),
              provider_response = COALESCE($3::jsonb, provider_response),
              actual_provider_cost = CASE WHEN $4 = 'confirmed' THEN $5 ELSE actual_provider_cost END,

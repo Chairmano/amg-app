@@ -297,6 +297,8 @@ export async function initDB() {
           created_at TIMESTAMPTZ DEFAULT NOW()
         );
       `);
+      await client.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS processing_at TIMESTAMPTZ;`);
+      await client.query(`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;`);
 
       await client.query(`
         ALTER TABLE transactions

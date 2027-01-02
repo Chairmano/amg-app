@@ -33,6 +33,10 @@ jobs:
         working-directory: amg-app/backend
         run: npm install --no-audit --no-fund
 
+      - name: Audit dependency vulnerabilities
+        working-directory: amg-app/backend
+        run: npm audit --audit-level=high
+
       - name: Check backend and customer frontend JavaScript syntax
         working-directory: amg-app/backend
         run: |

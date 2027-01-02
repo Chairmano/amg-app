@@ -3,6 +3,7 @@ name: AMG backend financial safety checks
 on:
   push:
     branches:
+      - main
       - repair/financial-safety-audit
       - feature/amg-pwa-foundation
     paths:
@@ -35,6 +36,10 @@ jobs:
       - name: Install backend dependencies
         working-directory: amg-app/backend
         run: npm install --no-audit --no-fund
+
+      - name: Audit dependency vulnerabilities
+        working-directory: amg-app/backend
+        run: npm audit --audit-level=high
 
       - name: Run financial safety tests
         working-directory: amg-app/backend

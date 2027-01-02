@@ -16,7 +16,7 @@ if(!window.AMGPushReady){
  });
 }
 const page=(location.pathname.split('/').pop()||'dashboard.html').toLowerCase();
-const active=page==='wallet.html'?'wallet':page==='services.html'?'services':page==='transactions.html'?'transactions':page==='profile.html'?'profile':'dashboard';
+const active=page==='wallet.html'?'wallet':page==='services.html'?'services':page==='transactions.html'?'transactions':page==='orders.html'?'orders':page==='games.html'?'games':page==='profile.html'?'profile':'dashboard';
 document.querySelectorAll('#sideMenu,#sidebar,#menuOverlay,#sidebarOverlay,.menu-overlay,.sidebar-overlay').forEach(node=>node.remove());
 const overlay=document.createElement('div');
 overlay.id='amgCustomerSidebarOverlay';overlay.className='amg-customer-sidebar-overlay';overlay.setAttribute('aria-hidden','true');
@@ -40,6 +40,9 @@ drawer.innerHTML=`
   <a class="nav-link" data-page="services" href="services.html"><i class="fa-solid fa-layer-group"></i> All Services</a>
   <a class="nav-link" data-page="wallet" href="wallet.html"><i class="fa-solid fa-wallet"></i> My Wallet</a>
   <a class="nav-link" data-page="transactions" href="transactions.html"><i class="fa-solid fa-clock-rotate-left"></i> Transactions</a>
+  <a class="nav-link" data-page="orders" href="orders.html"><i class="fa-solid fa-receipt"></i> My Orders</a>
+  <a class="nav-link" data-page="games" href="games.html"><i class="fa-solid fa-gamepad"></i> Games</a>
+  <button class="nav-link" type="button" data-amg-start-tour><i class="fa-solid fa-circle-play"></i> Getting Started Guide</button>
   <div class="sidebar-section">
    <div class="nav-label">Account</div>
    <a class="nav-link" data-page="profile" href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
@@ -96,6 +99,7 @@ triggers.forEach(button=>{
 });
 overlay.addEventListener('click',close);
 drawer.querySelector('[data-amg-close]').addEventListener('click',close);
+drawer.querySelector('[data-amg-start-tour]').addEventListener('click',()=>{close();document.dispatchEvent(new CustomEvent('amg:start-tour'));});
 drawer.querySelector('[data-amg-support]').addEventListener('click',()=>{const options=drawer.querySelector('[data-amg-support-options]');options.hidden=!options.hidden;});
 drawer.querySelector('[data-amg-notifications]').addEventListener('click',()=>{
  close();window.AMGNotifications?.open?.();
