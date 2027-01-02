@@ -115,8 +115,8 @@ jobs:
 
       - name: Check customer-facing WhatsApp destination
         run: |
-          if grep -R -n -E '2330000000000|233551234567' amg-app/frontend; then
-            echo "A placeholder/old WhatsApp number remains in the frontend."
+          if grep -R -n -E '2330000000000|233551234567|233241895999' amg-app/frontend; then
+            echo "A retired or placeholder WhatsApp phone number remains in the frontend."
             exit 1
           fi
-          grep -q 'const PHONE = "233241895999"' amg-app/frontend/js/whatsapp-support.js
+          grep -q 'https://whatsapp.com/channel/0029VbB34lt47XeGmG2Oof0m' amg-app/frontend/js/whatsapp-support.js
