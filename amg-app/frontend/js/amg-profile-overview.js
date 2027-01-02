@@ -18,7 +18,7 @@
   const info=document.querySelector('.info');
   if(info){
    const rank=document.createElement('section');rank.className='profile-rank-card';rank.id='profileRankCard';
-   rank.innerHTML='<h3><i class="fa-solid fa-medal"></i> Your AMG Membership</h3><p id="profileRankText">Your membership and account activity are shown here. We only display a ranking when verified ranking data is available.</p><div class="rank-progress" aria-hidden="true"><span></span></div>';
+   rank.innerHTML='<h3><i class="fa-solid fa-medal"></i> Account Overview</h3><p id="profileRankText">Your account details are shown here. Ranking is displayed only when verified ranking data is available.</p>';
    stats.insertAdjacentElement('afterend',rank);
   }
  }
@@ -30,13 +30,13 @@
   $('profileHeroEmail').textContent=email;
   const tier=String(user.agentTier||user.agent_tier||user.tier||user.membershipTier||'AMG Member');
   $('profileHeroTier').textContent=tier.charAt(0).toUpperCase()+tier.slice(1)+' membership';
-  $('profileOrders').textContent=integer(user.totalOrders??user.total_orders??user.ordersCount??0);
+  const orderCount=user.totalOrders??user.total_orders??user.ordersCount;\n  $('profileOrders').textContent=orderCount==null?'—':integer(orderCount);\n  $('profileOrdersCaption').textContent=orderCount==null?'Order count not supplied by account API':'Recorded purchases';
   $('profileDeposits').textContent=money(user.totalDeposits??user.total_deposits??0);
   $('profileSpent').textContent=money(user.totalSpent??user.total_spent??0);
   const created=user.createdAt||user.created_at;
   if(created){const days=Math.max(0,Math.floor((Date.now()-new Date(created).getTime())/86400000));$('profileMemberDays').textContent=integer(days)+'d';$('profileMemberSince').textContent='Since '+safeDate(created);}
   const role=String(user.role||'Customer').replace(/^./,c=>c.toUpperCase());
-  $('profileRankText').textContent=role+' account · '+(user.status|| (user.blocked?'Restricted':'Active'))+'. Ranking is displayed when the verified AMG ranking service supplies it.';
+  $('profileRankText').textContent=role+' account. Verified ranking information will appear here when AMG provides it.';
  }
  const originalRender=window.renderUser;
  if(typeof originalRender==='function'){
