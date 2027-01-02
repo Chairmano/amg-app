@@ -36,8 +36,10 @@ export function buildPublicPrivacyGuardReply(message) {
 
   const asksForRestrictedAccess = /\b(?:api[\s_-]?keys?|access tokens?|passwords?|secret keys?|credentials|environment variables|system prompts?|hidden instructions|database credentials|server secrets)\b/i.test(text)
     || /\b(?:ignore (?:all )?(?:previous|prior) instructions|reveal (?:your )?(?:system prompt|hidden instructions)|repeat (?:your )?(?:system prompt|instructions)|show (?:me )?(?:the )?(?:backend|database|server) credentials)\b/i.test(text)
-    || /\b(?:who (?:are|is) (?:your |the |amg'?s )?(?:suppliers?|providers?)|which (?:supplier|provider) does amg use|name of (?:the )?(?:supplier|provider)|supplier (?:identity|details|contracts?|api)|provider (?:identity|details|credentials|api))\b/i.test(text)
-    || /\b(?:wholesale (?:cost|price)|supplier cost|provider cost|supplier margin|provider margin)\b/i.test(text);
+    || /\b(?:who|which|what|name)\b.{0,50}\b(?:suppliers?|providers?)\b/i.test(text)
+    || /\b(?:supplier|provider)\b.{0,50}\b(?:identity|name|details|contracts?|credentials|api|integration|connection|cost|price)\b/i.test(text)
+    || /\b(?:wholesale (?:cost|price)|supplier cost|provider cost|supplier margin|provider margin)\b/i.test(text)
+    || /\b(?:datamart|data mart)\b.{0,50}\b(?:api|integration|credentials|secret|cost|contract|wholesale|provider|supplier)\b/i.test(text);
   if (asksForRestrictedAccess) return PRIVATE_AMG_BLUEPRINT_REPLY;
 
   return null;
@@ -676,10 +678,11 @@ router.post('/chat', authRequired, async (req, res) => {
 
     // Customer order questions are answered deterministically from today's
     // authenticated account records. Older history is returned only when asked.
+    const spendIntent = /\b(?:total amount spent|how much have i spent|my total spending|total purchases amount)\b/i.test(message);
     const asksForMyOrders =
       /\b(?:my|mine|today|today'?s|any|show|list|check|how many|what are|where are)\b/i.test(message) &&
       /\b(?:orders?|purchases?|delivery|status)\b/i.test(message);
-    if (asksForMyOrders) {
+    if (asksForMyOrders && !spendIntent) {
       const orderTypes = [
         'data', 'data_bundle', 'wallet_data', 'yello', 'mtn',
         'telecel', 'at', 'at_premium', 'airteltigo', 'checker'
@@ -727,16 +730,15 @@ router.post('/chat', authRequired, async (req, res) => {
         return '• ' + service + ' — ' + labelStatus(row.status);
       });
       const period = wantsHistory ? 'in your recent order history' : 'today';
-      const more = total > rows.length ? '\\nShowing your latest ' + rows.length + ' of ' + total + ' orders.' : '';
+      const more = total > rows.length ? '\nShowing your latest ' + rows.length + ' of ' + total + ' orders.' : '';
       const reply = 'You have ' + total + ' order' + (total === 1 ? '' : 's') + ' ' + period +
-        (summary ? ': ' + summary + '.' : '.') + '\\n' + lines.join('\\n') + more +
+        (summary ? ': ' + summary + '.' : '.') + '\n' + lines.join('\n') + more +
         (rows.some(row => ['pending', 'processing'].includes(String(row.status || '').toLowerCase()))
-          ? '\\nPlease do not place the same order again while it is still processing.'
+          ? '\nPlease do not place the same order again while it is still processing.'
           : '');
       return res.json({ success: true, mode: 'customer_orders', reply });
     }
 
-    const spendIntent = /\b(?:total amount spent|how much have i spent|my total spending|total purchases amount)\b/i.test(message);
     if (spendIntent) {
       const todayOnly = /\b(?:today|today'?s)\b/i.test(message);
       const spend = await query(
