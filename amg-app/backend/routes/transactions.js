@@ -519,6 +519,75 @@ router.get('/orders/me', authRequired, async (req, res) => {
 // separate resale price for their own customer-facing quotes.
 // --------------------------------------------------
 
+// --------------------------------------------------
+// SAFE DATAMART DELIVERY ESTIMATE
+// The provider tracker is account-wide. Never return its global order
+// counts, batch details, masked customer lists, or raw API response.
+// Only extract a generic estimated-delivery statement for this user.
+// --------------------------------------------------
+router.get('/delivery-tracker/estimate', authRequired, async (req, res) => {
+  const apiKey = String(
+    process.env.DATAMART_TRACKER_API_KEY || process.env.DATAMART_API_KEY || ''
+  ).trim();
+
+  if (!apiKey) {
+    return res.json({
+      success: true,
+      estimate: null,
+      message: 'A live delivery estimate is not available right now.'
+    });
+  }
+
+  try {
+    const headers = {
+      Accept: 'application/json',
+      'X-API-Key': apiKey,
+    };
+    const apiSecret = String(
+      process.env.DATAMART_TRACKER_API_SECRET || process.env.DATAMART_API_SECRET || ''
+    ).trim();
+    if (apiSecret) headers['X-API-Secret'] = apiSecret;
+
+    const response = await fetch(`${DATAMART_BASE}/delivery-tracker`, {
+      method: 'GET',
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(9000),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !(body?.status === 'success' || body?.success === true)) {
+      return res.json({
+        success: true,
+        estimate: null,
+        message: 'A live delivery estimate is not available right now.'
+      });
+    }
+
+    const data = body?.data && typeof body.data === 'object' ? body.data : body;
+    const providerMessage = String(data?.message || body?.message || '');
+    const match = providerMessage.match(/estimated\\s+delivery\\s*:\\s*([^.!?\\r\\n]{1,60})/i);
+    const estimate = match
+      ? 'Estimated delivery: ' + match[1].trim()
+      : null;
+
+    return res.json({
+      success: true,
+      estimate,
+      checkedAt: new Date().toISOString(),
+      message: estimate
+        ? 'This is a general provider estimate, not a guaranteed delivery time.'
+        : 'A live delivery estimate is not available right now.'
+    });
+  } catch {
+    // Keep provider keys and provider error details out of customer responses.
+    return res.json({
+      success: true,
+      estimate: null,
+      message: 'A live delivery estimate is not available right now.'
+    });
+  }
+});
+
 router.get('/resale-prices', authRequired, agentRequired, async (req, res) => {
   try {
     const result = await query(
