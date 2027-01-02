@@ -388,7 +388,7 @@
         try{
           await add(await checkLatestOrderStatus(message),'bot');
         }catch(error){
-          await add((error.message||'I could not refresh the order status.')+' Please do not place the same order again while you are waiting. For help, contact AMG Support on WhatsApp at +233241895999.','bot');
+          await add((error.message||'I could not refresh the order status.')+' Please do not place the same order again while you are waiting. For help, open the AMG Support Center from the app menu.','bot');
         }
         return;
       }
