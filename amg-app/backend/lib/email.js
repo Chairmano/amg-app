@@ -24,7 +24,8 @@ function getTransporter() {
 }
 
 export async function sendDeliveryConfirmation(row) {
-  if (!row?.reference || !['delivered', 'done'].includes(String(row.status || row.delivery_status || '').toLowerCase())) return false;
+  const deliveryStates = [row?.status, row?.delivery_status].map(value => String(value || '').toLowerCase());
+  if (!row?.reference || !deliveryStates.some(state => ['delivered', 'done'].includes(state))) return false;
   const recipient = await query(
     `SELECT COALESCE(NULLIF(TRIM(u.email), ''), NULLIF(TRIM(p.email), '')) AS email,
             COALESCE(NULLIF(TRIM(u.full_name), ''), 'Customer') AS full_name
