@@ -21,6 +21,7 @@ import profileRoutes from './routes/profile.js';
 import notificationRoutes from './routes/notifications.js';
 import monazRoutes from './routes/monaz.js';
 import complaintRoutes from './routes/complaints.js';
+import referralRoutes from './routes/referrals.js';
 import { retryDeliveryConfirmationEmails } from './lib/email.js';
 
 const app = express();
@@ -133,6 +134,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/monaz', rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true }), monazRoutes);
 app.use('/api/complaints', complaintRoutes);
+app.use('/api/referrals', referralRoutes);
 
 // Admin routes enabled
 app.use('/api/admin', adminRoutes);
