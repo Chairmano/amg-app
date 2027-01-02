@@ -105,7 +105,7 @@
       const button=event.currentTarget;
       button.disabled=true;button.textContent="Updating…";
       try{
-        const push=window.AMGPush;
+        const push=window.AMGPush || await window.AMGPushReady;
         if(!push)throw new Error("Notification controls could not load. Refresh and try again.");
         const subscribed=button.dataset.subscribed==="true";
         const result=subscribed?await push.disable():await push.enable();
