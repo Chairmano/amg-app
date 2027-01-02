@@ -565,7 +565,7 @@ router.get('/delivery-tracker/estimate', authRequired, async (req, res) => {
 
     const data = body?.data && typeof body.data === 'object' ? body.data : body;
     const providerMessage = String(data?.message || body?.message || '');
-    const match = providerMessage.match(/estimated\\s+delivery\\s*:\\s*([^.!?\\r\\n]{1,60})/i);
+    const match = providerMessage.match(/estimated\s+delivery\s*:\s*([^.!?\r\n]{1,60})/i);
     const estimate = match
       ? 'Estimated delivery: ' + match[1].trim()
       : null;
