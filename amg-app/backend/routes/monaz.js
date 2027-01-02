@@ -20,7 +20,10 @@ export function buildPublicPrivacyGuardReply(message) {
   const text = String(message || '');
   const mentionsPrivateSubject =
     /\b(?:amg|the foundation|foundation|owner|founder|shareholder|director|board|management|admin team|internal team|company)\b/i.test(text);
+  const asksForWalletFunding =
+    /\b(?:add|top up|fund|deposit)\b.{0,35}\b(?:wallet|balance)\b/i.test(text);
   const asksForPrivateFinance =
+    !asksForWalletFunding &&
     (mentionsPrivateSubject ||
       (/\b(?:our|your)\b/i.test(text) &&
        /\b(?:profit(?:s)?|revenue|income|earnings?|margins?|commissions?|cash flow|wholesale|business model)\b/i.test(text))) &&
