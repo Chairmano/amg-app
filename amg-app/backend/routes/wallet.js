@@ -173,7 +173,7 @@ router.post('/topup', authRequired, async (req, res) => {
     }
 
     const userResult = await query(
-      `SELECT id, email, phone
+      `SELECT id, email, phone, payment_code
        FROM users
        WHERE id = $1
        LIMIT 1`,
@@ -256,6 +256,7 @@ router.post('/topup', authRequired, async (req, res) => {
         metadata: {
           userId: user.id,
           phone: user.phone || '',
+          amgPaymentCode: user.payment_code || '',
           service: 'wallet',
           principalAmount: roundedAmount,
           paystackFee: quote.paystackFee,

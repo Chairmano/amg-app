@@ -283,12 +283,79 @@ max-width:62%;
 overflow-wrap:anywhere;
 }
 
-/* EDIT PROFILE */
+/* EDIT PROFILE — centered modal, with accessible mobile sizing. */
 
 .edit-form{
 display:none;
-margin-top:15px;
+position:fixed;
+inset:0;
+z-index:2400;
+align-items:center;
+justify-content:center;
+padding:18px;
+overflow-y:auto;
+background:rgba(3,10,24,.62);
+-webkit-backdrop-filter:blur(7px);
+backdrop-filter:blur(7px);
 text-align:left;
+}
+.profile-edit-dialog{
+width:min(100%,560px);
+max-height:min(90dvh,900px);
+overflow:auto;
+border:1px solid rgba(255,255,255,.14);
+border-radius:25px;
+background:#fff;
+color:#172238;
+box-shadow:0 28px 90px rgba(0,0,0,.35);
+}
+.profile-edit-head{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:14px;
+padding:22px 26px;
+background:#203d5c;
+color:#fff;
+}
+.profile-edit-head h2{font-size:22px;font-weight:800}
+.profile-modal-close{
+width:38px;height:38px;border:0;border-radius:10px;
+background:transparent;color:#fff;font-size:30px;line-height:1;cursor:pointer
+}
+.profile-edit-body{padding:24px 26px 28px}
+.edit-avatar-wrap{position:relative;width:116px;height:116px;margin:0 auto 28px}
+.edit-avatar-preview{
+width:116px;height:116px;border-radius:50%;display:grid;place-items:center;
+overflow:hidden;background:#f0f2f6;color:#929baa;font-size:50px
+}
+.edit-avatar-preview img{width:100%;height:100%;object-fit:cover}
+.edit-avatar-wrap>span{
+position:absolute;right:0;bottom:0;width:40px;height:40px;border-radius:50%;
+display:grid;place-items:center;background:#e9edf2;color:#596579;border:3px solid #fff
+}
+.profile-edit-body label{display:block;margin:18px 0 9px;font-size:14px;font-weight:600;color:#38465a}
+.profile-edit-body label span{color:#929baa;font-weight:400}
+.profile-edit-body input{
+width:100%;min-height:58px;padding:15px 17px;margin:0;
+border:1px solid #dfe3e9;border-radius:15px;background:#fff;color:#172238;
+font-size:17px;outline:none
+}
+.profile-edit-body input:focus{border-color:#244566;box-shadow:0 0 0 3px rgba(32,61,92,.10)}
+.profile-edit-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
+.profile-cancel-btn,.profile-edit-actions .save-btn{
+min-height:60px;border:0;border-radius:16px;font-size:17px;font-weight:800;cursor:pointer
+}
+.profile-cancel-btn{background:#f0f2f5;color:#394355}
+.profile-edit-actions .save-btn{background:#203d5c;color:#fff}
+body.light .profile-edit-dialog{background:#fff;color:#172238}
+@media(max-width:480px){
+ .edit-form{padding:10px;align-items:center}
+ .profile-edit-head{padding:19px 20px}
+ .profile-edit-body{padding:20px}
+ .profile-edit-body input{min-height:54px;font-size:16px}
+ .profile-edit-actions{gap:10px}
+ .profile-cancel-btn,.profile-edit-actions .save-btn{min-height:56px;font-size:15px}
 }
 
 .edit-form input,
@@ -745,16 +812,29 @@ AMG ID: <span id="profileAmgId">Loading...</span>
 &nbsp; Edit Profile
 </button>
 
-<div class="edit-form" id="editForm">
-
-<input id="editName" placeholder="Full name" maxlength="100" autocomplete="name">
-
-<input id="editPhone" placeholder="Phone number" maxlength="25" autocomplete="tel">
-
-<button class="save-btn" id="saveBtn" onclick="saveProfile()">
-Save Changes
-</button>
-
+<div class="edit-form" id="editForm" role="dialog" aria-modal="true" aria-labelledby="editProfileTitle">
+<section class="profile-edit-dialog">
+  <header class="profile-edit-head">
+    <h2 id="editProfileTitle">Edit Profile</h2>
+    <button type="button" class="profile-modal-close" onclick="toggleEdit(false)" aria-label="Close edit profile">×</button>
+  </header>
+  <div class="profile-edit-body">
+    <div class="edit-avatar-wrap">
+      <div class="edit-avatar-preview" id="editAvatarPreview">--</div>
+      <span><i class="fa-solid fa-camera"></i></span>
+    </div>
+    <label for="editName">Full Name</label>
+    <input id="editName" placeholder="Full name" maxlength="100" autocomplete="name">
+    <label for="editPhone">Phone Number</label>
+    <input id="editPhone" placeholder="Phone number" maxlength="25" autocomplete="tel">
+    <label for="editPhotoUrl">Profile Picture URL <span>(optional)</span></label>
+    <input id="editPhotoUrl" type="url" placeholder="https://example.com/photo.jpg" maxlength="1000" autocomplete="url">
+    <div class="profile-edit-actions">
+      <button type="button" class="profile-cancel-btn" onclick="toggleEdit(false)">Cancel</button>
+      <button class="save-btn" id="saveBtn" onclick="saveProfile()"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+  </div>
+</section>
 </div>
 
 </section>
@@ -1092,6 +1172,15 @@ year:'numeric'
 
 document.getElementById('editName').value=name;
 document.getElementById('editPhone').value=user.phone||'';
+document.getElementById('editPhotoUrl').value=user.profilePictureUrl||'';
+const avatar=document.getElementById('avatar');
+if(avatar){
+  avatar.replaceChildren();
+  if(user.profilePictureUrl){const image=document.createElement('img');image.src=user.profilePictureUrl;image.alt='Profile photo';avatar.appendChild(image);}
+  else avatar.textContent=initials(name);
+}
+const editAvatar=document.getElementById('editAvatarPreview');
+if(editAvatar){editAvatar.replaceChildren();if(user.profilePictureUrl){const image=document.createElement('img');image.src=user.profilePictureUrl;image.alt='Profile photo';editAvatar.appendChild(image);}else editAvatar.textContent=initials(name);}
 
 }
 
@@ -1307,14 +1396,29 @@ error.message||'Could not load your profile. Please refresh.',
 
 /* EDIT PROFILE FORM */
 
-function toggleEdit(){
+function toggleEdit(forceOpen){
 
 const form=document.getElementById('editForm');
-
-form.style.display=
-form.style.display==='block'
-?'none'
-:'block';
+if(!form)return;
+const isOpen=form.style.display==='flex';
+const shouldOpen=typeof forceOpen==='boolean'?forceOpen:!isOpen;
+if(shouldOpen){
+  document.getElementById('editName').value=currentUser?.fullName||currentUser?.full_name||'';
+  document.getElementById('editPhone').value=currentUser?.phone||'';
+  document.getElementById('editPhotoUrl').value=currentUser?.profilePictureUrl||'';
+  const preview=document.getElementById('editAvatarPreview');
+  if(preview){
+    preview.replaceChildren();
+    if(currentUser?.profilePictureUrl){
+      const image=document.createElement('img');image.src=currentUser.profilePictureUrl;image.alt='Profile photo';preview.appendChild(image);
+    }else{preview.textContent=initials(currentUser?.fullName||currentUser?.full_name);}
+  }
+  form.style.display='flex';
+  document.body.style.overflow='hidden';
+}else{
+  form.style.display='none';
+  document.body.style.overflow='';
+}
 
 }
 
@@ -1340,6 +1444,9 @@ document.getElementById('editName').value.trim();
 
 const phone=
 document.getElementById('editPhone').value.trim();
+
+const profilePictureUrl=
+document.getElementById('editPhotoUrl').value.trim();
 
 const button=document.getElementById('saveBtn');
 
@@ -1367,7 +1474,8 @@ headers:authHeaders({
 }),
 body:JSON.stringify({
 fullName,
-phone
+phone,
+profilePictureUrl
 })
 }
 );
@@ -1389,7 +1497,7 @@ JSON.stringify(currentUser)
 
 renderUser(currentUser);
 
-document.getElementById('editForm').style.display='none';
+toggleEdit(false);
 
 showMessage(
 'Your profile has been updated successfully.',
@@ -1521,6 +1629,13 @@ logoutNow();
 }
 
 }
+
+document.addEventListener('keydown',event=>{
+if(event.key==='Escape')toggleEdit(false);
+});
+document.getElementById('editForm')?.addEventListener('click',event=>{
+if(event.target.id==='editForm')toggleEdit(false);
+});
 
 /* INITIALISE PAGE */
 
