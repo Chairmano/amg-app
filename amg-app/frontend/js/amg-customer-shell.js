@@ -96,7 +96,8 @@ triggers.forEach(button=>{
 });
 overlay.addEventListener('click',close);
 drawer.querySelector('[data-amg-close]').addEventListener('click',close);
-drawer.querySelector('[data-amg-start-tour]').addEventListener('click',()=>{close();document.dispatchEvent(new CustomEvent('amg:start-tour'));});\ndrawer.querySelector('[data-amg-support]').addEventListener('click',()=>{const options=drawer.querySelector('[data-amg-support-options]');options.hidden=!options.hidden;});
+drawer.querySelector('[data-amg-start-tour]').addEventListener('click',()=>{close();document.dispatchEvent(new CustomEvent('amg:start-tour'));});
+drawer.querySelector('[data-amg-support]').addEventListener('click',()=>{const options=drawer.querySelector('[data-amg-support-options]');options.hidden=!options.hidden;});
 drawer.querySelector('[data-amg-notifications]').addEventListener('click',()=>{
  close();window.AMGNotifications?.open?.();
 });

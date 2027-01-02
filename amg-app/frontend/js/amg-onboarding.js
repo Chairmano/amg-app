@@ -8,10 +8,12 @@ const storageKey=()=> 'amg_tour_completed_'+userKey();
 const steps=[
  {page:'dashboard.html',selector:'.wallet-card',title:'Your AMG dashboard',body:'This is your home screen. Your wallet balance, shortcuts, recent activity and account overview are all collected here.'},
  {page:'dashboard.html',selector:'.order-grid',title:'Place a new order',body:'Choose a service here. Select a network for data bundles or open Checkers for available exam checker products. Follow the prompts and confirm the recipient details before paying.'},
+ {page:'dashboard.html',selector:'#monazLauncher',title:'Meet Monaz AI',body:'Tap Monaz whenever you need a hand. Ask simple questions about your wallet, today’s orders, delivery status and how to use AMG. Monaz can guide you without showing private company information.'},
  {page:'games.html',selector:'main',title:'Find your games',body:'Open Games to browse the available games and choose one to play. Games are separate from purchases; you do not need to place an order to explore them.'},
  {page:'wallet.html',selector:'#walletBalance',title:'Your wallet',body:'Your wallet page shows your available balance. Use the deposit area to add funds, or the withdrawal area to submit a withdrawal request where available.'},
  {page:'transactions.html',selector:'#transactionBody, #summaryIn',title:'Track your money',body:'Transactions lists wallet activity and purchases. Use the search and filters to find a payment, check its status, and open the details or receipt.'},
  {page:'orders.html',selector:'#orders, #orderCount',title:'Track your service orders',body:'Your Orders page lists service purchases and delivery status. Open an order to view its details and refresh the status when a delivery is still pending.'},
+ {page:'orders.html',selector:'[data-amg-delivery-tracker]',title:'Live delivery tracker',body:'See the latest delivery estimate and follow your own order through received, processing and delivered. Estimates are approximate; your personal order status is the important update.'},
  {page:'profile.html',selector:'#profileName, #editForm',title:'Profile and account security',body:'Your profile contains your account details and security options. You can update your information and manage your password or passkeys here.'},
  {page:'profile.html',selector:'[data-amg-support]',title:'Need help?',body:'The Support Center is in the customer menu. Open its options to find AMG support channels. You can return to this guide at any time from the same menu.'}
 ];
