@@ -25,6 +25,23 @@ main{width:min(100% - 30px,920px);margin:28px auto}
 .heading h1{font-size:24px;font-weight:850;letter-spacing:-.5px}
 .heading p{margin-top:6px;color:var(--muted);font-size:11px;line-height:1.6}
 .count{padding:8px 12px;border-radius:20px;background:rgba(234,179,8,.12);color:var(--gold);font-size:10px;font-weight:800;white-space:nowrap}
+.tracker-panel{margin:0 0 16px;padding:17px 18px;border:1px solid rgba(248,207,84,.25);border-radius:16px;background:linear-gradient(135deg,rgba(24,43,70,.96),rgba(12,21,37,.98));box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.tracker-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.tracker-tag{display:inline-flex;align-items:center;gap:6px;color:#91e0c8;font-size:9px;font-weight:850;letter-spacing:.09em;text-transform:uppercase}
+.tracker-tag:before{content:'';width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 9px #22c55e}
+.tracker-panel h2{margin-top:8px;font-size:15px}
+.tracker-panel p{margin-top:6px;color:#bdc9dc;font-size:11px;line-height:1.6}
+.tracker-updated{flex-shrink:0;color:#91a1ba;font-size:9px;text-align:right;line-height:1.5}
+.tracker-footnote{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);color:#91a1ba;font-size:9px}
+.delivery-timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:15px 0 8px}
+.delivery-step{position:relative;min-width:0;padding-top:18px;color:#7f91aa;font-size:9px;font-weight:750}
+.delivery-step:before{content:'';position:absolute;top:0;left:0;width:9px;height:9px;border:2px solid #64748b;border-radius:50%;background:#172238}
+.delivery-step.done{color:#b7ebd8}
+.delivery-step.done:before{border-color:#22c55e;background:#22c55e}
+.delivery-step.current{color:#f8cf54}
+.delivery-step.current:before{border-color:#f8cf54;background:#f8cf54;box-shadow:0 0 0 4px rgba(248,207,84,.13)}
+.delivery-step span{display:block;white-space:normal}
+.timeline-note{margin:8px 0;color:#f3c0a5;font-size:10px;line-height:1.5}
 .orders{display:flex;flex-direction:column;gap:10px}
 .order{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,var(--panel),#0c1423)}
 .logo{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:var(--panel2);font-size:11px;font-weight:900;color:var(--gold)}
@@ -58,10 +75,21 @@ main{width:min(100% - 30px,920px);margin:28px auto}
     <div><h1>Order History</h1><p>Service purchases only. Wallet deposits, withdrawals and refund entries are kept in your full transaction history.</p></div>
     <span class="count" id="orderCount">Loading…</span>
   </section>
+  <section class="tracker-panel" data-amg-delivery-tracker aria-label="Live delivery tracker">
+    <div class="tracker-head">
+      <div>
+        <span class="tracker-tag">Live delivery updates</span>
+        <h2>Your delivery tracker</h2>
+        <p id="deliveryEstimate">Checking the latest delivery estimate…</p>
+      </div>
+      <span class="tracker-updated" id="trackerUpdated">Updating…</span>
+    </div>
+    <div class="tracker-footnote">Your order statuses refresh automatically. Delivery estimates are approximate and may change.</div>
+  </section>
   <section id="orders" class="orders" aria-live="polite"><div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading your orders…</div></section>
   <div class="actions"><button id="prevPage" type="button" disabled>Previous</button><span id="pageLabel" style="color:var(--muted);font-size:10px">Page 1</span><button id="nextPage" type="button" disabled>Next</button></div>
 </main>
-<div class="modal-backdrop" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><section class="modal"><h2 id="modalTitle">Order details</h2><p>View the latest delivery status for this purchase.</p><div class="modal-status"><span style="font-size:11px;color:var(--muted)">Delivery status</span><b id="modalStatus" class="status">Processing</b></div><div class="modal-row"><span>Product</span><b id="modalProduct">—</b></div><div class="modal-row"><span>Recipient</span><b id="modalPhone">—</b></div><div class="modal-row"><span>Capacity / bundle</span><b id="modalCapacity">—</b></div><div class="modal-row"><span>Purchase amount</span><b id="modalAmount">—</b></div><div class="modal-row"><span>Purchased</span><b id="modalDate">—</b></div><div id="refreshMessage">Status refreshes automatically while this page is open.</div><div class="modal-actions"><button type="button" id="closeOrderModal">Close</button><button type="button" class="primary" id="refreshOrderButton">Refresh status</button></div></section></div>
+<div class="modal-backdrop" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><section class="modal"><h2 id="modalTitle">Order details</h2><p>View the latest delivery status for this purchase.</p><div class="modal-status"><span style="font-size:11px;color:var(--muted)">Delivery status</span><b id="modalStatus" class="status">Processing</b></div><div class="modal-row"><span>Product</span><b id="modalProduct">—</b></div><div class="modal-row"><span>Recipient</span><b id="modalPhone">—</b></div><div class="modal-row"><span>Capacity / bundle</span><b id="modalCapacity">—</b></div><div class="modal-row"><span>Purchase amount</span><b id="modalAmount">—</b></div><div class="modal-row"><span>Purchased</span><b id="modalDate">—</b></div><div id="deliveryTimeline" class="delivery-timeline" aria-live="polite"></div><div id="refreshMessage">Status refreshes automatically while this page is open.</div><div class="modal-actions"><button type="button" id="closeOrderModal">Close</button><button type="button" class="primary" id="refreshOrderButton">Refresh status</button></div></section></div>
 <script>
 const API_BASE='https://amg-app-1.onrender.com/api';
 let currentPage=1,totalPages=1,totalCount=0,orderRows=[],selectedOrder=null,autoRefreshBusy=false;
@@ -122,6 +150,18 @@ function updateModalStatus(){
  if(!selectedOrder)return;
  const status=displayStatus(selectedOrder),el=document.getElementById('modalStatus');
  el.textContent=statusLabel(status);el.className='status '+status;
+ const timeline=document.getElementById('deliveryTimeline');
+ if(['failed','refunded','cancelled'].includes(status)){
+  timeline.innerHTML='<p class="timeline-note">This order was not completed. Check your Transactions page for any refund update.</p>';
+  return;
+ }
+ const stage=status==='delivered'||status==='success'||status==='successful'||status==='completed'?2:status==='processing'?1:0;
+ const labels=['Order received','Processing','Delivered'];
+ timeline.innerHTML=labels.map((label,index)=>{
+  const done=index<stage||(index===2&&stage===2);
+  const current=index===stage&&stage<2;
+  return '<div class="delivery-step '+(done?'done ':'')+(current?'current':'')+'"><span>'+label+'</span></div>';
+ }).join('');
 }
 async function refreshOrder(order,manual=false){
  if(!order||!order.reference||isFinal(order))return false;
@@ -155,8 +195,24 @@ document.getElementById('closeOrderModal').addEventListener('click',()=>document
 document.getElementById('orderModal').addEventListener('click',e=>{if(e.target.id==='orderModal')e.currentTarget.classList.remove('open');});
 document.getElementById('prevPage').addEventListener('click',()=>{if(currentPage>1)loadOrders(currentPage-1);});
 document.getElementById('nextPage').addEventListener('click',()=>{if(currentPage<totalPages)loadOrders(currentPage+1);});
+async function loadDeliveryEstimate(){
+ const estimate=document.getElementById('deliveryEstimate');
+ const updated=document.getElementById('trackerUpdated');
+ try{
+  const response=await fetch(API_BASE+'/transactions/delivery-tracker/estimate',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  if(response.status===401){localStorage.removeItem('amg_token');localStorage.removeItem('amg_user');location.replace('login.html');return;}
+  const data=await response.json().catch(()=>({}));
+  estimate.textContent=data.estimate||'A live delivery estimate is temporarily unavailable. Your personal order statuses will still refresh.';
+  updated.textContent=data.checkedAt?'Checked '+dateLabel(data.checkedAt):'Estimate unavailable';
+ }catch(error){
+  estimate.textContent='A live delivery estimate is temporarily unavailable. Your personal order statuses will still refresh.';
+  updated.textContent='Estimate unavailable';
+ }
+}
+loadDeliveryEstimate();
 loadOrders().then(()=>autoRefreshPending());
 setInterval(autoRefreshPending,30000);
+setInterval(loadDeliveryEstimate,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoRefreshPending();});
 </script>
 \n<script src="/js/amg-onboarding.js" defer></script>\n</body>
