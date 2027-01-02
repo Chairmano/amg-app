@@ -409,3 +409,87 @@ body.amg-customer-page .btn,
 body.amg-customer-page .buy-card .buy-icon{
   color:#101b2e;
 }
+
+
+/* Accessible light-mode contrast pass across customer pages.
+   Keep branded wallet/hero gradients, but use solid light surfaces for
+   information cards so inherited white text never sits on pale glass. */
+body.amg-customer-page.light{
+ --amg-text:#142b50!important;
+ --amg-text-muted:#526783!important;
+ --amg-text-subtle:#647a98!important;
+ --text:#142b50!important;
+ --muted:#526783!important;
+ --line:#d5dfed!important;
+ color:#142b50!important;
+}
+body.amg-customer-page.light :is(.daily-card,.transactions-card,.stat-card,.announcement-card,
+ .profile-metric,.profile-rank-card,.info,.sec-box,.wallet-stats,.activity-card,
+ .history-card,.transaction-card,.order-history-card,.notice-card,.support-card,
+ .settings-card,.panel,.section-card,.card):not(.wallet-card):not(.wallet-hero){
+ background:linear-gradient(145deg,#ffffff,#f4f7fc)!important;
+ color:#142b50!important;
+ border:1px solid #d8e2f0!important;
+ box-shadow:0 10px 26px rgba(24,53,94,.08)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body.amg-customer-page.light :is(.daily-card,.transactions-card,.stat-card,.announcement-card,
+ .profile-metric,.profile-rank-card,.info,.sec-box,.activity-card,.history-card,
+ .transaction-card,.order-history-card,.notice-card,.support-card,.settings-card,
+ .panel,.section-card,.card) :is(h1,h2,h3,h4,h5,strong,b,label,.value,.amount){
+ color:#142b50!important;
+}
+body.amg-customer-page.light :is(.daily-card,.transactions-card,.stat-card,.announcement-card,
+ .profile-metric,.profile-rank-card,.info,.sec-box,.activity-card,.history-card,
+ .transaction-card,.order-history-card,.notice-card,.support-card,.settings-card,
+ .panel,.section-card,.card) :is(p,small,span,.muted,.description,.caption,.meta){
+ color:#526783!important;
+}
+body.amg-customer-page.light .daily-grid{border-top-color:#d8e2f0!important}
+body.amg-customer-page.light .order-row{border-bottom-color:#e1e8f1!important}
+body.amg-customer-page.light .empty-orders{color:#526783!important}
+body.amg-customer-page.light .empty-orders i{color:#a47b2f!important}
+body.amg-customer-page.light .stat-icon,
+body.amg-customer-page.light .announcement-icon,
+body.amg-customer-page.light .profile-metric .metric-icon{
+ background:#fff2c9!important;color:#936713!important;border:1px solid #f0dfaa!important;
+}
+body.amg-customer-page.light :is(.section-header h2,.page-heading h1,.section-title h2){color:#142b50!important}
+body.amg-customer-page.light :is(.section-header p,.page-heading p,.section-title p){color:#526783!important}
+body.amg-customer-page.light .announcement-card .announcement-btn{color:#172337!important}
+body.amg-customer-page.light :is(.daily-card,.transactions-card,.stat-card,.announcement-card) a{color:#24569a!important}
+body.amg-customer-page.light :is(input,select,textarea){
+ background:#fff!important;color:#142b50!important;border-color:#cbd7e7!important;
+}
+body.amg-customer-page.light :is(input,select,textarea)::placeholder{color:#71839b!important}
+body.amg-customer-page.light :is(.info-box,.qp-warn,.status-note){
+ background:#fff8e8!important;color:#654d20!important;border-color:#ead8ad!important;
+}
+body.amg-customer-page.light .amg-notification-panel{
+ background:linear-gradient(145deg,#fff,#f2f6fc)!important;color:#142b50!important;
+}
+body.amg-customer-page.light .amg-notification-item{
+ background:#fff!important;border-color:#d8e2f0!important;
+}
+body.amg-customer-page.light .amg-notification-item h3{color:#8a6517!important}
+body.amg-customer-page.light .amg-notification-item p{color:#344a67!important}
+body.amg-customer-page.light .amg-notification-empty,
+body.amg-customer-page.light .amg-notification-error{color:#526783!important}
+body.amg-customer-page.light .amg-notification-position{color:#526783!important}
+body.amg-customer-page.light .profile-overview-balance{border-top-color:#d8e2f0!important}
+body.amg-customer-page.light .profile-overview-balance :is(small,span){color:#526783!important}
+body.amg-customer-page.light .profile-overview-balance strong{color:#142b50!important}
+body.amg-customer-page.light .profile-metric strong{color:#142b50!important}
+body.amg-customer-page.light .profile-metric span{color:#526783!important}
+body.amg-customer-page.light .profile-card .amg-id{color:#526783!important}
+body.amg-customer-page.light .profile-card .amg-id span{color:#8a6517!important}
+body.amg-customer-page.light .wallet-card,
+body.amg-customer-page.light .wallet-hero,
+body.amg-customer-page.light .balance-card{color:#fff!important}
+body.amg-customer-page.light .wallet-card :is(small,p,span,.wallet-number),
+body.amg-customer-page.light .wallet-hero :is(small,p,span){color:rgba(255,255,255,.82)!important}
+body.amg-customer-page.light .wallet-card :is(h1,h2,h3,strong,b,.wallet-balance),
+body.amg-customer-page.light .wallet-hero :is(h1,h2,h3,strong,b){color:#fff!important}
+body.amg-customer-page.light .mobile-nav{background:rgba(7,28,72,.96)!important}
+body.amg-customer-page.light .mobile-nav-item{color:#c3d3f0!important}
+body.amg-customer-page.light .mobile-nav-item.active{color:#ffdb70!important}
